@@ -645,6 +645,14 @@ def _dispatch_metric(mono: np.ndarray, sr: int, key: str, field_type: str = "fre
         return _metric_tonality(mono, sr, diffuse=is_diffuse, fast=fast)
     if key == "ipm":
         return _metric_ipm(mono, sr)
+    if key in ("sharpness_aures", "sharpness_bismarck", "sharpness_fastl"):
+        return _metric_sharpness_variant(mono, sr, key, diffuse=is_diffuse)
+    if key == "tnr_ecma":
+        return _metric_tonal_ratio(mono, sr, "tnr")
+    if key == "pr_ecma":
+        return _metric_tonal_ratio(mono, sr, "pr")
+    if key == "sii_ansi":
+        return _metric_sii(mono, sr)
     raise ValueError(msg(f"Métrica desconhecida: {key}", f"Unknown metric: {key}"))
 
 
@@ -824,6 +832,36 @@ def _metric_tonality(mono, sr, diffuse=False, fast=False):
         return {"error": msg("A Tonality (ECMA-418-2) precisa do pacote 'sottek-hearing-model'",
                              "Tonality (ECMA-418-2) needs the 'sottek-hearing-model' package")
                          + (f" ({exc})" if str(exc) else "") + "."}
+
+
+def _metric_sharpness_variant(mono, sr, key, diffuse=False):
+    """Sharpness with the weighting of Aures, von Bismarck or Fastl (MoSQITo; the same stationary loudness as the DIN one)."""
+    from psychoacoustics import extra_metrics
+    try:
+        return extra_metrics.sharpness_weighted(mono, sr, key, diffuse=diffuse)
+    except Exception as e:
+        return {"error": str(e)}
+
+
+def _metric_tonal_ratio(mono, sr, kind):
+    """Tone-to-noise ratio or prominence ratio of ECMA-74 (MoSQITo). It does not depend on the field type."""
+    from psychoacoustics import extra_metrics
+    try:
+        return extra_metrics.tonal_ratio(mono, sr, kind)
+    except Exception as e:
+        return {"error": str(e)}
+
+
+def _metric_sii(mono, sr):
+    """Speech Intelligibility Index (ANSI S3.5): the recording is the noise, the speech is the standard "normal" spectrum."""
+    from psychoacoustics import extra_metrics
+    if sr < 16000:
+        return {"error": msg(f"O SII precisa de taxa de amostragem de pelo menos 16 kHz (as bandas vão até 8 kHz); este arquivo tem {sr} Hz.",
+                             f"The SII needs a sample rate of at least 16 kHz (its bands reach 8 kHz); this file is {sr} Hz.")}
+    try:
+        return extra_metrics.speech_intelligibility(mono, sr)
+    except Exception as e:
+        return {"error": str(e)}
 
 
 def _ipm_input_error(exc) -> str:

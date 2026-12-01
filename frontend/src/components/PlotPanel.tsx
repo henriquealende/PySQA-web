@@ -751,9 +751,24 @@ function MetricView({ sessionId, audioId, metricKey, compareId, compareName, sec
 
   const isBar  = data.plot_type === 'bar'
   const isLine = data.plot_type === 'line'
+  const isStem = data.plot_type === 'stem'
+  const noTonesNote: any[] = isStem && !data.x_axis?.length
+    ? [{ text: t('plot.metric.noTones'), xref: 'paper', yref: 'paper', x: 0.5, y: 0.5, showarrow: false, font: { size: 13, color: '#8ab4c9' } }]
+    : []
 
   const makeFreqTrace = (d: MetricResult, color: string, name: string, dash?: string): Plotly.Data => {
     const lineStyle: any = { color, width: 1.5, ...(dash ? { dash } : {}) }
+    if (isStem) {
+      // TNR / PR: a vertical line from 0 to the value for every prominent tone, a lone grey dot for the tones that are not prominent
+      const xs: (number | null)[] = [], ys: (number | null)[] = [], colors: string[] = [], sizes: number[] = []
+      ;(d.x_axis ?? []).forEach((f, i) => {
+        const v = d.y_axis?.[i] ?? 0
+        if (d.prominent ? d.prominent[i] : true) { xs.push(f, f, null); ys.push(0, v, null); colors.push(color, color, color); sizes.push(0, 9, 0) }
+        else { xs.push(f, null); ys.push(v, null); colors.push('#64748b', '#64748b'); sizes.push(6, 0) }
+      })
+      return { x: xs, y: ys, type: 'scatter', mode: 'lines+markers', line: { ...lineStyle, width: 2 }, marker: { color: colors, size: sizes }, name,
+        hovertemplate: `%{x:.0f} Hz — %{y:.2f} ${d.unit ?? ''}<extra></extra>` }
+    }
     if (isBar) return { x: d.x_axis, y: d.y_axis, type: 'bar', marker: { color, opacity: 0.7 }, name,
       hovertemplate: `%{x} — %{y:.4f}<extra></extra>` }
     if (isLine) return { x: d.x_axis, y: d.y_axis, type: 'scatter', mode: 'lines+markers',
@@ -830,16 +845,16 @@ function MetricView({ sessionId, audioId, metricKey, compareId, compareName, sec
         }] : [])]}
         layout={{
           ...BASE_LAYOUT, margin: { ...BASE_LAYOUT.margin, t: isBark ? 52 : 8 },
-          xaxis: { ...BASE_LAYOUT.xaxis, title: data.x_label },
+          xaxis: { ...BASE_LAYOUT.xaxis, title: data.x_label, ...(data.x_scale === 'log' ? { type: 'log' as const } : {}) },
           yaxis: { ...BASE_LAYOUT.yaxis, title: data.y_label },
           shapes: [],
-          annotations: freqPins.map(p => ({
+          annotations: noTonesNote.concat(freqPins.map(p => ({
             x: p.x, y: p.y, xref: 'x' as const, yref: 'y' as const,
             text: `${typeof p.x === 'number' ? p.x.toFixed(2) : p.x}, ${p.y.toFixed(3)}`,
             showarrow: true, arrowhead: 2, arrowsize: 0.8, arrowcolor: '#8ab4c9',
             font: { size: 9, color: '#e2e8f0' }, bgcolor: 'rgba(17,28,40,0.85)',
             bordercolor: '#8ab4c9', borderwidth: 1, borderpad: 3,
-          })),
+          }))),
           bargap: 0.1, showlegend: showLegend,
           legend: LEGEND_INSIDE,
           ...(barkTicks ? {

@@ -25,6 +25,12 @@ export type MetricKey =
   | 'fluctuation_strength'
   | 'tonality_ecma'
   | 'ipm'
+  | 'sharpness_aures'
+  | 'sharpness_bismarck'
+  | 'sharpness_fastl'
+  | 'tnr_ecma'
+  | 'pr_ecma'
+  | 'sii_ansi'
 
 export interface SpectrogramParams {
   nfft: number
@@ -65,7 +71,9 @@ export interface MetricResult {
   x_label?: string
   y_axis?: number[]
   y_label?: string
-  plot_type?: 'bar_or_line' | 'bar' | 'line'
+  plot_type?: 'bar_or_line' | 'bar' | 'line' | 'stem'
+  x_scale?: 'log'                   // draw the frequency axis in log scale (TNR, PR, SII)
+  prominent?: boolean[]             // TNR / PR: which of the tones are prominent
   time_data?: { t: number[]; values: number[] }
   threshold?: number
   threshold_label?: string

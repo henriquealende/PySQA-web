@@ -103,6 +103,7 @@ export default {
   'plot.pins.clearMany': 'Limpar {n} marcadores (ESC)',
 
   'plot.metric.global': 'Global:',
+  'plot.metric.noTones': 'Nenhum tom encontrado neste sinal.',
   'plot.metric.compare': 'Comparação:',
   'plot.metric.requires': '(requer {what})',
 

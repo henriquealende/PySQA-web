@@ -19,10 +19,16 @@ const BATCH_METRICS: { key: MetricKey; label: string; short: string }[] = [
   { key: 'loudness_zwk',         label: 'Loudness ZWK',    short: 'N (ZWK)' },
   { key: 'loudness_ecma',        label: 'Loudness ECMA',   short: 'N (ECMA)' },
   { key: 'sharpness_din',        label: 'Sharpness DIN',   short: 'S' },
+  { key: 'sharpness_aures',      label: 'Sharpness Aures', short: 'S (Aures)' },
+  { key: 'sharpness_bismarck',   label: 'Sharpness Bismarck', short: 'S (Bismarck)' },
+  { key: 'sharpness_fastl',      label: 'Sharpness Fastl', short: 'S (Fastl)' },
   { key: 'roughness_dw',         label: 'Roughness D&W',   short: 'R (D&W)' },
   { key: 'roughness_ecma',       label: 'Roughness ECMA',  short: 'R (ECMA)' },
   { key: 'fluctuation_strength', label: 'Fluct. Strength', short: 'FS' },
   { key: 'tonality_ecma',        label: 'Tonality ECMA',   short: 'T' },
+  { key: 'tnr_ecma',             label: 'TNR ECMA-74',     short: 'TNR' },
+  { key: 'pr_ecma',              label: 'PR ECMA-74',      short: 'PR' },
+  { key: 'sii_ansi',             label: 'SII ANSI S3.5',   short: 'SII' },
   { key: 'ipm',                  label: 'IPM',             short: 'IPM' },
 ]
 
@@ -227,7 +233,9 @@ export default function BatchPanel() {
   const METRIC_UNITS: Record<string,string> = {
     loudness_zwk: 'sone', loudness_ecma: 'sone',
     sharpness_din: 'acum', roughness_dw: 'asper', roughness_ecma: 'asper',
+    sharpness_aures: 'acum', sharpness_bismarck: 'acum', sharpness_fastl: 'acum',
     fluctuation_strength: 'vacil', tonality_ecma: 'tu', ipm: 'dB',
+    tnr_ecma: 'dB', pr_ecma: 'dB', sii_ansi: '',
     annoyance_sil: 'AU', annoyance_zwk: 'AU',
   }
   const colHeader = (k: string) => {

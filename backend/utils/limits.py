@@ -174,6 +174,12 @@ COST: Dict[str, Tuple[float, float]] = {
     "sharpness_din":        (5.0,   1.2),      # stationary loudness only; on Render 100 s raised the peak by ~105 MB (it was 51, the time-varying cost)
     "roughness_dw":         (5.0,   0.8),      # on Render: +11 MB at 30 s, +44 at 60 s, +88 at 120 s, +175 at 240 s
     "fluctuation_strength": (2.0,   5.5),
+    "sharpness_aures":      (5.0,   1.2),      # as sharpness_din (same stationary loudness); measured away from Render: +33 MB at 30 s
+    "sharpness_bismarck":   (5.0,   1.2),
+    "sharpness_fastl":      (5.0,   1.2),
+    "tnr_ecma":             (5.0,   2.5),      # measured away from Render, not on it: +66 MB at 30 s; takes about 1 s for 30 s
+    "pr_ecma":              (5.0,   0.7),      # idem: +16 MB at 30 s
+    "sii_ansi":             (5.0,   9.0),      # idem: +230 MB at 30 s (7.7 MB/s, with a margin)
     "loudness_zwk":         (3.0,   50.0),
     "loudness_ecma":        (30.0,  62.0),     # on Render (lean tonality, 1 thread): +69 MB at 1 s, +116 at 2 s, +179 at 3 s (plus ~10 %); the package version used +1.75 GB at 2 s
     "roughness_ecma":       (20.0,  135.0),    # on Render: +137 MB at 1 s, +260 MB at 2 s, +358 MB at 2.8 s (plus ~10 %); 650 MB at 5 s here
@@ -202,6 +208,11 @@ LABELS: Dict[str, Tuple[str, str]] = {
     "sharpness_din": ("Sharpness DIN 45692", "Sharpness DIN 45692"),
     "roughness_dw": ("Roughness (Daniel e Weber)", "Roughness (Daniel and Weber)"),
     "fluctuation_strength": ("Fluctuation Strength", "Fluctuation strength"),
+    "sharpness_aures": ("Sharpness (Aures)", "Sharpness (Aures)"),
+    "sharpness_bismarck": ("Sharpness (von Bismarck)", "Sharpness (von Bismarck)"),
+    "sharpness_fastl": ("Sharpness (Fastl)", "Sharpness (Fastl)"),
+    "tnr_ecma": ("TNR (ECMA-74)", "TNR (ECMA-74)"), "pr_ecma": ("PR (ECMA-74)", "PR (ECMA-74)"),
+    "sii_ansi": ("SII (ANSI S3.5)", "SII (ANSI S3.5)"),
     "loudness_zwk": ("Loudness ISO 532-1", "Loudness ISO 532-1"),
     "loudness_ecma": ("Loudness ECMA-418-2", "Loudness ECMA-418-2"),
     "roughness_ecma": ("Roughness ECMA-418-2", "Roughness ECMA-418-2"),

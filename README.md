@@ -69,11 +69,13 @@ The main workbench. Load WAV files, look at them in four ways, compute psychoaco
 | Metric | In plain words | Unit |
 |---|---|---|
 | Loudness (ISO 532-1 Zwicker, ECMA-418-2) | How loud it sounds | sone |
-| Sharpness (DIN 45692) | How "shrill" or bright it sounds | acum |
+| Sharpness (DIN 45692; also Aures, von Bismarck, Fastl) | How "shrill" or bright it sounds | acum |
 | Roughness (Daniel & Weber, ECMA-418-2) | The harsh, rattling feeling of fast modulation | asper |
 | Fluctuation Strength | The slow wobble of modulation | vacil |
 | Tonality (ECMA-418-2) | How much a pure tone stands out of the noise | tu |
 | IPM (Impulsive Prominence Metric) | How much impulsive events (clicks, bangs) stand out | dB |
+| TNR and PR (ECMA-74) | How far each tone stands above the noise, or above the neighbouring bands | dB |
+| SII (ANSI S3.5) | How much of normal speech stays audible over the recording taken as noise (needs a calibrated file) | 0 to 1 |
 
 Two options matter for these numbers: **Field type** (*Free-field* or *Diffuse*) tells the loudness, sharpness and tonality models how the sound reached the listener, and **Mic calibration** (mV/Pa) turns the file from relative units into real pascals so levels read in dB SPL. Annoyance indices (SIL and Zwicker-Fastl) combine several metrics into one number in the Batch panel.
 
@@ -412,12 +414,15 @@ PySQA web/
 | Signal envelope | Done |
 | Loudness ISO 532-1 Zwicker | Done |
 | Sharpness DIN 45692 | Done |
+| Sharpness Aures, von Bismarck, Fastl | Done (MoSQITo) |
 | Roughness Daniel & Weber | Done |
 | Fluctuation Strength D&W | Done |
 | IPM (Impulsive Prominence Metric) | Done |
 | Loudness ECMA-418-2 | Done (requires sottek_hearing_model) |
 | Roughness ECMA-418-2 | Done (requires sottek_hearing_model) |
 | Tonality ECMA-418-2 | Done (requires sottek_hearing_model) |
+| TNR and PR (ECMA-74) | Done (MoSQITo; no published validation values) |
+| SII ANSI S3.5 | Done (MoSQITo; needs a calibrated file) |
 | Filters (HP / LP / BP / Notch) | Done |
 | Time windowing | Done |
 | Analyse only a section of a file (drag on the waveform or type the limits) | Done |

@@ -1,0 +1,127 @@
+"""
+Extra metrics computed with MoSQITo (Apache-2.0), which PySQA Web already depends on.
+Part of PySQA Web, licensed under the GNU Affero General Public License v3.0 (see LICENSE).
+
+* Sharpness with the weighting functions of Aures, von Bismarck and Fastl (the DIN 45692 weighting stays in
+  ``sharpness_din.py``). Same specific-loudness input as the DIN sharpness (ISO 532-1, stationary), so the cost is the same.
+* Tone-to-noise ratio (TNR) and prominence ratio (PR), ECMA-74 Annex D method, from the spectrum of the whole signal.
+* Speech Intelligibility Index (ANSI S3.5), the recording being the background noise and the standard "normal" speech
+  spectrum being the signal. It only means something when the file is calibrated (pascals).
+
+Every function returns the same kind of dictionary as the metrics in ``services/audio_service.py``
+(``global``, ``unit``, ``x_axis``, ``y_axis``, labels, ``plot_type``); exceptions are left to the caller.
+
+References
+----------
+DIN 45692:2009 (sharpness); Aures W. (1985), Acustica 59; von Bismarck G. (1974), Acustica 30; Fastl H. & Zwicker E. (2007),
+Psychoacoustics - Facts and Models, 3rd ed.; ECMA-74 (17th ed., 2019) Annex D; ANSI S3.5-1997 (R2017).
+"""
+
+from __future__ import annotations
+
+import numpy as np
+
+# metric key -> MoSQITo weighting name
+SHARPNESS_WEIGHTINGS = {
+    "sharpness_aures": "aures",
+    "sharpness_bismarck": "bismarck",
+    "sharpness_fastl": "fastl",
+}
+
+_DZ_BARK = 0.1  # the specific loudness of ISO 532-1 is sampled every 0.1 Bark
+
+
+def sharpness_weighted(mono: np.ndarray, sr: int, key: str, diffuse: bool = False) -> dict:
+    """Sharpness [acum] with the weighting of ``key`` and its specific curve [acum/Bark]."""
+    from mosqito.sq_metrics import loudness_zwst
+    from mosqito.sq_metrics.sharpness.sharpness_din.sharpness_din_from_loudness import sharpness_din_from_loudness
+
+    weighting = SHARPNESS_WEIGHTINGS[key]
+    loudness, spec_loudness, bark = loudness_zwst(mono, sr, field_type="diffuse" if diffuse else "free")
+    loudness = float(np.asarray(loudness).ravel()[0])
+    spec_loudness = np.asarray(spec_loudness, dtype=float).ravel()
+    bark = np.asarray(bark, dtype=float).ravel()
+
+    if not np.isfinite(loudness) or loudness <= 0.0:
+        per_band = np.zeros_like(spec_loudness)
+    else:
+        # One column per Bark band holding only that band's specific loudness, all with the global loudness N: each result is
+        # the contribution of that band to S = 0.11 * sum(N'(z) g(z) dz) / N, so they add up to the sharpness of the signal
+        # (and the weighting of Aures, which depends on N, is the one of the whole signal).
+        columns = np.diag(spec_loudness)
+        per_band = np.asarray(
+            sharpness_din_from_loudness(np.full(spec_loudness.size, loudness), columns, weighting=weighting), dtype=float
+        ).ravel()
+
+    return {
+        "global": round(float(per_band.sum()), 3),
+        "unit": "acum",
+        "x_axis": bark.tolist(),
+        "x_label": "Bark",
+        "y_axis": (per_band / _DZ_BARK).tolist(),
+        "y_label": "Specific Sharpness (acum/Bark)",
+        "plot_type": "bar_or_line",
+        "weighting": weighting,
+    }
+
+
+def tonal_ratio(mono: np.ndarray, sr: int, kind: str) -> dict:
+    """TNR (``kind='tnr'``) or PR (``kind='pr'``) of every tone found, with the prominent ones flagged.
+
+    ``global`` adds the prominent tones as energies, 10*log10(sum 10^(x/10)): the same number MoSQITo reports as the global
+    value when it is asked for the prominent tones only. It is 0 when no tone is prominent.
+    """
+    from mosqito.sq_metrics import pr_ecma_st, tnr_ecma_st
+
+    fn = tnr_ecma_st if kind == "tnr" else pr_ecma_st
+    _, values, prominent, freqs = fn(mono, sr, prominence=False)
+    values = np.atleast_1d(np.asarray(values, dtype=float)).ravel()
+    prominent = np.atleast_1d(np.asarray(prominent, dtype=bool)).ravel()
+    freqs = np.atleast_1d(np.asarray(freqs, dtype=float)).ravel()
+    n = min(values.size, prominent.size, freqs.size)
+    values, prominent, freqs = values[:n], prominent[:n], freqs[:n]
+
+    order = np.argsort(freqs)
+    values, prominent, freqs = values[order], prominent[order], freqs[order]
+
+    if prominent.any():
+        total = float(10.0 * np.log10(np.sum(10.0 ** (values[prominent] / 10.0))))
+        top = int(np.argmax(np.where(prominent, values, -np.inf)))
+        max_value, max_freq = round(float(values[top]), 3), round(float(freqs[top]), 1)
+    else:
+        total, max_value, max_freq = 0.0, None, None
+
+    name = "TNR" if kind == "tnr" else "PR"
+    return {
+        "global": round(total, 3),
+        "unit": "dB",
+        "x_axis": freqs.tolist(),
+        "x_label": "Frequency (Hz)",
+        "y_axis": values.tolist(),
+        "y_label": f"{name} per tone (dB)",
+        "plot_type": "stem",
+        "x_scale": "log",
+        "prominent": prominent.tolist(),
+        "n_tones": int(n),
+        "n_prominent": int(prominent.sum()),
+        "max_value": max_value,
+        "max_tone_hz": max_freq,
+    }
+
+
+def speech_intelligibility(mono: np.ndarray, sr: int, speech_level: str = "normal") -> dict:
+    """SII (0 to 1) of the standard speech spectrum over the recording as noise, critical-band method, and its band values."""
+    from mosqito.sq_metrics.speech_intelligibility import sii_ansi
+
+    sii, spec, freq = sii_ansi(mono, sr, method="critical", speech_level=speech_level)
+    return {
+        "global": round(float(np.asarray(sii).ravel()[0]), 4),
+        "unit": "",
+        "x_axis": np.asarray(freq, dtype=float).ravel().tolist(),
+        "x_label": "Frequency (Hz)",
+        "y_axis": np.asarray(spec, dtype=float).ravel().tolist(),
+        "y_label": "Band SII",
+        "plot_type": "line",
+        "x_scale": "log",
+        "speech_level": speech_level,
+    }

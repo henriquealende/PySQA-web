@@ -55,7 +55,7 @@ export default function PostProcessingDoc() {
             ['Janelamento', 'Multiplica um trecho por uma janela (Retangular, Hanning, Hamming, Blackman, Bartlett, Kaiser)', 'Início, fim, tipo'],
             ['Ponderação', 'Ponderação em frequência A ou C', 'Curva'],
             ['Ajuste de loudness', 'Ajusta o nível de um arquivo para igualar a loudness de outro', 'Arquivo de referência'],
-            ['Métricas', 'Loudness (ISO 532-1 e ECMA-418-2), sharpness, roughness (D&W e ECMA), fluctuation strength, tonalidade, IPM', 'Campo livre ou difuso'],
+            ['Métricas', 'Loudness (ISO 532-1 e ECMA-418-2), sharpness, roughness (D&W e ECMA), fluctuation strength, tonalidade, TNR/PR, IPM, SII', 'Campo livre ou difuso'],
             ['Calibração do microfone', 'Converte o sinal digital em pascais (dB SPL)', 'Sensibilidade em mV/Pa'],
             ['Lote', 'Várias métricas em vários arquivos, mais modelos de incômodo (SIL e ZWK)', 'Arquivos, métricas, trechos'],
             ['Exportar', 'WAV, XLSX e CSV', 'Tabela escolhida'],
@@ -425,6 +425,20 @@ export default function PostProcessingDoc() {
           </P>
         </Section>
 
+        <Section id="m-sharpness-variants" title="Sharpness – Aures, von Bismarck e Fastl" level={3}>
+          <P>
+            <strong>O que são:</strong> a mesma grandeza da sharpness DIN 45692 (unidade <strong>acum</strong>, mesma loudness específica da ISO 532-1), com outra
+            ponderação g(z) das bandas altas. A ponderação de <strong>Aures</strong> depende também da loudness total (quanto mais alto o som, mais pesam as bandas altas); as de
+            <strong> von Bismarck</strong> <Cite ids={['bismarck1974']} /> e <strong>Fastl</strong> <Cite ids={['fastl2007']} /> não dependem, como a DIN. As quatro são ancoradas em
+            1 acum para o mesmo ruído de referência (nas verificações do PySQA: 1,00 para DIN e Bismarck, 0,99 para Fastl e 0,94 para Aures), mas para sons comuns dão
+            <strong> números diferentes</strong>, às vezes por dezenas de por cento. Use a que sua referência ou seu teste de audição usou e compare só dentro dela.
+          </P>
+          <P>
+            <strong>Como o PySQA calcula:</strong> com a MoSQITo, a partir da loudness específica no campo escolhido (livre ou difuso), exatamente como na DIN. A curva por Bark é a
+            contribuição de cada banda; a área sob ela é o valor global. Estão no grupo <K>Sharpness</K> do menu Métrica e no lote.
+          </P>
+        </Section>
+
         <Section id="m-roughness" title="Roughness – Daniel e Weber e ECMA-418-2" level={3}>
           <P>
             <strong>O que é:</strong> a sensação de “aspereza” de sons modulados rapidamente (entre uns 20 e 300 Hz): motores, rolamentos,
@@ -495,6 +509,36 @@ export default function PostProcessingDoc() {
           </P>
         </Section>
 
+        <Section id="m-tnr-pr" title="Razão tom-ruído e razão de proeminência – ECMA-74" level={3}>
+          <P>
+            <strong>O que são:</strong> duas formas clássicas de dizer o quanto um tom se destaca. A <strong>TNR</strong> compara o nível do tom com o ruído da sua própria banda crítica; a
+            <strong> PR</strong> compara a banda crítica que contém o tom com as duas bandas vizinhas. As duas são em <strong>dB</strong> e seguem o Anexo D da ECMA-74. Um tom é
+            <em> proeminente</em> quando o valor passa um limite que depende da frequência, definido na norma.
+          </P>
+          <P>
+            <strong>Como ler o gráfico:</strong> uma linha vertical para cada tom proeminente, na sua frequência, com o seu valor; os tons achados que não são proeminentes aparecem como pontos cinza.
+            O valor <strong>global</strong> soma os tons proeminentes como energias (10·log₁₀ da soma de 10<sup>x/10</sup>, o número que a MoSQITo dá) e vale 0 quando não há nenhum. O cálculo usa o espectro do trecho inteiro, então serve para sons <em>estacionários</em>: para um som que muda, use um trecho curto ou a
+            tonalidade da ECMA-418-2. São razões, por isso não precisam de calibração, e não dependem do tipo de campo. Levam cerca de um segundo para 30 s de áudio.
+          </P>
+          <Callout kind="warn" title="Confira antes de confiar no número">
+            A MoSQITo oferece essas duas funções, mas não publica valores de validação para elas. Compare com uma ferramenta de referência em alguns sons seus antes de usá-las
+            num relatório.
+          </Callout>
+        </Section>
+
+        <Section id="m-sii" title="Índice de inteligibilidade da fala (SII) – ANSI S3.5" level={3}>
+          <P>
+            <strong>O que é:</strong> um número de 0 a 1 que diz que fração da informação da fala continua audível acima da gravação tomada como <em>ruído de fundo</em>. A fala é o espectro
+            padrão da ANSI S3.5 para esforço vocal <em>normal</em>, e o cálculo é feito em bandas críticas, cada uma ponderada pela sua importância para entender a fala. Como regra prática,
+            acima de cerca de 0,75 a inteligibilidade é boa e abaixo de cerca de 0,45 é ruim.
+          </P>
+          <P>
+            <strong>O que exige:</strong> o arquivo precisa estar <strong>calibrado</strong> (sensibilidade do microfone na coluna da esquerda), porque o nível do ruído em dB SPL é comparado com o
+            nível da fala; sem calibração o resultado não tem significado. A taxa de amostragem deve ser de pelo menos 16 kHz. O gráfico mostra a contribuição de cada uma das 21 bandas
+            e o tipo de campo não se aplica. É rápido (menos de um segundo para 30 s de áudio).
+          </P>
+        </Section>
+
         <Section id="m-ipm" title="IPM – Impulsive Prominence Metric" level={3}>
           <P>
             <strong>O que é:</strong> uma medida de quanto sons <em>impulsivos</em> (estalos, batidas, partidas de compressor) se destacam do restante.
@@ -529,7 +573,7 @@ export default function PostProcessingDoc() {
           Um microfone mede a pressão num ponto; o ouvido, porém, recebe o som de forma diferente conforme o ambiente. Em <strong>campo livre</strong>,
           o som vem de uma direção (sala anecoica, ar livre); em <strong>campo difuso</strong>, chega igualmente de todas as direções (sala reverberante).
           Os modelos corrigem a resposta do ouvido de acordo com essa escolha. Na barra lateral, <K>Tipo de campo</K> aplica-se a: loudness ISO 532-1,
-          sharpness, loudness ECMA-418-2, roughness ECMA-418-2 e tonalidade. As demais métricas (roughness D&amp;W, fluctuation strength e IPM)
+          sharpness (DIN, Aures, Bismarck e Fastl), loudness ECMA-418-2, roughness ECMA-418-2 e tonalidade. As demais métricas (roughness D&amp;W, fluctuation strength, IPM, TNR, PR e SII)
           não dependem do campo. O padrão é campo livre.
         </P>
       </Section>

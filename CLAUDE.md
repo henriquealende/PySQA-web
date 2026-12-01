@@ -1,106 +1,102 @@
 # PySQA Web — Project Memory
 
+Web version of PySQA (Python Sound Quality Analyser, desktop, PySide6): same layout and features, in the browser. Four modules: Post-Processing
+(the main workbench), System Analysis (FRF), Data Acquisition (recording) and Audio Preparation (auralization), plus a Documentation page.
+Deployed on Render as one FastAPI service that also serves the built frontend. `PROJECT_MAP.md` says what every folder is and what is obsolete;
+`README.md` is the user-facing description (keep its metric table and feature checklist in step with the code).
+
+## Working rules (read first)
+
+- **Language.** Henrique writes in Portuguese (pt-BR): answer in Portuguese. The interface and the Documentation exist in PT and EN (both must be
+  updated together); code, comments and this file are in English.
+- **Files on the OneDrive folder.** The Edit tool and `cat >>` have truncated files here. Change existing files with a Python read-modify-write that
+  replaces an exact, unique string and aborts when it does not match exactly once (`dev-tests/edits.py` is the helper); write whole new files with a
+  heredoc or a file commit. Keep each file's line endings (most are LF; `frontend/src/i18n/locales/*/plot.ts` and part of `refs.ts` have CRLF).
+  Afterwards check `git diff --stat`: a file that lost lines was truncated.
+- **Paths.** Windows: `C:\Users\alend\OneDrive\Documentos\UFSC\PÓS-DOUTORADO\PSYCHOBOX\PySQA-Web\PySQA-Web\PySQA web\` (this repository; note the space in
+  `PySQA web`). From a Linux shell on the device: `$HOME/mnt/PSYCHOBOX/PySQA-Web/PySQA-Web/PySQA web`. The folders above the repository
+  (`PySQA-Web/CLAUDE.md`, `PySQA_Web_Plan.md`, `zinOxI1C`) are old; ignore them.
+- **Running things.** `backend/.venv` is a Windows virtualenv: use `.venv\Scripts\python.exe` on Windows. In a Linux shell install the requirements
+  (`pip install -r backend/requirements.txt`) and run from `backend/`. Start locally with `start_backend.ps1` and `start_frontend.ps1`; the Vite dev server
+  proxies `/api` to `localhost:8000`.
+- **Checks before saying "done".** Backend: the `dev-tests` below. Frontend: `node node_modules/typescript/bin/tsc --noEmit -p tsconfig.json` (about
+  75 s). It reports **6 errors that were already there** (TS2769 about Plotly `title` typings in `PlotPanel.tsx`); anything beyond them is new.
+  `vite build` does not type-check.
+
 ## Stack
-- **Frontend**: React + TypeScript + Vite + Tailwind CSS + Plotly.js (react-plotly.js)
-- **Backend**: FastAPI (Python) + mosqito + scipy + soundfile + numpy
-- **State**: Zustand
-- **Port**: Frontend dev server proxies `/api` → `http://localhost:8000`
 
-## Colors
-- Teal `#50b89e` — time domain / primary
-- Orange `#ed693b` — frequency domain
-- Amber `#ffa94d` — envelope
+- **Frontend** (`frontend/src/`): React + TypeScript + Vite + Tailwind, Plotly (react-plotly.js), Zustand (`store/useStore.ts`). `pages/` (PostProcessing,
+  SystemAnalysis, DataAcquisition, Auralization, Docs), `components/` (`PlotPanel.tsx`, `MetricSelector.tsx`, `ProcessingModal.tsx`...), `api/`, `utils/`,
+  `i18n/locales/{en,pt}/*.ts` (loaded with `import.meta.glob`; metric names in the selector are plain English, group labels use keys).
+- **Backend** (`backend/`): FastAPI. `routers/` (audio, processing, export, frf, feedback, auralization), `services/` (`audio_service.py`, `session_store.py`,
+  `frf_service.py`), `psychoacoustics/`, `processing/` (filters, windows), `auralization/`, `utils/` (`limits.py`, `lang.py`, `series_stats.py`).
+  Libraries: MoSQITo (Apache-2.0), `sottek-hearing-model==0.1.13`, scipy, numpy, soundfile, h5py (SOFA), openpyxl, pyuff.
+- **Sessions** live in memory and in `tmp_sessions/` (ephemeral on Render: lost on restart; the browser keeps a copy of the uploaded files and restores them).
+- Colours: teal `#50b89e` time domain / primary, orange `#ed693b` frequency domain, amber `#ffa94d` envelope.
 
-## Paths
-- Bash: `/sessions/determined-laughing-hamilton/mnt/PSYCHOBOX/PySQA-Web/PySQA-Web/`
-- Windows: `C:\Users\alend\OneDrive\Documentos\UFSC\PÓS-DOUTORADO\PSYCHOBOX\PySQA-Web\PySQA-Web\`
+## Metrics (keys of `_dispatch_metric` in `services/audio_service.py`)
 
-## CRITICAL FILE-WRITE RULE
-**Edit tool and `cat >>` TRUNCATE files on Windows OneDrive mount.**
-- Full rewrites: use `cat > file << 'ENDOFFILE'` bash heredoc
-- Targeted in-place changes in large files: use Python string-replacement scripts
+| Key | What | Where it comes from | Field type |
+|---|---|---|---|
+| `loudness_zwk` | Loudness ISO 532-1 (stationary global + time-varying curve at 48 kHz) | MoSQITo | yes |
+| `loudness_ecma` | Loudness ECMA-418-2 | Sottek Hearing Model: `ecma_fast/` lean copy, then the package, then MoSQITo | yes |
+| `sharpness_din` | Sharpness DIN 45692 (own specific curve, global from MoSQITo) | `psychoacoustics/sharpness_din.py` | yes |
+| `sharpness_aures`, `sharpness_bismarck`, `sharpness_fastl` | Same, other weighting g(z) | `psychoacoustics/extra_metrics.py` (MoSQITo) | yes |
+| `roughness_dw` | Roughness Daniel & Weber; global is the 90th percentile | MoSQITo | no |
+| `roughness_ecma` | Roughness ECMA-418-2 | `sottek-hearing-model` package | yes |
+| `fluctuation_strength` | In-house model inspired by Fastl & Zwicker, calibrated to 1 vacil at (1 kHz, 100 % AM, 4 Hz, 60 dB). **Not standardized; the weakest metric** | `psychoacoustics/fluctuation_strength.py` | no |
+| `tonality_ecma` | Tonality ECMA-418-2, Exact and Fast precision | `ecma_fast/tonality_exact.py` (same results as the package, a sixth of the memory) | yes |
+| `ipm` | Impulsive Prominence Metric: Henrique's own work (thesis, 2024), rewritten in October 2026; the previous version is `mpi_legacy.py` | `psychoacoustics/mpi.py` | no |
+| `tnr_ecma`, `pr_ecma` | Tone-to-noise and prominence ratio, ECMA-74 Annex D, stem plot; MoSQITo publishes **no validation values** for them | `extra_metrics.py` | no |
+| `sii_ansi` | Speech Intelligibility Index, ANSI S3.5, noise = the recording, speech = "normal" standard spectrum; needs a **calibrated** file and fs ≥ 16 kHz | `extra_metrics.py` | no |
 
----
+- **Field type** (free / diffuse) is a sidebar option passed to the metrics marked "yes".
+- **Microphone calibration:** the user gives mV/Pa and the full-scale voltage (default 1 V); `calibration_pa = (fs_voltage × 1000) / sensitivity_mv_pa`, applied in
+  `_calibrated_mono()` before every metric and kept per file in `AudioEntry.calibration_pa` (cached metrics are keyed by it).
+- **Statistics** (N5 … N95, `utils/series_stats.py`): only for metrics that return `time_data`.
+- **Batch** (`pages/PostProcessing/BatchPanel.tsx`): any metric, several files, XLSX export, pass/fail limits, and amber annoyance columns:
+  `SIL = −25.95 + 10.24·N + 13.29·S + 7.75·R + 0.13·IPM` (thesis regression, fitted on refrigerator sounds; N loudness ZWK, S sharpness DIN, R roughness D&W) and
+  `ZWK = N·[1 + √(wS² + wFR²)]`, the Zwicker–Fastl psychoacoustic annoyance with `wS = (S−1.75)·0.25·log10(N+10)` for S > 1.75 and
+  `wFR = 2.18/N^0.4 · (0.4·F + 0.6·R)`; it uses the stationary loudness in place of N5. User-defined weighted models (`ModelEditor.tsx`, `utils/batchModels.ts`) also become columns.
 
-## Implemented Features
+## Adding a metric (checklist; the six metrics of December 2026 are the model)
 
-### Backend (`backend/`)
-- `main.py`: global exception handler (full traceback in JSON), `/api/health` endpoint
-- `routers/audio.py`:
-  - Upload, delete, list, stream WAV files
-  - `/waveform`, `/spectrum` endpoints
-  - `/spectrogram` — query params: `nfft`, `overlap`, `window`, `cmap`, `freq_scale`, `fmax`, `dyn_range`
-  - `/octave` — query param: `weighting` (Z / A)
-  - `/envelope` — query params: `smoothing_ms`, `lpf_hz`
-  - `/metrics` (POST) — `metric_key`, `field_type` (free / diffuse)
-  - `/batch` (POST) — `audio_ids`, `metric_keys`, `field_type`
-  - `/calibrate` (POST) — `sensitivity_mv_pa`, `fs_voltage`; DELETE to clear
-  - Signal processing: Filtering (HP/LP Butterworth), Windowing (Hann/Hamming/Blackman/Bartlett/FlatTop/Boxcar), Weighting (A/C/Z), Harmonic Notch, 1/3-Octave EQ, Loudness Adjustment
-- `services/audio_service.py`:
-  - `compute_spectrogram(entry, params)` — full param support
-  - `compute_octave_bands(entry, weighting)` — Z/A weighting
-  - `compute_envelope(entry, smoothing_ms, lpf_hz)` — moving avg + Butterworth LPF
-  - `compute_metric(entry, metric_key, field_type)` — cache-aware, applies calibration
-  - `_calibrated_mono(entry)` — scales signal by `calibration_pa` if set
-  - Psychoacoustic metrics: Loudness ZWK/ECMA, Sharpness DIN, Roughness D&W/ECMA, Fluctuation Strength, Tonality ECMA, IPM
-  - Field type (free/diffuse) passed to: Loudness ZWK, Sharpness DIN, Tonality ECMA
-- `services/session_store.py`:
-  - `AudioEntry` dataclass with `calibration_pa: Optional[float]`
-  - In-memory session store
+1. **Compute.** A pure function in `backend/psychoacoustics/` returning the result dictionary: `global`, `unit`, `x_axis`, `x_label`, `y_axis`, `y_label`,
+   `plot_type` (`bar_or_line`, `bar`, `line` or `stem`) and optionally `time_data {t, values}`, `threshold`, `x_scale: "log"`, `prominent`, or `error`. Wrap it in a
+   `_metric_*` function in `audio_service.py` (catch exceptions into `{"error": ...}`, translate messages with `msg(pt, en)`) and add the key to `_dispatch_metric`.
+2. **Limits** (`utils/limits.py`): `COST` (base MB, MB per second of 48 kHz audio, **measured**; say in the comment whether on Render or not), `TIME` if it is slow, `LABELS` (pt, en).
+   A computation holds the single compute slot (`heavy_slot`); the ones expected to exceed `MAX_COMPUTE_S` are refused with the length that fits.
+3. **Frontend:** `types/index.ts` (`MetricKey`), `MetricSelector.tsx` (`GROUPS`), `utils/analysisConfig.ts` (`METRICS`, so saved configurations stay valid),
+   `utils/batchModels.ts` (`MODEL_METRICS`), `BatchPanel.tsx` (`BATCH_METRICS`, `METRIC_UNITS`). `PlotPanel.tsx` only for a new `plot_type`.
+4. **Documentation, PT and EN:** a `<Section id="m-…">` in `pages/Docs/PostProcessingDoc.tsx` and `PostProcessingDocEn.tsx`, the field-type sentence and the
+   summary row; `<Cite ids>` must exist in `pages/Docs/refs.ts`. Then `README.md` (metric table and feature checklist) and `PROJECT_MAP.md`.
+5. **Test:** `dev-tests/test_extra_metrics.py` is the template (no server: module, dispatch, limits). Compare with a reference value or with the library's own function.
+6. Run the checks listed under "Working rules".
 
-### Frontend (`frontend/src/`)
-- **`types/index.ts`**: `AudioFile`, `ViewMode`, `FieldType`, `MetricKey`, `SpectrogramParams`, `EnvelopeParams`, `MetricResult`, `WaveformData`, `SpectrumData`, `SpectrogramData`, `OctaveData`, `EnvelopeData`, `BatchRow`
-- **`store/useStore.ts`**: `spectrogramParams`, `envelopeParams`, `octaveWeighting`, `fieldType`, `calibrations` + all setters
-- **`api/audioApi.ts`**: `fetchSpectrogram(params?)`, `fetchOctave(weighting)`, `fetchEnvelope(params?)`, `fetchMetric(…, fieldType)`, `fetchBatch(…, fieldType)`, `setCalibration()`, `clearCalibration()`
-- **`components/PlotPanel.tsx`**:
-  - NormalView: waveform + spectrum
-  - MetricView: time-varying + frequency display, reads `fieldType` from store
-  - SpectrogramView: ⚙ gear settings (NFFT, overlap, window, colormap, freq scale, fmax, dyn range)
-  - OctaveView: ⚙ gear settings (Z / A weighting)
-  - EnvelopeView: ⚙ gear settings (smoothing ms, LPF cutoff Hz)
-  - Settings panel: Apply button defers API call until confirmed
-- **`components/ProcessingModal.tsx`**: Filtering, Windowing (with waveform overlay), Weighting, Loudness Adj. tabs — fully in English
-- **`pages/PostProcessing/PostProcessingPage.tsx`**:
-  - File upload/dropzone, audio list, metric selector
-  - **Field type selector** (Free-field / Diffuse) in sidebar
-  - **Mic calibration** input (mV/Pa) per file in sidebar
-  - Export button
-- **`pages/PostProcessing/BatchPanel.tsx`**:
-  - Psychoacoustic metric toggles
-  - **Annoyance SIL** checkbox (−25.95 + 10.24·N + 13.29·S + 7.75·R + 0.13·IPM%): auto-adds required metrics
-  - **Annoyance ZWK** checkbox (N·[1 + √(ws²+wf²+wr²)]): auto-adds required metrics
-  - Shows field type in use; annoyance columns shown in amber
-  - XLSX export includes annoyance columns
+## Tests (`dev-tests/`, see its README)
 
----
+Run from `backend/` with the virtualenv's Python. Server tests start their own server on a port 83xx (they need the whole backend, including `auralization/catalog.json`):
+`test_jobs`, `test_fidelity`, `test_section`, `test_limits`, `test_ids`, `test_export` (149 checks, all must end `FAILS: 0 []`), plus `test_lang` and `test_aural` (needs `h5py`).
+No server: `test_frf`, `test_extra_metrics`, `test_batch_limits`. `test_aweight.js` and `test_worklet.js` run under Node. `bench_ecma.py` benchmarks the ECMA-418-2 code against the
+package. `archive/` holds one-off diagnostics. When a new metric touches `limits.py`, run at least `test_limits`, `test_section` and `test_extra_metrics`.
 
-## Annoyance Model Formulas
-- **SIL**: `−25.95 + 10.24·N + 13.29·S + 7.75·R + 0.13·(IPM×100)`
-  - Requires: Loudness ZWK (N, sone), Sharpness DIN (S, acum), Roughness DW (R, asper), IPM
-- **ZWK** (Zwicker-Fastl PA): `N · [1 + √(ws² + wf² + wr²)]`
-  - ws = 0.25·max(0, S−1.75), wf = 0.15·FS, wr = 0.1·R
-  - Requires: Loudness ZWK, Sharpness DIN, Roughness DW, Fluctuation Strength
+## Hosting limits (Render Standard: 2 GB, 1 CPU, ephemeral disk)
 
-## Microphone Calibration
-- User enters sensitivity in mV/Pa + FS voltage (default 1 V)
-- `calibration_pa = (fs_voltage × 1000) / sensitivity_mv_pa`
-- Applied in `_calibrated_mono()` before all metric computations
-- Stored per-file in `AudioEntry.calibration_pa`; cached metrics keyed by cal value
+`render.yaml` sets `PYSQA_MEMORY_MB=2048`; the limits are read in `utils/limits.py` (`PYSQA_*` variables). ECMA-418-2 roughness and tonality accept only a few seconds of
+audio on the site (see `COST` and `TIME`; running locally removes the limit). Bug reports go through `routers/feedback.py` (webhook / e-mail variables set in the Render dashboard).
 
----
+## Licence and reuse of code
 
-## Remaining (Medium/Low Priority)
-### Medium
-- Export to PDF report (waveform + metrics + spectrogram screenshot)
-- Comparison mode (overlay two audio files on same plot)
-- Statistical summary panel (L_eq, L_peak, L_90, etc.)
-- Time-frequency cursor readout
+PySQA Web is **AGPL-3.0-only** (`LICENSE`); the IPM files carry Henrique's copyright. `psychoacoustics/ecma_fast/` are modified copies of `sottek-hearing-model` (the headers say so).
+Code can be brought in from MIT, BSD, Apache-2.0 and GPL-3.0(-or-later) projects. **Do not copy** code with no licence (e.g. `fluctuation-strength-TUe`), code free only for
+research (Moore et al. `tv2018.m`, ISO 532-3: commercial use needs their permission) or CC-BY-NC (SQAT up to v1.3 at repository level). Read the `LICENSE` file at the exact
+tag before porting: the LISQM page and SQAT's GitHub page disagreed about v2.0 (GPL-3.0-or-later, with BSD/MIT exceptions, according to LISQM). Writing a model again from its paper is not copying code.
 
-### Low
-- Dark/light theme toggle
-- Keyboard shortcuts
-- Undo/redo for processing steps
+## Roadmap (from the LISQM review, https://zhenxianli.github.io/LISQM/index.html)
 
-### Unimplemented Modules (from Python original)
-- **System Analysis** (FRF — Frequency Response Function): requires stimulus + response WAV pair, H1/H2/Hv estimator
-- **Data Acquisition**: real-time audio capture, not feasible in pure web without Web Audio API bridge
+- **Done:** sharpness Aures / von Bismarck / Fastl, TNR, PR, SII.
+- **Next:** replace `fluctuation_strength` with a validated model (Osses et al. 2016, or ECMA-418-2 Clause 9; write it from the papers); Aures tonality; psychoacoustic
+  annoyance of More (2010) and Di et al. (2016) as alternatives to the Zwicker–Fastl one; tonal audibility (ISO 1996-2, ISO/TS 20065, DIN 45681).
+- **Pending checks:** validate TNR/PR/SII against a reference tool; measure the `COST` of the new metrics on Render (the entries come from a sandbox).
+- **Not planned:** PyTorch-based libraries (memory), MATLAB-only toolboxes, ISO 532-3 (licence), EPNL (aircraft noise).
+- Product ideas from the old list, not checked since (some may already exist): PDF report, time-frequency cursor readout, theme toggle, keyboard shortcuts, undo/redo of processing steps.

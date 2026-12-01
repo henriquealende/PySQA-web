@@ -55,7 +55,7 @@ export default function PostProcessingDocEn() {
             ['Windowing', 'Multiplies a section by a window (Rectangular, Hanning, Hamming, Blackman, Bartlett, Kaiser)', 'Start, end, type'],
             ['Weighting', 'A or C frequency weighting', 'Curve'],
             ['Loudness adjustment', 'Adjusts the level of one file to match the loudness of another', 'Reference file'],
-            ['Metrics', 'Loudness (ISO 532-1 and ECMA-418-2), sharpness, roughness (D&W and ECMA), fluctuation strength, tonality, IPM', 'Free field or diffuse field'],
+            ['Metrics', 'Loudness (ISO 532-1 and ECMA-418-2), sharpness, roughness (D&W and ECMA), fluctuation strength, tonality, TNR/PR, IPM, SII', 'Free field or diffuse field'],
             ['Mic Calibration', 'Converts the digital signal to pascals (dB SPL)', 'Sensitivity in mV/Pa'],
             ['Batch', 'Several metrics on several files, plus annoyance models (SIL and ZWK)', 'Files, metrics, sections'],
             ['Export', 'WAV, XLSX and CSV', 'Chosen table'],
@@ -425,6 +425,20 @@ export default function PostProcessingDocEn() {
           </P>
         </Section>
 
+        <Section id="m-sharpness-variants" title="Sharpness – Aures, von Bismarck and Fastl" level={3}>
+          <P>
+            <strong>What they are:</strong> the same quantity as the DIN 45692 sharpness (unit <strong>acum</strong>, same ISO 532-1 specific loudness), with another
+            weighting g(z) of the high bands. The weighting of <strong>Aures</strong> also depends on the total loudness (the louder the sound, the more the high bands
+            count); those of <strong>von Bismarck</strong> <Cite ids={['bismarck1974']} /> and <strong>Fastl</strong> <Cite ids={['fastl2007']} /> do not, like DIN. The four are
+            anchored to 1 acum for the same reference noise (in PySQA&apos;s checks: 1.00 for DIN and Bismarck, 0.99 for Fastl and 0.94 for Aures), but for ordinary sounds
+            they give <strong>different numbers</strong>, sometimes by tens of percent. Use the one your reference or listening test used and compare only within it.
+          </P>
+          <P>
+            <strong>How PySQA computes it:</strong> with MoSQITo, from the specific loudness in the chosen field (free or diffuse), exactly as for DIN. The per-Bark curve is the
+            contribution of each band; the area under it is the global value. They are in the <K>Sharpness</K> group of the Metric menu and in the batch.
+          </P>
+        </Section>
+
         <Section id="m-roughness" title="Roughness – Daniel and Weber and ECMA-418-2" level={3}>
           <P>
             <strong>What it is:</strong> the sensation of “harshness” of rapidly modulated sounds (between about 20 and 300 Hz): engines, bearings,
@@ -495,6 +509,36 @@ export default function PostProcessingDocEn() {
           </P>
         </Section>
 
+        <Section id="m-tnr-pr" title="Tone-to-noise ratio and prominence ratio – ECMA-74" level={3}>
+          <P>
+            <strong>What they are:</strong> two classic ways of saying how much a tone stands out. The <strong>TNR</strong> compares the level of the tone with the noise in its
+            own critical band; the <strong>PR</strong> compares the critical band that holds the tone with the two neighbouring bands. Both are in <strong>dB</strong> and
+            follow Annex D of ECMA-74. A tone counts as <em>prominent</em> when its value passes a limit that depends on its frequency, set in the standard.
+          </P>
+          <P>
+            <strong>How to read the plot:</strong> one vertical line for each prominent tone, at its frequency, with its value; the tones found but not prominent appear as grey dots.
+            The <strong>global</strong> value adds the prominent tones as energies (10·log₁₀ of the sum of 10<sup>x/10</sup>, the number MoSQITo gives) and is 0 when there is none. The calculation uses the spectrum of the whole segment, so it suits <em>steady</em> sounds: for a sound that changes use a short segment or the
+            tonality of ECMA-418-2. They are ratios, so they do not need calibration, and they do not depend on the field type. They take about a second for 30 s of audio.
+          </P>
+          <Callout kind="warn" title="Check before relying on the number">
+            MoSQITo offers these two functions but publishes no validation values for them. Compare with a reference tool on a few of your own sounds before using
+            them in a report.
+          </Callout>
+        </Section>
+
+        <Section id="m-sii" title="Speech Intelligibility Index – ANSI S3.5" level={3}>
+          <P>
+            <strong>What it is:</strong> a number from 0 to 1 that says what fraction of the information of speech is still audible above the recording taken as
+            <em> background noise</em>. The speech is the standard spectrum of ANSI S3.5 for a <em>normal</em> vocal effort, and the calculation is done in critical bands, each one
+            weighted by its importance for understanding speech. As a rule of thumb, above about 0.75 the intelligibility is good and below about 0.45 it is poor.
+          </P>
+          <P>
+            <strong>What it needs:</strong> the file must be <strong>calibrated</strong> (microphone sensitivity in the left column), because the noise level in dB SPL is compared with the
+            level of the speech; without calibration the result has no meaning. The sample rate must be at least 16 kHz. The plot shows the contribution of each of the 21 bands
+            and the field type does not apply. It is quick (below one second for 30 s of audio).
+          </P>
+        </Section>
+
         <Section id="m-ipm" title="IPM – Impulsive Prominence Metric" level={3}>
           <P>
             <strong>What it is:</strong> a measure of how much <em>impulsive</em> sounds (clicks, bangs, compressor start-ups) stand out from the rest.
@@ -529,7 +573,7 @@ export default function PostProcessingDocEn() {
           A microphone measures the pressure at a point; the ear, however, receives sound differently depending on the environment. In a <strong>free field</strong>,
           the sound comes from one direction (anechoic room, open air); in a <strong>diffuse field</strong>, it arrives equally from all directions (reverberant room).
           The models correct the response of the ear according to this choice. In the sidebar, <K>Field Type</K> applies to: ISO 532-1 loudness,
-          sharpness, ECMA-418-2 loudness, ECMA-418-2 roughness and tonality. The other metrics (D&amp;W roughness, fluctuation strength and IPM)
+          sharpness (DIN, Aures, Bismarck and Fastl), ECMA-418-2 loudness, ECMA-418-2 roughness and tonality. The other metrics (D&amp;W roughness, fluctuation strength, IPM, TNR, PR and SII)
           do not depend on the field. The default is free field.
         </P>
       </Section>
