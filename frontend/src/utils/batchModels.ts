@@ -3,7 +3,7 @@ import type { BatchModel, MetricKey } from '../types'
 /** Metrics a user-defined model can weigh: the ones the batch computes. */
 export const MODEL_METRICS: Exclude<MetricKey, 'none'>[] = [
   'loudness_zwk', 'loudness_ecma', 'sharpness_din', 'roughness_dw', 'roughness_ecma', 'fluctuation_strength', 'tonality_ecma', 'ipm',
-  'sharpness_aures', 'sharpness_bismarck', 'sharpness_fastl', 'tnr_ecma', 'pr_ecma', 'sii_ansi',
+  'sharpness_aures', 'sharpness_bismarck', 'sharpness_fastl', 'tnr_ecma', 'pr_ecma', 'sii_ansi', 'fluctuation_ecma',
 ]
 
 export const modelKey = (id: string): string => `model_${id}`

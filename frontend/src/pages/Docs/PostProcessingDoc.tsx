@@ -484,6 +484,27 @@ export default function PostProcessingDoc() {
           </Callout>
         </Section>
 
+        <Section id="m-fluctuation-ecma" title="Fluctuation strength – ECMA-418-2" level={3}>
+          <P>
+            A edição de 2025 da ECMA-418-2 passou a normalizar também a fluctuation strength (cláusula 9) sobre o mesmo modelo auditivo de Sottek
+            <Cite ids={['ecma418']} />. Ela aparece <strong>ao lado</strong> do modelo próprio, e não no lugar dele: os dois dão valores
+            diferentes, e o normalizado é o que deve ser citado em relatórios. A unidade é o <strong>vacil</strong>, com a mesma referência
+            (1 vacil para um tom de 1 kHz a 60 dB com 100 % de modulação a 4 Hz).
+          </P>
+          <P>
+            O sinal passa pelo ouvido externo e médio, é dividido em 53 bandas auditivas (0,5 a 26,5 Bark HMS) e, em cada uma, o espectro do envelope
+            é ajustado por mínimos quadrados com pares de linhas espectrais; a modulação mais proeminente (e seus harmônicos) dá a fluctuation strength
+            específica, a cada 20 ms. O valor único é o <strong>percentil 90</strong> da curva no tempo, sem os primeiros 0,7 s, e a análise exige
+            pelo menos 1 s de sinal. É preciso um arquivo <strong>calibrado</strong> (em pascals) para o valor absoluto.
+          </P>
+          <Callout kind="info" title="Origem do código e validação">
+            É uma versão em NumPy do pacote <em>ecma418-torch</em> (A. A. Grathwohl, licença MIT), que reproduz o código de referência da norma.
+            Contra os arquivos de teste desse pacote, a diferença relativa é de no máximo 2 × 10<sup>-4</sup>, e o tom de calibração dá 0,994 vacil.
+            Por padrão, PySQA usa os parâmetros do código de referência dos autores da norma, que diferem do texto impresso por décimos de por cento.
+            Pede cerca de 12 MB de memória por segundo de áudio e leva aproximadamente 0,9 s por segundo de áudio.
+          </Callout>
+        </Section>
+
         <Section id="m-tonality" title="Tonalidade – ECMA-418-2" level={3}>
           <P>
             <strong>O que é:</strong> quanto o som contém componentes tonais audíveis (um zumbido, um apito) em meio ao ruído. Unidade:

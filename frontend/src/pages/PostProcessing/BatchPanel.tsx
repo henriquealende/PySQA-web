@@ -25,6 +25,7 @@ const BATCH_METRICS: { key: MetricKey; label: string; short: string }[] = [
   { key: 'roughness_dw',         label: 'Roughness D&W',   short: 'R (D&W)' },
   { key: 'roughness_ecma',       label: 'Roughness ECMA',  short: 'R (ECMA)' },
   { key: 'fluctuation_strength', label: 'Fluct. Strength', short: 'FS' },
+  { key: 'fluctuation_ecma',     label: 'Fluct. Str. ECMA', short: 'FS (ECMA)' },
   { key: 'tonality_ecma',        label: 'Tonality ECMA',   short: 'T' },
   { key: 'tnr_ecma',             label: 'TNR ECMA-74',     short: 'TNR' },
   { key: 'pr_ecma',              label: 'PR ECMA-74',      short: 'PR' },
@@ -234,7 +235,7 @@ export default function BatchPanel() {
     loudness_zwk: 'sone', loudness_ecma: 'sone',
     sharpness_din: 'acum', roughness_dw: 'asper', roughness_ecma: 'asper',
     sharpness_aures: 'acum', sharpness_bismarck: 'acum', sharpness_fastl: 'acum',
-    fluctuation_strength: 'vacil', tonality_ecma: 'tu', ipm: 'dB',
+    fluctuation_strength: 'vacil', fluctuation_ecma: 'vacil', tonality_ecma: 'tu', ipm: 'dB',
     tnr_ecma: 'dB', pr_ecma: 'dB', sii_ansi: '',
     annoyance_sil: 'AU', annoyance_zwk: 'AU',
   }

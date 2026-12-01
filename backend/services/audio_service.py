@@ -653,6 +653,8 @@ def _dispatch_metric(mono: np.ndarray, sr: int, key: str, field_type: str = "fre
         return _metric_tonal_ratio(mono, sr, "pr")
     if key == "sii_ansi":
         return _metric_sii(mono, sr)
+    if key == "fluctuation_ecma":
+        return _metric_fluctuation_ecma(mono, sr, diffuse=is_diffuse)
     raise ValueError(msg(f"Métrica desconhecida: {key}", f"Unknown metric: {key}"))
 
 
@@ -862,6 +864,30 @@ def _metric_sii(mono, sr):
         return extra_metrics.speech_intelligibility(mono, sr)
     except Exception as e:
         return {"error": str(e)}
+
+
+def _metric_fluctuation_ecma(mono, sr, diffuse=False):
+    """Fluctuation strength of ECMA-418-2 (clause 9), a NumPy port of ecma418-torch; it sits beside the in-house model."""
+    from psychoacoustics import fluctuation_ecma as fe
+    try:
+        r = fe.fluctuation_strength(mono, sr, soundfield="diffuse" if diffuse else "free")
+    except fe.FluctuationInputError as e:
+        return {"error": msg(f"A Fluctuation Strength (ECMA-418-2) não pode ser calculada: {e}.",
+                             f"The fluctuation strength (ECMA-418-2) cannot be computed: {e}.")}
+    except Exception as e:
+        return {"error": str(e)}
+    skip = fe.SKIP
+    return {
+        "global": round(float(r["single"]), 4),
+        "unit": "vacil",
+        "x_axis": (fe.Z).tolist(),
+        "x_label": "Bark HMS",
+        "y_axis": np.asarray(r["specific_avg"]).tolist(),
+        "y_label": "Specific Fluctuation Strength ECMA (vacil/Bark HMS)",
+        "plot_type": "bar_or_line",
+        "time_data": {"t": np.asarray(r["time"])[skip:].tolist(),
+                      "values": np.asarray(r["time_dependent"])[skip:].tolist()},
+    }
 
 
 def _ipm_input_error(exc) -> str:

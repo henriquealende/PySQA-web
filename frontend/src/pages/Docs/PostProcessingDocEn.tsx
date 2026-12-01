@@ -484,6 +484,27 @@ export default function PostProcessingDocEn() {
           </Callout>
         </Section>
 
+        <Section id="m-fluctuation-ecma" title="Fluctuation strength – ECMA-418-2" level={3}>
+          <P>
+            The 2025 edition of ECMA-418-2 also standardizes fluctuation strength (clause 9) on top of the same Sottek hearing model
+            <Cite ids={['ecma418']} />. It is offered <strong>beside</strong> the in-house model, not instead of it: the two give different
+            values, and the standardized one is the one to quote in reports. The unit is the <strong>vacil</strong>, with the same reference
+            (1 vacil for a 1 kHz tone at 60 dB with 100 % modulation at 4 Hz).
+          </P>
+          <P>
+            The signal goes through the outer and middle ear and is split into 53 auditory bands (0.5 to 26.5 Bark HMS); in each one the envelope
+            spectrum is fitted by least squares with pairs of spectral lines, and the most prominent modulation (with its harmonics) gives the
+            specific fluctuation strength, every 20 ms. The single value is the <strong>90th percentile</strong> of the curve over time, leaving out the first
+            0.7 s, and the analysis needs at least 1 s of signal. A <strong>calibrated</strong> file (in pascals) is needed for the absolute value.
+          </P>
+          <Callout kind="info" title="Origin of the code and validation">
+            It is a NumPy version of the <em>ecma418-torch</em> package (A. A. Grathwohl, MIT licence), which reproduces the standard's reference code.
+            Against that package's test files the relative difference is at most 2 × 10<sup>-4</sup>, and the calibration tone gives 0.994 vacil.
+            By default PySQA uses the parameters of the standard authors' reference code, which differ from the printed text by tenths of a percent.
+            It needs about 12 MB of memory per second of audio and takes about 0.9 s per second of audio.
+          </Callout>
+        </Section>
+
         <Section id="m-tonality" title="Tonality – ECMA-418-2" level={3}>
           <P>
             <strong>What it is:</strong> how much the sound contains audible tonal components (a hum, a whistle) amid the noise. Unit:

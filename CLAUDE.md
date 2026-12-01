@@ -45,6 +45,7 @@ Deployed on Render as one FastAPI service that also serves the built frontend. `
 | `roughness_dw` | Roughness Daniel & Weber; global is the 90th percentile | MoSQITo | no |
 | `roughness_ecma` | Roughness ECMA-418-2 | `sottek-hearing-model` package | yes |
 | `fluctuation_strength` | In-house model inspired by Fastl & Zwicker, calibrated to 1 vacil at (1 kHz, 100 % AM, 4 Hz, 60 dB). **Not standardized; the weakest metric** | `psychoacoustics/fluctuation_strength.py` | no |
+| `fluctuation_ecma` | Fluctuation strength ECMA-418-2 clause 9 (vacil), global = 90th percentile; NumPy port of ecma418-torch (MIT, keep the notice in the file header); uses the reference-code parameters (newton_cap 0.2, require_fundamental), not the printed ones; needs ≥ 1 s; ~12 MB and ~0.9 s per second of audio | `psychoacoustics/fluctuation_ecma.py` | yes |
 | `tonality_ecma` | Tonality ECMA-418-2, Exact and Fast precision | `ecma_fast/tonality_exact.py` (same results as the package, a sixth of the memory) | yes |
 | `ipm` | Impulsive Prominence Metric: Henrique's own work (thesis, 2024), rewritten in October 2026; the previous version is `mpi_legacy.py` | `psychoacoustics/mpi.py` | no |
 | `tnr_ecma`, `pr_ecma` | Tone-to-noise and prominence ratio, ECMA-74 Annex D, stem plot; MoSQITo publishes **no validation values** for them | `extra_metrics.py` | no |
@@ -94,8 +95,8 @@ tag before porting: the LISQM page and SQAT's GitHub page disagreed about v2.0 (
 
 ## Roadmap (from the LISQM review, https://zhenxianli.github.io/LISQM/index.html)
 
-- **Done:** sharpness Aures / von Bismarck / Fastl, TNR, PR, SII.
-- **Next:** replace `fluctuation_strength` with a validated model (Osses et al. 2016, or ECMA-418-2 Clause 9; write it from the papers); Aures tonality; psychoacoustic
+- **Done:** sharpness Aures / von Bismarck / Fastl, TNR, PR, SII, fluctuation strength ECMA-418-2 (beside the in-house one).
+- **Next:** decide whether `fluctuation_strength` (in-house) is retired in favour of `fluctuation_ecma`; Aures tonality; psychoacoustic
   annoyance of More (2010) and Di et al. (2016) as alternatives to the Zwicker–Fastl one; tonal audibility (ISO 1996-2, ISO/TS 20065, DIN 45681).
 - **Pending checks:** validate TNR/PR/SII against a reference tool; measure the `COST` of the new metrics on Render (the entries come from a sandbox).
 - **Not planned:** PyTorch-based libraries (memory), MATLAB-only toolboxes, ISO 532-3 (licence), EPNL (aircraft noise).

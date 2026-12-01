@@ -31,6 +31,7 @@ export type MetricKey =
   | 'tnr_ecma'
   | 'pr_ecma'
   | 'sii_ansi'
+  | 'fluctuation_ecma'
 
 export interface SpectrogramParams {
   nfft: number

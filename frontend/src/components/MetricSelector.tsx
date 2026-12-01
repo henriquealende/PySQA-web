@@ -40,6 +40,7 @@ const GROUPS: Group[] = [
     label: 'Other metrics', labelKey: 'pp.metric.otherMetrics',
     items: [
       { key: 'fluctuation_strength', label: 'Fluctuation Strength', fullLabel: 'Fluctuation Strength' },
+      { key: 'fluctuation_ecma',     label: 'Fluct. Strength ECMA-418-2', fullLabel: 'Fluctuation Strength ECMA-418-2' },
       { key: 'tonality_ecma',        label: 'Tonality ECMA-418-2',     fullLabel: 'Tonality ECMA-418-2' },
       { key: 'tnr_ecma',             label: 'TNR ECMA-74',             fullLabel: 'Tone-to-noise ratio ECMA-74' },
       { key: 'pr_ecma',              label: 'PR ECMA-74',              fullLabel: 'Prominence ratio ECMA-74' },

@@ -45,7 +45,7 @@ export class ConfigError extends Error {
 const VIEW_MODES: ViewMode[] = ['normal', 'spectrogram', 'octave', 'envelope']
 const METRICS: MetricKey[] = [
   'none', 'loudness_zwk', 'loudness_ecma', 'sharpness_din', 'roughness_dw', 'roughness_ecma', 'fluctuation_strength', 'tonality_ecma', 'ipm',
-  'sharpness_aures', 'sharpness_bismarck', 'sharpness_fastl', 'tnr_ecma', 'pr_ecma', 'sii_ansi',
+  'sharpness_aures', 'sharpness_bismarck', 'sharpness_fastl', 'tnr_ecma', 'pr_ecma', 'sii_ansi', 'fluctuation_ecma',
 ]
 const ANNOYANCE = ['sil', 'zwk']
 

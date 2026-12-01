@@ -71,7 +71,7 @@ The main workbench. Load WAV files, look at them in four ways, compute psychoaco
 | Loudness (ISO 532-1 Zwicker, ECMA-418-2) | How loud it sounds | sone |
 | Sharpness (DIN 45692; also Aures, von Bismarck, Fastl) | How "shrill" or bright it sounds | acum |
 | Roughness (Daniel & Weber, ECMA-418-2) | The harsh, rattling feeling of fast modulation | asper |
-| Fluctuation Strength | The slow wobble of modulation | vacil |
+| Fluctuation Strength (in-house model, ECMA-418-2) | The slow wobble of modulation | vacil |
 | Tonality (ECMA-418-2) | How much a pure tone stands out of the noise | tu |
 | IPM (Impulsive Prominence Metric) | How much impulsive events (clicks, bangs) stand out | dB |
 | TNR and PR (ECMA-74) | How far each tone stands above the noise, or above the neighbouring bands | dB |
@@ -417,6 +417,7 @@ PySQA web/
 | Sharpness Aures, von Bismarck, Fastl | Done (MoSQITo) |
 | Roughness Daniel & Weber | Done |
 | Fluctuation Strength D&W | Done |
+| Fluctuation Strength ECMA-418-2 | Done (NumPy port of ecma418-torch, MIT; checked against its fixtures) |
 | IPM (Impulsive Prominence Metric) | Done |
 | Loudness ECMA-418-2 | Done (requires sottek_hearing_model) |
 | Roughness ECMA-418-2 | Done (requires sottek_hearing_model) |
