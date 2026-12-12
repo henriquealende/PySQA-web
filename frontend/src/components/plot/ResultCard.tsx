@@ -49,7 +49,6 @@ function buildDefs(metricKey: string, A: MetricResult, method: 'stationary' | 't
       { key: 'lt', label: t('plot.card.toneLt'), get: d => d.decisive?.lt },
       { key: 'lg', label: t('plot.card.toneLg'), get: d => d.decisive?.lg },
       { key: 'av', label: t('plot.card.toneAv'), get: d => d.decisive?.av },
-      { key: 'ns', label: t('plot.card.spectraTonal'), get: d => d.n_spectra_tonal },
     ]
   }
   if (metricKey === 'modulation_spectrum') {

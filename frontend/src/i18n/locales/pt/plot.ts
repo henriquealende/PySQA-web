@@ -143,7 +143,6 @@ export default {
   'plot.card.toneLt': 'L_T do tom (dB)',
   'plot.card.toneLg': 'L_G da banda crítica (dB)',
   'plot.card.toneAv': 'índice de mascaramento a_v (dB)',
-  'plot.card.spectraTonal': 'espectros com tom',
   'plot.metric.heatmapCompare': 'Com arquivos comparados, o gráfico mostra a profundidade de modulação do sinal inteiro (média das bandas ponderada pela potência) de cada arquivo; selecione um só arquivo para ver o mapa por banda.',
   'plot.metric.modBand': 'Banda (Bark)',
   'plot.trace.interval': 'LAeq por intervalo',
