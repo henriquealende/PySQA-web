@@ -9,6 +9,21 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 
 ## [Unreleased]
 
+### Fixed
+- **SII (ANSI S3.5)** is now computed by `psychoacoustics/sii.py`, written from the standard (one-third octave procedure, Table 3), and checked
+  against the two test cases of the ASA working group's reference program (0.445 and 0.438). MoSQITo 1.2.1 compared the noise *band* level
+  with the speech spectrum in dB *per Hz*, so the noise counted 16–30 dB too high (#36).
+- **TNR and PR (ECMA-74)**: MoSQITo's method with two corrections (`psychoacoustics/ecma74_tonal.py`). The tone level is always the sum of the
+  lines of its peak (a 500 Hz tone gave a TNR of 2.8 dB instead of 19.3 dB), and the critical bands are summed over the whole spectrum, not
+  the spectrum cut at 89.1 Hz (PR of a 125 Hz tone 3 dB high). Both now stay within 0.5 dB of the definition from 125 Hz to 3 kHz (#35).
+- Documentation > Validation: 11 new cases (TNR and PR of tones in white noise, SII reference program cases, noise spectrum level).
+
+### Results that change
+- SII: much higher than before for the same recording (white noise of 20 dB/Hz: 0.04 → 0.50); 18 one-third octave bands instead of 21
+  critical bands in the plot. SII values computed before must be redone.
+- TNR: tones that MoSQITo measured from a single line rise by up to ~16 dB, and may become prominent. PR of tones below ~300 Hz changes
+  by up to ~3 dB.
+
 ## [0.6.0] - 2026-12-12
 
 Phase 3C (listening test), the home page and the project registry. Pull requests #59, #63, #64, #66 and #67.

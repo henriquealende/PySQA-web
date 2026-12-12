@@ -1,6 +1,6 @@
 {
- "generated": "2026-12-12 18:40:40 UTC",
- "app_version": "0.5.0",
+ "generated": "2026-12-12 22:11:36 UTC",
+ "app_version": "0.6.0",
  "libraries": {
   "python": "3.12.3",
   "numpy": "2.5.3",
@@ -11,9 +11,9 @@
   "openpyxl": "3.1.5",
   "libsndfile": "1.2.2"
  },
- "n_cases": 102,
- "n_pass": 102,
- "n_pending_source": 8,
+ "n_cases": 113,
+ "n_pass": 113,
+ "n_pending_source": 12,
  "command": "python dev-tests/validation.py",
  "cases": [
   {
@@ -1859,6 +1859,250 @@
    "unit": "",
    "pass": true,
    "source_checked": true
+  },
+  {
+   "group": "TNR and PR (ECMA-74)",
+   "case": {
+    "pt": "TNR de um tom de 1000 Hz",
+    "en": "TNR of a 1000 Hz tone"
+   },
+   "source": "ECMA-74, Annex D.8: TNR = L_tone − L_noise, with L_noise the noise in the critical band delta_fc = 25 + 75 (1 + 1.4 (f/1 kHz)^2)^0.69 around the tone, so for white noise of spectrum level N: TNR = L_tone − N − 10 lg delta_fc",
+   "signal": {
+    "pt": "Senoide de 1000 Hz (70 dB SPL) + ruído branco de 30 dB/Hz, 10 s",
+    "en": "1000 Hz sine (70 dB SPL) + white noise of 30 dB/Hz, 10 s"
+   },
+   "expected": 17.89904395773555,
+   "obtained": 18.045154792317142,
+   "mode": "abs",
+   "tolerance": 0.5,
+   "tolerance_text": "±0.5 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "TNR and PR (ECMA-74)",
+   "case": {
+    "pt": "PR de um tom de 1000 Hz",
+    "en": "PR of a 1000 Hz tone"
+   },
+   "source": "ECMA-74, Annex D.9: PR = 10 lg W_M − 10 lg((W_L + W_U)/2) over the critical band of the tone and its two neighbours (below 171.4 Hz the lower band is scaled to 100 Hz); band edges of D.10",
+   "signal": {
+    "pt": "Senoide de 1000 Hz (70 dB SPL) + ruído branco de 30 dB/Hz, 10 s",
+    "en": "1000 Hz sine (70 dB SPL) + white noise of 30 dB/Hz, 10 s"
+   },
+   "expected": 18.072561908105833,
+   "obtained": 18.03054031074842,
+   "mode": "abs",
+   "tolerance": 0.5,
+   "tolerance_text": "±0.5 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": false,
+   "note": {
+    "pt": "As bordas das bandas vizinhas (D.10) vêm das equações citadas pelo MoSQITo e ainda não foram lidas no texto da ECMA-74; para ruído branco elas mudam o PR em poucos décimos de dB.",
+    "en": "The edges of the neighbouring bands (D.10) come from the equations MoSQITo cites and were not read in the text of ECMA-74 yet; for white noise they move the PR by a few tenths of a dB."
+   }
+  },
+  {
+   "group": "TNR and PR (ECMA-74)",
+   "case": {
+    "pt": "TNR de um tom de 500 Hz",
+    "en": "TNR of a 500 Hz tone"
+   },
+   "source": "ECMA-74, Annex D.8: TNR = L_tone − L_noise, with L_noise the noise in the critical band delta_fc = 25 + 75 (1 + 1.4 (f/1 kHz)^2)^0.69 around the tone, so for white noise of spectrum level N: TNR = L_tone − N − 10 lg delta_fc",
+   "signal": {
+    "pt": "Senoide de 500 Hz (70 dB SPL) + ruído branco de 30 dB/Hz, 10 s",
+    "en": "500 Hz sine (70 dB SPL) + white noise of 30 dB/Hz, 10 s"
+   },
+   "expected": 19.308673304191757,
+   "obtained": 19.329851141741585,
+   "mode": "abs",
+   "tolerance": 0.5,
+   "tolerance_text": "±0.5 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "O MoSQITo 1.2.1 dá 2,8 dB neste caso (o tom medido por uma única raia); o PySQA corrige isso (issue #35).",
+    "en": "MoSQITo 1.2.1 gives 2.8 dB here (the tone taken from a single FFT line); PySQA corrects it (issue #35)."
+   }
+  },
+  {
+   "group": "TNR and PR (ECMA-74)",
+   "case": {
+    "pt": "PR de um tom de 500 Hz",
+    "en": "PR of a 500 Hz tone"
+   },
+   "source": "ECMA-74, Annex D.9: PR = 10 lg W_M − 10 lg((W_L + W_U)/2) over the critical band of the tone and its two neighbours (below 171.4 Hz the lower band is scaled to 100 Hz); band edges of D.10",
+   "signal": {
+    "pt": "Senoide de 500 Hz (70 dB SPL) + ruído branco de 30 dB/Hz, 10 s",
+    "en": "500 Hz sine (70 dB SPL) + white noise of 30 dB/Hz, 10 s"
+   },
+   "expected": 19.345729527500218,
+   "obtained": 19.204387584159676,
+   "mode": "abs",
+   "tolerance": 0.5,
+   "tolerance_text": "±0.5 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": false,
+   "note": {
+    "pt": "As bordas das bandas vizinhas (D.10) vêm das equações citadas pelo MoSQITo e ainda não foram lidas no texto da ECMA-74; para ruído branco elas mudam o PR em poucos décimos de dB.",
+    "en": "The edges of the neighbouring bands (D.10) come from the equations MoSQITo cites and were not read in the text of ECMA-74 yet; for white noise they move the PR by a few tenths of a dB."
+   }
+  },
+  {
+   "group": "TNR and PR (ECMA-74)",
+   "case": {
+    "pt": "TNR de um tom de 3000 Hz",
+    "en": "TNR of a 3000 Hz tone"
+   },
+   "source": "ECMA-74, Annex D.8: TNR = L_tone − L_noise, with L_noise the noise in the critical band delta_fc = 25 + 75 (1 + 1.4 (f/1 kHz)^2)^0.69 around the tone, so for white noise of spectrum level N: TNR = L_tone − N − 10 lg delta_fc",
+   "signal": {
+    "pt": "Senoide de 3000 Hz (70 dB SPL) + ruído branco de 30 dB/Hz, 10 s",
+    "en": "3000 Hz sine (70 dB SPL) + white noise of 30 dB/Hz, 10 s"
+   },
+   "expected": 13.195249137038868,
+   "obtained": 13.264241292076925,
+   "mode": "abs",
+   "tolerance": 0.5,
+   "tolerance_text": "±0.5 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "TNR and PR (ECMA-74)",
+   "case": {
+    "pt": "PR de um tom de 3000 Hz",
+    "en": "PR of a 3000 Hz tone"
+   },
+   "source": "ECMA-74, Annex D.9: PR = 10 lg W_M − 10 lg((W_L + W_U)/2) over the critical band of the tone and its two neighbours (below 171.4 Hz the lower band is scaled to 100 Hz); band edges of D.10",
+   "signal": {
+    "pt": "Senoide de 3000 Hz (70 dB SPL) + ruído branco de 30 dB/Hz, 10 s",
+    "en": "3000 Hz sine (70 dB SPL) + white noise of 30 dB/Hz, 10 s"
+   },
+   "expected": 13.15941439585648,
+   "obtained": 13.233395327783796,
+   "mode": "abs",
+   "tolerance": 0.5,
+   "tolerance_text": "±0.5 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": false,
+   "note": {
+    "pt": "As bordas das bandas vizinhas (D.10) vêm das equações citadas pelo MoSQITo e ainda não foram lidas no texto da ECMA-74; para ruído branco elas mudam o PR em poucos décimos de dB.",
+    "en": "The edges of the neighbouring bands (D.10) come from the equations MoSQITo cites and were not read in the text of ECMA-74 yet; for white noise they move the PR by a few tenths of a dB."
+   }
+  },
+  {
+   "group": "TNR and PR (ECMA-74)",
+   "case": {
+    "pt": "TNR de um tom de 125 Hz",
+    "en": "TNR of a 125 Hz tone"
+   },
+   "source": "ECMA-74, Annex D.8: TNR = L_tone − L_noise, with L_noise the noise in the critical band delta_fc = 25 + 75 (1 + 1.4 (f/1 kHz)^2)^0.69 around the tone, so for white noise of spectrum level N: TNR = L_tone − N − 10 lg delta_fc",
+   "signal": {
+    "pt": "Senoide de 125 Hz (75 dB SPL) + ruído branco de 40 dB/Hz, 10 s",
+    "en": "125 Hz sine (75 dB SPL) + white noise of 40 dB/Hz, 10 s"
+   },
+   "expected": 14.951275975371331,
+   "obtained": 14.855285576016193,
+   "mode": "abs",
+   "tolerance": 0.5,
+   "tolerance_text": "±0.5 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "TNR and PR (ECMA-74)",
+   "case": {
+    "pt": "PR de um tom de 125 Hz",
+    "en": "PR of a 125 Hz tone"
+   },
+   "source": "ECMA-74, Annex D.9: PR = 10 lg W_M − 10 lg((W_L + W_U)/2) over the critical band of the tone and its two neighbours (below 171.4 Hz the lower band is scaled to 100 Hz); band edges of D.10",
+   "signal": {
+    "pt": "Senoide de 125 Hz (75 dB SPL) + ruído branco de 40 dB/Hz, 10 s",
+    "en": "125 Hz sine (75 dB SPL) + white noise of 40 dB/Hz, 10 s"
+   },
+   "expected": 15.039780235158915,
+   "obtained": 15.00289106614801,
+   "mode": "abs",
+   "tolerance": 0.5,
+   "tolerance_text": "±0.5 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": false,
+   "note": {
+    "pt": "As bordas das bandas vizinhas (D.10) vêm das equações citadas pelo MoSQITo e ainda não foram lidas no texto da ECMA-74. O MoSQITo 1.2.1 dá ~3 dB a mais neste caso (a banda inferior fica abaixo de 89,1 Hz e era somada vazia).",
+    "en": "The edges of the neighbouring bands (D.10) come from the equations MoSQITo cites and were not read in the text of ECMA-74 yet. MoSQITo 1.2.1 gives ~3 dB more here (the lower band lies below 89.1 Hz and was summed empty)."
+   }
+  },
+  {
+   "group": "Speech Intelligibility Index (ANSI S3.5)",
+   "case": {
+    "pt": "Caso 1 do programa de referência",
+    "en": "Reference program, case 1"
+   },
+   "source": "ANSI S3.5-1997, clause 4 and Table 3 (one-third octave procedure): test cases of the original C code, as kept in the test suite of google/speech_intelligibility_index (Apache-2.0), a translation of H. Müsch's program for the ASA working group S3-79",
+   "signal": {
+    "pt": "Níveis espectrais dados por banda: fala 90, 5, 40 (×12), −10 (×4) dB; ruído 10, −10, −10, 75, −10 (×10), 10 (×4) dB; limiar de audição 90 dB HL na banda de 160 Hz",
+    "en": "Spectrum levels given per band: speech 90, 5, 40 (×12), −10 (×4) dB; noise 10, −10, −10, 75, −10 (×10), 10 (×4) dB; hearing threshold 90 dB HL in the 160 Hz band"
+   },
+   "expected": 0.445,
+   "obtained": 0.4453910058579004,
+   "mode": "abs",
+   "tolerance": 0.001,
+   "tolerance_text": "±0.001",
+   "unit": "",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Speech Intelligibility Index (ANSI S3.5)",
+   "case": {
+    "pt": "Caso 2: importância das bandas própria",
+    "en": "Case 2: own band importance"
+   },
+   "source": "ANSI S3.5-1997, clause 4 and Table 3 (one-third octave procedure): test cases of the original C code, as kept in the test suite of google/speech_intelligibility_index (Apache-2.0), a translation of H. Müsch's program for the ASA working group S3-79",
+   "signal": {
+    "pt": "Níveis espectrais dados por banda: fala 90, 5, 40 (×12), −10 (×4) dB; ruído 10, −10, −10, 75, −10 (×10), 10 (×4) dB; limiar de audição 90 dB HL na banda de 160 Hz; importância 0,1 nas bandas 10–16 e 0,3 na 17",
+    "en": "Spectrum levels given per band: speech 90, 5, 40 (×12), −10 (×4) dB; noise 10, −10, −10, 75, −10 (×10), 10 (×4) dB; hearing threshold 90 dB HL in the 160 Hz band; importance 0.1 in bands 10–16 and 0.3 in band 17"
+   },
+   "expected": 0.438,
+   "obtained": 0.4382176539762092,
+   "mode": "abs",
+   "tolerance": 0.001,
+   "tolerance_text": "±0.001",
+   "unit": "",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Speech Intelligibility Index (ANSI S3.5)",
+   "case": {
+    "pt": "Nível espectral do ruído medido a partir do áudio (pior banda)",
+    "en": "Noise spectrum level measured from the audio (worst band)"
+   },
+   "source": "ANSI S3.5-1997, 3.15: the equivalent noise spectrum level is the noise power per hertz (dB re 20 µPa); white noise of 20 dB/Hz has 20 dB in every band",
+   "signal": {
+    "pt": "Ruído branco gaussiano de 20 dB/Hz (63,8 dB SPL até 24 kHz), 10 s, pelo cálculo do app",
+    "en": "Gaussian white noise of 20 dB/Hz (63.8 dB SPL up to 24 kHz), 10 s, through the app"
+   },
+   "expected": 20.0,
+   "obtained": 19.75,
+   "mode": "abs",
+   "tolerance": 0.5,
+   "tolerance_text": "±0.5 dB/Hz",
+   "unit": "dB/Hz",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "O MoSQITo 1.2.1 compara o nível do ruído na banda (aqui 36 a 50 dB) com o espectro da fala em dB/Hz: o SII deste ruído saía 0,04 em vez de 0,50 (issue #36).",
+    "en": "MoSQITo 1.2.1 compares the noise band level (36 to 50 dB here) with the speech spectrum in dB/Hz: the SII of this noise came out 0.04 instead of 0.50 (issue #36)."
+   }
   },
   {
    "group": "Reference sounds",

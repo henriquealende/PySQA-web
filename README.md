@@ -461,8 +461,8 @@ PySQA web/
 | Tonality Aures (1985) | Done (NumPy port of SQAT Tonality_Aures1985, GPL-3.0; 1 kHz 60 dB = 1 t.u.) |
 | Tonal audibility ISO/TS 20065 | Done (written from the standard; distinctness criterion and uncertainty of clause 6 not applied) |
 | Binaural ECMA-418-2 loudness and roughness | Done (validated against Formulas 118 / 112) |
-| TNR and PR (ECMA-74) | Done (MoSQITo; no published validation values) |
-| SII ANSI S3.5 | Done (MoSQITo; needs a calibrated file) |
+| TNR and PR (ECMA-74) | Done (MoSQITo's method with two corrections, `ecma74_tonal.py`; validated against tones in white noise, #35) |
+| SII ANSI S3.5 | Done (own one-third octave procedure, `sii.py`, checked against the ASA reference program, #36; needs a calibrated file) |
 | Time-weighted levels IEC 61672-1 (LAF(t), LAS(t), LAeq per interval, LN, LCpeak, SEL, statistical distribution) | Done (validated: tone-burst response, decay rates, LN, SEL) |
 | Modulation spectrum per critical band (map band × modulation frequency, power-weighted depth) | Done (validated on AM tones) |
 | Library of reference sounds (1 sone, 1 acum, 1 asper, 1 vacil, calibrator, tone bursts, pink noise), open calibrated in Post-Processing | Done (Documentation > Validation; checked by the validation suite) |
