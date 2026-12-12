@@ -184,6 +184,9 @@ COST: Dict[str, Tuple[float, float]] = {
     "loudness_ecma":        (30.0,  62.0),     # on Render (lean tonality, 1 thread): +69 MB at 1 s, +116 at 2 s, +179 at 3 s (plus ~10 %); the package version used +1.75 GB at 2 s
     "roughness_ecma":       (20.0,  135.0),    # on Render: +137 MB at 1 s, +260 MB at 2 s, +358 MB at 2.8 s (plus ~10 %); 650 MB at 5 s here
     "tonality_ecma":        (30.0,  60.0),     # on Render (1 CPU, 1 thread): +291 MB at 5 s, +562 MB at 10 s, plus ~10 %
+    "level_laf":            (5.0,   2.5),      # measured away from Render, not on it: +12 MB at 10 s, +57 at 30 s, +97 at 60 s (1.6 MB/s, with a margin)
+    "level_las":            (5.0,   2.5),      # the same calculation with another time constant
+    "modulation_spectrum":  (5.0,   1.5),      # idem: +7 MB at 10 s, +24 at 30 s, +49 at 60 s (0.8 MB/s; the band filters run block by block)
 }
 
 # Expected time of the slow calculations on Render (1 CPU): (fixed seconds, seconds per second of 48 kHz audio), measured on the
@@ -198,6 +201,7 @@ TIME: Dict[str, Tuple[float, float]] = {
     "roughness_dw":         (1.0, 2.5),        # 23 s for 10 s, 144 s for 60 s; far slower beyond that (120 s took over 15 minutes)
     "fluctuation_ecma":     (2.0,   1.5),      # away from Render: 3 s for 3 s, 8.7 s for 10 s, 25 s for 30 s, 51 s for 60 s (0.85 s/s; margin for 1 CPU)
     "ipm":                  (0.5,   0.16),     # on Render: 0.9 s for 5 s, 9.0 s for 60 s, 17.8 s for 120 s (0.148 s per second)
+    "modulation_spectrum":  (0.5,   0.2),      # away from Render: 0.7 s for 10 s, 2.2 s for 30 s, 4.4 s for 60 s (0.075 s/s; margin for 1 CPU)
 }
 
 # (Portuguese, English) names shown inside the refusal messages; use label(kind) to pick one.
@@ -217,6 +221,9 @@ LABELS: Dict[str, Tuple[str, str]] = {
     "loudness_ecma": ("Loudness ECMA-418-2", "Loudness ECMA-418-2"),
     "roughness_ecma": ("Roughness ECMA-418-2", "Roughness ECMA-418-2"),
     "tonality_ecma": ("Tonality ECMA-418-2", "Tonality ECMA-418-2"),
+    "level_laf": ("O nível LAF (IEC 61672-1)", "The level LAF (IEC 61672-1)"),
+    "level_las": ("O nível LAS (IEC 61672-1)", "The level LAS (IEC 61672-1)"),
+    "modulation_spectrum": ("O espectro de modulação", "The modulation spectrum"),
 }
 
 

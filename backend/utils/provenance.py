@@ -64,6 +64,9 @@ METRIC_STANDARDS: Dict[str, Tuple[str, Sequence[str]]] = {
     "tnr_ecma": ("ECMA-74 Annex D, tone-to-noise ratio", ("mosqito",)),
     "pr_ecma": ("ECMA-74 Annex D, prominence ratio", ("mosqito",)),
     "sii_ansi": ("ANSI S3.5 Speech Intelligibility Index", ("mosqito",)),
+    "level_laf": ("IEC 61672-1:2013 sound level meter: A weighting, time weighting F (125 ms); LAeq, LAFmax/min, LN, LCpeak, SEL", ("scipy",)),
+    "level_las": ("IEC 61672-1:2013 sound level meter: A weighting, time weighting S (1 s); LAeq, LASmax/min, LN, LCpeak, SEL", ("scipy",)),
+    "modulation_spectrum": ("Modulation spectrum per critical band (Zwicker bands, envelope by complex demodulation); not a standardized metric", ("scipy",)),
 }
 
 OCTAVE_METHOD = ("IEC 61260-1:2014, class 1 filters, base-10 ratio, 6th-order Butterworth band-pass, forward-only, multirate; "

@@ -107,7 +107,7 @@ export default function PostProcessingDoc() {
             ['Janelamento', 'Multiplica um trecho por uma janela (Retangular, Hanning, Hamming, Blackman, Bartlett, Kaiser)', 'Início, fim, tipo'],
             ['Ponderação', 'Ponderação em frequência A ou C', 'Curva'],
             ['Ajuste de loudness', 'Ajusta o nível de um arquivo para igualar a loudness de outro', 'Arquivo de referência'],
-            ['Métricas', 'Loudness (ISO 532-1 e ECMA-418-2), sharpness, roughness (D&W e ECMA), fluctuation strength, tonalidade, TNR/PR, IPM, SII', 'Campo livre ou difuso'],
+            ['Métricas', 'Loudness (ISO 532-1 e ECMA-418-2), sharpness, roughness (D&W e ECMA), fluctuation strength, tonalidade, TNR/PR, IPM, SII, níveis LAF/LAS (IEC 61672-1), espectro de modulação', 'Campo livre ou difuso'],
             ['Calibração do microfone', 'Converte o sinal digital em pascais (dB SPL); vale para um arquivo ou todos; pode ser medida numa gravação de calibrador', 'Sensibilidade em mV/Pa, fundo de escala (V), nível do calibrador'],
             ['Cartão de resultado', 'Valor principal, norma, valores secundários, calibração, campo e trecho; com Comparar com, uma linha por arquivo e a diferença em relação ao A', 'Método (loudness ISO 532-1)'],
             ['Lote', 'Página própria: várias métricas em vários arquivos, modelos de incômodo (SIL e ZWK), limites, gráficos (barras, dispersão, correlação) e ranking', 'Arquivos, métricas, trechos'],
@@ -711,6 +711,50 @@ export default function PostProcessingDoc() {
           </P>
         </Section>
 
+        <Section id="m-levels" title="Níveis com ponderação temporal – IEC 61672-1 (LAF e LAS)" level={3}>
+          <P>
+            <strong>O que é:</strong> o que um medidor de nível sonoro mostra. O sinal recebe a ponderação A e passa pela <strong>ponderação temporal exponencial</strong> da norma <Cite ids={['iec61672']} />:
+            a média quadrática da pressão com memória que esquece com constante de tempo τ = <strong>125 ms (F, Fast)</strong> ou <strong>1 s (S, Slow)</strong>,
+          </P>
+          <P><em>p²<sub>τ</sub>(t) = (1/τ) ∫ p²<sub>A</sub>(ξ) e<sup>−(t−ξ)/τ</sup> dξ,   L<sub>AF</sub>(t) = 10·log₁₀(p²<sub>τ</sub>(t) / p₀²)</em></P>
+          <P>
+            <strong>Como ler:</strong> a vista no tempo traz a curva LAF(t) ou LAS(t) (lida a cada 10 ms, como o mostrador do medidor) e, em degraus pontilhados, o <strong>LAeq por intervalo</strong>
+            (1 s, ou 0,125 s para sons de menos de 5 s). A outra vista é a <strong>distribuição estatística</strong>: o nível excedido em N % do tempo, de L1 a L99, que é o gráfico clássico de ruído ambiental.
+            O cartão de resultado mostra o <strong>LAeq</strong> (média de energia, a mesma em F e S), LAFmax e LAFmin, L10, L50, L90, o <strong>LCpeak</strong>, o nível de exposição sonora
+            <strong> LAE (SEL)</strong> = LAeq + 10·log₁₀(T/1 s) e o LCeq. O LN é o percentil da curva: L10 é o nível ultrapassado 10 % do tempo (picos), L90 o nível de fundo.
+          </P>
+          <UL>
+            <li>Os primeiros 5τ (0,6 s em F, 5 s em S) são a subida do medidor a partir do silêncio: o mínimo e os LN não os contam (para um som mais curto que 10τ, só o primeiro τ).</li>
+            <li>Em silêncio digital o nível com ponderação temporal cai sem fim (34,7 dB/s em F); a curva, o mínimo e os LN param em −20 dB, muito abaixo do limiar de audição e do ruído próprio de qualquer microfone.</li>
+            <li>A média aritmética de valores em dB não tem sentido físico, então a tabela de estatísticas desta métrica não a mostra: a média é o LAeq.</li>
+            <li>A ponderação em frequência é aplicada em fase zero (pela resposta exata da norma); num som muito impulsivo o pico pode diferir um pouco do de um medidor causal.</li>
+            <li>Sem calibração, o fundo de escala vale 1 Pa e os níveis ficam relativos a isso (o selo “não calibrado” avisa). No Lote, a coluna mostra o LAeq, L5, L10 ou o máximo da curva.</li>
+          </UL>
+          <P>
+            Para ver a ponderação temporal em ação, abra as <strong>rajadas de 4 kHz</strong> da biblioteca de sons de referência (Documentação &gt; Validação): com F, uma rajada de 100 ms chega a 2,6 dB
+            abaixo do nível do tom contínuo; com S, a cerca de 10 dB abaixo. A resposta a rajadas e as taxas de decaimento (34,7 dB/s em F e 4,3 dB/s em S) estão na página de Validação.
+          </P>
+        </Section>
+
+        <Section id="m-modulation" title="Espectro de modulação por banda crítica" level={3}>
+          <P>
+            <strong>O que é:</strong> o quanto o envelope de cada banda crítica oscila, em função da frequência de modulação. É o diagnóstico por trás da <strong>roughness</strong>
+            (modulações perto de 70 Hz) e da <strong>fluctuation strength</strong> (perto de 4 Hz): mostra <em>qual banda</em> está modulada, <em>em que ritmo</em> e <em>com que profundidade</em>
+            <Cite ids={['fastl2007', 'dau1997']} />. É uma análise, não uma métrica normalizada.
+          </P>
+          <UL>
+            <li>Cada uma das 24 bandas críticas de Zwicker <Cite ids={['zwicker1961']} /> é isolada por <strong>demodulação complexa</strong>: o sinal é multiplicado por e<sup>−j2πf<sub>c</sub>t</sup> e passa por um passa-baixa de 4ª ordem com corte na metade da largura da banda crítica, o que equivale a um passa-banda de uma banda crítica centrado em f<sub>c</sub>. O módulo do resultado é o envelope de Hilbert da banda.</li>
+            <li>O envelope é reamostrado a 1 kHz e o seu espectro de amplitude é tomado com janela flat-top em blocos de 4 s (50 % de sobreposição) e dividido pela média do envelope. Para uma banda modulada em amplitude, A·(1 + m·cos 2πf<sub>m</sub>t), o valor em f<sub>m</sub> é a <strong>profundidade de modulação m</strong> (0 a 1 para AM; pode passar de 1 em sons de envelope muito irregular).</li>
+            <li>O <strong>mapa</strong> mostra m por banda (eixo vertical, em Bark) e por frequência de modulação (eixo horizontal, 0,5 a 300 Hz, logarítmico). Bandas mais de 40 dB abaixo da mais forte ficam em branco: o envelope delas é só ruído.</li>
+            <li>O <strong>valor global</strong> é o pico da profundidade de modulação do sinal inteiro, a média das bandas ponderada pela potência de cada uma, e vem com a frequência do pico. O cartão traz também a banda mais modulada e o m dela. Uma banda na saia de um tom forte vê a portadora e uma banda lateral desiguais e lê uma modulação maior do que a do sinal; a média ponderada não se engana com isso, o pico de uma banda pode se enganar.</li>
+            <li>O filtro tem a largura de uma banda crítica, como o do ouvido: uma modulação mais rápida que cerca de metade da largura de banda (acima de uns 50 Hz abaixo de 500 Hz) tem as bandas laterais atenuadas e lê menos. Um ruído aleatório tem um espectro de modulação próprio (o envelope dele oscila): cerca de 0,2 por banda para ruído branco, o patamar sobre o qual uma modulação se destaca.</li>
+          </UL>
+          <P>
+            Precisa de pelo menos 1 s de áudio; abaixo de 8 s, a resolução em f<sub>m</sub> é a do trecho inteiro. Não depende da calibração nem do tipo de campo. Com arquivos comparados, o gráfico mostra
+            a curva do sinal inteiro de cada arquivo (e o modo Δ); com um arquivo só, o mapa. Os sons de 1 asper e 1 vacil da biblioteca de sons de referência são bons primeiros exemplos.
+          </P>
+        </Section>
+
         <Section id="m-ipm" title="IPM – Impulsive Prominence Metric" level={3}>
           <P>
             <strong>O que é:</strong> uma medida de quanto sons <em>impulsivos</em> (estalos, batidas, partidas de compressor) se destacam do restante.
@@ -745,7 +789,7 @@ export default function PostProcessingDoc() {
           Um microfone mede a pressão num ponto; o ouvido, porém, recebe o som de forma diferente conforme o ambiente. Em <strong>campo livre</strong>,
           o som vem de uma direção (sala anecoica, ar livre); em <strong>campo difuso</strong>, chega igualmente de todas as direções (sala reverberante).
           Os modelos corrigem a resposta do ouvido de acordo com essa escolha. Na barra lateral, <K>Tipo de campo</K> aplica-se a: loudness ISO 532-1,
-          sharpness (DIN, Aures, Bismarck e Fastl), loudness ECMA-418-2, roughness ECMA-418-2, fluctuation strength ECMA-418-2 e tonalidade. As demais métricas (roughness D&amp;W, IPM, TNR, PR e SII)
+          sharpness (DIN, Aures, Bismarck e Fastl), loudness ECMA-418-2, roughness ECMA-418-2, fluctuation strength ECMA-418-2 e tonalidade. As demais métricas (roughness D&amp;W, IPM, TNR, PR, SII, níveis LAF/LAS e espectro de modulação)
           não dependem do campo. O padrão é campo livre.
         </P>
       </Section>

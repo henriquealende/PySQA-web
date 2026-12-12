@@ -48,6 +48,14 @@ const GROUPS: Group[] = [
       { key: 'ipm',                  label: 'IPM',                     fullLabel: 'IPM' },
     ],
   },
+  {
+    label: 'Levels and modulation', labelKey: 'pp.metric.levelsGroup',
+    items: [
+      { key: 'level_laf',            label: 'LAF IEC 61672-1',         fullLabel: 'Sound level LAF IEC 61672-1' },
+      { key: 'level_las',            label: 'LAS IEC 61672-1',         fullLabel: 'Sound level LAS IEC 61672-1' },
+      { key: 'modulation_spectrum',  label: 'Modulation spectrum',     fullLabel: 'Modulation spectrum (critical bands)' },
+    ],
+  },
 ]
 
 /** The metrics that use the field type, grouped as in the selector: "Loudness: ISO 532-1 (Zwicker), ECMA-418-2 · Sharpness: DIN 45692, Aures, ..." */

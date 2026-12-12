@@ -107,7 +107,7 @@ export default function PostProcessingDocEn() {
             ['Windowing', 'Multiplies a section by a window (Rectangular, Hanning, Hamming, Blackman, Bartlett, Kaiser)', 'Start, end, type'],
             ['Weighting', 'A or C frequency weighting', 'Curve'],
             ['Loudness adjustment', 'Adjusts the level of one file to match the loudness of another', 'Reference file'],
-            ['Metrics', 'Loudness (ISO 532-1 and ECMA-418-2), sharpness, roughness (D&W and ECMA), fluctuation strength, tonality, TNR/PR, IPM, SII', 'Free field or diffuse field'],
+            ['Metrics', 'Loudness (ISO 532-1 and ECMA-418-2), sharpness, roughness (D&W and ECMA), fluctuation strength, tonality, TNR/PR, IPM, SII, LAF/LAS levels (IEC 61672-1), modulation spectrum', 'Free field or diffuse field'],
             ['Mic Calibration', 'Converts the digital signal to pascals (dB SPL); for one file or all; can be measured on a calibrator recording', 'Sensitivity in mV/Pa, full scale (V), calibrator level'],
             ['Result card', 'Main value, standard, secondary values, calibration, field and section; with Compare with, a row per file and the difference from A', 'Method (ISO 532-1 loudness)'],
             ['Batch', 'A page of its own: several metrics on several files, annoyance models (SIL and ZWK), limits, charts (bars, scatter, correlation) and ranking', 'Files, metrics, sections'],
@@ -709,6 +709,50 @@ export default function PostProcessingDocEn() {
           </P>
         </Section>
 
+        <Section id="m-levels" title="Time-weighted levels – IEC 61672-1 (LAF and LAS)" level={3}>
+          <P>
+            <strong>What it is:</strong> what a sound level meter shows. The signal is A-weighted and goes through the <strong>exponential time weighting</strong> of the standard <Cite ids={['iec61672']} />:
+            the mean square of the pressure with a memory that fades with time constant τ = <strong>125 ms (F, Fast)</strong> or <strong>1 s (S, Slow)</strong>,
+          </P>
+          <P><em>p²<sub>τ</sub>(t) = (1/τ) ∫ p²<sub>A</sub>(ξ) e<sup>−(t−ξ)/τ</sup> dξ,   L<sub>AF</sub>(t) = 10·log₁₀(p²<sub>τ</sub>(t) / p₀²)</em></P>
+          <P>
+            <strong>How to read it:</strong> the time view has the curve LAF(t) or LAS(t) (read every 10 ms, like the meter's display) and, as dotted steps, the <strong>LAeq per interval</strong>
+            (1 s, or 0.125 s for sounds shorter than 5 s). The other view is the <strong>statistical distribution</strong>: the level exceeded in N % of the time, from L1 to L99, the classic chart of environmental noise.
+            The result card shows <strong>LAeq</strong> (the energy mean, the same with F and S), LAFmax and LAFmin, L10, L50, L90, <strong>LCpeak</strong>, the sound exposure level
+            <strong> LAE (SEL)</strong> = LAeq + 10·log₁₀(T/1 s) and LCeq. LN is a percentile of the curve: L10 is the level exceeded 10 % of the time (the peaks), L90 the background.
+          </P>
+          <UL>
+            <li>The first 5τ (0.6 s with F, 5 s with S) are the rise of the meter from silence: the minimum and the LN leave them out (for a sound shorter than 10τ, only the first τ).</li>
+            <li>In digital silence the time-weighted level decays without end (34.7 dB/s with F); the curve, the minimum and the LN stop at −20 dB, far below the hearing threshold and the self-noise of any microphone.</li>
+            <li>The arithmetic mean of dB values has no physical meaning, so the statistics table of this metric does not show it: the mean is LAeq.</li>
+            <li>The frequency weighting is applied with zero phase (the exact response of the standard); on a very impulsive sound the peak can differ slightly from that of a causal meter.</li>
+            <li>Without a calibration, full scale stands for 1 Pa and the levels are relative to that (the “uncalibrated” badge says so). In Batch, the column shows LAeq, L5, L10 or the maximum of the curve.</li>
+          </UL>
+          <P>
+            To see the time weighting at work, open the <strong>4 kHz bursts</strong> of the library of reference sounds (Documentation &gt; Validation): with F, a 100 ms burst reaches 2.6 dB
+            below the level of the steady tone; with S, about 10 dB below. The tone-burst response and the decay rates (34.7 dB/s with F and 4.3 dB/s with S) are on the Validation page.
+          </P>
+        </Section>
+
+        <Section id="m-modulation" title="Modulation spectrum per critical band" level={3}>
+          <P>
+            <strong>What it is:</strong> how much the envelope of each critical band fluctuates, against the modulation frequency. It is the diagnosis behind <strong>roughness</strong>
+            (modulations near 70 Hz) and <strong>fluctuation strength</strong> (near 4 Hz): it shows <em>which band</em> is modulated, <em>at what rate</em> and <em>how deeply</em>
+            <Cite ids={['fastl2007', 'dau1997']} />. It is an analysis, not a standardized metric.
+          </P>
+          <UL>
+            <li>Each of Zwicker's 24 critical bands <Cite ids={['zwicker1961']} /> is isolated by <strong>complex demodulation</strong>: the signal is multiplied by e<sup>−j2πf<sub>c</sub>t</sup> and low-passed (4th order, cut-off at half the critical bandwidth), which is a band-pass filter one critical band wide centred at f<sub>c</sub>. The magnitude of the result is the Hilbert envelope of the band.</li>
+            <li>The envelope is resampled to 1 kHz and its amplitude spectrum is taken with a flat-top window over 4 s blocks (50 % overlap) and divided by the mean of the envelope. For an amplitude-modulated band, A·(1 + m·cos 2πf<sub>m</sub>t), the value at f<sub>m</sub> is the <strong>modulation depth m</strong> (0 to 1 for AM; it can exceed 1 for very irregular envelopes).</li>
+            <li>The <strong>map</strong> shows m per band (vertical axis, in Bark) and per modulation frequency (horizontal axis, 0.5 to 300 Hz, logarithmic). Bands more than 40 dB below the strongest are left blank: their envelope is only noise.</li>
+            <li>The <strong>global value</strong> is the peak of the modulation depth of the whole signal, the mean of the bands weighted by their power, with the frequency of the peak. The card also gives the most modulated band and its m. A band at the skirt of a strong tone sees the carrier and one side band unequally and reads a deeper modulation than the signal has; the weighted mean is not fooled by it, the peak of a single band can be.</li>
+            <li>The filter is one critical band wide, like the ear's: a modulation faster than about half the bandwidth (above some 50 Hz under 500 Hz) has its side bands attenuated and reads lower. A random noise has a modulation spectrum of its own (its envelope fluctuates): about 0.2 per band for white noise, the floor against which a modulation stands out.</li>
+          </UL>
+          <P>
+            It needs at least 1 s of audio; under 8 s, the resolution in f<sub>m</sub> is that of the whole stretch. It depends on neither the calibration nor the field type. With files compared, the chart shows
+            each file's whole-signal curve (and the Δ mode); with one file, the map. The 1 asper and 1 vacil sounds of the library of reference sounds are good first examples.
+          </P>
+        </Section>
+
         <Section id="m-ipm" title="IPM – Impulsive Prominence Metric" level={3}>
           <P>
             <strong>What it is:</strong> a measure of how much <em>impulsive</em> sounds (clicks, bangs, compressor start-ups) stand out from the rest.
@@ -743,7 +787,7 @@ export default function PostProcessingDocEn() {
           A microphone measures the pressure at a point; the ear, however, receives sound differently depending on the environment. In a <strong>free field</strong>,
           the sound comes from one direction (anechoic room, open air); in a <strong>diffuse field</strong>, it arrives equally from all directions (reverberant room).
           The models correct the response of the ear according to this choice. In the sidebar, <K>Field Type</K> applies to: ISO 532-1 loudness,
-          sharpness (DIN, Aures, Bismarck and Fastl), ECMA-418-2 loudness, ECMA-418-2 roughness, ECMA-418-2 fluctuation strength and tonality. The other metrics (D&amp;W roughness, IPM, TNR, PR and SII)
+          sharpness (DIN, Aures, Bismarck and Fastl), ECMA-418-2 loudness, ECMA-418-2 roughness, ECMA-418-2 fluctuation strength and tonality. The other metrics (D&amp;W roughness, IPM, TNR, PR, SII, LAF/LAS levels and modulation spectrum)
           do not depend on the field. The default is free field.
         </P>
       </Section>

@@ -68,7 +68,7 @@ export default function MetricView({ sessionId, audioId, metricKey, section }: {
   const slotA = slots[audioId]
 
   // The server names the axes in English; they are shown in the language of the interface
-  const localise = (r: MetricResult): MetricResult => ({ ...r, y_label: serverLabel(r.y_label, t), t_label: serverLabel(r.t_label, t), threshold_label: serverLabel(r.threshold_label, t) })
+  const localise = (r: MetricResult): MetricResult => ({ ...r, x_label: serverLabel(r.x_label, t), y_label: serverLabel(r.y_label, t), t_label: serverLabel(r.t_label, t), threshold_label: serverLabel(r.threshold_label, t) })
   const results = useMemo(() => {
     const out: Record<string, MetricResult | null> = {}
     for (const f of cmp.list) { const d = slotData(slots[f.id]); out[f.id] = d ? localise(d) : null }
@@ -106,6 +106,9 @@ export default function MetricView({ sessionId, audioId, metricKey, section }: {
   const isBar  = data.plot_type === 'bar'
   const isLine = data.plot_type === 'line'
   const isStem = data.plot_type === 'stem'
+  // Modulation spectrum: one file shows its map (band x modulation frequency); compared files show each one's whole-signal curve, which has a common axis
+  const isHeat = data.plot_type === 'heatmap'
+  const heatSingle = isHeat && !cmp.multi && !!data.map
   // Delta mode: every file minus A, on A's axes. A stem plot (TNR, PR) lists the tones of each file, which are not on a common axis: no delta there.
   const deltaAvailable = cmp.multi && !isStem
   const delta = deltaAvailable && deltaMode
@@ -133,7 +136,7 @@ export default function MetricView({ sessionId, audioId, metricKey, section }: {
     }
     if (isBar) return { x: d.x_axis, y: d.y_axis, type: 'bar', marker: { color, opacity: cmp.multi ? 0.55 : 0.7 }, name,
       hovertemplate: `%{x} — %{y:.4f}<extra></extra>` }
-    if (isLine) return { x: d.x_axis, y: d.y_axis, type: 'scatter', mode: 'lines+markers',
+    if (isLine || isHeat) return { x: d.x_axis, y: d.y_axis, type: 'scatter', mode: 'lines+markers',
       line: lineStyle, marker: { size: 5, color }, name,
       hovertemplate: `%{x:.2f} ${d.x_label??''} — %{y:.4f}<extra></extra>` }
     return { x: d.x_axis, y: d.y_axis, type: 'scatter', mode: 'lines',
@@ -176,6 +179,17 @@ export default function MetricView({ sessionId, audioId, metricKey, section }: {
           line: { color, width: 1.5, ...(dash ? { dash } : {}) }, name: nameOf(f, t('plot.trace.timeVarying')),
           hovertemplate: `%{x:.2f} s — %{y:.4f} ${d.unit ?? ''}<extra></extra>` }
       })
+  // Sound levels of one file: LAeq per interval as steps over the time-weighted level
+  const intervalTrace: Plotly.Data[] = !delta && !cmp.multi && data.interval?.t.length ? [{
+    x: data.interval.t, y: data.interval.values, type: 'scatter', mode: 'lines', line: { color: C_ORANGE, width: 1.5, shape: 'hvh', dash: 'dot' },
+    name: `${t('plot.trace.interval')} (${data.interval.seconds} s)`, hovertemplate: `%{x:.2f} s — LAeq %{y:.2f} dB<extra></extra>`,
+  } as Plotly.Data] : []
+  const heatTrace: Plotly.Data[] = heatSingle ? [{
+    type: 'heatmap', x: data.map!.x, y: data.map!.y, z: data.map!.z, customdata: data.map!.z.map(() => data.map!.y_hz) as any,
+    zmin: 0, zmax: Math.max(1, ...data.map!.z.flat().filter((v): v is number => v != null)), colorscale: 'Viridis', hoverongaps: false,
+    colorbar: { title: { text: 'm' }, thickness: 12, tickfont: { color: '#cbd5e1', size: 10 } },
+    hovertemplate: `fm %{x:.1f} Hz · %{y} Bark — m %{z:.3f}<extra></extra>`,
+  } as Plotly.Data] : []
 
   // The quantity over time has its own name from the server ("Loudness N(t)"); an older result falls back to the axis label cut at the parenthesis
   const timeYLabel = delta
@@ -209,16 +223,25 @@ export default function MetricView({ sessionId, audioId, metricKey, section }: {
 
       {data.time_data && (
         <div className={pickCls(mv === 'time')}>
-        <Plot data={timeTraces}
+        <Plot data={[...timeTraces, ...intervalTrace]}
           layout={{ ...BASE_LAYOUT, margin: { ...BASE_LAYOUT.margin, t: 8 },
             xaxis: { ...BASE_LAYOUT.xaxis, title: { text: t('plot.axis.time') } },
             yaxis: { ...BASE_LAYOUT.yaxis, title: { text: timeYLabel }, ...zero },
-            showlegend: false, legend: LEGEND_INSIDE }}
+            showlegend: intervalTrace.length > 0, legend: LEGEND_INSIDE }}
           config={PLOT_CONFIG} className="w-full h-full" useResizeHandler style={{ width:'100%', height:'100%' }} />
         </div>
       )}
 
+      {isHeat && cmp.multi && <p className="px-2 text-[11px] text-muted shrink-0">{t('plot.metric.heatmapCompare')}</p>}
       <div className={pickCls(!data.time_data || mv === 'freq')}>
+      {heatSingle ? (
+        <Plot data={heatTrace}
+          layout={{ ...BASE_LAYOUT, margin: { ...BASE_LAYOUT.margin, t: 8 },
+            xaxis: { ...BASE_LAYOUT.xaxis, title: { text: data.x_label }, type: 'log' as const },
+            yaxis: { ...BASE_LAYOUT.yaxis, title: { text: t('plot.metric.modBand') } },
+            showlegend: false }}
+          config={PLOT_CONFIG} className="flex-1 w-full" useResizeHandler style={{ width:'100%', height:'100%' }} />
+      ) : (
       <Plot data={[...freqTraces, ...(barkTicks && data.x_axis?.length ? [{
           x: [Math.min(...data.x_axis), Math.max(...data.x_axis)],
           y: [null, null], type: 'scatter' as const, mode: 'lines' as const,
@@ -261,6 +284,7 @@ export default function MetricView({ sessionId, audioId, metricKey, section }: {
           if (evt['xaxis.autorange'] || evt['yaxis.autorange']) freqZoom.current = {}
         }}
         style={{ width:'100%', height:'100%' }} />
+      )}
       </div>
 
       {freqPins.length > 0 && (

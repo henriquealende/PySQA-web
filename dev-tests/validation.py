@@ -368,6 +368,106 @@ case(G, ("Resposta Fast a um degrau de 125 ms", "Fast response to a 125 ms step"
 case(G, ("Resposta Fast a um tom contínuo", "Fast response to a continuous tone"),
      "IEC 61672-1:2013, time weighting F: after many time constants the level equals the steady level (1 − e^(−24) at 3 s)", SIG_P, L94, lv["lzmax"], 0.05, "dB")
 
+# ── Time-weighted levels (sound level meter, IEC 61672-1) ─────────────────────
+G = "Time-weighted levels"
+from psychoacoustics import levels as lvmod                               # noqa: E402
+SRC_T = "IEC 61672-1:2013, 5.8-5.9: exponential time weighting, tone-burst response δref = 10·log10(1 − e^(−Tb/τ)) relative to the steady level"
+
+
+def lv_metric(key, x):
+    r = svc._dispatch_metric(np.asarray(x, dtype=np.float64), FS, key)
+    if r.get("error"):
+        print("     error:", r["error"])
+        return None
+    return r
+
+
+steady4k = lv_metric("level_laf", tone(4000, 94, 3.0))["levels"]["lmax"]
+steady4k_s = lv_metric("level_las", tone(4000, 94, 6.0))["levels"]["lmax"]
+for tw, key, tb, ref_steady in (("F", "level_laf", 0.2, steady4k), ("F", "level_laf", 0.01, steady4k), ("S", "level_las", 0.5, steady4k_s), ("S", "level_las", 0.02, steady4k_s)):
+    x = np.zeros(FS * 4)
+    b = tone(4000, 94, tb)
+    x[FS:FS + b.size] = b
+    r = lv_metric(key, x)
+    expect = 10 * np.log10(1 - np.exp(-tb / lvmod.TAU[tw]))
+    case(G, (f"Rajada de {tb * 1000:g} ms, ponderação {tw}", f"{tb * 1000:g} ms tone burst, time weighting {tw}"), SRC_T,
+         (f"Rajada de 4 kHz de {tb * 1000:g} ms em silêncio; LA{tw}max menos o LA{tw}max do tom contínuo", f"4 kHz burst of {tb * 1000:g} ms in silence; LA{tw}max minus LA{tw}max of the steady tone"),
+         expect, None if r is None else r["levels"]["lmax"] - ref_steady, 0.1, "dB")
+
+for tw, key in (("F", "level_laf"), ("S", "level_las")):
+    x = np.concatenate([tone(1000, 94, 6.0), np.zeros(FS * 3)])
+    r = lv_metric(key, x)
+    t = np.asarray(r["time_data"]["t"])
+    v = np.asarray(r["time_data"]["values"], dtype=float)
+    span = (t > 6.0 + 0.05) & (t < 6.0 + (0.5 if tw == "F" else 2.0))           # a stretch of the decay well above the floor
+    slope = -np.polyfit(t[span], v[span], 1)[0]
+    case(G, (f"Taxa de decaimento, ponderação {tw}", f"Decay rate, time weighting {tw}"),
+         "IEC 61672-1:2013, 5.8.2: the exponential decay of a time-weighted level is 10·log10(e)/τ dB/s (34.7 dB/s for F, 4.3 dB/s for S)",
+         ("Tom de 1 kHz de 94 dB por 6 s, depois silêncio; inclinação de LA(t) no decaimento", "1 kHz tone of 94 dB for 6 s, then silence; slope of LA(t) during the decay"),
+         10 * np.log10(np.e) / lvmod.TAU[tw], slope, 0.1 if tw == "F" else 0.02, "dB/s")
+
+x = np.concatenate([tone(1000, 80, 4.0), tone(1000, 60, 16.0)])
+r = lv_metric("level_laf", x)
+SIG_LN = ("Tom de 1 kHz: 4 s a 80 dB e 16 s a 60 dB (20 % e 80 % do tempo)", "1 kHz tone: 4 s at 80 dB and 16 s at 60 dB (20 % and 80 % of the time)")
+case(G, ("L10 de um sinal em dois níveis", "L10 of a two-level signal"), "Definition of LN: the level exceeded in N % of the time (80 dB is exceeded 20 % of the time)", SIG_LN, 80.0, r["levels"]["l10"], 0.1, "dB")
+case(G, ("L90 de um sinal em dois níveis", "L90 of a two-level signal"), "Definition of LN: the level exceeded in N % of the time", SIG_LN, 60.0, r["levels"]["l90"], 0.1, "dB")
+case(G, ("LAeq de um sinal em dois níveis", "LAeq of a two-level signal"), "IEC 61672-1:2013, 3.9: time-averaged level = 10·log10 of the mean square; 10·log10(0.2·10^8 + 0.8·10^6) = 73.18 dB",
+     SIG_LN, 10 * np.log10(0.2 * 1e8 + 0.8 * 1e6), r["levels"]["laeq"], 0.02, "dB")
+case(G, ("SEL de 1 s a 94 dB", "SEL of 1 s at 94 dB"), "IEC 61672-1:2013, 3.13: sound exposure level LAE = LAeq,T + 10·log10(T / 1 s)",
+     ("Tom de 1 kHz de 1 Pa RMS, 4 s (LAE = 94 + 6,02 dB)", "1 kHz tone of 1 Pa RMS, 4 s (LAE = 94 + 6.02 dB)"),
+     20 * np.log10(1 / P0) + 10 * np.log10(4.0), lv_metric("level_laf", tone(1000, 20 * np.log10(1 / P0), 4.0))["levels"]["sel"], 0.03, "dB")
+
+# ── Modulation spectrum ───────────────────────────────────────────────────────
+G = "Modulation spectrum"
+SRC_M = "Definition of amplitude modulation: (1 + m·cos 2πfm t)·sin 2πfc t has modulation depth m at fm"
+
+
+def am_m(fc, fm, m, spl, dur):
+    t = np.arange(int(dur * FS)) / FS
+    x = (1 + m * np.cos(2 * np.pi * fm * t)) * np.sin(2 * np.pi * fc * t)
+    return x / np.sqrt(np.mean(x ** 2)) * P0 * 10 ** (spl / 20)
+
+
+for fc, fm, m in ((1000, 4, 1.0), (1000, 4, 0.5), (4000, 70, 0.5), (4000, 70, 1.0)):
+    r = lv_metric("modulation_spectrum", am_m(fc, fm, m, 60, 6.0))
+    sig = (f"Tom de {fc / 1000:g} kHz, 60 dB, modulado em amplitude a {fm} Hz com m = {m:g}, 6 s", f"{fc / 1000:g} kHz tone, 60 dB, amplitude-modulated at {fm} Hz with m = {m:g}, 6 s")
+    case(G, (f"Profundidade, fc = {fc} Hz, fm = {fm} Hz, m = {m:g}", f"Depth, fc = {fc} Hz, fm = {fm} Hz, m = {m:g}"), SRC_M, sig, m, r["global"], 0.03, "")
+    if m == 1.0:
+        case(G, (f"Frequência do pico, fc = {fc} Hz, fm = {fm} Hz", f"Peak frequency, fc = {fc} Hz, fm = {fm} Hz"), SRC_M, sig, fm, r["peak_fm_hz"], 0.25, "Hz",
+             tol_text="±0.25 Hz (one bin of the 4 s blocks)")
+r = lv_metric("modulation_spectrum", tone(1000, 60, 6.0))
+case(G, ("Tom sem modulação", "Unmodulated tone"), "An unmodulated tone has a constant envelope: m = 0",
+     ("Senoide de 1 kHz, 60 dB, 6 s", "1 kHz sine, 60 dB, 6 s"), 0.0, r["global"], 0.01, "")
+
+# ── Reference sounds (the library of Documentation > Validation) ──────────────
+G = "Reference sounds"
+import io as _io                                     # noqa: E402
+import soundfile as _sf                              # noqa: E402
+from utils import reference_sounds as rs             # noqa: E402
+for snd in rs.SOUNDS:
+    # Through the WAV the browser downloads (float32, full scale = FULL_SCALE_PA), opened with the stated calibration
+    data, fs_ = _sf.read(_io.BytesIO(rs.wav_bytes(snd["id"])), dtype="float64")
+    p = data * (1.0 * 1000 / rs.SENSITIVITY_MV_PA)
+    for e in snd["expect"]:
+        if e.get("analysis") == "octave":
+            res = svc.compute_octave_bands(entry(p, fs_, cal=1.0), "Z")
+            pairs = [(c, v_) for c, v_ in zip(res["centres_hz"], res["levels_db"]) if 25 <= c <= 16000 and v_ is not None]
+            obtained = max(pairs, key=lambda cv: abs(cv[1] - e["value"]))[1]
+        else:
+            r = svc._dispatch_metric(p, fs_, e["metric"])
+            if r.get("error"):
+                print("     error:", r["error"])
+                obtained = None
+            else:
+                obtained = r["levels"][e["field"]] if e.get("field") else r["global"]
+        tol, tt = (rel(e["tol"], e["value"]) if e.get("rel") else (e["tol"], None))
+        label = e.get("metric") or e["analysis"]
+        case(G, (f"{snd['title'][0]} · {label}: {e['what'][0]}", f"{snd['title'][1]} · {label}: {e['what'][1]}"), snd["source"],
+             (f"Arquivo da biblioteca pysqa_ref_{snd['id']}.wav (WAV float de 32 bits, fundo de escala = {rs.FULL_SCALE_PA:g} Pa), aberto com {rs.SENSITIVITY_MV_PA:g} mV/Pa",
+              f"Library file pysqa_ref_{snd['id']}.wav (32-bit float WAV, full scale = {rs.FULL_SCALE_PA:g} Pa), opened with {rs.SENSITIVITY_MV_PA:g} mV/Pa"),
+             e["value"], obtained, tol, e["unit"], tt,
+             note=("Pior banda entre 25 Hz e 16 kHz.", "Worst band from 25 Hz to 16 kHz.") if e.get("analysis") == "octave" else None)
+
 # ── Output ────────────────────────────────────────────────────────────────────
 n_pass = sum(c["pass"] for c in CASES)
 doc = {

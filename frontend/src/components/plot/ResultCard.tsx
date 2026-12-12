@@ -30,6 +30,25 @@ function buildDefs(metricKey: string, A: MetricResult, method: 'stationary' | 't
     const useN5 = method === 'timevarying' && n5.get(A) !== undefined
     return [useN5 ? { ...n5, headline: true } : { ...nst, headline: true }, useN5 ? nst : n5, { key: 'max', label: t('plot.metric.nMax'), get: d => d.stats?.max }]
   }
+  if (metricKey === 'level_laf' || metricKey === 'level_las') {
+    // A sound level meter's readout: LAeq large, then the maximum and minimum of the time-weighted level, the statistical levels, the peak and SEL
+    const tw = A.time_weighting ?? (metricKey === 'level_las' ? 'S' : 'F')
+    const lv = (k: keyof NonNullable<MetricResult['levels']>): Def['get'] => d => d.levels?.[k] ?? undefined
+    return [
+      { key: 'laeq', label: 'LAeq', get: lv('laeq'), headline: true },
+      { key: 'lmax', label: `LA${tw}max`, get: lv('lmax') }, { key: 'lmin', label: `LA${tw}min`, get: lv('lmin') },
+      { key: 'l10', label: 'L10', get: lv('l10') }, { key: 'l50', label: 'L50', get: lv('l50') }, { key: 'l90', label: 'L90', get: lv('l90') },
+      { key: 'lcpeak', label: 'LCpeak', get: lv('lcpeak') }, { key: 'sel', label: 'LAE (SEL)', get: lv('sel') }, { key: 'lceq', label: 'LCeq', get: lv('lceq') },
+    ]
+  }
+  if (metricKey === 'modulation_spectrum') {
+    return [
+      { key: 'm', label: t('plot.card.modDepth'), get: d => d.global, headline: true },
+      { key: 'fm', label: t('plot.card.modFreq'), get: d => d.peak_fm_hz },
+      { key: 'bandm', label: t('plot.card.bandPeakM'), get: d => d.band_peak_m },
+      { key: 'bandhz', label: t('plot.card.bandPeakHz'), get: d => d.band_peak_hz ?? undefined },
+    ]
+  }
   const defs: Def[] = [{ key: 'global', label: t('plot.card.global'), get: d => d.global, headline: true }]
   if (A.stats) {
     defs.push({ key: 'mean', label: t('plot.stats.mean'), get: d => d.stats?.mean })

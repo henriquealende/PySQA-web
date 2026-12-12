@@ -33,6 +33,9 @@ export type MetricKey =
   | 'pr_ecma'
   | 'sii_ansi'
   | 'fluctuation_ecma'
+  | 'level_laf'
+  | 'level_las'
+  | 'modulation_spectrum'
 
 export interface SpectrogramParams {
   nfft: number
@@ -102,12 +105,23 @@ export interface MetricResult {
   y_axis?: number[]
   y_label?: string
   t_label?: string                   // name of the quantity over time: "Loudness N(t)"
-  plot_type?: 'bar_or_line' | 'bar' | 'line' | 'stem'
+  plot_type?: 'bar_or_line' | 'bar' | 'line' | 'stem' | 'heatmap'
   x_scale?: 'log'                   // draw the frequency axis in log scale (TNR, PR, SII)
   prominent?: boolean[]             // TNR / PR: which of the tones are prominent
   time_data?: { t: number[]; values: number[] }
   threshold?: number
   threshold_label?: string
+  /** Sound levels (level_laf / level_las): LAeq per interval, drawn as steps on the time plot */
+  interval?: { t: number[]; values: (number | null)[]; seconds: number }
+  /** Sound levels: single values in dB (null: silence) */
+  levels?: Partial<Record<'laeq' | 'lceq' | 'lzeq' | 'lmax' | 'lmin' | 'lcpeak' | 'lzpeak' | 'sel' | 'l5' | 'l10' | 'l50' | 'l90' | 'l95', number | null>>
+  time_weighting?: 'F' | 'S'
+  /** Modulation spectrum: depth m per band (rows, band centre in Bark and Hz) and modulation frequency (columns); null = band left out */
+  map?: { x: number[]; y: number[]; y_hz: number[]; z: (number | null)[][] }
+  peak_fm_hz?: number
+  band_peak_m?: number
+  band_peak_fm_hz?: number | null
+  band_peak_hz?: number | null
   error?: string
   requires?: string
   section?: Section | null

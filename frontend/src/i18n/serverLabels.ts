@@ -14,6 +14,13 @@ const KEYS: Record<string, string> = {
   'Fluctuation strength F(t)': 'srv.tFluctuation',
   'Tonality T(t)': 'srv.tTonality',
   'IPM(t)': 'srv.tIpm',
+  'Sound level LAF(t)': 'srv.tLaf',
+  'Sound level LAS(t)': 'srv.tLas',
+  'Level exceeded LAF (dB)': 'srv.exceededLaf',
+  'Level exceeded LAS (dB)': 'srv.exceededLas',
+  'Percentage of time exceeded (%)': 'srv.percentExceeded',
+  'Modulation frequency (Hz)': 'srv.modFrequency',
+  'Modulation depth m': 'srv.modDepth',
 }
 
 export function serverLabel(label: string | undefined, t: (key: string) => string): string | undefined {

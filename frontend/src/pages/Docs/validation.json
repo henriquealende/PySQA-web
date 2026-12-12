@@ -1,8 +1,8 @@
 {
- "generated": "2026-12-12 13:39:45 UTC",
- "app_version": "0.3.0",
+ "generated": "2026-12-12 17:14:29 UTC",
+ "app_version": "0.4.0",
  "libraries": {
-  "python": "3.12.13",
+  "python": "3.12.3",
   "numpy": "2.5.3",
   "scipy": "1.18.1",
   "mosqito": "1.2.1",
@@ -11,8 +11,8 @@
   "openpyxl": "3.1.5",
   "libsndfile": "1.2.2"
  },
- "n_cases": 62,
- "n_pass": 62,
+ "n_cases": 90,
+ "n_pass": 90,
  "n_pending_source": 4,
  "command": "python dev-tests/validation.py",
  "cases": [
@@ -1279,6 +1279,570 @@
    "unit": "dB",
    "pass": true,
    "source_checked": true
+  },
+  {
+   "group": "Time-weighted levels",
+   "case": {
+    "pt": "Rajada de 200 ms, ponderação F",
+    "en": "200 ms tone burst, time weighting F"
+   },
+   "source": "IEC 61672-1:2013, 5.8-5.9: exponential time weighting, tone-burst response δref = 10·log10(1 − e^(−Tb/τ)) relative to the steady level",
+   "signal": {
+    "pt": "Rajada de 4 kHz de 200 ms em silêncio; LAFmax menos o LAFmax do tom contínuo",
+    "en": "4 kHz burst of 200 ms in silence; LAFmax minus LAFmax of the steady tone"
+   },
+   "expected": -0.9794079442595471,
+   "obtained": -0.9799999999999898,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Time-weighted levels",
+   "case": {
+    "pt": "Rajada de 10 ms, ponderação F",
+    "en": "10 ms tone burst, time weighting F"
+   },
+   "source": "IEC 61672-1:2013, 5.8-5.9: exponential time weighting, tone-burst response δref = 10·log10(1 − e^(−Tb/τ)) relative to the steady level",
+   "signal": {
+    "pt": "Rajada de 4 kHz de 10 ms em silêncio; LAFmax menos o LAFmax do tom contínuo",
+    "en": "4 kHz burst of 10 ms in silence; LAFmax minus LAFmax of the steady tone"
+   },
+   "expected": -11.141659865983506,
+   "obtained": -11.14,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Time-weighted levels",
+   "case": {
+    "pt": "Rajada de 500 ms, ponderação S",
+    "en": "500 ms tone burst, time weighting S"
+   },
+   "source": "IEC 61672-1:2013, 5.8-5.9: exponential time weighting, tone-burst response δref = 10·log10(1 − e^(−Tb/τ)) relative to the steady level",
+   "signal": {
+    "pt": "Rajada de 4 kHz de 500 ms em silêncio; LASmax menos o LASmax do tom contínuo",
+    "en": "4 kHz burst of 500 ms in silence; LASmax minus LASmax of the steady tone"
+   },
+   "expected": -4.05089102854537,
+   "obtained": -4.040000000000006,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Time-weighted levels",
+   "case": {
+    "pt": "Rajada de 20 ms, ponderação S",
+    "en": "20 ms tone burst, time weighting S"
+   },
+   "source": "IEC 61672-1:2013, 5.8-5.9: exponential time weighting, tone-burst response δref = 10·log10(1 − e^(−Tb/τ)) relative to the steady level",
+   "signal": {
+    "pt": "Rajada de 4 kHz de 20 ms em silêncio; LASmax menos o LASmax do tom contínuo",
+    "en": "4 kHz burst of 20 ms in silence; LASmax minus LASmax of the steady tone"
+   },
+   "expected": -17.033057109378124,
+   "obtained": -17.019999999999996,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Time-weighted levels",
+   "case": {
+    "pt": "Taxa de decaimento, ponderação F",
+    "en": "Decay rate, time weighting F"
+   },
+   "source": "IEC 61672-1:2013, 5.8.2: the exponential decay of a time-weighted level is 10·log10(e)/τ dB/s (34.7 dB/s for F, 4.3 dB/s for S)",
+   "signal": {
+    "pt": "Tom de 1 kHz de 94 dB por 6 s, depois silêncio; inclinação de LA(t) no decaimento",
+    "en": "1 kHz tone of 94 dB for 6 s, then silence; slope of LA(t) during the decay"
+   },
+   "expected": 34.74355855226015,
+   "obtained": 34.743481324876626,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 dB/s",
+   "unit": "dB/s",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Time-weighted levels",
+   "case": {
+    "pt": "Taxa de decaimento, ponderação S",
+    "en": "Decay rate, time weighting S"
+   },
+   "source": "IEC 61672-1:2013, 5.8.2: the exponential decay of a time-weighted level is 10·log10(e)/τ dB/s (34.7 dB/s for F, 4.3 dB/s for S)",
+   "signal": {
+    "pt": "Tom de 1 kHz de 94 dB por 6 s, depois silêncio; inclinação de LA(t) no decaimento",
+    "en": "1 kHz tone of 94 dB for 6 s, then silence; slope of LA(t) during the decay"
+   },
+   "expected": 4.342944819032518,
+   "obtained": 4.34276028976099,
+   "mode": "abs",
+   "tolerance": 0.02,
+   "tolerance_text": "±0.02 dB/s",
+   "unit": "dB/s",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Time-weighted levels",
+   "case": {
+    "pt": "L10 de um sinal em dois níveis",
+    "en": "L10 of a two-level signal"
+   },
+   "source": "Definition of LN: the level exceeded in N % of the time (80 dB is exceeded 20 % of the time)",
+   "signal": {
+    "pt": "Tom de 1 kHz: 4 s a 80 dB e 16 s a 60 dB (20 % e 80 % do tempo)",
+    "en": "1 kHz tone: 4 s at 80 dB and 16 s at 60 dB (20 % and 80 % of the time)"
+   },
+   "expected": 80.0,
+   "obtained": 80.0,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Time-weighted levels",
+   "case": {
+    "pt": "L90 de um sinal em dois níveis",
+    "en": "L90 of a two-level signal"
+   },
+   "source": "Definition of LN: the level exceeded in N % of the time",
+   "signal": {
+    "pt": "Tom de 1 kHz: 4 s a 80 dB e 16 s a 60 dB (20 % e 80 % do tempo)",
+    "en": "1 kHz tone: 4 s at 80 dB and 16 s at 60 dB (20 % and 80 % of the time)"
+   },
+   "expected": 60.0,
+   "obtained": 60.0,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Time-weighted levels",
+   "case": {
+    "pt": "LAeq de um sinal em dois níveis",
+    "en": "LAeq of a two-level signal"
+   },
+   "source": "IEC 61672-1:2013, 3.9: time-averaged level = 10·log10 of the mean square; 10·log10(0.2·10^8 + 0.8·10^6) = 73.18 dB",
+   "signal": {
+    "pt": "Tom de 1 kHz: 4 s a 80 dB e 16 s a 60 dB (20 % e 80 % do tempo)",
+    "en": "1 kHz tone: 4 s at 80 dB and 16 s at 60 dB (20 % and 80 % of the time)"
+   },
+   "expected": 73.18063334962761,
+   "obtained": 73.18,
+   "mode": "abs",
+   "tolerance": 0.02,
+   "tolerance_text": "±0.02 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Time-weighted levels",
+   "case": {
+    "pt": "SEL de 1 s a 94 dB",
+    "en": "SEL of 1 s at 94 dB"
+   },
+   "source": "IEC 61672-1:2013, 3.13: sound exposure level LAE = LAeq,T + 10·log10(T / 1 s)",
+   "signal": {
+    "pt": "Tom de 1 kHz de 1 Pa RMS, 4 s (LAE = 94 + 6,02 dB)",
+    "en": "1 kHz tone of 1 Pa RMS, 4 s (LAE = 94 + 6.02 dB)"
+   },
+   "expected": 100.0,
+   "obtained": 100.0,
+   "mode": "abs",
+   "tolerance": 0.03,
+   "tolerance_text": "±0.03 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Modulation spectrum",
+   "case": {
+    "pt": "Profundidade, fc = 1000 Hz, fm = 4 Hz, m = 1",
+    "en": "Depth, fc = 1000 Hz, fm = 4 Hz, m = 1"
+   },
+   "source": "Definition of amplitude modulation: (1 + m·cos 2πfm t)·sin 2πfc t has modulation depth m at fm",
+   "signal": {
+    "pt": "Tom de 1 kHz, 60 dB, modulado em amplitude a 4 Hz com m = 1, 6 s",
+    "en": "1 kHz tone, 60 dB, amplitude-modulated at 4 Hz with m = 1, 6 s"
+   },
+   "expected": 1.0,
+   "obtained": 1.008,
+   "mode": "abs",
+   "tolerance": 0.03,
+   "tolerance_text": "±0.03",
+   "unit": "",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Modulation spectrum",
+   "case": {
+    "pt": "Frequência do pico, fc = 1000 Hz, fm = 4 Hz",
+    "en": "Peak frequency, fc = 1000 Hz, fm = 4 Hz"
+   },
+   "source": "Definition of amplitude modulation: (1 + m·cos 2πfm t)·sin 2πfc t has modulation depth m at fm",
+   "signal": {
+    "pt": "Tom de 1 kHz, 60 dB, modulado em amplitude a 4 Hz com m = 1, 6 s",
+    "en": "1 kHz tone, 60 dB, amplitude-modulated at 4 Hz with m = 1, 6 s"
+   },
+   "expected": 4.0,
+   "obtained": 4.0,
+   "mode": "abs",
+   "tolerance": 0.25,
+   "tolerance_text": "±0.25 Hz (one bin of the 4 s blocks)",
+   "unit": "Hz",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Modulation spectrum",
+   "case": {
+    "pt": "Profundidade, fc = 1000 Hz, fm = 4 Hz, m = 0.5",
+    "en": "Depth, fc = 1000 Hz, fm = 4 Hz, m = 0.5"
+   },
+   "source": "Definition of amplitude modulation: (1 + m·cos 2πfm t)·sin 2πfc t has modulation depth m at fm",
+   "signal": {
+    "pt": "Tom de 1 kHz, 60 dB, modulado em amplitude a 4 Hz com m = 0.5, 6 s",
+    "en": "1 kHz tone, 60 dB, amplitude-modulated at 4 Hz with m = 0.5, 6 s"
+   },
+   "expected": 0.5,
+   "obtained": 0.502,
+   "mode": "abs",
+   "tolerance": 0.03,
+   "tolerance_text": "±0.03",
+   "unit": "",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Modulation spectrum",
+   "case": {
+    "pt": "Profundidade, fc = 4000 Hz, fm = 70 Hz, m = 0.5",
+    "en": "Depth, fc = 4000 Hz, fm = 70 Hz, m = 0.5"
+   },
+   "source": "Definition of amplitude modulation: (1 + m·cos 2πfm t)·sin 2πfc t has modulation depth m at fm",
+   "signal": {
+    "pt": "Tom de 4 kHz, 60 dB, modulado em amplitude a 70 Hz com m = 0.5, 6 s",
+    "en": "4 kHz tone, 60 dB, amplitude-modulated at 70 Hz with m = 0.5, 6 s"
+   },
+   "expected": 0.5,
+   "obtained": 0.501,
+   "mode": "abs",
+   "tolerance": 0.03,
+   "tolerance_text": "±0.03",
+   "unit": "",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Modulation spectrum",
+   "case": {
+    "pt": "Profundidade, fc = 4000 Hz, fm = 70 Hz, m = 1",
+    "en": "Depth, fc = 4000 Hz, fm = 70 Hz, m = 1"
+   },
+   "source": "Definition of amplitude modulation: (1 + m·cos 2πfm t)·sin 2πfc t has modulation depth m at fm",
+   "signal": {
+    "pt": "Tom de 4 kHz, 60 dB, modulado em amplitude a 70 Hz com m = 1, 6 s",
+    "en": "4 kHz tone, 60 dB, amplitude-modulated at 70 Hz with m = 1, 6 s"
+   },
+   "expected": 1.0,
+   "obtained": 1.0,
+   "mode": "abs",
+   "tolerance": 0.03,
+   "tolerance_text": "±0.03",
+   "unit": "",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Modulation spectrum",
+   "case": {
+    "pt": "Frequência do pico, fc = 4000 Hz, fm = 70 Hz",
+    "en": "Peak frequency, fc = 4000 Hz, fm = 70 Hz"
+   },
+   "source": "Definition of amplitude modulation: (1 + m·cos 2πfm t)·sin 2πfc t has modulation depth m at fm",
+   "signal": {
+    "pt": "Tom de 4 kHz, 60 dB, modulado em amplitude a 70 Hz com m = 1, 6 s",
+    "en": "4 kHz tone, 60 dB, amplitude-modulated at 70 Hz with m = 1, 6 s"
+   },
+   "expected": 70.0,
+   "obtained": 70.0,
+   "mode": "abs",
+   "tolerance": 0.25,
+   "tolerance_text": "±0.25 Hz (one bin of the 4 s blocks)",
+   "unit": "Hz",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Modulation spectrum",
+   "case": {
+    "pt": "Tom sem modulação",
+    "en": "Unmodulated tone"
+   },
+   "source": "An unmodulated tone has a constant envelope: m = 0",
+   "signal": {
+    "pt": "Senoide de 1 kHz, 60 dB, 6 s",
+    "en": "1 kHz sine, 60 dB, 6 s"
+   },
+   "expected": 0.0,
+   "obtained": 0.0,
+   "mode": "abs",
+   "tolerance": 0.01,
+   "tolerance_text": "±0.01",
+   "unit": "",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Reference sounds",
+   "case": {
+    "pt": "Tom de 1 kHz a 40 dB: 1 sone · loudness_zwk: N estacionário",
+    "en": "1 kHz tone at 40 dB: 1 sone · loudness_zwk: stationary N"
+   },
+   "source": "ISO 532-1:2017; Fastl & Zwicker (2007), ch. 8",
+   "signal": {
+    "pt": "Arquivo da biblioteca pysqa_ref_sone.wav (WAV float de 32 bits, fundo de escala = 10 Pa), aberto com 100 mV/Pa",
+    "en": "Library file pysqa_ref_sone.wav (32-bit float WAV, full scale = 10 Pa), opened with 100 mV/Pa"
+   },
+   "expected": 1.0,
+   "obtained": 1.005,
+   "mode": "abs",
+   "tolerance": 0.05,
+   "tolerance_text": "±5 %",
+   "unit": "sone",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Reference sounds",
+   "case": {
+    "pt": "Tom de 1 kHz a 40 dB: 1 sone · level_laf: LAeq",
+    "en": "1 kHz tone at 40 dB: 1 sone · level_laf: LAeq"
+   },
+   "source": "ISO 532-1:2017; Fastl & Zwicker (2007), ch. 8",
+   "signal": {
+    "pt": "Arquivo da biblioteca pysqa_ref_sone.wav (WAV float de 32 bits, fundo de escala = 10 Pa), aberto com 100 mV/Pa",
+    "en": "Library file pysqa_ref_sone.wav (32-bit float WAV, full scale = 10 Pa), opened with 100 mV/Pa"
+   },
+   "expected": 40.0,
+   "obtained": 39.99,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Reference sounds",
+   "case": {
+    "pt": "Ruído de banda crítica em 1 kHz, 60 dB: 1 acum · sharpness_din: valor global",
+    "en": "Critical-band noise at 1 kHz, 60 dB: 1 acum · sharpness_din: global value"
+   },
+   "source": "DIN 45692:2009; Fastl & Zwicker (2007), ch. 9",
+   "signal": {
+    "pt": "Arquivo da biblioteca pysqa_ref_acum.wav (WAV float de 32 bits, fundo de escala = 10 Pa), aberto com 100 mV/Pa",
+    "en": "Library file pysqa_ref_acum.wav (32-bit float WAV, full scale = 10 Pa), opened with 100 mV/Pa"
+   },
+   "expected": 1.0,
+   "obtained": 1.003,
+   "mode": "abs",
+   "tolerance": 0.05,
+   "tolerance_text": "±5 %",
+   "unit": "acum",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Reference sounds",
+   "case": {
+    "pt": "Tom de 1 kHz modulado a 70 Hz: 1 asper · roughness_dw: valor global",
+    "en": "1 kHz tone modulated at 70 Hz: 1 asper · roughness_dw: global value"
+   },
+   "source": "Fastl & Zwicker (2007), ch. 11",
+   "signal": {
+    "pt": "Arquivo da biblioteca pysqa_ref_asper.wav (WAV float de 32 bits, fundo de escala = 10 Pa), aberto com 100 mV/Pa",
+    "en": "Library file pysqa_ref_asper.wav (32-bit float WAV, full scale = 10 Pa), opened with 100 mV/Pa"
+   },
+   "expected": 1.0,
+   "obtained": 1.0193,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±10 %",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Reference sounds",
+   "case": {
+    "pt": "Tom de 1 kHz modulado a 4 Hz: 1 vacil · fluctuation_ecma: valor global",
+    "en": "1 kHz tone modulated at 4 Hz: 1 vacil · fluctuation_ecma: global value"
+   },
+   "source": "Fastl & Zwicker (2007), ch. 10; ECMA-418-2:2025 clause 9",
+   "signal": {
+    "pt": "Arquivo da biblioteca pysqa_ref_vacil.wav (WAV float de 32 bits, fundo de escala = 10 Pa), aberto com 100 mV/Pa",
+    "en": "Library file pysqa_ref_vacil.wav (32-bit float WAV, full scale = 10 Pa), opened with 100 mV/Pa"
+   },
+   "expected": 1.0,
+   "obtained": 0.9938,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±10 %",
+   "unit": "vacil",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Reference sounds",
+   "case": {
+    "pt": "Tom de 1 kHz modulado a 4 Hz: 1 vacil · modulation_spectrum: profundidade de modulação m",
+    "en": "1 kHz tone modulated at 4 Hz: 1 vacil · modulation_spectrum: modulation depth m"
+   },
+   "source": "Fastl & Zwicker (2007), ch. 10; ECMA-418-2:2025 clause 9",
+   "signal": {
+    "pt": "Arquivo da biblioteca pysqa_ref_vacil.wav (WAV float de 32 bits, fundo de escala = 10 Pa), aberto com 100 mV/Pa",
+    "en": "Library file pysqa_ref_vacil.wav (32-bit float WAV, full scale = 10 Pa), opened with 100 mV/Pa"
+   },
+   "expected": 1.0,
+   "obtained": 0.995,
+   "mode": "abs",
+   "tolerance": 0.05,
+   "tolerance_text": "±0.05",
+   "unit": "",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Reference sounds",
+   "case": {
+    "pt": "Calibrador: 1 kHz a 94 dB (1 Pa) · level_laf: LAeq",
+    "en": "Calibrator: 1 kHz at 94 dB (1 Pa) · level_laf: LAeq"
+   },
+   "source": "IEC 60942 (sound calibrators); IEC 61672-1:2013",
+   "signal": {
+    "pt": "Arquivo da biblioteca pysqa_ref_calibrator.wav (WAV float de 32 bits, fundo de escala = 10 Pa), aberto com 100 mV/Pa",
+    "en": "Library file pysqa_ref_calibrator.wav (32-bit float WAV, full scale = 10 Pa), opened with 100 mV/Pa"
+   },
+   "expected": 93.97940008672037,
+   "obtained": 93.97,
+   "mode": "abs",
+   "tolerance": 0.05,
+   "tolerance_text": "±0.05 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Reference sounds",
+   "case": {
+    "pt": "Calibrador: 1 kHz a 94 dB (1 Pa) · level_laf: LCpeak",
+    "en": "Calibrator: 1 kHz at 94 dB (1 Pa) · level_laf: LCpeak"
+   },
+   "source": "IEC 60942 (sound calibrators); IEC 61672-1:2013",
+   "signal": {
+    "pt": "Arquivo da biblioteca pysqa_ref_calibrator.wav (WAV float de 32 bits, fundo de escala = 10 Pa), aberto com 100 mV/Pa",
+    "en": "Library file pysqa_ref_calibrator.wav (32-bit float WAV, full scale = 10 Pa), opened with 100 mV/Pa"
+   },
+   "expected": 96.98970004336019,
+   "obtained": 96.99,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Reference sounds",
+   "case": {
+    "pt": "Rajadas de 4 kHz de 100 ms: ponderação temporal · level_laf: LAFmax",
+    "en": "100 ms bursts of 4 kHz: time weighting · level_laf: LAFmax"
+   },
+   "source": "IEC 61672-1:2013, 5.9 (tone-burst response)",
+   "signal": {
+    "pt": "Arquivo da biblioteca pysqa_ref_bursts.wav (WAV float de 32 bits, fundo de escala = 10 Pa), aberto com 100 mV/Pa",
+    "en": "Library file pysqa_ref_bursts.wav (32-bit float WAV, full scale = 10 Pa), opened with 100 mV/Pa"
+   },
+   "expected": 92.37222323406046,
+   "obtained": 92.37,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Reference sounds",
+   "case": {
+    "pt": "Ruído rosa, 70 dB: bandas de 1/3 de oitava iguais · level_laf: LZeq",
+    "en": "Pink noise, 70 dB: equal 1/3-octave bands · level_laf: LZeq"
+   },
+   "source": "IEC 61260-1:2014 (1/3-octave bands); definition of pink noise (power ∝ 1/f)",
+   "signal": {
+    "pt": "Arquivo da biblioteca pysqa_ref_pink.wav (WAV float de 32 bits, fundo de escala = 10 Pa), aberto com 100 mV/Pa",
+    "en": "Library file pysqa_ref_pink.wav (32-bit float WAV, full scale = 10 Pa), opened with 100 mV/Pa"
+   },
+   "expected": 70.0,
+   "obtained": 69.99,
+   "mode": "abs",
+   "tolerance": 0.05,
+   "tolerance_text": "±0.05 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Reference sounds",
+   "case": {
+    "pt": "Ruído rosa, 70 dB: bandas de 1/3 de oitava iguais · octave: cada banda de 25 Hz a 16 kHz",
+    "en": "Pink noise, 70 dB: equal 1/3-octave bands · octave: every band from 25 Hz to 16 kHz"
+   },
+   "source": "IEC 61260-1:2014 (1/3-octave bands); definition of pink noise (power ∝ 1/f)",
+   "signal": {
+    "pt": "Arquivo da biblioteca pysqa_ref_pink.wav (WAV float de 32 bits, fundo de escala = 10 Pa), aberto com 100 mV/Pa",
+    "en": "Library file pysqa_ref_pink.wav (32-bit float WAV, full scale = 10 Pa), opened with 100 mV/Pa"
+   },
+   "expected": 55.08638306165727,
+   "obtained": 55.45,
+   "mode": "abs",
+   "tolerance": 0.5,
+   "tolerance_text": "±0.5 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "Pior banda entre 25 Hz e 16 kHz.",
+    "en": "Worst band from 25 Hz to 16 kHz."
+   }
   }
  ]
 }

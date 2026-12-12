@@ -790,6 +790,7 @@ _T_LABELS = {
     "fluctuation_ecma": "Fluctuation strength F(t)",
     "tonality_ecma": "Tonality T(t)",
     "ipm": "IPM(t)",
+    "level_laf": "Sound level LAF(t)", "level_las": "Sound level LAS(t)",
 }
 
 
@@ -836,6 +837,10 @@ def _dispatch_metric(mono: np.ndarray, sr: int, key: str, field_type: str = "fre
         return _metric_sii(mono, sr)
     if key == "fluctuation_ecma":
         return _metric_fluctuation_ecma(mono, sr, diffuse=is_diffuse)
+    if key in ("level_laf", "level_las"):
+        return _metric_levels(mono, sr, "F" if key == "level_laf" else "S")
+    if key == "modulation_spectrum":
+        return _metric_modulation(mono, sr)
     raise ValueError(msg(f"Métrica desconhecida: {key}", f"Unknown metric: {key}"))
 
 
@@ -1055,6 +1060,38 @@ def _metric_fluctuation_ecma(mono, sr, diffuse=False):
         "time_data": {"t": np.asarray(r["time"])[skip:].tolist(),
                       "values": np.asarray(r["time_dependent"])[skip:].tolist()},
     }
+
+
+def _metric_levels(mono, sr, time_weighting):
+    """Sound level meter of IEC 61672-1: LAF(t) or LAS(t), LAeq, LAmax/min, LN, LCpeak, SEL (dB re 20 uPa when the file is calibrated)."""
+    from psychoacoustics import levels
+    try:
+        return levels.time_weighted_levels(mono, sr, time_weighting)
+    except ValueError as e:
+        if str(e).startswith("too_short:"):
+            need = str(e).split(":")[1]
+            return {"error": msg(f"O trecho é curto demais para a ponderação temporal {time_weighting}: são precisos pelo menos {need} s.",
+                                 f"The segment is too short for time weighting {time_weighting}: it needs at least {need} s.")}
+        return {"error": str(e)}
+    except Exception as e:
+        return {"error": str(e)}
+
+
+def _metric_modulation(mono, sr):
+    """Modulation spectrum per critical band (an analysis behind roughness and fluctuation strength, not a standardized metric)."""
+    from psychoacoustics import modulation
+    try:
+        return modulation.modulation_spectrum(mono, sr)
+    except modulation.ModulationInputError as e:
+        reason = str(e)
+        if reason.startswith("too_short:"):
+            return {"error": msg(f"O espectro de modulação precisa de pelo menos {modulation.MIN_S:g} s de áudio.",
+                                 f"The modulation spectrum needs at least {modulation.MIN_S:g} s of audio.")}
+        if reason == "silent":
+            return {"error": msg("O sinal é silêncio: não há envelope para analisar.", "The signal is silent: there is no envelope to analyse.")}
+        return {"error": msg("O sinal tem valores inválidos (NaN ou infinito).", "The signal has invalid values (NaN or infinity).")}
+    except Exception as e:
+        return {"error": str(e)}
 
 
 def _ipm_input_error(exc) -> str:

@@ -4,6 +4,7 @@ export default {
   'pp.list.remove': 'Remover',
   'pp.metric.visualisation': 'Visualização',
   'pp.metric.otherMetrics': 'Outras métricas',
+  'pp.metric.levelsGroup': 'Níveis e modulação',
   'pp.metric.timeFreq': 'Tempo — Frequência',
   'pp.drop.startHere': 'Comece aqui',
   'pp.drop.dropHere': 'Solte arquivos WAV ou FLAC aqui',

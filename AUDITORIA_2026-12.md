@@ -185,3 +185,7 @@ ordem das fases 0 e 1 confirmada; UI/UX e fluxo entram como fase própria, revis
 | **2 · UI/UX e fluxo** | Uso diário | quebrar `PlotPanel.tsx` antes; cartão de resultado (4.4), calibração para todos e por arquivo de calibrador + selo (4.2), comparação de N arquivos + delta (4.3), Batch como página com gráficos e correlação, estimativa do que cabe antes de calcular (4.6), FLAC e multicanal com escolha de canal, atalhos |
 | **3 · Pesquisa e ensino** | Diferencial | psicoacústica binaural ECMA-418-2, teste de júri no navegador + regressão própria, audibilidade tonal (ISO 1996-2 / ISO/TS 20065 / DIN 45681), tonalidade de Aures, annoyance More / Di, espectro de modulação, níveis LAF/LAS e percentis, biblioteca de sons de referência |
 | **4 · Depois** | Quando sair de vitrine | ordens/RPM, ECMA-418-2 em blocos, imagem Docker local, fila de jobs, registro único de métricas, FRF MDOF, API/cliente Python |
+
+**Fase 3 dividida (12/12/2026, escolha de Henrique):** **3A · Ensino e verificação** (níveis LAF/LAS e percentis IEC 61672-1, espectro de modulação por
+banda crítica, biblioteca de sons de referência ligada à Validação) primeiro, num PR sobre o branch da Fase 2; depois **3B · Métricas de pesquisa**
+(binaural ECMA-418-2, ISO/TS 20065, tonalidade de Aures, annoyance More / Di) e **3C · Teste de júri** (começa por rascunho de fluxo e telas, revisado com ele).

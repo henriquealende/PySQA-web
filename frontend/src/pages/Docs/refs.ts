@@ -34,6 +34,10 @@ export const REFS: Record<string, Ref> = {
     id: 'daniel1997', cite: 'DANIEL; WEBER, 1997', sort: 'DANIEL',
     entry: 'DANIEL, P.; WEBER, R. Psychoacoustical roughness: implementation of an optimized model. **Acustica**, Stuttgart, v. 83, n. 1, p. 113-123, 1997.',
   },
+  dau1997: {
+    id: 'dau1997', cite: 'DAU; KOLLMEIER; KOHLRAUSCH, 1997', sort: 'DAU',
+    entry: 'DAU, T.; KOLLMEIER, B.; KOHLRAUSCH, A. Modeling auditory processing of amplitude modulation. I. Detection and masking with narrow-band carriers. **The Journal of the Acoustical Society of America**, [s. l.], v. 102, n. 5, p. 2892-2905, nov. 1997. DOI: 10.1121/1.420344.',
+  },
   din45692: {
     id: 'din45692', cite: 'DIN, 2009', sort: 'DEUTSCHES',
     entry: 'DEUTSCHES INSTITUT FÜR NORMUNG. **DIN 45692:2009-08**: Messtechnische Simulation der Hörempfindung Schärfe (measurement technique for the simulation of the auditory sensation of sharpness). Berlin: DIN, 2009. DOI: 10.31030/1521326.',
