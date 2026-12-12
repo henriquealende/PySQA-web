@@ -56,8 +56,8 @@ export default function PostProcessingDocEn() {
             ['Weighting', 'A or C frequency weighting', 'Curve'],
             ['Loudness adjustment', 'Adjusts the level of one file to match the loudness of another', 'Reference file'],
             ['Metrics', 'Loudness (ISO 532-1 and ECMA-418-2), sharpness, roughness (D&W and ECMA), fluctuation strength, tonality, TNR/PR, IPM, SII', 'Free field or diffuse field'],
+            ['Mic Calibration', 'Converts the digital signal to pascals (dB SPL); for one file or all; can be measured on a calibrator recording', 'Sensitivity in mV/Pa, full scale (V), calibrator level'],
             ['Result card', 'Main value, standard, secondary values, calibration, field and section; with Compare with, A, B and the difference', 'Method (ISO 532-1 loudness)'],
-            ['Mic Calibration', 'Converts the digital signal to pascals (dB SPL)', 'Sensitivity in mV/Pa'],
             ['Batch', 'Several metrics on several files, plus annoyance models (SIL and ZWK)', 'Files, metrics, sections'],
             ['Export', 'WAV, XLSX and CSV', 'Chosen table'],
           ]}
@@ -75,24 +75,44 @@ export default function PostProcessingDocEn() {
           L = 20 · log₁₀( p<sub>rms</sub> / p<sub>0</sub> )
         </Eq>
         <P>
-          In the sidebar, the <K>Mic Calibration</K> section (closed until you open it; it still shows the value applied) takes the sensitivity in mV/Pa. PySQA assumes 1 V at full scale and computes
-          the pressure that corresponds to it:
+          In the sidebar, the <K>Mic Calibration</K> section (closed until you open it; it still shows the value applied) takes the sensitivity in mV/Pa and, if you know it, the full-scale voltage of your recording chain (<K>Full scale (V)</K>, 1 V by default). PySQA computes
+          the pressure that corresponds to full scale:
         </P>
-        <Eq n={2} where={<>Example: a 50 mV/Pa microphone gives 1000/50 = 20 Pa at full scale; a maximum-amplitude tone is then worth about 117 dB SPL (RMS).</>}>
-          p<sub>FS</sub> [Pa] = 1000 / sensitivity [mV/Pa]
+        <Eq n={2} where={<>Example, with 1 V at full scale: a 50 mV/Pa microphone gives 1000/50 = 20 Pa at full scale; a maximum-amplitude tone is then worth about 117 dB SPL (RMS).</>}>
+          p<sub>FS</sub> [Pa] = V<sub>FS</sub> [V] · 1000 / sensitivity [mV/Pa]
         </Eq>
         <Callout kind="warn" title="Without calibration, the metrics have no absolute value">
           Psychoacoustic metrics depend on the real level of the sound. When the file is not calibrated, PySQA assumes that full
           scale is 1 Pa (a maximum-amplitude tone would be ≈ 91 dB SPL). The numbers are useful to <em>compare</em> files recorded
           in the same way, but they are not absolute values. To calibrate, use an acoustic calibrator <Cite ids={['iec60942']} /> on the
-          Data Acquisition page and bring the already calibrated recording into Post-Processing, or type in the microphone sensitivity.
+          Data Acquisition page and bring the already calibrated recording into Post-Processing, or calibrate right here (see below): by typing the sensitivity or by measuring it on a calibrator recording.
         </Callout>
         <P>
           So that this does not go unnoticed, PySQA marks the results of files without calibration: the result card of each metric
-          gets the badge <em>Not calibrated: full scale = 1 Pa</em> (a maximum-amplitude tone has a 1 Pa peak, ≈ 91 dB SPL).
+          gets the badge <em>Not calibrated: full scale = 1 Pa</em> (a maximum-amplitude tone has a 1 Pa peak, ≈ 91 dB SPL), and the file list shows on each file the badge <em>cal X mV/Pa</em> or <em>uncal</em> (amber).
           In the Batch, these files get an amber asterisk in the list and in the table, and the XLSX workbook has a <em>Calibration</em> column
           (the sensitivity in mV/Pa, or <em>Not calibrated</em>) and a note. Do not compare these numbers with a specification limit.
         </P>
+        <Section id="cal-opcoes" title="How to calibrate: type it, apply to all, use a calibrator" level={3}>
+          <P>The <K>Mic Calibration</K> section of the sidebar offers three ways. In all of them the calibration is kept per file and, if the server forgets the session (restart, inactivity), the browser brings the file back already calibrated, with the same sensitivity and the same full-scale voltage.</P>
+          <UL>
+            <li><strong>Type it.</strong> Enter the sensitivity in mV/Pa and, if it is not 1 V, the <K>Full scale (V)</K>: the voltage that a sample of value ±1.0 stands for in your recording chain (the input range of the interface). <K>Set</K> calibrates the selected file.</li>
+            <li><strong>All files.</strong> The <K>All files</K> button gives the same value to every file in the list (the usual case: several recordings made with the same microphone and gain). The option <K>Also use it for files added later</K> extends the value to the files you upload in this session; it lasts only until the page is reloaded. A processed file always inherits the calibration of the original.</li>
+            <li><strong>From a calibrator.</strong> Record the acoustic calibrator <Cite ids={['iec60942']} /> (94 dB or 114 dB SPL, usually at 1 kHz; other levels and frequencies, such as a 250 Hz pistonphone, also work) with the same microphone, input gain and interface as your measurements, and upload the WAV (or use a file already loaded). Under <K>Measure it from a calibrator recording</K> pick the file, the level and the frequency, and click <K>Measure sensitivity</K>. The server filters the signal in a 1/3-octave band around the tone (hum and noise outside the band do not count), finds the steadiest stretch of up to 3 s (the start, when the calibrator is being fitted, and the end, when it is pulled off, are left out) and computes:</li>
+          </UL>
+          <P>
+            sensitivity [mV/Pa] = V<sub>rms</sub> · 1000 / p<sub>rms</sub>, with V<sub>rms</sub> = RMS of the samples of the tone × V<sub>FS</sub> and p<sub>rms</sub> = 20 µPa · 10<sup>L/20</sup>.
+          </P>
+          <P>
+            Example: the 94 dB SPL calibrator gives p<sub>rms</sub> ≈ 1.002 Pa. If the recorded tone has an RMS of 0.05 (−26 dBFS) and the full scale is 1 V, V<sub>rms</sub> = 50 mV and the sensitivity is ≈ 50 mV/Pa.
+            The full-scale voltage enters as a factor: the same recording read with 2 V is that of a microphone with twice the sensitivity. The result is exactly the inverse of the rule of Eq. 2, so a file calibrated with it shows the level of the calibrator (94 dB, 114 dB) when measured.
+            On synthetic tones, with noise and with a gradual start, the recovered value is within 0.05 dB of the true one (<code>dev-tests/test_calibrator.py</code>).
+          </P>
+          <P>
+            The result comes with the frequency at which the tone was found, its level in dBFS, the stretch used and warnings (clipping, an impure or unsteady tone, a frequency far from the one given). Then <K>Apply to selected file</K> or <K>Apply to all</K>.
+            The Data Acquisition page has a wizard that measures the calibrator live, in the browser; here the measurement is done on the server, on a file already loaded.
+          </P>
+        </Section>
         <P>
           In dBFS, the <strong>spectrum</strong> uses the peak value (0 dBFS is a maximum-amplitude tone) and the <strong>1/3-octave
           bands</strong> use the RMS value (a maximum-amplitude tone reads −3 dBFS). In dB SPL, both views use the RMS value.

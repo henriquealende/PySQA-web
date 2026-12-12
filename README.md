@@ -77,7 +77,7 @@ The main workbench. Load WAV files, look at them in four ways, compute psychoaco
 | TNR and PR (ECMA-74) | How far each tone stands above the noise, or above the neighbouring bands | dB |
 | SII (ANSI S3.5) | How much of normal speech stays audible over the recording taken as noise (needs a calibrated file) | 0 to 1 |
 
-Two options matter for these numbers: **Field type** (*Free-field* or *Diffuse*) tells the loudness, sharpness and tonality models how the sound reached the listener, and **Mic calibration** (mV/Pa) turns the file from relative units into real pascals so levels read in dB SPL. Annoyance indices (SIL and Zwicker-Fastl) combine several metrics into one number in the Batch panel. Each Batch column can show the global value, N5, N10 or the maximum of the metric (N5 by default for the ISO 532-1 loudness, as the standard recommends for time-varying sounds, and always N5 in the Zwicker-Fastl annoyance); the result card on top of a metric shows the main value in large type, the standard, the secondary values (mean, N5, N10, N50, maximum; for the ISO 532-1 loudness N5, stationary N and Nmax with the method selector), the calibration, the field type and the section, with a *Copy* button (tab-separated text); with a file under *Compare with*, it shows A, B and the difference (absolute and %).
+Two options matter for these numbers: **Field type** (*Free-field* or *Diffuse*) tells the loudness, sharpness and tonality models how the sound reached the listener, and **Mic calibration** (mV/Pa, with the full-scale voltage of the recording chain) turns the file from relative units into real pascals so levels read in dB SPL. The sensitivity can be typed, applied to all files (and to files added later), or measured from a recording of an acoustic calibrator (94 or 114 dB SPL) already loaded; each file in the list shows a *cal X mV/Pa* or *uncal* badge. Annoyance indices (SIL and Zwicker-Fastl) combine several metrics into one number in the Batch panel. Each Batch column can show the global value, N5, N10 or the maximum of the metric (N5 by default for the ISO 532-1 loudness, as the standard recommends for time-varying sounds, and always N5 in the Zwicker-Fastl annoyance); the result card on top of a metric shows the main value in large type, the standard, the secondary values (mean, N5, N10, N50, maximum; for the ISO 532-1 loudness N5, stationary N and Nmax with the method selector), the calibration, the field type and the section, with a *Copy* button (tab-separated text); with a file under *Compare with*, it shows A, B and the difference (absolute and %).
 
 **Processing.** The *Processing* button on a file opens a window with four tabs: *Filtering* (band-pass, low-pass, high-pass, band-reject, 1/3-octave equaliser, harmonic notch), *Windowing*, *Weighting* (A or C) and *Loudness adjustment* (scale a sound to a target loudness). The result is a new file in the list; the original is never changed.
 
@@ -433,9 +433,10 @@ PySQA web/
 | Time windowing | Done |
 | Analyse only a section of a file (drag on the waveform or type the limits) | Done |
 | Loudness adjustment (one gain from the louder channel, applied to all channels) | Done |
-| Microphone calibration (mV/Pa) | Done |
-| "Not calibrated" warning on metric values, in the Batch table and in the XLSX | Done |
+| Microphone calibration (mV/Pa and full-scale voltage): typed, applied to all files (and files added later), or measured from a calibrator recording (94 / 114 dB SPL, band-pass, steadiest stretch) | Done |
+| Calibration badge on every file of the list (cal X mV/Pa / uncal) | Done |
 | Result card on the metric view: large value, standard, secondary values, calibration, field, section, copy as TSV, A / B / difference when comparing | Done |
+| "Not calibrated" warning on metric values, in the Batch table and in the XLSX | Done |
 | Field type selector (free / diffuse) | Done |
 | Batch analysis | Done |
 | Annoyance indices (SIL, Zwicker-Fastl) | Done |

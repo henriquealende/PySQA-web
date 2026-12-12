@@ -56,8 +56,8 @@ export default function PostProcessingDoc() {
             ['Ponderação', 'Ponderação em frequência A ou C', 'Curva'],
             ['Ajuste de loudness', 'Ajusta o nível de um arquivo para igualar a loudness de outro', 'Arquivo de referência'],
             ['Métricas', 'Loudness (ISO 532-1 e ECMA-418-2), sharpness, roughness (D&W e ECMA), fluctuation strength, tonalidade, TNR/PR, IPM, SII', 'Campo livre ou difuso'],
+            ['Calibração do microfone', 'Converte o sinal digital em pascais (dB SPL); vale para um arquivo ou todos; pode ser medida numa gravação de calibrador', 'Sensibilidade em mV/Pa, fundo de escala (V), nível do calibrador'],
             ['Cartão de resultado', 'Valor principal, norma, valores secundários, calibração, campo e trecho; com Comparar com, A, B e a diferença', 'Método (loudness ISO 532-1)'],
-            ['Calibração do microfone', 'Converte o sinal digital em pascais (dB SPL)', 'Sensibilidade em mV/Pa'],
             ['Lote', 'Várias métricas em vários arquivos, mais modelos de incômodo (SIL e ZWK)', 'Arquivos, métricas, trechos'],
             ['Exportar', 'WAV, XLSX e CSV', 'Tabela escolhida'],
           ]}
@@ -75,24 +75,44 @@ export default function PostProcessingDoc() {
           L = 20 · log₁₀( p<sub>rms</sub> / p<sub>0</sub> )
         </Eq>
         <P>
-          Na barra lateral, na seção <K>Calibração do microfone</K> (fechada até você abri-la; ela mostra o valor aplicado mesmo fechada), informe a sensibilidade em mV/Pa. O PySQA assume 1 V no fundo de escala e calcula
-          a pressão que corresponde a ele:
+          Na barra lateral, na seção <K>Calibração do microfone</K> (fechada até você abri-la; ela mostra o valor aplicado mesmo fechada), informe a sensibilidade em mV/Pa e, se souber, a tensão de fundo de escala da sua cadeia de gravação (<K>Fundo de escala (V)</K>, 1 V por padrão). O PySQA calcula
+          a pressão que corresponde ao fundo de escala:
         </P>
-        <Eq n={2} where={<>Exemplo: um microfone de 50 mV/Pa dá 1000/50 = 20 Pa no fundo de escala; um tom de amplitude máxima vale então cerca de 117 dB SPL (RMS).</>}>
-          p<sub>FS</sub> [Pa] = 1000 / sensibilidade [mV/Pa]
+        <Eq n={2} where={<>Exemplo, com 1 V no fundo de escala: um microfone de 50 mV/Pa dá 1000/50 = 20 Pa no fundo de escala; um tom de amplitude máxima vale então cerca de 117 dB SPL (RMS).</>}>
+          p<sub>FS</sub> [Pa] = V<sub>FS</sub> [V] · 1000 / sensibilidade [mV/Pa]
         </Eq>
         <Callout kind="warn" title="Sem calibração, as métricas não têm valor absoluto">
           As métricas psicoacústicas dependem do nível real do som. Quando o arquivo não está calibrado, o PySQA assume que o fundo de
           escala vale 1 Pa (um tom de amplitude máxima seria ≈ 91 dB SPL). Os números servem para <em>comparar</em> arquivos gravados
           do mesmo jeito, mas não são valores absolutos. Para calibrar, use um calibrador acústico <Cite ids={['iec60942']} /> na
-          página Data Acquisition e leve a gravação já calibrada ao Post-Processing, ou digite a sensibilidade do microfone.
+          página Data Acquisition e leve a gravação já calibrada ao Post-Processing, ou calibre aqui mesmo (veja abaixo): digitando a sensibilidade ou medindo-a numa gravação do calibrador.
         </Callout>
         <P>
           Para que isso não passe despercebido, o PySQA marca os resultados de arquivos sem calibração: o cartão de resultado de cada métrica
-          ganha o selo <em>Não calibrado: fundo de escala = 1 Pa</em> (um tom de amplitude máxima tem 1 Pa de pico, ≈ 91 dB SPL).
+          ganha o selo <em>Não calibrado: fundo de escala = 1 Pa</em> (um tom de amplitude máxima tem 1 Pa de pico, ≈ 91 dB SPL), e a lista de arquivos mostra em cada um o selo <em>cal X mV/Pa</em> ou <em>sem cal.</em> (âmbar).
           No Batch, esses arquivos levam um asterisco âmbar na lista e na tabela, e a planilha XLSX traz uma coluna <em>Calibração</em>
           (a sensibilidade em mV/Pa, ou <em>Não calibrado</em>) e uma nota. Não compare esses números com um limite de especificação.
         </P>
+        <Section id="cal-opcoes" title="Como calibrar: digitar, aplicar a todos, usar um calibrador" level={3}>
+          <P>A seção <K>Calibração do microfone</K> da barra lateral oferece três caminhos. Em todos, a calibração fica guardada por arquivo e, se o servidor esquecer a sessão (reinício, inatividade), o navegador devolve o arquivo já calibrado, com a mesma sensibilidade e o mesmo fundo de escala.</P>
+          <UL>
+            <li><strong>Digitar.</strong> Informe a sensibilidade em mV/Pa e, se não for 1 V, o <K>Fundo de escala (V)</K>: a tensão que uma amostra de valor ±1,0 representa na sua cadeia de gravação (a faixa de entrada da interface). <K>Definir</K> calibra o arquivo selecionado.</li>
+            <li><strong>Todos os arquivos.</strong> O botão <K>Todos os arquivos</K> dá o mesmo valor a todos os arquivos da lista (o caso comum: várias gravações feitas com o mesmo microfone e o mesmo ganho). A opção <K>Usar também nos arquivos adicionados depois</K> estende o valor aos arquivos que você enviar nesta sessão; ela vale só até recarregar a página. Um arquivo processado herda sempre a calibração do original.</li>
+            <li><strong>A partir de um calibrador.</strong> Grave o calibrador acústico <Cite ids={['iec60942']} /> (94 dB ou 114 dB SPL, em geral a 1 kHz; outros níveis e frequências, como um pistofone a 250 Hz, também servem) com o mesmo microfone, ganho de entrada e interface das suas medições, e envie o WAV (ou use um arquivo já carregado). Em <K>Medir a partir de uma gravação do calibrador</K> escolha o arquivo, o nível e a frequência e clique em <K>Medir a sensibilidade</K>. O servidor filtra o sinal numa banda de 1/3 de oitava em torno do tom (zumbido e ruído fora da banda não contam), acha o trecho mais estável de até 3 s (deixa de fora o começo, em que o calibrador é encaixado, e o fim, em que é retirado) e calcula:</li>
+          </UL>
+          <P>
+            sensibilidade [mV/Pa] = V<sub>rms</sub> · 1000 / p<sub>rms</sub>, com V<sub>rms</sub> = RMS das amostras do tom × V<sub>FS</sub> e p<sub>rms</sub> = 20 µPa · 10<sup>L/20</sup>.
+          </P>
+          <P>
+            Exemplo: o calibrador de 94 dB SPL dá p<sub>rms</sub> ≈ 1,002 Pa. Se o tom gravado tem RMS de 0,05 (−26 dBFS) e o fundo de escala é 1 V, V<sub>rms</sub> = 50 mV e a sensibilidade é ≈ 50 mV/Pa.
+            O fundo de escala entra como fator: a mesma gravação lida com 2 V é a de um microfone com o dobro da sensibilidade. O resultado é exatamente o inverso da regra do Eq. 2, então um arquivo calibrado com ele mostra o nível do calibrador (94 dB, 114 dB) ao ser medido.
+            Em tons sintéticos, com ruído e com entrada gradual, o valor recuperado fica a menos de 0,05 dB do valor verdadeiro (<code>dev-tests/test_calibrator.py</code>).
+          </P>
+          <P>
+            O resultado vem com a frequência em que o tom foi achado, o seu nível em dBFS, o trecho usado e avisos (saturação, tom impuro ou instável, frequência longe da informada). Depois, <K>Aplicar ao arquivo selecionado</K> ou <K>Aplicar a todos</K>.
+            A página Data Acquisition tem um assistente que mede o calibrador ao vivo, no navegador; aqui a medida é feita no servidor, sobre um arquivo já carregado.
+          </P>
+        </Section>
         <P>
           Em dBFS, o <strong>espectro</strong> usa o valor de pico (0 dBFS é um tom de amplitude máxima) e as <strong>bandas de 1/3 de
           oitava</strong> usam o valor eficaz (um tom de amplitude máxima mede −3 dBFS). Em dB SPL, as duas telas usam o valor eficaz.

@@ -208,3 +208,35 @@ export async function clearCalibration(sessionId: string, audioId: string): Prom
   invalidateAudio(audioId)
   await recovery.recordCalibration(sessionId, audioId, null)
 }
+
+/** What the server measured in a recording of an acoustic calibrator (nothing is stored: the client applies the sensitivity afterwards). */
+export interface CalibratorMeasurement {
+  sensitivity_mv_pa: number
+  calibration_pa: number
+  fs_voltage: number
+  level_db: number
+  freq_hz: number
+  measured_freq_hz: number
+  rms_digital: number
+  rms_dbfs: number
+  span_s: [number, number]
+  variation: number
+  tone_purity_db: number
+  warnings: string[]
+  channel: number
+}
+
+/** Sensitivity in mV/Pa from a recording of a calibrator: sensitivity = V_rms * 1000 / p_rms, with V_rms = rms of the samples * fs_voltage. */
+export async function measureCalibrator(
+  sessionId: string,
+  audioId: string,
+  p: { levelDb: number; freqHz: number; fsVoltage: number; channel?: number },
+): Promise<CalibratorMeasurement> {
+  const res = await apiFetch(sessionId, `${BASE}/${sessionId}/${audioId}/calibrator`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ level_db: p.levelDb, freq_hz: p.freqHz, fs_voltage: p.fsVoltage, channel: p.channel ?? 0 }),
+  })
+  await checkResponse(res)
+  return res.json()
+}

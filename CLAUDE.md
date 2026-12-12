@@ -26,7 +26,7 @@ Deployed on Render as one FastAPI service that also serves the built frontend. `
 ## Stack
 
 - **Frontend** (`frontend/src/`): React + TypeScript + Vite + Tailwind, Plotly (react-plotly.js), Zustand (`store/useStore.ts`). `pages/` (PostProcessing,
-  SystemAnalysis, DataAcquisition, Auralization, Docs), `components/` (`PlotPanel.tsx` is only the dispatcher; one file per view in `components/plot/`: `NormalView`, `MetricView` (with `ResultCard.tsx`), `SpectrogramView`, `OctaveView`, `EnvelopeView`, shared colours/layout/helpers in `common.ts`, small pieces in `parts.tsx`; also `MetricSelector.tsx`, `ProcessingModal.tsx`...), `api/`, `utils/`,
+  SystemAnalysis, DataAcquisition, Auralization, Docs), `components/` (`PlotPanel.tsx` is only the dispatcher; one file per view in `components/plot/`: `NormalView`, `MetricView` (with `ResultCard.tsx`), `SpectrogramView`, `OctaveView`, `EnvelopeView`, shared colours/layout/helpers in `common.ts`, small pieces in `parts.tsx`; also `MetricSelector.tsx`, `ProcessingModal.tsx`, `CalibrationSection.tsx`...), `api/`, `utils/`,
   `i18n/locales/{en,pt}/*.ts` (loaded with `import.meta.glob`; metric names in the selector are plain English, group labels use keys).
 - **Backend** (`backend/`): FastAPI. `routers/` (audio, processing, export, frf, feedback, auralization), `services/` (`audio_service.py`, `session_store.py`,
   `frf_service.py`), `psychoacoustics/`, `processing/` (filters, windows), `auralization/`, `utils/` (`limits.py`, `lang.py`, `series_stats.py`).
@@ -59,9 +59,8 @@ Deployed on Render as one FastAPI service that also serves the built frontend. `
 | `sii_ansi` | Speech Intelligibility Index, ANSI S3.5, noise = the recording, speech = "normal" standard spectrum; needs a **calibrated** file and fs ≥ 16 kHz | `extra_metrics.py` | no |
 
 - **Field type** (free / diffuse) is a sidebar option passed to the metrics marked "yes".
-- **Microphone calibration:** the user gives mV/Pa and the full-scale voltage (default 1 V); `calibration_pa = (fs_voltage × 1000) / sensitivity_mv_pa`, applied in
+- **Microphone calibration:** the user gives mV/Pa and the full-scale voltage (default 1 V), typed, for all files (and files added later: `calibrateNew` in the store, this session only) or measured from a calibrator recording (`services/calibrator_service.py`, `POST /api/audio/{session}/{audio}/calibrator`: band-pass around the tone, steadiest stretch, sensitivity = V_rms·1000/p_rms; it only measures, `/calibrate` stores). The store keeps `calibrations` (mV/Pa) and `fsVoltages` per file; `api/recovery.ts` keeps both for the restore. Every file in the list shows a `cal X mV/Pa` / `uncal` chip; the result card (`components/plot/ResultCard.tsx`) shows the state, the standard (`/api/version` → `standards`, from `METRIC_STANDARDS`), secondary values and A/B/Δ. Rule: `calibration_pa = (fs_voltage × 1000) / sensitivity_mv_pa`, applied in
   `_calibrated_mono()` before every metric and kept per file in `AudioEntry.calibration_pa` (cached metrics are keyed by it).
-- **Result card** (`components/plot/ResultCard.tsx`, top of the metric view): main value, standard (`/api/version` → `standards`, from `METRIC_STANDARDS`), secondary values, calibration state, field type, section, copy as TSV; with a compared file, A / B / Δ (A − B) / Δ % (relative to B).
 - **Statistics** (N5 … N95, `utils/series_stats.py`): only for metrics that return `time_data`.
 - **Batch** (`pages/PostProcessing/BatchPanel.tsx`): any metric, several files, XLSX export, pass/fail limits, and amber annoyance columns:
   `SIL = −25.95 + 10.24·N + 13.29·S + 7.75·R + 0.13·IPM` (thesis regression, fitted on refrigerator sounds; N loudness ZWK, S sharpness DIN, R roughness D&W) and
@@ -90,7 +89,7 @@ the code's own output; a doubtful reference is left out or marked `source_checke
 
 Run from `backend/` with the virtualenv's Python. Server tests start their own server on a port 83xx (they need the whole backend, including `auralization/catalog.json`):
 `test_jobs`, `test_fidelity`, `test_section`, `test_limits`, `test_ids`, `test_export` (149 checks, all must end `FAILS: 0 []`), plus `test_lang` and `test_aural` (needs `h5py`).
-No server: `test_frf`, `test_extra_metrics`, `test_batch_limits`, `test_static_paths`, `test_channels`, `test_octave_iec`, `test_spectrum_welch`, `test_spectrogram_cal`, `test_loudness_n5`. `test_aweight.js` and `test_worklet.js` run under Node. `bench_ecma.py` benchmarks the ECMA-418-2 code against the
+No server: `test_frf`, `test_extra_metrics`, `test_batch_limits`, `test_static_paths`, `test_channels`, `test_octave_iec`, `test_spectrum_welch`, `test_spectrogram_cal`, `test_loudness_n5`, `test_calibrator` (TestClient). `test_aweight.js` and `test_worklet.js` run under Node. `bench_ecma.py` benchmarks the ECMA-418-2 code against the
 package. `archive/` holds one-off diagnostics. When a new metric touches `limits.py`, run at least `test_limits`, `test_section` and `test_extra_metrics`.
 
 ## Hosting limits (Render Standard: 2 GB, 1 CPU, ephemeral disk)

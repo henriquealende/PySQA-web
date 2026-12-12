@@ -3,7 +3,8 @@ import { Download, PanelLeftOpen, PanelLeftClose, BarChart3, Waves, LayoutGrid, 
 import clsx from 'clsx'
 import { useStore } from '../../store/useStore'
 import { toast } from '../../store/useToast'
-import { uploadFiles, deleteAudio, setCalibration as apiSetCalibration, clearCalibration as apiClearCalibration } from '../../api/audioApi'
+import { uploadFiles, deleteAudio } from '../../api/audioApi'
+import { applyCalibration } from '../../utils/applyCalibration'
 import { restoreSession } from '../../api/http'
 import { AudioFile, ViewMode, MetricKey, FieldType } from '../../types'
 import FileDropzone from '../../components/FileDropzone'
@@ -14,6 +15,7 @@ import BugReportButton from '../../components/BugReportButton'
 import ConfigMenu from '../../components/ConfigMenu'
 import SideSection from '../../components/SideSection'
 import AudioList from '../../components/AudioList'
+import CalibrationSection from '../../components/CalibrationSection'
 import MetricSelector from '../../components/MetricSelector'
 import AudioPlayer from '../../components/AudioPlayer'
 import ExportModal from '../../components/ExportModal'
@@ -40,7 +42,7 @@ export default function PostProcessingPage() {
   const t = useT()
   const {
     sessionId, files, selectedId,
-    viewMode, metricKey, fieldType, calibrations, compareId,
+    viewMode, metricKey, fieldType, calibrations, fsVoltages, compareId,
     addFiles, removeFile, selectFile,
     setViewMode, setMetricKey, setFieldType, setCalibration, setCompareId,
   } = useStore()
@@ -50,9 +52,6 @@ export default function PostProcessingPage() {
   const [showExport,   setShowExport]   = useState(false)
   const [uploadError,  setUploadError]  = useState('')
   const [sidebarOpen,  setSidebarOpen]  = useState(false)
-  const [calInput,     setCalInput]     = useState('')
-  const [calError,     setCalError]     = useState('')
-  const [calBusy,      setCalBusy]      = useState(false)
   const [showBatch,    setShowBatch]    = useState(false)
 
   const selectedFile = files.find((f) => f.audio_id === selectedId) ?? null
@@ -61,15 +60,20 @@ export default function PostProcessingPage() {
     ? `/api/audio/${sessionId}/${selectedFile.audio_id}/stream`
     : null
 
-  const handleFiles = useCallback(async (rawFiles: File[]) => {
+  const handleFiles = useCallback(async (rawFiles: File[]): Promise<AudioFile[]> => {
     setUploading(true); setUploadError('')
     try {
       const uploaded = await uploadFiles(sessionId, rawFiles)
       addFiles(uploaded)
       toast.success(t(uploaded.length > 1 ? 'pp.page.uploadedMany' : 'pp.page.uploadedOne', { n: uploaded.length }))
+      // "Apply to files added later" is on: the new files get the same calibration
+      const later = useStore.getState().calibrateNew
+      if (later) await applyCalibration(sessionId, uploaded.map(u => u.audio_id), later.sensitivityMvPa, later.fsVoltage)
+      return uploaded
     } catch (e: any) {
       setUploadError(e.message)
       toast.error(t('pp.page.uploadFailed', { msg: e.message }))
+      return []
     } finally {
       setUploading(false)
     }
@@ -85,32 +89,8 @@ export default function PostProcessingPage() {
     selectFile(newFile.audio_id)
     // The server copies the calibration of the file it was made from into the new one
     const inherited = editId ? calibrations[editId] : null
-    if (inherited != null) setCalibration(newFile.audio_id, inherited)
-  }, [addFiles, selectFile, editId, calibrations, setCalibration])
-
-  const handleCalibrate = async () => {
-    if (!selectedId) return
-    const val = parseFloat(calInput)
-    if (isNaN(val) || val <= 0) { setCalError(t('pp.page.calPositive')); return }
-    setCalBusy(true); setCalError('')
-    try {
-      await apiSetCalibration(sessionId, selectedId, val)
-      setCalibration(selectedId, val)
-      setCalInput('')
-      toast.success(t('pp.page.calApplied'))
-    } catch (e: any) {
-      setCalError(e.message)
-    } finally {
-      setCalBusy(false)
-    }
-  }
-
-  const handleClearCal = async () => {
-    if (!selectedId) return
-    await apiClearCalibration(sessionId, selectedId)
-    setCalibration(selectedId, null)
-    toast.info(t('pp.page.calCleared'))
-  }
+    if (inherited != null) setCalibration(newFile.audio_id, inherited, editId ? fsVoltages[editId] ?? 1 : 1)
+  }, [addFiles, selectFile, editId, calibrations, fsVoltages, setCalibration])
 
   const editFile   = editId ? files.find((f) => f.audio_id === editId) : null
   const otherFiles = editFile ? files.filter((f) => f.audio_id !== editId) : []
@@ -208,37 +188,9 @@ export default function PostProcessingPage() {
         {selectedId && (
           <SideSection
             id="calibration" title={t('pp.page.micCal')} defaultOpen={false}
-            summary={calibrations[selectedId] != null ? `${calibrations[selectedId]!.toFixed(1)} mV/Pa ✓` : undefined}
+            summary={calibrations[selectedId] != null ? `${Number(calibrations[selectedId]!.toPrecision(4))} mV/Pa ✓` : undefined}
           >
-            {calibrations[selectedId] != null ? (
-              <div className="flex items-center gap-2">
-                <span className="text-[11px] text-teal flex-1">
-                  {calibrations[selectedId]!.toFixed(1)} mV/Pa ✓
-                </span>
-                <button
-                  onClick={handleClearCal}
-                  className="text-[11px] text-muted hover:text-red-400 transition-colors"
-                >{t('pp.page.clear')}</button>
-              </div>
-            ) : (
-              <div className="flex gap-1">
-                <input
-                  type="number"
-                  placeholder="mV/Pa"
-                  aria-label={t('pp.page.micCal')}
-                  value={calInput}
-                  onChange={e => { setCalInput(e.target.value); setCalError('') }}
-                  className="flex-1 w-0 min-w-0 bg-panel border border-field rounded px-2 py-0.5 text-xs text-white placeholder:text-muted/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal"
-                />
-                <button
-                  onClick={handleCalibrate}
-                  disabled={calBusy || !calInput}
-                  className="btn btn-primary btn-sm"
-                >{t('pp.page.set')}</button>
-              </div>
-            )}
-            {calError && <p className="text-[11px] text-red-400">{calError}</p>}
-            <p className="text-[11px] leading-snug text-muted">{t('pp.page.calHelp')}</p>
+            <CalibrationSection onUpload={handleFiles} />
           </SideSection>
         )}
 
