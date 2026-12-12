@@ -1,0 +1,1308 @@
+{
+ "generated": "2026-12-12 02:24:16 UTC",
+ "app_version": "0.2.0",
+ "libraries": {
+  "python": "3.12.13",
+  "numpy": "2.5.3",
+  "scipy": "1.18.1",
+  "mosqito": "1.2.1",
+  "sottek-hearing-model": "0.1.13",
+  "soundfile": "0.14.0",
+  "openpyxl": "3.1.5",
+  "libsndfile": "1.2.2"
+ },
+ "n_cases": 63,
+ "n_pass": 63,
+ "n_pending_source": 4,
+ "command": "python dev-tests/validation.py",
+ "cases": [
+  {
+   "group": "Loudness ISO 532-1",
+   "case": {
+    "pt": "Tom de 1 kHz, 40 dB SPL",
+    "en": "1 kHz tone, 40 dB SPL"
+   },
+   "source": "ISO 532-1:2017: 1 sone is the loudness of a 1 kHz sine of 40 dB SPL in a free sound field; MoSQITo 1.2.1 (stationary loudness, free field)",
+   "signal": {
+    "pt": "Senoide de 1 kHz, 40 dB SPL (RMS), 2 s, campo livre",
+    "en": "1 kHz sine, 40 dB SPL (RMS), 2 s, free field"
+   },
+   "expected": 1.0,
+   "obtained": 1.006,
+   "mode": "abs",
+   "tolerance": 0.05,
+   "tolerance_text": "±5 %",
+   "unit": "sone",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Loudness ISO 532-1",
+   "case": {
+    "pt": "Tom de 1 kHz, 50 dB SPL",
+    "en": "1 kHz tone, 50 dB SPL"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (2007), ch. 8: above 40 phon the loudness doubles for each +10 dB at 1 kHz; ISO 532-1:2017",
+   "signal": {
+    "pt": "Senoide de 1 kHz, 50 dB SPL (RMS), 2 s, campo livre",
+    "en": "1 kHz sine, 50 dB SPL (RMS), 2 s, free field"
+   },
+   "expected": 2.0,
+   "obtained": 2.025,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±5 %",
+   "unit": "sone",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Loudness ISO 532-1",
+   "case": {
+    "pt": "Tom de 1 kHz, 60 dB SPL",
+    "en": "1 kHz tone, 60 dB SPL"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (2007), ch. 8: above 40 phon the loudness doubles for each +10 dB at 1 kHz; ISO 532-1:2017",
+   "signal": {
+    "pt": "Senoide de 1 kHz, 60 dB SPL (RMS), 2 s, campo livre",
+    "en": "1 kHz sine, 60 dB SPL (RMS), 2 s, free field"
+   },
+   "expected": 4.0,
+   "obtained": 4.067,
+   "mode": "abs",
+   "tolerance": 0.2,
+   "tolerance_text": "±5 %",
+   "unit": "sone",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Sharpness DIN 45692",
+   "case": {
+    "pt": "Ruído de banda estreita, 100 Hz de largura",
+    "en": "Narrow-band noise, 100 Hz wide"
+   },
+   "source": "DIN 45692:2009 and Fastl & Zwicker (2007), ch. 9: 1 acum = narrow-band noise centred at 1 kHz, 60 dB SPL, bandwidth below one critical band",
+   "signal": {
+    "pt": "Ruído gaussiano filtrado (950-1050 Hz, Butterworth de 16ª ordem), 60 dB SPL, 3 s, campo livre",
+    "en": "Gaussian noise band-passed (950-1050 Hz, 16th-order Butterworth), 60 dB SPL, 3 s, free field"
+   },
+   "expected": 1.0,
+   "obtained": 1.008,
+   "mode": "abs",
+   "tolerance": 0.05,
+   "tolerance_text": "±5 %",
+   "unit": "acum",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Sharpness DIN 45692",
+   "case": {
+    "pt": "Ruído de banda estreita, 160 Hz de largura",
+    "en": "Narrow-band noise, 160 Hz wide"
+   },
+   "source": "DIN 45692:2009 and Fastl & Zwicker (2007), ch. 9: 1 acum = narrow-band noise centred at 1 kHz, 60 dB SPL, bandwidth below one critical band",
+   "signal": {
+    "pt": "Ruído gaussiano filtrado (920-1080 Hz, Butterworth de 16ª ordem), 60 dB SPL, 3 s, campo livre",
+    "en": "Gaussian noise band-passed (920-1080 Hz, 16th-order Butterworth), 60 dB SPL, 3 s, free field"
+   },
+   "expected": 1.0,
+   "obtained": 1.002,
+   "mode": "abs",
+   "tolerance": 0.05,
+   "tolerance_text": "±5 %",
+   "unit": "acum",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "A largura de banda crítica em 1 kHz é de cerca de 160 Hz.",
+    "en": "The critical bandwidth at 1 kHz is about 160 Hz."
+   }
+  },
+  {
+   "group": "Roughness",
+   "case": {
+    "pt": "Daniel e Weber",
+    "en": "Daniel and Weber"
+   },
+   "source": "Fastl & Zwicker (2007), ch. 11: 1 asper = 1 kHz tone, 60 dB, 100 % amplitude modulation at 70 Hz; Daniel & Weber (1997), MoSQITo 1.2.1",
+   "signal": {
+    "pt": "Tom de 1 kHz com modulação em amplitude de 100 % a 70 Hz, 60 dB SPL (RMS do sinal modulado), 3 s",
+    "en": "1 kHz tone, 100 % amplitude modulation at 70 Hz, 60 dB SPL (RMS of the modulated signal), 3 s"
+   },
+   "expected": 1.0,
+   "obtained": 1.0193,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±10 %",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "O valor global é o percentil 90 da curva no tempo.",
+    "en": "The global value is the 90th percentile of the time curve."
+   }
+  },
+  {
+   "group": "Roughness",
+   "case": {
+    "pt": "ECMA-418-2",
+    "en": "ECMA-418-2"
+   },
+   "source": "ECMA-418-2, roughness; reference signal of the Sottek Hearing Model (shm_reference_signals): 1 asper_HMS",
+   "signal": {
+    "pt": "Tom de 1 kHz com modulação em amplitude de 100 % a 70 Hz, 60 dB SPL (RMS do sinal modulado), 3 s",
+    "en": "1 kHz tone, 100 % amplitude modulation at 70 Hz, 60 dB SPL (RMS of the modulated signal), 3 s"
+   },
+   "expected": 1.0,
+   "obtained": 1.0,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±10 %",
+   "unit": "asper_HMS",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Fluctuation strength",
+   "case": {
+    "pt": "Modelo próprio",
+    "en": "In-house model"
+   },
+   "source": "Fastl & Zwicker (2007), ch. 10: 1 vacil = 1 kHz tone, 60 dB, 100 % amplitude modulation at 4 Hz",
+   "signal": {
+    "pt": "Tom de 1 kHz com modulação em amplitude de 100 % a 4 Hz, 60 dB SPL (RMS do sinal modulado), 6 s",
+    "en": "1 kHz tone, 100 % amplitude modulation at 4 Hz, 60 dB SPL (RMS of the modulated signal), 6 s"
+   },
+   "expected": 1.0,
+   "obtained": 0.9709,
+   "mode": "abs",
+   "tolerance": 0.05,
+   "tolerance_text": "±5 %",
+   "unit": "vacil",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "Modelo não normalizado, calibrado neste ponto: o caso verifica a calibração, não a validade do modelo.",
+    "en": "Not a standardized model, calibrated at this point: the case checks the calibration, not the validity of the model."
+   }
+  },
+  {
+   "group": "Fluctuation strength",
+   "case": {
+    "pt": "ECMA-418-2",
+    "en": "ECMA-418-2"
+   },
+   "source": "ECMA-418-2 clause 9; reference signal of the Sottek Hearing Model (shm_reference_signals): 1 vacil_HMS",
+   "signal": {
+    "pt": "Tom de 1 kHz com modulação em amplitude de 100 % a 4 Hz, 60 dB SPL (RMS do sinal modulado), 6 s",
+    "en": "1 kHz tone, 100 % amplitude modulation at 4 Hz, 60 dB SPL (RMS of the modulated signal), 6 s"
+   },
+   "expected": 1.0,
+   "obtained": 0.993,
+   "mode": "abs",
+   "tolerance": 0.05,
+   "tolerance_text": "±5 %",
+   "unit": "vacil_HMS",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "ECMA-418-2",
+   "case": {
+    "pt": "Loudness",
+    "en": "Loudness"
+   },
+   "source": "ECMA-418-2: 1 sone_HMS = 1 kHz sine, 40 dB SPL, free field; Sottek Hearing Model 0.1.13 reference signal",
+   "signal": {
+    "pt": "Senoide de 1 kHz, 40 dB SPL (RMS), 2 s, campo livre",
+    "en": "1 kHz sine, 40 dB SPL (RMS), 2 s, free field"
+   },
+   "expected": 1.0,
+   "obtained": 1.0,
+   "mode": "abs",
+   "tolerance": 0.02,
+   "tolerance_text": "±2 %",
+   "unit": "sone_HMS",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "ECMA-418-2",
+   "case": {
+    "pt": "Tonalidade",
+    "en": "Tonality"
+   },
+   "source": "ECMA-418-2: 1 tu_HMS = 1 kHz sine, 40 dB SPL (reference sinusoid for loudness and tonality, shm_reference_signals)",
+   "signal": {
+    "pt": "Senoide de 1 kHz, 40 dB SPL (RMS), 2 s, campo livre",
+    "en": "1 kHz sine, 40 dB SPL (RMS), 2 s, free field"
+   },
+   "expected": 1.0,
+   "obtained": 1.0,
+   "mode": "abs",
+   "tolerance": 0.02,
+   "tolerance_text": "±2 %",
+   "unit": "tu_HMS",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "A weighting",
+   "case": {
+    "pt": "Ponderação A em 31.5 Hz",
+    "en": "A weighting at 31.5 Hz"
+   },
+   "source": "IEC 61672-1:2013, table 3 (nominal values); the analytic form of annex E (weighting_gain_db)",
+   "signal": {
+    "pt": "Resposta analítica em 31.5 Hz",
+    "en": "Analytic response at 31.5 Hz"
+   },
+   "expected": -39.4,
+   "obtained": -39.5249943259976,
+   "mode": "abs",
+   "tolerance": 0.15,
+   "tolerance_text": "±0.15 dB (the table is rounded; the analytic formula differs from it by up to 0.13 dB)",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "A weighting",
+   "case": {
+    "pt": "Ponderação A em 63 Hz",
+    "en": "A weighting at 63 Hz"
+   },
+   "source": "IEC 61672-1:2013, table 3 (nominal values); the analytic form of annex E (weighting_gain_db)",
+   "signal": {
+    "pt": "Resposta analítica em 63 Hz",
+    "en": "Analytic response at 63 Hz"
+   },
+   "expected": -26.2,
+   "obtained": -26.21980117027921,
+   "mode": "abs",
+   "tolerance": 0.15,
+   "tolerance_text": "±0.15 dB (the table is rounded; the analytic formula differs from it by up to 0.13 dB)",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "A weighting",
+   "case": {
+    "pt": "Ponderação A em 125 Hz",
+    "en": "A weighting at 125 Hz"
+   },
+   "source": "IEC 61672-1:2013, table 3 (nominal values); the analytic form of annex E (weighting_gain_db)",
+   "signal": {
+    "pt": "Resposta analítica em 125 Hz",
+    "en": "Analytic response at 125 Hz"
+   },
+   "expected": -16.1,
+   "obtained": -16.187916269605545,
+   "mode": "abs",
+   "tolerance": 0.15,
+   "tolerance_text": "±0.15 dB (the table is rounded; the analytic formula differs from it by up to 0.13 dB)",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "A weighting",
+   "case": {
+    "pt": "Ponderação A em 250 Hz",
+    "en": "A weighting at 250 Hz"
+   },
+   "source": "IEC 61672-1:2013, table 3 (nominal values); the analytic form of annex E (weighting_gain_db)",
+   "signal": {
+    "pt": "Resposta analítica em 250 Hz",
+    "en": "Analytic response at 250 Hz"
+   },
+   "expected": -8.6,
+   "obtained": -8.674169413658388,
+   "mode": "abs",
+   "tolerance": 0.15,
+   "tolerance_text": "±0.15 dB (the table is rounded; the analytic formula differs from it by up to 0.13 dB)",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "A weighting",
+   "case": {
+    "pt": "Ponderação A em 500 Hz",
+    "en": "A weighting at 500 Hz"
+   },
+   "source": "IEC 61672-1:2013, table 3 (nominal values); the analytic form of annex E (weighting_gain_db)",
+   "signal": {
+    "pt": "Resposta analítica em 500 Hz",
+    "en": "Analytic response at 500 Hz"
+   },
+   "expected": -3.2,
+   "obtained": -3.247676034923211,
+   "mode": "abs",
+   "tolerance": 0.15,
+   "tolerance_text": "±0.15 dB (the table is rounded; the analytic formula differs from it by up to 0.13 dB)",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "A weighting",
+   "case": {
+    "pt": "Ponderação A em 1000 Hz",
+    "en": "A weighting at 1000 Hz"
+   },
+   "source": "IEC 61672-1:2013, table 3 (nominal values); the analytic form of annex E (weighting_gain_db)",
+   "signal": {
+    "pt": "Resposta analítica em 1000 Hz",
+    "en": "Analytic response at 1000 Hz"
+   },
+   "expected": 0.0,
+   "obtained": 0.0,
+   "mode": "abs",
+   "tolerance": 0.15,
+   "tolerance_text": "±0.15 dB (the table is rounded; the analytic formula differs from it by up to 0.13 dB)",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "A weighting",
+   "case": {
+    "pt": "Ponderação A em 2000 Hz",
+    "en": "A weighting at 2000 Hz"
+   },
+   "source": "IEC 61672-1:2013, table 3 (nominal values); the analytic form of annex E (weighting_gain_db)",
+   "signal": {
+    "pt": "Resposta analítica em 2000 Hz",
+    "en": "Analytic response at 2000 Hz"
+   },
+   "expected": 1.2,
+   "obtained": 1.2014022061738128,
+   "mode": "abs",
+   "tolerance": 0.15,
+   "tolerance_text": "±0.15 dB (the table is rounded; the analytic formula differs from it by up to 0.13 dB)",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "A weighting",
+   "case": {
+    "pt": "Ponderação A em 4000 Hz",
+    "en": "A weighting at 4000 Hz"
+   },
+   "source": "IEC 61672-1:2013, table 3 (nominal values); the analytic form of annex E (weighting_gain_db)",
+   "signal": {
+    "pt": "Resposta analítica em 4000 Hz",
+    "en": "Analytic response at 4000 Hz"
+   },
+   "expected": 1.0,
+   "obtained": 0.9633008928374248,
+   "mode": "abs",
+   "tolerance": 0.15,
+   "tolerance_text": "±0.15 dB (the table is rounded; the analytic formula differs from it by up to 0.13 dB)",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "A weighting",
+   "case": {
+    "pt": "Ponderação A em 8000 Hz",
+    "en": "A weighting at 8000 Hz"
+   },
+   "source": "IEC 61672-1:2013, table 3 (nominal values); the analytic form of annex E (weighting_gain_db)",
+   "signal": {
+    "pt": "Resposta analítica em 8000 Hz",
+    "en": "Analytic response at 8000 Hz"
+   },
+   "expected": -1.1,
+   "obtained": -1.147126340590202,
+   "mode": "abs",
+   "tolerance": 0.15,
+   "tolerance_text": "±0.15 dB (the table is rounded; the analytic formula differs from it by up to 0.13 dB)",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "A weighting",
+   "case": {
+    "pt": "Ponderação A em 16000 Hz",
+    "en": "A weighting at 16000 Hz"
+   },
+   "source": "IEC 61672-1:2013, table 3 (nominal values); the analytic form of annex E (weighting_gain_db)",
+   "signal": {
+    "pt": "Resposta analítica em 16000 Hz",
+    "en": "Analytic response at 16000 Hz"
+   },
+   "expected": -6.6,
+   "obtained": -6.706266206371469,
+   "mode": "abs",
+   "tolerance": 0.15,
+   "tolerance_text": "±0.15 dB (the table is rounded; the analytic formula differs from it by up to 0.13 dB)",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "A weighting",
+   "case": {
+    "pt": "Filtro aplicado a 44100 Hz: maior desvio",
+    "en": "Applied filter at 44100 Hz: worst deviation"
+   },
+   "source": "IEC 61672-1:2013, table 3 (nominal values); the analytic form of annex E (apply_weighting, the filter used on the signal)",
+   "signal": {
+    "pt": "Senoides das frequências da tabela até 0,4 fs, 3 s; maior desvio em 31.5 Hz",
+    "en": "Sines at the table frequencies up to 0.4 fs, 3 s; worst deviation at 31.5 Hz"
+   },
+   "expected": 0.0,
+   "obtained": 0.12499432599760496,
+   "mode": "abs",
+   "tolerance": 0.2,
+   "tolerance_text": "±0.2 dB (inside every class 1 tolerance)",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "A weighting",
+   "case": {
+    "pt": "Filtro aplicado a 48000 Hz: maior desvio",
+    "en": "Applied filter at 48000 Hz: worst deviation"
+   },
+   "source": "IEC 61672-1:2013, table 3 (nominal values); the analytic form of annex E (apply_weighting, the filter used on the signal)",
+   "signal": {
+    "pt": "Senoides das frequências da tabela até 0,4 fs, 3 s; maior desvio em 31.5 Hz",
+    "en": "Sines at the table frequencies up to 0.4 fs, 3 s; worst deviation at 31.5 Hz"
+   },
+   "expected": 0.0,
+   "obtained": 0.12499432599760496,
+   "mode": "abs",
+   "tolerance": 0.2,
+   "tolerance_text": "±0.2 dB (inside every class 1 tolerance)",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "A weighting",
+   "case": {
+    "pt": "Filtro aplicado a 96000 Hz: maior desvio",
+    "en": "Applied filter at 96000 Hz: worst deviation"
+   },
+   "source": "IEC 61672-1:2013, table 3 (nominal values); the analytic form of annex E (apply_weighting, the filter used on the signal)",
+   "signal": {
+    "pt": "Senoides das frequências da tabela até 0,4 fs, 3 s; maior desvio em 31.5 Hz",
+    "en": "Sines at the table frequencies up to 0.4 fs, 3 s; worst deviation at 31.5 Hz"
+   },
+   "expected": 0.0,
+   "obtained": 0.12499432599760496,
+   "mode": "abs",
+   "tolerance": 0.2,
+   "tolerance_text": "±0.2 dB (inside every class 1 tolerance)",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "C weighting",
+   "case": {
+    "pt": "Ponderação C em 31.5 Hz",
+    "en": "C weighting at 31.5 Hz"
+   },
+   "source": "IEC 61672-1:2013, table 3 (nominal values); the analytic form of annex E (weighting_gain_db)",
+   "signal": {
+    "pt": "Resposta analítica em 31.5 Hz",
+    "en": "Analytic response at 31.5 Hz"
+   },
+   "expected": -3.0,
+   "obtained": -3.0304866424937096,
+   "mode": "abs",
+   "tolerance": 0.15,
+   "tolerance_text": "±0.15 dB (the table is rounded; the analytic formula differs from it by up to 0.13 dB)",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "C weighting",
+   "case": {
+    "pt": "Ponderação C em 63 Hz",
+    "en": "C weighting at 63 Hz"
+   },
+   "source": "IEC 61672-1:2013, table 3 (nominal values); the analytic form of annex E (weighting_gain_db)",
+   "signal": {
+    "pt": "Resposta analítica em 63 Hz",
+    "en": "Analytic response at 63 Hz"
+   },
+   "expected": -0.8,
+   "obtained": -0.8205621352736396,
+   "mode": "abs",
+   "tolerance": 0.15,
+   "tolerance_text": "±0.15 dB (the table is rounded; the analytic formula differs from it by up to 0.13 dB)",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "C weighting",
+   "case": {
+    "pt": "Ponderação C em 125 Hz",
+    "en": "C weighting at 125 Hz"
+   },
+   "source": "IEC 61672-1:2013, table 3 (nominal values); the analytic form of annex E (weighting_gain_db)",
+   "signal": {
+    "pt": "Resposta analítica em 125 Hz",
+    "en": "Analytic response at 125 Hz"
+   },
+   "expected": -0.2,
+   "obtained": -0.1717422812725826,
+   "mode": "abs",
+   "tolerance": 0.15,
+   "tolerance_text": "±0.15 dB (the table is rounded; the analytic formula differs from it by up to 0.13 dB)",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "C weighting",
+   "case": {
+    "pt": "Ponderação C em 250 Hz",
+    "en": "C weighting at 250 Hz"
+   },
+   "source": "IEC 61672-1:2013, table 3 (nominal values); the analytic form of annex E (weighting_gain_db)",
+   "signal": {
+    "pt": "Resposta analítica em 250 Hz",
+    "en": "Analytic response at 250 Hz"
+   },
+   "expected": 0.0,
+   "obtained": -0.0005182520378380183,
+   "mode": "abs",
+   "tolerance": 0.15,
+   "tolerance_text": "±0.15 dB (the table is rounded; the analytic formula differs from it by up to 0.13 dB)",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "C weighting",
+   "case": {
+    "pt": "Ponderação C em 500 Hz",
+    "en": "C weighting at 500 Hz"
+   },
+   "source": "IEC 61672-1:2013, table 3 (nominal values); the analytic form of annex E (weighting_gain_db)",
+   "signal": {
+    "pt": "Resposta analítica em 500 Hz",
+    "en": "Analytic response at 500 Hz"
+   },
+   "expected": 0.0,
+   "obtained": 0.03258112840380629,
+   "mode": "abs",
+   "tolerance": 0.15,
+   "tolerance_text": "±0.15 dB (the table is rounded; the analytic formula differs from it by up to 0.13 dB)",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "C weighting",
+   "case": {
+    "pt": "Ponderação C em 1000 Hz",
+    "en": "C weighting at 1000 Hz"
+   },
+   "source": "IEC 61672-1:2013, table 3 (nominal values); the analytic form of annex E (weighting_gain_db)",
+   "signal": {
+    "pt": "Resposta analítica em 1000 Hz",
+    "en": "Analytic response at 1000 Hz"
+   },
+   "expected": 0.0,
+   "obtained": 0.0,
+   "mode": "abs",
+   "tolerance": 0.15,
+   "tolerance_text": "±0.15 dB (the table is rounded; the analytic formula differs from it by up to 0.13 dB)",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "C weighting",
+   "case": {
+    "pt": "Ponderação C em 2000 Hz",
+    "en": "C weighting at 2000 Hz"
+   },
+   "source": "IEC 61672-1:2013, table 3 (nominal values); the analytic form of annex E (weighting_gain_db)",
+   "signal": {
+    "pt": "Resposta analítica em 2000 Hz",
+    "en": "Analytic response at 2000 Hz"
+   },
+   "expected": -0.2,
+   "obtained": -0.1695824999346205,
+   "mode": "abs",
+   "tolerance": 0.15,
+   "tolerance_text": "±0.15 dB (the table is rounded; the analytic formula differs from it by up to 0.13 dB)",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "C weighting",
+   "case": {
+    "pt": "Ponderação C em 4000 Hz",
+    "en": "C weighting at 4000 Hz"
+   },
+   "source": "IEC 61672-1:2013, table 3 (nominal values); the analytic form of annex E (weighting_gain_db)",
+   "signal": {
+    "pt": "Resposta analítica em 4000 Hz",
+    "en": "Analytic response at 4000 Hz"
+   },
+   "expected": -0.8,
+   "obtained": -0.8259871826207321,
+   "mode": "abs",
+   "tolerance": 0.15,
+   "tolerance_text": "±0.15 dB (the table is rounded; the analytic formula differs from it by up to 0.13 dB)",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "C weighting",
+   "case": {
+    "pt": "Ponderação C em 8000 Hz",
+    "en": "C weighting at 8000 Hz"
+   },
+   "source": "IEC 61672-1:2013, table 3 (nominal values); the analytic form of annex E (weighting_gain_db)",
+   "signal": {
+    "pt": "Resposta analítica em 8000 Hz",
+    "en": "Analytic response at 8000 Hz"
+   },
+   "expected": -3.0,
+   "obtained": -3.047304993712988,
+   "mode": "abs",
+   "tolerance": 0.15,
+   "tolerance_text": "±0.15 dB (the table is rounded; the analytic formula differs from it by up to 0.13 dB)",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "C weighting",
+   "case": {
+    "pt": "Ponderação C em 16000 Hz",
+    "en": "C weighting at 16000 Hz"
+   },
+   "source": "IEC 61672-1:2013, table 3 (nominal values); the analytic form of annex E (weighting_gain_db)",
+   "signal": {
+    "pt": "Resposta analítica em 16000 Hz",
+    "en": "Analytic response at 16000 Hz"
+   },
+   "expected": -8.5,
+   "obtained": -8.63459685730236,
+   "mode": "abs",
+   "tolerance": 0.15,
+   "tolerance_text": "±0.15 dB (the table is rounded; the analytic formula differs from it by up to 0.13 dB)",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "C weighting",
+   "case": {
+    "pt": "Filtro aplicado a 44100 Hz: maior desvio",
+    "en": "Applied filter at 44100 Hz: worst deviation"
+   },
+   "source": "IEC 61672-1:2013, table 3 (nominal values); the analytic form of annex E (apply_weighting, the filter used on the signal)",
+   "signal": {
+    "pt": "Senoides das frequências da tabela até 0,4 fs, 3 s; maior desvio em 16000 Hz",
+    "en": "Sines at the table frequencies up to 0.4 fs, 3 s; worst deviation at 16000 Hz"
+   },
+   "expected": 0.0,
+   "obtained": 0.13459685730244075,
+   "mode": "abs",
+   "tolerance": 0.2,
+   "tolerance_text": "±0.2 dB (inside every class 1 tolerance)",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "C weighting",
+   "case": {
+    "pt": "Filtro aplicado a 48000 Hz: maior desvio",
+    "en": "Applied filter at 48000 Hz: worst deviation"
+   },
+   "source": "IEC 61672-1:2013, table 3 (nominal values); the analytic form of annex E (apply_weighting, the filter used on the signal)",
+   "signal": {
+    "pt": "Senoides das frequências da tabela até 0,4 fs, 3 s; maior desvio em 16000 Hz",
+    "en": "Sines at the table frequencies up to 0.4 fs, 3 s; worst deviation at 16000 Hz"
+   },
+   "expected": 0.0,
+   "obtained": 0.13459685730239812,
+   "mode": "abs",
+   "tolerance": 0.2,
+   "tolerance_text": "±0.2 dB (inside every class 1 tolerance)",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "C weighting",
+   "case": {
+    "pt": "Filtro aplicado a 96000 Hz: maior desvio",
+    "en": "Applied filter at 96000 Hz: worst deviation"
+   },
+   "source": "IEC 61672-1:2013, table 3 (nominal values); the analytic form of annex E (apply_weighting, the filter used on the signal)",
+   "signal": {
+    "pt": "Senoides das frequências da tabela até 0,4 fs, 3 s; maior desvio em 16000 Hz",
+    "en": "Sines at the table frequencies up to 0.4 fs, 3 s; worst deviation at 16000 Hz"
+   },
+   "expected": 0.0,
+   "obtained": 0.13459685730236082,
+   "mode": "abs",
+   "tolerance": 0.2,
+   "tolerance_text": "±0.2 dB (inside every class 1 tolerance)",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "1/3-octave IEC 61260-1",
+   "case": {
+    "pt": "Tom em 1 kHz (meia banda)",
+    "en": "Mid-band 1 kHz tone"
+   },
+   "source": "IEC 61260-1:2014, class 1 filters, base 10: a tone at the mid-band frequency reads its own level",
+   "signal": {
+    "pt": "Senoide de 1 kHz, 0,5 RMS (−6,02 dBFS), 3 s",
+    "en": "1 kHz sine, 0.5 RMS (-6.02 dBFS), 3 s"
+   },
+   "expected": -6.020599913279624,
+   "obtained": -6.021342104916946,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 dBFS",
+   "unit": "dBFS",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "1/3-octave IEC 61260-1",
+   "case": {
+    "pt": "Tom na frequência exata de cada banda",
+    "en": "Tone at the exact mid-band frequency of every band"
+   },
+   "source": "IEC 61260-1:2014, class 1 filters, base 10",
+   "signal": {
+    "pt": "Senoide em cada frequência central exata (base 10), 0,5 RMS; maior desvio entre as bandas",
+    "en": "Sine at each exact mid-band frequency (base 10), 0.5 RMS; worst deviation over the bands"
+   },
+   "expected": 0.0,
+   "obtained": 0.02300637652811499,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "1/3-octave IEC 61260-1",
+   "case": {
+    "pt": "Calibrado: 1 Pa em 1 kHz",
+    "en": "Calibrated: 1 Pa at 1 kHz"
+   },
+   "source": "Definition of dB SPL: 1 Pa RMS = 93.98 dB re 20 µPa (compute_octave_bands, the function of the app)",
+   "signal": {
+    "pt": "Senoide de 1 kHz, 0,5 RMS com calibração de 2 Pa por fundo de escala (1 Pa RMS)",
+    "en": "1 kHz sine, 0.5 RMS with calibration 2 Pa per full scale (1 Pa RMS)"
+   },
+   "expected": 93.97940008672037,
+   "obtained": 93.98,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 dB SPL",
+   "unit": "dB SPL",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "1/3-octave IEC 61260-1",
+   "case": {
+    "pt": "Ruído branco: soma das bandas",
+    "en": "White noise: sum of the bands"
+   },
+   "source": "IEC 61260-1:2014, class 1 filters, base 10: the bands add up to the broadband level over the same span (Parseval)",
+   "signal": {
+    "pt": "Ruído branco gaussiano, σ = 0,1, 60 s; nível da soma das bandas contra a variância na faixa 17,8 Hz a 22,4 kHz",
+    "en": "Gaussian white noise, sigma = 0.1, 60 s; level of the sum of the bands against the variance over the span of the bands"
+   },
+   "expected": -20.30556351164011,
+   "obtained": -20.24491595393456,
+   "mode": "abs",
+   "tolerance": 0.2,
+   "tolerance_text": "±0.2 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "1/3-octave IEC 61260-1",
+   "case": {
+    "pt": "Tom na fronteira entre duas bandas",
+    "en": "Tone at the edge between two bands"
+   },
+   "source": "IEC 61260-1:2014, class 1 filters, base 10: the energy of the two neighbouring bands adds up to the true level",
+   "signal": {
+    "pt": "Senoide na frequência limite superior de cada banda, 1 RMS; maior desvio da soma das duas bandas vizinhas",
+    "en": "Sine at the upper edge of each band, 1 RMS; worst deviation of the sum of the two neighbouring bands from 0 dB"
+   },
+   "expected": 0.0,
+   "obtained": 0.38552083517199864,
+   "mode": "abs",
+   "tolerance": 0.5,
+   "tolerance_text": "±0.5 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "1/3-octave IEC 61260-1",
+   "case": {
+    "pt": "Máscara classe 1, mid-band: menor folga",
+    "en": "Class 1 mask, mid-band: smallest margin"
+   },
+   "source": "IEC 61260-1:2014, table of the class 1 limits on the relative attenuation of the octave filter (limits: -0.3 to 0.3 dB)",
+   "signal": {
+    "pt": "Tons através da cadeia completa a 48 kHz em todas as bandas; limite: -0.3 to 0.3 dB; mostra-se a menor folga entre a atenuação medida e o limite",
+    "en": "Tones through the whole chain at 48 kHz in every band; limit: -0.3 to 0.3 dB; the smallest margin between the measured attenuation and the limit is shown"
+   },
+   "expected": 0.0,
+   "obtained": 0.3,
+   "mode": "min",
+   "tolerance": 0.0,
+   "tolerance_text": "margin ≥ 0 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "1/3-octave IEC 61260-1",
+   "case": {
+    "pt": "Máscara classe 1, Ω = G^0.125: menor folga",
+    "en": "Class 1 mask, Ω = G^0.125: smallest margin"
+   },
+   "source": "IEC 61260-1:2014, table of the class 1 limits on the relative attenuation of the octave filter (limits: -0.3 to 0.4 dB)",
+   "signal": {
+    "pt": "Tons através da cadeia completa a 48 kHz em todas as bandas; limite: -0.3 to 0.4 dB; mostra-se a menor folga entre a atenuação medida e o limite",
+    "en": "Tones through the whole chain at 48 kHz in every band; limit: -0.3 to 0.4 dB; the smallest margin between the measured attenuation and the limit is shown"
+   },
+   "expected": 0.0,
+   "obtained": 0.3008424073493922,
+   "mode": "min",
+   "tolerance": 0.0,
+   "tolerance_text": "margin ≥ 0 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "1/3-octave IEC 61260-1",
+   "case": {
+    "pt": "Máscara classe 1, Ω = G^0.25: menor folga",
+    "en": "Class 1 mask, Ω = G^0.25: smallest margin"
+   },
+   "source": "IEC 61260-1:2014, table of the class 1 limits on the relative attenuation of the octave filter (limits: -0.3 to 0.6 dB)",
+   "signal": {
+    "pt": "Tons através da cadeia completa a 48 kHz em todas as bandas; limite: -0.3 to 0.6 dB; mostra-se a menor folga entre a atenuação medida e o limite",
+    "en": "Tones through the whole chain at 48 kHz in every band; limit: -0.3 to 0.6 dB; the smallest margin between the measured attenuation and the limit is shown"
+   },
+   "expected": 0.0,
+   "obtained": 0.3672039708138984,
+   "mode": "min",
+   "tolerance": 0.0,
+   "tolerance_text": "margin ≥ 0 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "1/3-octave IEC 61260-1",
+   "case": {
+    "pt": "Máscara classe 1, Ω = G^0.375: menor folga",
+    "en": "Class 1 mask, Ω = G^0.375: smallest margin"
+   },
+   "source": "IEC 61260-1:2014, table of the class 1 limits on the relative attenuation of the octave filter (limits: -0.4 to 1.3 dB)",
+   "signal": {
+    "pt": "Tons através da cadeia completa a 48 kHz em todas as bandas; limite: -0.4 to 1.3 dB; mostra-se a menor folga entre a atenuação medida e o limite",
+    "en": "Tones through the whole chain at 48 kHz in every band; limit: -0.4 to 1.3 dB; the smallest margin between the measured attenuation and the limit is shown"
+   },
+   "expected": 0.0,
+   "obtained": 0.4831935647996255,
+   "mode": "min",
+   "tolerance": 0.0,
+   "tolerance_text": "margin ≥ 0 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "1/3-octave IEC 61260-1",
+   "case": {
+    "pt": "Máscara classe 1, band edge: menor folga",
+    "en": "Class 1 mask, band edge: smallest margin"
+   },
+   "source": "IEC 61260-1:2014, table of the class 1 limits on the relative attenuation of the octave filter (limits: 2 to 5 dB)",
+   "signal": {
+    "pt": "Tons através da cadeia completa a 48 kHz em todas as bandas; limite: 2 to 5 dB; mostra-se a menor folga entre a atenuação medida e o limite",
+    "en": "Tones through the whole chain at 48 kHz in every band; limit: 2 to 5 dB; the smallest margin between the measured attenuation and the limit is shown"
+   },
+   "expected": 0.0,
+   "obtained": 1.3666475159609037,
+   "mode": "min",
+   "tolerance": 0.0,
+   "tolerance_text": "margin ≥ 0 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "1/3-octave IEC 61260-1",
+   "case": {
+    "pt": "Máscara classe 1, Ω = G^1: menor folga",
+    "en": "Class 1 mask, Ω = G^1: smallest margin"
+   },
+   "source": "IEC 61260-1:2014, table of the class 1 limits on the relative attenuation of the octave filter (limits: at least 16.6 dB)",
+   "signal": {
+    "pt": "Tons através da cadeia completa a 48 kHz em todas as bandas; limite: at least 16.6 dB; mostra-se a menor folga entre a atenuação medida e o limite",
+    "en": "Tones through the whole chain at 48 kHz in every band; limit: at least 16.6 dB; the smallest margin between the measured attenuation and the limit is shown"
+   },
+   "expected": 0.0,
+   "obtained": 3.4609366811735356,
+   "mode": "min",
+   "tolerance": 0.0,
+   "tolerance_text": "margin ≥ 0 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": false,
+   "note": {
+    "pt": "Limite digitado de memória: aguardando conferência com a norma pelo autor.",
+    "en": "Limit typed from memory: pending verification against the standard by the author."
+   }
+  },
+  {
+   "group": "1/3-octave IEC 61260-1",
+   "case": {
+    "pt": "Máscara classe 1, Ω = G^2: menor folga",
+    "en": "Class 1 mask, Ω = G^2: smallest margin"
+   },
+   "source": "IEC 61260-1:2014, table of the class 1 limits on the relative attenuation of the octave filter (limits: at least 40.5 dB)",
+   "signal": {
+    "pt": "Tons através da cadeia completa a 48 kHz em todas as bandas; limite: at least 40.5 dB; mostra-se a menor folga entre a atenuação medida e o limite",
+    "en": "Tones through the whole chain at 48 kHz in every band; limit: at least 40.5 dB; the smallest margin between the measured attenuation and the limit is shown"
+   },
+   "expected": 0.0,
+   "obtained": 3.0203844490986,
+   "mode": "min",
+   "tolerance": 0.0,
+   "tolerance_text": "margin ≥ 0 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": false,
+   "note": {
+    "pt": "Limite digitado de memória: aguardando conferência com a norma pelo autor.",
+    "en": "Limit typed from memory: pending verification against the standard by the author."
+   }
+  },
+  {
+   "group": "1/3-octave IEC 61260-1",
+   "case": {
+    "pt": "Máscara classe 1, Ω = G^3: menor folga",
+    "en": "Class 1 mask, Ω = G^3: smallest margin"
+   },
+   "source": "IEC 61260-1:2014, table of the class 1 limits on the relative attenuation of the octave filter (limits: at least 60.5 dB)",
+   "signal": {
+    "pt": "Tons através da cadeia completa a 48 kHz em todas as bandas; limite: at least 60.5 dB; mostra-se a menor folga entre a atenuação medida e o limite",
+    "en": "Tones through the whole chain at 48 kHz in every band; limit: at least 60.5 dB; the smallest margin between the measured attenuation and the limit is shown"
+   },
+   "expected": 0.0,
+   "obtained": 2.105117712040041,
+   "mode": "min",
+   "tolerance": 0.0,
+   "tolerance_text": "margin ≥ 0 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": false,
+   "note": {
+    "pt": "Limite digitado de memória: aguardando conferência com a norma pelo autor.",
+    "en": "Limit typed from memory: pending verification against the standard by the author."
+   }
+  },
+  {
+   "group": "1/3-octave IEC 61260-1",
+   "case": {
+    "pt": "Máscara classe 1, Ω = G^4: menor folga",
+    "en": "Class 1 mask, Ω = G^4: smallest margin"
+   },
+   "source": "IEC 61260-1:2014, table of the class 1 limits on the relative attenuation of the octave filter (limits: at least 70 dB)",
+   "signal": {
+    "pt": "Tons através da cadeia completa a 48 kHz em todas as bandas; limite: at least 70 dB; mostra-se a menor folga entre a atenuação medida e o limite",
+    "en": "Tones through the whole chain at 48 kHz in every band; limit: at least 70 dB; the smallest margin between the measured attenuation and the limit is shown"
+   },
+   "expected": 0.0,
+   "obtained": 10.835586491923593,
+   "mode": "min",
+   "tolerance": 0.0,
+   "tolerance_text": "margin ≥ 0 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": false,
+   "note": {
+    "pt": "Limite digitado de memória: aguardando conferência com a norma pelo autor.",
+    "en": "Limit typed from memory: pending verification against the standard by the author."
+   }
+  },
+  {
+   "group": "Spectrum",
+   "case": {
+    "pt": "Seno de 94 dB SPL, janela flat-top",
+    "en": "94 dB SPL sine, flat-top window"
+   },
+   "source": "Definition of dB SPL (1 Pa RMS = 93.98 dB re 20 µPa); spectrum scaling = RMS level of each line",
+   "signal": {
+    "pt": "Senoide de 1 kHz de 1 Pa RMS (94 dB SPL), calibrada, 6 s",
+    "en": "1 kHz sine of 1 Pa RMS (94 dB SPL), calibrated, 6 s"
+   },
+   "expected": 93.97940008672037,
+   "obtained": 93.98,
+   "mode": "abs",
+   "tolerance": 0.2,
+   "tolerance_text": "±0.2 dB SPL",
+   "unit": "dB SPL",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Spectrum",
+   "case": {
+    "pt": "Seno de 94 dB SPL sobre uma linha, janela Hann",
+    "en": "94 dB SPL sine on a line, Hann window"
+   },
+   "source": "Definition of dB SPL; spectrum scaling = RMS level of each line",
+   "signal": {
+    "pt": "Senoide de 1031,25 Hz (linha 22 de 1024 pontos) de 1 Pa RMS",
+    "en": "1031.25 Hz sine (line 22 of 1024 points) of 1 Pa RMS"
+   },
+   "expected": 93.97940008672037,
+   "obtained": 93.98,
+   "mode": "abs",
+   "tolerance": 0.2,
+   "tolerance_text": "±0.2 dB SPL",
+   "unit": "dB SPL",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Spectrum",
+   "case": {
+    "pt": "Seno de fundo de escala sem calibração",
+    "en": "Full-scale sine, uncalibrated"
+   },
+   "source": "Convention of the app: a full-scale sine reads 0 dBFS",
+   "signal": {
+    "pt": "Senoide de amplitude 1 (fundo de escala), sem calibração",
+    "en": "Sine of amplitude 1 (full scale), no calibration"
+   },
+   "expected": 0.0,
+   "obtained": 0.0,
+   "mode": "abs",
+   "tolerance": 0.2,
+   "tolerance_text": "±0.2 dBFS",
+   "unit": "dBFS",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Spectrum",
+   "case": {
+    "pt": "Ruído branco: nível da DEP",
+    "en": "White noise: PSD level"
+   },
+   "source": "Parseval: the PSD of white noise of variance σ² is σ²/(fs/2) per hertz (one-sided)",
+   "signal": {
+    "pt": "Ruído branco gaussiano, σ = 0,1 de fundo de escala × 3 Pa, 30 s, escala DEP",
+    "en": "Gaussian white noise, sigma = 0.1 full scale x 3 Pa, 30 s, PSD scaling"
+   },
+   "expected": 39.71971276399756,
+   "obtained": 39.837973112719745,
+   "mode": "abs",
+   "tolerance": 0.5,
+   "tolerance_text": "±0.5 dB re (20 µPa)²/Hz",
+   "unit": "dB re (20 µPa)²/Hz",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Spectrum",
+   "case": {
+    "pt": "Parseval: integral da DEP",
+    "en": "Parseval: integral of the PSD"
+   },
+   "source": "Parseval's theorem: the integral of the one-sided PSD equals the mean square (variance) of the signal",
+   "signal": {
+    "pt": "Ruído mais tom de 440,3 Hz, calibrado, 10 s; integral da DEP dividida pelo valor quadrático médio",
+    "en": "Noise plus a 440.3 Hz tone, calibrated, 10 s; integral of the PSD divided by the mean square"
+   },
+   "expected": 1.0,
+   "obtained": 0.9998899319432807,
+   "mode": "abs",
+   "tolerance": 0.01,
+   "tolerance_text": "±1 %",
+   "unit": "ratio",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Spectrum",
+   "case": {
+    "pt": "Parseval: soma das linhas",
+    "en": "Parseval: sum of the lines"
+   },
+   "source": "Parseval's theorem: the sum of the line powers equals the mean square times the noise bandwidth of the window in bins",
+   "signal": {
+    "pt": "O mesmo sinal, escala de espectro (nível RMS por linha); soma das linhas dividida por valor quadrático médio × ENBW em bins",
+    "en": "The same signal, spectrum scaling (RMS level per line); sum of the lines divided by mean square x ENBW in bins"
+   },
+   "expected": 1.0,
+   "obtained": 0.9998670838294583,
+   "mode": "abs",
+   "tolerance": 0.01,
+   "tolerance_text": "±1 %",
+   "unit": "ratio",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Sound pressure levels",
+   "case": {
+    "pt": "LZeq de um tom de 94 dB",
+    "en": "LZeq of a 94 dB tone"
+   },
+   "source": "IEC 61672-1:2013; dB SPL: 1 Pa RMS = 93.98 dB re 20 µPa",
+   "signal": {
+    "pt": "Senoide de 1 kHz de 1 Pa RMS, 3 s",
+    "en": "1 kHz sine of 1 Pa RMS, 3 s"
+   },
+   "expected": 93.97940008672037,
+   "obtained": 93.97940008672037,
+   "mode": "abs",
+   "tolerance": 0.05,
+   "tolerance_text": "±0.05 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Sound pressure levels",
+   "case": {
+    "pt": "LAeq de um tom de 1 kHz",
+    "en": "LAeq of a 1 kHz tone"
+   },
+   "source": "IEC 61672-1:2013; dB SPL: 1 Pa RMS = 93.98 dB re 20 µPa; A weighting is 0 dB at 1 kHz",
+   "signal": {
+    "pt": "Senoide de 1 kHz de 1 Pa RMS, 3 s",
+    "en": "1 kHz sine of 1 Pa RMS, 3 s"
+   },
+   "expected": 93.97940008672037,
+   "obtained": 93.97912541614055,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Sound pressure levels",
+   "case": {
+    "pt": "LAeq de um tom de 100 Hz",
+    "en": "LAeq of a 100 Hz tone"
+   },
+   "source": "IEC 61672-1:2013; dB SPL: 1 Pa RMS = 93.98 dB re 20 µPa; A weighting at 100 Hz = -19.1 dB (table 3)",
+   "signal": {
+    "pt": "Senoide de 100 Hz de 1 Pa RMS, 3 s",
+    "en": "100 Hz sine of 1 Pa RMS, 3 s"
+   },
+   "expected": 74.87940008672038,
+   "obtained": 74.83570271056894,
+   "mode": "abs",
+   "tolerance": 0.2,
+   "tolerance_text": "±0.2 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Sound pressure levels",
+   "case": {
+    "pt": "Lpeak de um tom de 94 dB",
+    "en": "Lpeak of a 94 dB tone"
+   },
+   "source": "Peak level of a sine = RMS level + 3.01 dB (peak = √2 × RMS)",
+   "signal": {
+    "pt": "Senoide de 1 kHz de 1 Pa RMS, 3 s",
+    "en": "1 kHz sine of 1 Pa RMS, 3 s"
+   },
+   "expected": 96.98970004336019,
+   "obtained": 96.98970004336019,
+   "mode": "abs",
+   "tolerance": 0.05,
+   "tolerance_text": "±0.05 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Sound pressure levels",
+   "case": {
+    "pt": "Resposta Fast a um degrau de 125 ms",
+    "en": "Fast response to a 125 ms step"
+   },
+   "source": "IEC 61672-1:2013, exponential time weighting F (τ = 125 ms): the mean square after a step of duration τ is 1 − e^(−1) of its final value",
+   "signal": {
+    "pt": "Rajada de 1 kHz de 1 Pa RMS e 125 ms, precedida e seguida de silêncio; LZmax",
+    "en": "125 ms burst of a 1 kHz tone of 1 Pa RMS, silence before and after; LZmax"
+   },
+   "expected": 91.98739924044256,
+   "obtained": 91.9895548124012,
+   "mode": "abs",
+   "tolerance": 0.15,
+   "tolerance_text": "±0.15 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Sound pressure levels",
+   "case": {
+    "pt": "Resposta Fast a um tom contínuo",
+    "en": "Fast response to a continuous tone"
+   },
+   "source": "IEC 61672-1:2013, time weighting F: after many time constants the level equals the steady level (1 − e^(−24) at 3 s)",
+   "signal": {
+    "pt": "Senoide de 1 kHz de 1 Pa RMS, 3 s",
+    "en": "1 kHz sine of 1 Pa RMS, 3 s"
+   },
+   "expected": 93.97940008672037,
+   "obtained": 93.98214843980632,
+   "mode": "abs",
+   "tolerance": 0.05,
+   "tolerance_text": "±0.05 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  }
+ ]
+}

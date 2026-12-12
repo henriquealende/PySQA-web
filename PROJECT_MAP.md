@@ -20,12 +20,9 @@ Repositório = esta pasta (`PySQA web`). Deploy: Render (`render.yaml`), um úni
 | `start_backend.*`, `start_frontend.*` | subir o app local (o README os cita) | em uso |
 | `start_share.bat` + `ngrok.exe` | compartilhar via túnel ngrok (antes do Render) | obsoleto |
 
-## Código órfão no git (nenhum arquivo importa)
+## Código órfão no git
 
-- `backend/psychoacoustics/graph_utils.py` (275 linhas) — código do PySQA desktop (PySide6/QtCharts, imports `Utils.*` e `Psychoacoustics.*` com maiúscula, que nem existem aqui).
-- `backend/utils/audio_utils.py` (202 linhas) — player desktop (`sounddevice`).
-
-São a única origem de `PySide6`, `sounddevice` e `tqdm` no backend. Remoção segura; fica no histórico do git.
+Nenhum: `graph_utils.py` e `audio_utils.py` (código do PySQA desktop) já não existem no repositório.
 
 ## Candidatos a limpeza
 
@@ -36,7 +33,7 @@ São a única origem de `PySide6`, `sounddevice` e `tqdm` no backend. Remoção 
    - `PySQA_Web_Plan.md` — plano original de maio; histórico.
    - `zinOxI1C` (69 KB) — arquivo zip sem extensão, de 28/05, com cópia antiga dos scripts `start_*`. Lixo.
    - `.claude/` — `launch.json` e `start-frontend.cjs` do preview; úteis só para a ferramenta.
-4. **Dependências do `backend/requirements.txt` sem uso no código**: `aiofiles`, `tqdm` e `bottleneck` (nenhum import direto; `bottleneck` pode ser exigido por outra lib, testar). `matplotlib` só em `mpi.py`, num método de diagnóstico opcional. Retirar reduz o build no Render, mas validar com a suíte antes.
+4. **Dependências**: `aiofiles` foi removido (nada importa). `tqdm` e `bottleneck` são exigidos pelo `sottek-hearing-model` (continuam instalados; `bottleneck` fica listado). `matplotlib` só em `mpi_legacy.py`, num método de diagnóstico opcional. As versões estão fixadas em `requirements.txt` (diretas) e `requirements-lock.txt` (completo).
 5. **`CLAUDE.md` do repositório** — lista como "faltando" itens que já foram feitos (calibração, opções de spectrogram/envelope/octave, field type, annoyance, FRF, aquisição). Vale reescrever.
 6. **`dev-tests/`** — 24 arquivos. Testes de verdade: `test_*.py` e `test_*.js`. Scripts de uso único/diagnóstico (candidatos a arquivar): `memexp.py`, `probe_wav.py`, `recv.py`, `seed_fidelity.py`, `check_exports.py`, `drive.py`, `stress.py`, `docker-test/` (simulavam o plano Starter de 512 MB, já trocado pelo Standard). `edits.py` é um workaround do Edit no OneDrive.
 

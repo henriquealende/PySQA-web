@@ -8,6 +8,7 @@ import type { FrfView } from './FrfPlots'
 import ImportCallout from '../../components/ImportCallout'
 import { useT } from '../../i18n'
 import BugReportButton from '../../components/BugReportButton'
+import { provenanceLines, type MetaRow } from '../../api/provenance'
 
 type T = (key: string, vars?: Record<string, string | number>) => string
 
@@ -71,6 +72,29 @@ function download(name: string, text: string) {
   const a = document.createElement('a')
   a.href = url; a.download = name; a.click()
   URL.revokeObjectURL(url)
+}
+
+/** `# label: value` lines at the top of a CSV: version, date, libraries, and how the FRF was estimated. */
+async function frfHeader(r: FrfResult, s: ReturnType<typeof useFrfStore.getState>, t: T): Promise<string> {
+  const p = s.params
+  const excCh = s.channels.find((c) => c.id === s.excitation)
+  const used = s.channels.filter((c) => c.id === s.excitation || s.responses.includes(c.id))
+  const extra: MetaRow[] = [
+    [t('sa.page.meta.quantity'), `${r.quantity} (${r.show_as})`],
+    [t('sa.page.meta.estimator'), r.estimator],
+    [t('sa.page.meta.averaging'), r.averaging],
+    [t('sa.page.meta.averages'), String(r.n_averages)],
+    [t('sa.page.meta.df'), `${Number(r.df_hz.toPrecision(5))} Hz`],
+    [t('sa.page.meta.window'), p.window],
+    [t('sa.page.meta.block'), String(p.nperseg)],
+    [t('sa.page.meta.overlap'), `${p.overlap} %`],
+    [t('sa.page.meta.detrend'), p.detrend],
+    [t('sa.page.meta.excitation'), excCh?.name ?? ''],
+    [t('sa.page.meta.channels'), used.map((c) => `${c.name}${c.fs ? ` (${c.fs} Hz)` : ''}`).join('; ')],
+  ]
+  if (r.modes && r.modes.length) extra.push([t('sa.page.meta.modes'), `${p.modes.method}, prominence ${p.modes.prominence_db} dB`])
+  const lines = await provenanceLines(extra, { app: t('sa.page.meta.app'), date: t('sa.page.meta.date'), libs: t('sa.page.meta.libs') })
+  return lines.join('\n') + '\n'
 }
 
 function frfCsv(r: FrfResult, t: T): string {
@@ -355,12 +379,12 @@ export default function SystemAnalysisPage() {
           {busy && <span className="flex items-center gap-1.5 text-[11px] text-teal"><Loader2 size={12} className="animate-spin" />{t('sa.page.calculating')}</span>}
           {result && (
             <>
-              <button onClick={() => { download('frf.csv', frfCsv(result, t)); toast.success(t('sa.page.frfExported')) }}
+              <button onClick={async () => { download('frf.csv', (await frfHeader(result, useFrfStore.getState(), t)) + frfCsv(result, t)); toast.success(t('sa.page.frfExported')) }}
                 className="flex items-center gap-1.5 px-3 py-1 text-xs text-muted hover:text-white rounded hover:bg-panel transition-colors">
                 <Download size={13} />{t('sa.page.frfCsv')}
               </button>
               {result.modes && result.modes.length > 0 && (
-                <button onClick={() => { download('modes.csv', modesCsv(result, t)); toast.success(t('sa.page.modesExported')) }}
+                <button onClick={async () => { download('modes.csv', (await frfHeader(result, useFrfStore.getState(), t)) + modesCsv(result, t)); toast.success(t('sa.page.modesExported')) }}
                   className="flex items-center gap-1.5 px-3 py-1 text-xs text-muted hover:text-white rounded hover:bg-panel transition-colors">
                   <Download size={13} />{t('sa.page.modesCsv')}
                 </button>

@@ -4,14 +4,14 @@ from __future__ import annotations
 import csv
 import io
 from pathlib import Path
-from typing import List
+from typing import List, Optional
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel
 
 from services.session_store import get_entry
-from utils import limits
+from utils import limits, provenance
 from utils.lang import msg
 
 router = APIRouter()
@@ -30,13 +30,48 @@ def export_wav(session_id: str, audio_id: str):
     )
 
 
+class MetaRequest(BaseModel):
+    """What the browser knows about an export; the server adds versions, date, files and calibration."""
+    metric_key: Optional[str] = None
+    metric_keys: Optional[List[str]] = None        # Batch: several metrics
+    view: Optional[str] = None                     # "octave" adds the octave method
+    extra: Optional[List[List[str]]] = None        # [[label, value], ...] already translated (section, field type, statistic ...)
+
+
+class MetadataRequest(MetaRequest):
+    session_id: str = ""
+    audio_ids: List[str] = []
+
+
+def _entries(session_id: str, audio_ids: List[str]) -> list:
+    out = []
+    for aid in audio_ids:
+        e = get_entry(session_id, aid) if session_id else None
+        if e:
+            out.append(e)
+    return out
+
+
+def _meta_rows(session_id: str, audio_ids: List[str], meta: Optional[MetaRequest]) -> List[List[str]]:
+    m = meta or MetaRequest()
+    return provenance.metadata_rows(_entries(session_id, audio_ids), m.metric_key, m.view, m.extra, m.metric_keys)
+
+
+@router.post("/metadata")
+def export_metadata(body: MetadataRequest):
+    """Rows [label, value] of the provenance block, and the same as CSV comment lines (`# label: value`)."""
+    rows = _meta_rows(body.session_id, body.audio_ids, body)
+    return {"rows": rows, "lines": [f"# {k}: {v}" for k, v in rows]}
+
+
 class XLSXRequest(BaseModel):
     session_id: str
     audio_ids: List[str]
     plot_data: List[dict]   # [{sheet_name, columns: {col: [values]}, marks?: {col: ["pass"|"fail"|null]}, notes?: [text]}]
+    meta: Optional[MetaRequest] = None   # when present, a "Metadata" sheet is added
 
 
-def _build_xlsx(plot_data: List[dict]) -> io.BytesIO:
+def _build_xlsx(plot_data: List[dict], metadata: Optional[List[List[str]]] = None) -> io.BytesIO:
     """Create a richly-formatted XLSX workbook."""
     try:
         import openpyxl
@@ -161,6 +196,23 @@ def _build_xlsx(plot_data: List[dict]) -> io.BytesIO:
         # ── Freeze header row ──────────────────────────────────────────
         ws.freeze_panes = "A2"
 
+    # ── Metadata sheet: where the numbers come from (versions, date, files, calibration, standard, parameters) ──
+    if metadata:
+        ws = wb.create_sheet(title="Metadata")
+        ws.sheet_view.showGridLines = False
+        ws.sheet_properties.tabColor = "ED693B"
+        for ci, h in enumerate((msg("Campo", "Field"), msg("Valor", "Value")), start=1):
+            c = ws.cell(row=1, column=ci, value=h)
+            c.fill, c.font, c.alignment, c.border = header_fill, header_font, center, thin_border
+        for ri, (k, v) in enumerate(metadata, start=2):
+            for ci, val in enumerate((k, v), start=1):
+                c = ws.cell(row=ri, column=ci, value=val)
+                c.fill = panel_fill if ri % 2 == 0 else alt_fill
+                c.font, c.alignment, c.border = data_font, left, thin_border
+        ws.column_dimensions["A"].width = 28
+        ws.column_dimensions["B"].width = 110
+        ws.freeze_panes = "A2"
+
     buf = io.BytesIO()
     wb.save(buf)
     buf.seek(0)
@@ -171,7 +223,7 @@ def _build_xlsx(plot_data: List[dict]) -> io.BytesIO:
 def export_xlsx(body: XLSXRequest):
     cells = sum(len(v) for sheet in body.plot_data for v in (sheet.get("columns") or {}).values())
     limits.check_export_size(cells)
-    buf = _build_xlsx(body.plot_data)
+    buf = _build_xlsx(body.plot_data, _meta_rows(body.session_id, body.audio_ids, body.meta) if body.meta is not None else None)
     return StreamingResponse(
         buf,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -183,11 +235,15 @@ class CSVRequest(BaseModel):
     session_id: str
     audio_id: str
     columns: dict
+    meta: Optional[MetaRequest] = None   # when present, the file starts with `# label: value` lines
 
 
 @router.post("/csv")
 def export_csv(body: CSVRequest):
     out = io.StringIO()
+    if body.meta is not None:
+        for k, v in _meta_rows(body.session_id, [body.audio_id], body.meta):
+            out.write(f"# {k}: {v}\r\n")
     writer = csv.writer(out)               # quotes headers that contain commas or line breaks
     writer.writerow(body.columns.keys())
     rows = max((len(v) for v in body.columns.values()), default=0)

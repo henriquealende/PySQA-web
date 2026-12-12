@@ -44,7 +44,7 @@ The main workbench. Load WAV files, look at them in four ways, compute psychoaco
 
 ![Post-Processing, start screen](docs/img/post-start.png)
 
-**Normal view: waveform and spectrum.** The top plot is the pressure over time; the bottom plot is how the energy is spread over frequency (log scale, in dBFS, or in dB SPL once the microphone is calibrated). Drag on the waveform to select a section and analyse only that part.
+**Normal view: waveform and spectrum.** The top plot is the pressure over time; the bottom plot is how the energy is spread over frequency (log scale; a Welch average of blocks, in dBFS or dB SPL once the microphone is calibrated, or as a power spectral density in dBFS/Hz or dB re (20 µPa)²/Hz; block size, overlap and window are chosen above the plot and the Δf and number of averages are shown below the controls). Drag on the waveform to select a section and analyse only that part.
 
 ![Waveform and spectrum](docs/img/post-normal.png)
 
@@ -53,7 +53,7 @@ The main workbench. Load WAV files, look at them in four ways, compute psychoaco
 | View | What it shows | Good for |
 |---|---|---|
 | **Spectrogram** | Frequency (vertical) against time (horizontal), colour = level | Seeing how a sound changes: engine run-up, whistles, clicks |
-| **1/3 Octave** | Level in 31 standard bands, with optional A-weighting | Comparing with standards, noise reports |
+| **1/3 Octave** | Level in 31 bands, IEC 61260-1 class 1 filters (base 10), with optional A- or C-weighting | Comparing with standards, noise reports |
 | **Envelope** | The slow "outline" of the signal's amplitude | Beating, modulation, impulsive events |
 
 ![Spectrogram](docs/img/post-spectrogram.png)
@@ -77,7 +77,7 @@ The main workbench. Load WAV files, look at them in four ways, compute psychoaco
 | TNR and PR (ECMA-74) | How far each tone stands above the noise, or above the neighbouring bands | dB |
 | SII (ANSI S3.5) | How much of normal speech stays audible over the recording taken as noise (needs a calibrated file) | 0 to 1 |
 
-Two options matter for these numbers: **Field type** (*Free-field* or *Diffuse*) tells the loudness, sharpness and tonality models how the sound reached the listener, and **Mic calibration** (mV/Pa) turns the file from relative units into real pascals so levels read in dB SPL. Annoyance indices (SIL and Zwicker-Fastl) combine several metrics into one number in the Batch panel.
+Two options matter for these numbers: **Field type** (*Free-field* or *Diffuse*) tells the loudness, sharpness and tonality models how the sound reached the listener, and **Mic calibration** (mV/Pa) turns the file from relative units into real pascals so levels read in dB SPL. Annoyance indices (SIL and Zwicker-Fastl) combine several metrics into one number in the Batch panel. Each Batch column can show the global value, N5, N10 or the maximum of the metric (N5 by default for the ISO 532-1 loudness, as the standard recommends for time-varying sounds, and always N5 in the Zwicker-Fastl annoyance); the result header of the ISO 532-1 loudness shows the stationary N, N5 and Nmax.
 
 **Processing.** The *Processing* button on a file opens a window with four tabs: *Filtering* (band-pass, low-pass, high-pass, band-reject, 1/3-octave equaliser, harmonic notch), *Windowing*, *Weighting* (A or C) and *Loudness adjustment* (scale a sound to a target loudness). The result is a new file in the list; the original is never changed.
 
@@ -258,6 +258,10 @@ pip install -r requirements.txt
 uvicorn main:app --reload --port 8000
 ```
 
+**Reproducible versions.** `backend/requirements.txt` pins every direct dependency to an exact version (`==`), so a new deploy cannot bring a SciPy or MoSQITo that changes the numbers.
+`backend/requirements-lock.txt` is the full environment, transitive dependencies included, that the tests and the validation page were run with: to reproduce a result exactly, run
+`pip install -r requirements-lock.txt` instead. Both are resolved for Python 3.12 (the version in `.python-version`, used by Render and CI); regenerate the lock with `uv pip compile requirements.txt --python-version 3.12 --python-platform x86_64-manylinux_2_28 --no-annotate`. `backend/requirements-dev.txt` adds what only the tests need (`httpx2`, for the FastAPI test client); CI installs it, Render does not. `GET /api/version` and every export say which versions produced a number. The frontend is pinned by `frontend/package-lock.json` (`npm ci`).
+
 ### Frontend
 ```bash
 cd frontend
@@ -365,7 +369,8 @@ creates, so a restored file comes back under the same id and nothing on screen c
 PySQA web/
 +-- backend/
 |   +-- main.py                  # FastAPI entry point; also serves frontend/dist
-|   +-- requirements.txt
+|   +-- requirements.txt        (direct dependencies, exact versions)
+|   +-- requirements-lock.txt   (full environment, for reproducing results)
 |   +-- routers/
 |   |   +-- audio.py             # Upload, visualisation, psychoacoustic metrics
 |   |   +-- processing.py        # Filter, window, weighting, loudness adj.
@@ -385,7 +390,7 @@ PySQA web/
 |       +-- pages/PostProcessing/    # Post-Processing and Batch
 |       +-- pages/SystemAnalysis/    # FRF page and plots
 |       +-- pages/DataAcquisition/   # Recording, calibration wizard, SPL meter
-|       +-- pages/Docs/              # Documentation pages (PT/EN) and demo data
+|       +-- pages/Docs/              # Documentation pages (PT/EN), demo data and validation.json (generated by dev-tests/validation.py)
 |       +-- components/              # Plot panel, processing modal, layout, shared UI
 |       +-- i18n/                    # PT (default) / EN dictionaries in locales/<lang>/
 |       +-- store/                   # Zustand stores
@@ -408,9 +413,9 @@ PySQA web/
 |---------|--------|
 | WAV upload (drag-and-drop or click) | Done |
 | File list with metadata | Done |
-| Waveform + Spectrum | Done |
+| Waveform + averaged Spectrum (Welch; level per line or PSD; block, overlap and window chosen) | Done |
 | Spectrogram (STFT heatmap) | Done |
-| 1/3-Octave bands (Z / A weighting) | Done |
+| 1/3-Octave bands (Z / A / C weighting), IEC 61260-1 class 1 filters | Done |
 | Signal envelope | Done |
 | Loudness ISO 532-1 Zwicker | Done |
 | Sharpness DIN 45692 | Done |
@@ -427,12 +432,16 @@ PySQA web/
 | Filters (HP / LP / BP / Notch) | Done |
 | Time windowing | Done |
 | Analyse only a section of a file (drag on the waveform or type the limits) | Done |
-| Loudness adjustment | Done |
+| Loudness adjustment (one gain from the louder channel, applied to all channels) | Done |
 | Microphone calibration (mV/Pa) | Done |
+| "Not calibrated" warning on metric values, in the Batch table and in the XLSX | Done |
 | Field type selector (free / diffuse) | Done |
 | Batch analysis | Done |
 | Annoyance indices (SIL, Zwicker-Fastl) | Done |
-| Export WAV / XLSX / CSV | Done |
+| Export WAV / XLSX / CSV, each with a Metadata sheet / `#` header (app and library versions, UTC date, file, calibration, standard, parameters) | Done |
+| App version (footer, About page, `GET /api/version`) and pinned dependencies (`requirements.txt`, `requirements-lock.txt`) | Done |
+| **Validation**: reference signals of the standards against expected values, with tolerances, produced by `python dev-tests/validation.py`, run in CI and shown in the Documentation under *Validation* (`frontend/src/pages/Docs/validation.json`) | Done |
+| Continuous integration (GitHub Actions: backend tests, validation, `tsc` with zero errors, build, Node tests) | Done |
 | Audio playback (Web Audio API) | Done |
 | Lossless WAV playback and download (the upload is kept as sent; processed files are 32-bit float) | Done |
 | Data Acquisition: microphone calibration wizard (acoustic calibrator or typed sensitivity), carried into Post-Processing | Done |

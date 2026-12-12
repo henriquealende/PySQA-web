@@ -18,6 +18,7 @@ from services.session_store import (
 )
 from utils import limits
 from utils.lang import msg
+from utils.series_stats import default_batch_statistic, pick_statistic
 
 router = APIRouter()
 
@@ -47,6 +48,7 @@ class BatchRequest(BaseModel):
     field_type: str = "free"
     precision: str = "exact"
     sections: Optional[Dict[str, List[float]]] = None   # audio_id → [t0, t1]: files that use only a section
+    statistics: Optional[Dict[str, str]] = None         # metric key → "global" | "n5" | "n10" | "max" (default: global; N5 for loudness_zwk)
 
 
 class CalibrateRequest(BaseModel):
@@ -151,8 +153,14 @@ def spectrum(
     session_id: str, audio_id: str,
     t0: Optional[float] = Query(None, ge=0),    # analyse only [t0, t1] seconds (the waveform stays whole)
     t1: Optional[float] = Query(None, ge=0),
+    scaling: str = Query("spectrum"),                       # "spectrum" (RMS per line) | "psd" (per hertz)
+    nperseg: Optional[int] = Query(None, ge=0, le=1 << 22),   # block size; 0 = the whole file; absent = default (8192 at 48 kHz)
+    df: Optional[float] = Query(None, gt=0),                # frequency resolution in Hz (sets nperseg = fs / df)
+    overlap: float = Query(50.0, ge=0, le=95),              # percent
+    window: str = Query("hann"),                            # hann | hamming | blackman | flattop | rect
 ):
-    return svc.compute_spectrum(_get(session_id, audio_id), t0=t0, t1=t1)
+    params = dict(scaling=scaling, nperseg=nperseg, df=df, overlap=overlap, window=window)
+    return svc.compute_spectrum(_get(session_id, audio_id), t0=t0, t1=t1, params=params)
 
 
 @router.get("/{session_id}/{audio_id}/spectrogram")
@@ -230,6 +238,8 @@ def calibrate(session_id: str, audio_id: str, body: CalibrateRequest, background
     if body.sensitivity_mv_pa <= 0:
         raise HTTPException(400, msg("A sensibilidade (mV/Pa) precisa ser maior que 0", "sensitivity_mv_pa must be > 0"))
     entry.calibration_pa = (body.fs_voltage * 1000.0) / body.sensitivity_mv_pa
+    entry.sensitivity_mv_pa = body.sensitivity_mv_pa
+    entry.fs_voltage = body.fs_voltage
     entry.invalidate_cache()
     background_tasks.add_task(persist_session, session_id)
     return {"audio_id": audio_id, "calibration_pa": entry.calibration_pa}
@@ -240,6 +250,8 @@ def clear_calibration(session_id: str, audio_id: str, background_tasks: Backgrou
     """Remove calibration (revert to normalised float signal)."""
     entry = _get(session_id, audio_id)
     entry.calibration_pa = None
+    entry.sensitivity_mv_pa = None
+    entry.fs_voltage = None
     entry.invalidate_cache()
     background_tasks.add_task(persist_session, session_id)
     return {"audio_id": audio_id, "calibration_pa": None}
@@ -268,7 +280,15 @@ def batch_metrics(session_id: str, body: BatchRequest, background_tasks: Backgro
         for mk in body.metric_keys:
             try:
                 res = svc.compute_metric(entry, mk, field_type=body.field_type, t0=t0, t1=t1, precision=body.precision)
-                row[mk] = res.get("global")
+                want = (body.statistics or {}).get(mk) or default_batch_statistic(mk)
+                value, used = pick_statistic(res, want)
+                row[mk] = value
+                row.setdefault("statistic", {})[mk] = used            # what the number is (a metric without a time series gives "global")
+                st = res.get("stats")
+                row.setdefault("values", {})[mk] = {                  # every statistic, so a client can switch without asking again
+                    "global": res.get("global"),
+                    "n5": st["exceeded"]["5"] if st else None, "n10": st["exceeded"]["10"] if st else None,
+                    "max": st["max"] if st else None}
             except (limits.ResourceLimitError, limits.ServerBusyError) as exc:
                 row[mk] = None
                 skipped.append({"audio_id": aid, "name": entry.name, "metric": mk, "reason": str(exc)})

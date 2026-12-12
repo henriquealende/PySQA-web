@@ -63,8 +63,18 @@ export interface MetricStats {
   exceeded: Record<'5' | '10' | '50' | '90' | '95', number>
 }
 
+/** How the headline number of the ISO 532-1 loudness is chosen: the stationary N, or N5 of the time-varying loudness. */
+export type LoudnessMethod = 'stationary' | 'timevarying'
+
+/** The statistic of a metric that a Batch column shows: the global value, or the value exceeded in 5 % / 10 % of the time, or the maximum. */
+export type BatchStat = 'global' | 'n5' | 'n10' | 'max'
+export const BATCH_STATS: BatchStat[] = ['global', 'n5', 'n10', 'max']
+/** Default of each column: the global value, except the ISO 532-1 loudness, for which ISO 532-1 recommends N5 for time-varying sounds. */
+export const defaultBatchStat = (metric: string): BatchStat => (metric === 'loudness_zwk' ? 'n5' : 'global')
+
 export interface MetricResult {
   global?: number
+  calibrated?: boolean               // false: no microphone calibration, so full scale was taken as 1 Pa
   stats?: MetricStats
   precision?: TonalityPrecision      // set by Tonality ECMA-418-2: how it was calculated
   unit?: string
@@ -72,6 +82,7 @@ export interface MetricResult {
   x_label?: string
   y_axis?: number[]
   y_label?: string
+  t_label?: string                   // name of the quantity over time: "Loudness N(t)"
   plot_type?: 'bar_or_line' | 'bar' | 'line' | 'stem'
   x_scale?: 'log'                   // draw the frequency axis in log scale (TNR, PR, SII)
   prominent?: boolean[]             // TNR / PR: which of the tones are prominent
@@ -104,11 +115,28 @@ export interface WaveformData {
   sample_rate: number
 }
 
+/** How the spectrum is estimated: Welch average of windowed blocks, scaled as the level of each line or as a density. */
+export interface SpectrumParams {
+  scaling: 'spectrum' | 'psd'        // RMS level per line (dB SPL / dBFS) or power spectral density (dB re (20 µPa)²/Hz / dBFS/Hz)
+  nperseg: number | null             // block size in samples; 0 = the whole file in one FFT; null = automatic (8192 at 48 kHz)
+  overlap: number                    // percent
+  window: string                     // hann | hamming | blackman | flattop | rect
+}
+
+/** What the server actually used for a spectrum (its caption and its export). */
+export interface SpectrumUsed {
+  fs: number; nperseg: number; single_block: boolean; df_hz: number; n_averages: number
+  overlap_pct: number; window: string; scaling: 'spectrum' | 'psd'; enbw_hz: number
+}
+
 export interface SpectrumData {
   freqs: number[]
   magnitude_db: number[]  // first channel; per-bucket peak when the spectrum was reduced for plotting
   channels?: { name: string; magnitude_db: number[] }[]   // left and right, only for a file with two or more channels
   calibrated?: boolean
+  scaling?: 'spectrum' | 'psd'
+  unit?: string                                            // dB SPL | dB re (20 µPa)²/Hz | dBFS | dBFS/Hz
+  params?: SpectrumUsed
   section?: Section | null
 }
 
@@ -126,6 +154,9 @@ export interface SpectrogramData {
   power_db: number[][]
   z_min: number
   z_max: number
+  calibrated?: boolean
+  unit?: string          // dB SPL (calibrated) or dBFS: the level of the RMS value of each line, as in the spectrum
+  reduced?: boolean      // the time axis was reduced: each column is the per-frequency maximum of a group of frames
   cmap?: string
   freq_scale?: string
   section?: Section | null

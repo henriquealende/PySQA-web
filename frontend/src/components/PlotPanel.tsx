@@ -358,8 +358,9 @@ function NormalView({ sessionId, audioId, compareId, compareName, section }: {
   sessionId: string; audioId: string; compareId: string|null; compareName: string; section: Section|null
 }) {
   const t = useT()
-  const { calibrations, audioIsPlaying, setSection, files } = useStore()
+  const { calibrations, audioIsPlaying, setSection, files, spectrumParams, setSpectrumParams } = useStore()
   const secKey = sectionKey(section)
+  const spKey = JSON.stringify(spectrumParams)
   const isCalibrated = !!calibrations[audioId]
   const [wf,    setWf]    = useState<WaveformData|null>(null)
   const [sp,    setSp]    = useState<SpectrumData|null>(null)
@@ -454,13 +455,13 @@ function NormalView({ sessionId, audioId, compareId, compareName, section }: {
     let alive = true
     const ctrl = new AbortController()
     setSp(null); setSpCmp(null); setErr('')
-    const primary  = fetchSpectrum(sessionId, audioId, section, ctrl.signal).then(d => { if (alive) setSp(d) })
-    const compare  = compareId ? fetchSpectrum(sessionId, compareId, section, ctrl.signal).then(d => { if (alive) setSpCmp(d) }) : Promise.resolve()
+    const primary  = fetchSpectrum(sessionId, audioId, section, spectrumParams, ctrl.signal).then(d => { if (alive) setSp(d) })
+    const compare  = compareId ? fetchSpectrum(sessionId, compareId, section, spectrumParams, ctrl.signal).then(d => { if (alive) setSpCmp(d) }) : Promise.resolve()
     Promise.all([primary, compare])
       .catch(e => { if (alive && !isAbort(e)) setErr(e instanceof SessionExpiredError ? '__session_expired__' : e.message) })
     return () => { alive = false; ctrl.abort() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sessionId, audioId, compareId, calKey, secKey])
+  }, [sessionId, audioId, compareId, calKey, secKey, spKey])
 
   if (err === '__session_expired__') return <SessionExpiredMsg />
   if (err) return <ErrorMsg msg={err} />
@@ -485,7 +486,9 @@ function NormalView({ sessionId, audioId, compareId, compareName, section }: {
   ]
 
   const specCalibrated = sp.calibrated ?? false
-  const specUnit = specCalibrated ? 'dB SPL' : 'dBFS'
+  const specUnit = sp.unit ?? (specCalibrated ? 'dB SPL' : 'dBFS')
+  // The label of the level axis states what the numbers are (the unit comes from the server, which knows the scaling it used)
+  const specAxisUnit = specUnit === 'dB SPL' ? 'dB SPL re 20 µPa' : specUnit
 
   // A file with two channels draws one curve each (left orange, right blue); a mono file draws one.
   const stereo = !!sp.channels && sp.channels.length > 1
@@ -632,6 +635,7 @@ function NormalView({ sessionId, audioId, compareId, compareName, section }: {
         <SpectrumBar
           x={spX} y={spY} nyquist={sp.freqs[sp.freqs.length - 1] ?? 20000} unit={specUnit} f0={f0} pins={spPins.length}
           onX={setSpX} onY={setSpY} onF0={setF0} onClearPins={() => setSpPins([])}
+          spectrum={spectrumParams} used={sp.params} onSpectrum={setSpectrumParams}
         />
       </div>
       <div ref={spWrap} className={pickCls(mv === 'freq')} onContextMenu={openMenu} {...rightButtonFree}>
@@ -639,7 +643,7 @@ function NormalView({ sessionId, audioId, compareId, compareName, section }: {
           layout={{ ...BASE_LAYOUT,
             xaxis: { ...BASE_LAYOUT.xaxis, title: t('plot.axis.frequency'), type: 'log',
               ...(spX ? { range: [Math.log10(spX[0]), Math.log10(spX[1])], autorange: false } : {}) },
-            yaxis: { ...BASE_LAYOUT.yaxis, title: isCalibrated ? t('plot.axis.spl') : t('plot.axis.magnitudeDbfs'),
+            yaxis: { ...BASE_LAYOUT.yaxis, title: t(sp.scaling === 'psd' ? 'plot.axis.psd' : 'plot.axis.level', { unit: specAxisUnit }),
               ...(spY ? { range: spY, autorange: false } : {}) },
             shapes: f0 ? harmonicShapes(f0, spFMax, C_ORANGE) : [],
             annotations: [
@@ -679,12 +683,24 @@ function BarkBadge({ isHMS }: { isHMS: boolean }) {
       </span>
 }
 
+/** Shown beside the global value when the file has no microphone calibration (full scale is taken as 1 Pa). */
+function UncalibratedBadge() {
+  const t = useT()
+  return (
+    <span title={t('plot.metric.uncalibratedTip')}
+      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-900/40 text-amber-300 border border-amber-700/50 cursor-help">
+      <span className="w-1.5 h-1.5 rounded-full bg-amber-400 inline-block" />
+      {t('plot.metric.uncalibrated')}
+    </span>
+  )
+}
+
 function MetricView({ sessionId, audioId, metricKey, compareId, compareName, section }: {
   sessionId: string; audioId: string; metricKey: string; compareId: string|null; compareName: string; section: Section|null
 }) {
   const t = useT()
   const [mv, setMv] = useChartPick()
-  const { fieldType, precision, files, setMetricKey } = useStore()
+  const { fieldType, precision, files, setMetricKey, loudnessMethod, setLoudnessMethod } = useStore()
   const secKey = sectionKey(section)
   const workSeconds = section ? section[1] - section[0] : (files.find(f => f.audio_id === audioId)?.duration_s ?? 0)
   // `job` is this request's name on the server (it tells where it is in the queue); `retry` asks again after a cancel
@@ -694,7 +710,7 @@ function MetricView({ sessionId, audioId, metricKey, compareId, compareName, sec
   const ctrlRef = useRef<AbortController | null>(null)
   const [rawData,  setData]    = useState<MetricResult|null>(null)
   // the server names the axes in English; they are shown in the language of the interface
-  const data = useMemo(() => (rawData ? { ...rawData, y_label: serverLabel(rawData.y_label, t), threshold_label: serverLabel(rawData.threshold_label, t) } : null), [rawData, t])
+  const data = useMemo(() => (rawData ? { ...rawData, y_label: serverLabel(rawData.y_label, t), t_label: serverLabel(rawData.t_label, t), threshold_label: serverLabel(rawData.threshold_label, t) } : null), [rawData, t])
   const [dataCmp,  setDataCmp] = useState<MetricResult|null>(null)
   const [err,      setErr]     = useState('')
   const [freqPins, setFreqPins] = useState<{x: number; y: number}[]>([])
@@ -742,11 +758,25 @@ function MetricView({ sessionId, audioId, metricKey, compareId, compareName, sec
   const barkTicks = isBark && data.x_axis ? barkTicksHz(data.x_axis, isHMS) : null
   const showLegend = !!compareId
 
+  // ISO 532-1 loudness: the stationary N, N5 (time-varying) and Nmax are all shown; the method picks the main number.
+  // N5 is the loudness exceeded in 5 % of the time, the value ISO 532-1 recommends for time-varying sounds.
+  const isZwk = metricKey === 'loudness_zwk'
+  const n5Of = (d: MetricResult | null) => d?.stats?.exceeded?.['5']
+  const useN5 = isZwk && loudnessMethod === 'timevarying' && n5Of(data) !== undefined
+  const unitOf = (d: MetricResult) => d.unit ?? ''
   const globalLabel = data.global !== undefined
-    ? `${t('plot.metric.global')} ${data.global.toFixed(3)} ${data.unit ?? ''}`
+    ? (useN5
+        ? `${t('plot.metric.n5')} ${n5Of(data)!.toFixed(3)} ${unitOf(data)}`
+        : `${isZwk ? t('plot.metric.nStationary') : t('plot.metric.global')} ${data.global.toFixed(3)} ${unitOf(data)}`)
     : ''
+  const zwkExtras = isZwk && data.stats
+    ? (useN5
+        ? [`${t('plot.metric.nStationary')} ${data.global?.toFixed(3)}`, `${t('plot.metric.nMax')} ${data.stats.max.toFixed(3)}`]
+        : [`${t('plot.metric.n5')} ${n5Of(data)?.toFixed(3)}`, `${t('plot.metric.nMax')} ${data.stats.max.toFixed(3)}`]).join(' · ')
+    : ''
+  const cmpValue = (d: MetricResult) => (useN5 && n5Of(d) !== undefined ? n5Of(d)! : d.global!)
   const globalCmpLabel = dataCmp?.global !== undefined
-    ? ` · ${t('plot.metric.compare')} ${dataCmp.global.toFixed(3)} ${dataCmp.unit ?? ''}`
+    ? ` · ${t('plot.metric.compare')} ${cmpValue(dataCmp).toFixed(3)} ${dataCmp.unit ?? ''}`
     : ''
 
   const isBar  = data.plot_type === 'bar'
@@ -808,12 +838,21 @@ function MetricView({ sessionId, audioId, metricKey, compareId, compareName, sec
     }] : []),
   ] : []
 
-  const timeYLabel = (data.y_label ?? '').split('(')[0].trim() + ` (${data.unit ?? ''})`
+  // The quantity over time has its own name from the server ("Loudness N(t)"); an older result falls back to the axis label cut at the parenthesis
+  const timeYLabel = (data.t_label ?? (data.y_label ?? '').split('(')[0].trim()) + ` (${data.unit ?? ''})`
 
   return (
     <div className="flex flex-col h-full gap-1 overflow-y-auto sm:overflow-visible">
       <div className="flex items-center gap-3 px-2 py-1 shrink-0 flex-wrap">
         {globalLabel && <span className="text-xs text-teal font-semibold">{globalLabel}{globalCmpLabel && <span className="text-blue-400 font-normal">{globalCmpLabel}</span>}</span>}
+        {zwkExtras && <span className="text-[11px] text-muted" data-testid="zwk-extras">{zwkExtras}</span>}
+        {isZwk && data.stats && (
+          <div className="seg" role="group" aria-label={t('plot.metric.method')} title={t('plot.metric.methodTip')}>
+            <button onClick={() => setLoudnessMethod('stationary')} aria-pressed={loudnessMethod === 'stationary'}>{t('plot.metric.methodStationary')}</button>
+            <button onClick={() => setLoudnessMethod('timevarying')} aria-pressed={loudnessMethod === 'timevarying'}>{t('plot.metric.methodTimeVarying')}</button>
+          </div>
+        )}
+        {(data.calibrated === false || dataCmp?.calibrated === false) && <UncalibratedBadge />}
         {isBark && <BarkBadge isHMS={isHMS} />}
         {compareId && <CompareBadge name={compareName} color={C_BLUE} />}
       </div>
@@ -829,8 +868,8 @@ function MetricView({ sessionId, audioId, metricKey, compareId, compareName, sec
         <div className={pickCls(mv === 'time')}>
         <Plot data={timeTraces}
           layout={{ ...BASE_LAYOUT, margin: { ...BASE_LAYOUT.margin, t: 8 },
-            xaxis: { ...BASE_LAYOUT.xaxis, title: t('plot.axis.time') },
-            yaxis: { ...BASE_LAYOUT.yaxis, title: timeYLabel },
+            xaxis: { ...BASE_LAYOUT.xaxis, title: { text: t('plot.axis.time') } },
+            yaxis: { ...BASE_LAYOUT.yaxis, title: { text: timeYLabel } },
             showlegend: showLegend, legend: LEGEND_INSIDE }}
           config={PLOT_CONFIG} className="w-full h-full" useResizeHandler style={{ width:'100%', height:'100%' }} />
         </div>
@@ -845,8 +884,8 @@ function MetricView({ sessionId, audioId, metricKey, compareId, compareName, sec
         }] : [])]}
         layout={{
           ...BASE_LAYOUT, margin: { ...BASE_LAYOUT.margin, t: isBark ? 52 : 8 },
-          xaxis: { ...BASE_LAYOUT.xaxis, title: data.x_label, ...(data.x_scale === 'log' ? { type: 'log' as const } : {}) },
-          yaxis: { ...BASE_LAYOUT.yaxis, title: data.y_label },
+          xaxis: { ...BASE_LAYOUT.xaxis, title: { text: data.x_label }, ...(data.x_scale === 'log' ? { type: 'log' as const } : {}) },
+          yaxis: { ...BASE_LAYOUT.yaxis, title: { text: data.y_label } },
           shapes: [],
           annotations: noTonesNote.concat(freqPins.map(p => ({
             x: p.x, y: p.y, xref: 'x' as const, yref: 'y' as const,
@@ -953,11 +992,11 @@ function SpectrogramView({ sessionId, audioId, section }: { sessionId: string; a
       {!data ? <Spinner /> : (
         <Plot data={[{ x: data.t, y: data.f, z: data.power_db, type: 'heatmap', colorscale,
           zmin: data.z_min, zmax: data.z_max,
-          colorbar: { title: 'dB', thickness: 12, len: 0.8, tickfont: { size: 9, color: '#8ab4c9' } },
-          hovertemplate: '%{x:.3f} s — %{y:.0f} Hz — %{z:.1f} dB<extra></extra>' } as any]}
+          colorbar: { title: { text: data.unit ?? 'dB' }, thickness: 12, len: 0.8, tickfont: { size: 9, color: '#8ab4c9' } },
+          hovertemplate: `%{x:.3f} s — %{y:.0f} Hz — %{z:.1f} ${data.unit ?? 'dB'}<extra></extra>` } as any]}
           layout={{ ...BASE_LAYOUT, margin: { l: 58, r: 64, t: 32, b: 48 },
-            xaxis: { ...BASE_LAYOUT.xaxis, title: t('plot.axis.time') },
-            yaxis: { ...BASE_LAYOUT.yaxis, title: t('plot.axis.frequency'), type: yAxisType as any } }}
+            xaxis: { ...BASE_LAYOUT.xaxis, title: { text: t('plot.axis.time') } },
+            yaxis: { ...BASE_LAYOUT.yaxis, title: { text: t('plot.axis.frequency') }, type: yAxisType as any } }}
           config={PLOT_CONFIG} className="w-full h-full" useResizeHandler style={{ width:'100%', height:'100%' }} />
       )}
     </div>
@@ -1020,8 +1059,8 @@ function OctaveView({ sessionId, audioId, section }: { sessionId: string; audioI
           hovertemplate: `%{x} Hz — %{customdata:.1f} ${octUnit}<extra></extra>` }) as any)}
           layout={{ ...BASE_LAYOUT, barmode: 'group', showlegend: octCurves.length > 1,
             legend: LEGEND_INSIDE,
-            xaxis: { ...BASE_LAYOUT.xaxis, title: t('plot.axis.octCentre'), type: 'category', tickangle: -45, tickfont: { size: 9 } },
-            yaxis: { ...BASE_LAYOUT.yaxis, title: yLabel, range: [floorDb, topDb] }, bargap: 0.15 }}
+            xaxis: { ...BASE_LAYOUT.xaxis, title: { text: t('plot.axis.octCentre') }, type: 'category', tickangle: -45, tickfont: { size: 9 } },
+            yaxis: { ...BASE_LAYOUT.yaxis, title: { text: yLabel }, range: [floorDb, topDb] }, bargap: 0.15 }}
           config={PLOT_CONFIG} className="w-full h-full" useResizeHandler style={{ width:'100%', height:'100%' }} />
       )}
     </div>
@@ -1081,8 +1120,8 @@ function EnvelopeView({ sessionId, audioId, section }: { sessionId: string; audi
             { x: data.t, y: c.envelope, type: 'scatter' as const, mode: 'lines' as const, line: { color: c.envColor, width: 1.5 }, name: `${t('plot.trace.envelope')}${c.tag}`, hovertemplate: '%{x:.3f} s — %{y:.4f}<extra></extra>' },
           ])}
             layout={{ ...BASE_LAYOUT,
-              xaxis: { ...BASE_LAYOUT.xaxis, title: t('plot.axis.time') },
-              yaxis: { ...BASE_LAYOUT.yaxis, title: t('plot.axis.amplitude') },
+              xaxis: { ...BASE_LAYOUT.xaxis, title: { text: t('plot.axis.time') } },
+              yaxis: { ...BASE_LAYOUT.yaxis, title: { text: t('plot.axis.amplitude') } },
               legend: LEGEND_INSIDE }}
             config={PLOT_CONFIG} className="w-full h-full" useResizeHandler style={{ width:'100%', height:'100%' }} />
           </div>
@@ -1092,8 +1131,8 @@ function EnvelopeView({ sessionId, audioId, section }: { sessionId: string; audi
             hovertemplate: '%{x:.1f} Hz — %{y:.1f} dB<extra></extra>' }))}
             layout={{ ...BASE_LAYOUT, showlegend: envCurves.length > 1,
               legend: LEGEND_INSIDE,
-              xaxis: { ...BASE_LAYOUT.xaxis, title: t('plot.axis.frequency'), type: 'log' },
-              yaxis: { ...BASE_LAYOUT.yaxis, title: t('plot.axis.magnitudeDb') } }}
+              xaxis: { ...BASE_LAYOUT.xaxis, title: { text: t('plot.axis.frequency') }, type: 'log' },
+              yaxis: { ...BASE_LAYOUT.yaxis, title: { text: t('plot.axis.magnitudeDb') } } }}
             config={PLOT_CONFIG} className="w-full h-full" useResizeHandler style={{ width:'100%', height:'100%' }} />
           </div>
         </>

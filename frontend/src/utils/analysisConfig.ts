@@ -1,4 +1,6 @@
-import type { BatchLimit, BatchModel, EnvelopeParams, FieldType, MetricKey, Section, SpectrogramParams, TonalityPrecision, ViewMode } from '../types'
+import type { BatchLimit, BatchModel, EnvelopeParams, FieldType, MetricKey, Section, SpectrogramParams, SpectrumParams, TonalityPrecision, ViewMode } from '../types'
+import { BATCH_STATS } from '../types'
+import type { BatchStat, LoudnessMethod } from '../types'
 
 /**
  * The analysis set-up written to a .json file so it can be repeated later: view, metric, field type, spectrogram and envelope
@@ -24,7 +26,9 @@ export interface AnalysisConfig {
     fieldType: FieldType
     precision: TonalityPrecision
     octaveWeighting: string
+    loudnessMethod: LoudnessMethod
     spectrogram: SpectrogramParams
+    spectrum: SpectrumParams
     envelope: EnvelopeParams
   }
   batch: {
@@ -32,6 +36,7 @@ export interface AnalysisConfig {
     annoyance: string[]
     limits: Record<string, BatchLimit>
     models: BatchModel[]
+    statistics: Record<string, BatchStat>
   }
   files: FileSetup[]
 }
@@ -55,8 +60,9 @@ const oneOf = <T extends string>(v: unknown, list: readonly T[], fallback: T): T
 
 export function buildConfig(s: {
   viewMode: ViewMode; metricKey: MetricKey; fieldType: FieldType; precision: TonalityPrecision; octaveWeighting: string
-  spectrogramParams: SpectrogramParams; envelopeParams: EnvelopeParams
+  spectrogramParams: SpectrogramParams; spectrumParams: SpectrumParams; envelopeParams: EnvelopeParams
   batchMetrics: MetricKey[]; batchAnnoyance: string[]; batchLimits: Record<string, BatchLimit>; batchModels: BatchModel[]
+  loudnessMethod: LoudnessMethod; batchStats: Record<string, BatchStat>
   files: { audio_id: string; name: string }[]
   calibrations: Record<string, number | null>; sections: Record<string, Section | undefined>
 }): AnalysisConfig {
@@ -66,9 +72,10 @@ export function buildConfig(s: {
     saved_at: new Date().toISOString(),
     view: {
       viewMode: s.viewMode, metricKey: s.metricKey, fieldType: s.fieldType, precision: s.precision,
-      octaveWeighting: s.octaveWeighting, spectrogram: s.spectrogramParams, envelope: s.envelopeParams,
+      octaveWeighting: s.octaveWeighting, spectrogram: s.spectrogramParams, spectrum: s.spectrumParams, envelope: s.envelopeParams,
+      loudnessMethod: s.loudnessMethod,
     },
-    batch: { metrics: s.batchMetrics, annoyance: s.batchAnnoyance, limits: s.batchLimits, models: s.batchModels },
+    batch: { metrics: s.batchMetrics, annoyance: s.batchAnnoyance, limits: s.batchLimits, models: s.batchModels, statistics: s.batchStats },
     files: s.files.map(f => ({
       name: f.name,
       calibration_mv_pa: s.calibrations[f.audio_id] ?? null,
@@ -78,7 +85,7 @@ export function buildConfig(s: {
 }
 
 /** Reads and cleans a setup file: anything that is not valid is dropped, never trusted. Throws a ConfigError if it is not ours. */
-export function parseConfig(text: string, current: { spectrogram: SpectrogramParams; envelope: EnvelopeParams }): AnalysisConfig {
+export function parseConfig(text: string, current: { spectrogram: SpectrogramParams; spectrum: SpectrumParams; envelope: EnvelopeParams }): AnalysisConfig {
   let raw: unknown
   try { raw = JSON.parse(text) } catch { throw new ConfigError('notJson') }
   if (!isObj(raw) || raw.app !== CONFIG_APP) throw new ConfigError('notPysqa')
@@ -87,6 +94,7 @@ export function parseConfig(text: string, current: { spectrogram: SpectrogramPar
   const v = isObj(raw.view) ? raw.view : {}
   const sp = isObj(v.spectrogram) ? v.spectrogram : {}
   const en = isObj(v.envelope) ? v.envelope : {}
+  const su = isObj(v.spectrum) ? v.spectrum : {}
   const b = isObj(raw.batch) ? raw.batch : {}
 
   const spectrogram: SpectrogramParams = {
@@ -100,6 +108,13 @@ export function parseConfig(text: string, current: { spectrogram: SpectrogramPar
     ...('fmax' in sp && { fmax: num(sp.fmax) }),
     ...(num(sp.dyn_range) != null && { dyn_range: num(sp.dyn_range)! }),
     ...(num(sp.channel) != null && { channel: num(sp.channel)! }),
+  }
+  const spectrum: SpectrumParams = {
+    ...current.spectrum,
+    ...(su.scaling === 'spectrum' || su.scaling === 'psd' ? { scaling: su.scaling as SpectrumParams['scaling'] } : {}),
+    ...('nperseg' in su && (su.nperseg === null || (num(su.nperseg) != null && num(su.nperseg)! >= 0)) && { nperseg: num(su.nperseg) }),
+    ...(num(su.overlap) != null && num(su.overlap)! >= 0 && num(su.overlap)! < 96 && { overlap: num(su.overlap)! }),
+    ...(typeof su.window === 'string' && ['hann', 'hamming', 'blackman', 'flattop', 'rect'].includes(su.window) && { window: su.window }),
   }
   const envelope: EnvelopeParams = {
     ...current.envelope,
@@ -129,6 +144,11 @@ export function parseConfig(text: string, current: { spectrogram: SpectrogramPar
     }
   }
 
+  const statistics: Record<string, BatchStat> = {}
+  if (isObj(b.statistics)) {
+    for (const [k, st] of Object.entries(b.statistics)) if (METRICS.includes(k as MetricKey) && BATCH_STATS.includes(st as BatchStat)) statistics[k] = st as BatchStat
+  }
+
   const files: FileSetup[] = []
   if (Array.isArray(raw.files)) {
     for (const f of raw.files) {
@@ -150,7 +170,9 @@ export function parseConfig(text: string, current: { spectrogram: SpectrogramPar
       fieldType: oneOf(v.fieldType, ['free', 'diffuse'] as const, 'free'),
       precision: oneOf(v.precision, ['exact', 'fast'] as const, 'exact'),
       octaveWeighting: oneOf(v.octaveWeighting, ['Z', 'A'] as const, 'Z'),
+      loudnessMethod: oneOf(v.loudnessMethod, ['stationary', 'timevarying'] as const, 'timevarying'),
       spectrogram,
+      spectrum,
       envelope,
     },
     batch: {
@@ -158,6 +180,7 @@ export function parseConfig(text: string, current: { spectrogram: SpectrogramPar
       annoyance: Array.isArray(b.annoyance) ? b.annoyance.filter((k: unknown): k is string => ANNOYANCE.includes(k as string)) : [],
       limits,
       models,
+      statistics,
     },
     files,
   }

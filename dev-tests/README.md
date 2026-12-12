@@ -16,9 +16,22 @@ all of them must end with `FAILS: 0 []`.
 `test_frf` (System Analysis) needs no server: it builds a system with known modes and checks the FRF estimators,
 coherence, impact averaging, mode detection and damping, and the UFF/WAV/CSV readers.
 
+`test_static_paths` (no server, `TestClient` with a fake `frontend/dist` set through `PYSQA_DIST_DIR`): the SPA fallback must not serve files outside the
+dist folder (encoded `..` segments), normal files, `/assets` and SPA routes still work, and a 500 response carries an error id and no traceback.
+
+`test_channels` (no server): filter, window, weighting and loudness adjustment keep both channels of a stereo file independent (the loudness gain comes from
+the louder channel and is the same on both, so the interaural level difference stays), and metric results carry the `calibrated` flag.
+
+`test_octave_iec` (no server): the 1/3-octave bank against the IEC 61260-1 class 1 limits (tones through the whole chain at 44.1, 48 and 96 kHz), mid-band tone, white-noise sum and a tone at a band edge.
+
 `test_aural` (Audio Preparation, phases 1 to 3, the headphone block, the level block, the noise spectrum, the headphone library and the Auralize Salas card): 199 checks on the spherical-head model, the SOFA reader and its azimuth sign, room responses (RT60, EDT, C50, C80, D50), synthetic rooms, background noise, the chain and the API (its own server on port 8350); needs `h5py`.
 
+`validation.py` (no server) is the validation suite: reference signals of the standards against expected values and stated tolerances; it writes `frontend/src/pages/Docs/validation.json` (the Documentation page *Validation*) and fails if any case fails. Run it again, and commit the JSON, whenever a metric, a filter or a pinned library changes.
+
+`run_all.sh` runs every backend check below in order (no-server first, then the server ones) and exits non-zero if any fails; it is what CI runs (`.github/workflows/ci.yml`, with `npm run typecheck`, `npm run build` and the Node tests).
+Every script must exit non-zero when it has a FAIL.
+
 Other files:
-- `test_aweight.js` (Node): the A-weighting filter of the recorder against IEC 61672.
+- `test_aweight.js` and `test_worklet.js` (Node, from `frontend/`: `node ../dev-tests/test_aweight.js public/recorder-processor.js`): the A-weighting filter of the recorder against IEC 61672 (fails above 1 dB) and the clipping report of the worklet.
 - `archive/` (`docker-test/`, `drive.py`, `stress.py`, `memexp.py`, `probe_wav.py`, `recv.py`, `seed_fidelity.py`, `check_exports.py`; one-off diagnostics, kept for reference): reproduce the old Render Starter plan (512 MB, 0.5 CPU) in Docker; for the current Standard plan (2 GB, 1 CPU) use `--memory=2g --cpus=1` and measure memory.
 - `edits.py`: exact-once text replacement; the Edit tool has truncated files on the OneDrive folder.

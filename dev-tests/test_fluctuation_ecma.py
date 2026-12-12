@@ -67,3 +67,4 @@ check("dispatch: too short is an error message", "error" in svc._dispatch_metric
 check("limits: COST and LABELS", "fluctuation_ecma" in limits.COST and "fluctuation_ecma" in limits.LABELS and "fluctuation_ecma" in limits.TIME)
 
 print("FAILS:", fails)
+sys.exit(1 if fails else 0)

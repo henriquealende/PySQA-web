@@ -48,6 +48,7 @@ def third_octave_levels(x: np.ndarray, fs: float) -> tuple:
     The power of the channels is averaged. Bands above 0.45 fs are left out. Returns (centres, levels).
     """
     from scipy.signal import welch
+    from processing import octave_bank
     x = np.asarray(x, dtype=np.float64)
     if x.ndim == 1:
         x = x[:, None]
@@ -56,8 +57,10 @@ def third_octave_levels(x: np.ndarray, fs: float) -> tuple:
     psd = psd.mean(axis=1)
     df = f[1] - f[0]
     centres, levels = [], []
-    for fc in THIRD_OCTAVE_CENTRES:
-        lo, hi = fc / 2 ** (1 / 6), fc * 2 ** (1 / 6)
+    # Band edges of IEC 61260-1 (base 10), taken around the exact mid-band frequency of each nominal centre
+    exact = octave_bank.exact_centres_hz()
+    for fc, fm in zip(THIRD_OCTAVE_CENTRES, exact):
+        lo, hi = octave_bank.band_edges_hz(fm)
         if hi > 0.45 * fs:
             break
         sel = (f >= lo) & (f < hi)

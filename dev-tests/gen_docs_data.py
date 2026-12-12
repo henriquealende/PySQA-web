@@ -114,7 +114,7 @@ data["envelope"] = {"t": r(env["t"], 4), "signal": r(env["signal"], 4), "envelop
 print("spectrum of two tones in noise (dB SPL)")
 t3 = np.arange(int(4 * SR)) / SR
 x3 = tone(1000, 94, 4.0) + tone(3000, 74, 4.0) + 0.002 * RNG.standard_normal(len(t3))
-sp = svc.compute_spectrum(entry(x3, SR, cal=1.0))
+sp = svc.compute_spectrum(entry(x3, SR, cal=1.0), params={"nperseg": 0})      # one FFT of the whole segment, as in the figure
 data["spectrum"] = {"f": r(sp["freqs"], 1), "db": r(sp["magnitude_db"], 1)}
 
 print("spectrogram of a chirp")

@@ -28,6 +28,7 @@ import { saveTake, deleteTake, loadTakes } from '../../api/recordingsStore'
 import { useNavigate } from 'react-router-dom'
 import { t as tr, useT } from '../../i18n'
 import BugReportButton from '../../components/BugReportButton'
+import { provenanceLines } from '../../api/provenance'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -1304,6 +1305,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
       const step = Math.max(1, Math.floor(pcm.length/MAX_PTS))
       const lines: string[] = [
         `# ${tr('rec.csv.header')}`,
+        ...(await provenanceLines([], { app: tr('rec.csv.app'), date: tr('rec.csv.exported'), libs: tr('rec.csv.libs') })),
         `# ${tr('rec.csv.name')}: ${rec.name}`,
         `# ${tr('rec.csv.device')}: ${rec.device}`,
         `# ${tr('rec.csv.captured')}: ${rec.capturedAt}`,

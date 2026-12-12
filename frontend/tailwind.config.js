@@ -11,7 +11,9 @@ export default {
         field:   '#55728d',
         teal:    '#50b89e',
         orange:  '#ed693b',
-        amber:   '#ffa94d',
+        // `amber` alone is the envelope colour; the shades (amber-300 ... amber-900, the Tailwind scale) are used for warnings and badges.
+        // A plain string here would replace the whole scale and silently drop every amber-NNN class.
+        amber: { DEFAULT: '#ffa94d', 300: '#fcd34d', 400: '#fbbf24', 500: '#f59e0b', 700: '#b45309', 900: '#78350f' },
         muted:   '#8ab4c9',
       },
       fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },

@@ -1,5 +1,6 @@
 export default {
   'docs.about': 'About',
+  'docs.validation': 'Validation',
   'docs.title': 'PySQA documentation',
   'docs.indexLabel': 'Documentation index',
   'docs.pagesLabel': 'Documented pages',

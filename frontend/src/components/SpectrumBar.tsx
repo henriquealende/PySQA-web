@@ -1,6 +1,7 @@
 import clsx from 'clsx'
 import NumberInput from './NumberInput'
 import { useT } from '../i18n'
+import type { SpectrumParams, SpectrumUsed } from '../types'
 
 type Range = [number, number] | null
 
@@ -12,13 +13,19 @@ const PRESETS: { label: string; short: string; range: [number, number] }[] = [
 
 const round = (v: number) => Number(v.toPrecision(4))
 
+const BLOCKS = [1024, 2048, 4096, 8192, 16384, 32768, 65536]
+const WINDOWS = ['hann', 'hamming', 'blackman', 'flattop', 'rect']
+const OVERLAPS = [0, 25, 50, 75]
+const selectCls = 'bg-field border border-border rounded px-1 py-0.5 text-[11px] text-white'
+
 /**
  * The controls of the spectrum chart in one row: the frequency range (typed or from a preset), the level range, the
  * fundamental of the harmonic cursor and the marks. Cursors themselves are placed with the right click on the chart.
  */
-export default function SpectrumBar({ x, y, nyquist, unit, f0, pins, onX, onY, onF0, onClearPins }: {
+export default function SpectrumBar({ x, y, nyquist, unit, f0, pins, onX, onY, onF0, onClearPins, spectrum, used, onSpectrum }: {
   x: Range; y: Range; nyquist: number; unit: string; f0: number | null; pins: number
   onX: (r: Range) => void; onY: (r: Range) => void; onF0: (v: number | null) => void; onClearPins: () => void
+  spectrum: SpectrumParams; used?: SpectrumUsed; onSpectrum: (p: Partial<SpectrumParams>) => void
 }) {
   const t = useT()
   // A side typed alone completes the other one with the whole range
@@ -38,6 +45,9 @@ export default function SpectrumBar({ x, y, nyquist, unit, f0, pins, onX, onY, o
   const chip = (active: boolean) => clsx('px-1.5 py-0.5 rounded border transition-colors',
     active ? 'bg-teal/20 border-teal/50 text-teal' : 'border-border text-muted hover:text-white')
   const lbl = 'text-muted'
+  const fs = used?.fs ?? 48000
+  const fmt = (v: number) => String(Number(v.toPrecision(3)))
+  const blockValue = spectrum.nperseg == null ? 'auto' : String(spectrum.nperseg)
 
   return (
     <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-x-4 sm:gap-y-1 sm:flex-wrap px-2 shrink-0 text-[11px]" role="group" aria-label={t('plot.sp.bar')}>
@@ -73,6 +83,44 @@ export default function SpectrumBar({ x, y, nyquist, unit, f0, pins, onX, onY, o
         <NumberInput value={f0 ? round(f0) : null} onChange={v => onF0(v != null && v > 0 ? v : null)} placeholder="Hz" title={t('plot.sp.f0Title')} className="w-14 !py-0.5 !text-[11px]" />
         {f0 != null && <button onClick={() => onF0(null)} aria-label={t('plot.sp.f0Clear')} className="px-1 text-muted hover:text-white">✕</button>}
       </div>
+      </div>
+
+      <div className="flex items-center gap-x-3 gap-y-1.5 flex-wrap w-full" role="group" aria-label={t('plot.sp.scaling')}>
+        <label className="flex items-center gap-1.5" title={t('plot.sp.scalingTitle')}>
+          <span className={lbl}>{t('plot.sp.scaling')}</span>
+          <select className={selectCls} value={spectrum.scaling} onChange={e => onSpectrum({ scaling: e.target.value as SpectrumParams['scaling'] })}>
+            <option value="spectrum">{t('plot.sp.scalingSpectrum')}</option>
+            <option value="psd">{t('plot.sp.scalingPsd')}</option>
+          </select>
+        </label>
+        <label className="flex items-center gap-1.5" title={t('plot.sp.blockTitle')}>
+          <span className={lbl}>{t('plot.sp.block')}</span>
+          <select className={selectCls} value={blockValue}
+            onChange={e => onSpectrum({ nperseg: e.target.value === 'auto' ? null : Number(e.target.value) })}>
+            <option value="auto">{t('plot.sp.blockAuto')}</option>
+            {BLOCKS.map(b => <option key={b} value={b}>{b} · Δf {fmt(fs / b)} Hz</option>)}
+            <option value="0">{t('plot.sp.blockWhole')}</option>
+          </select>
+        </label>
+        <label className="flex items-center gap-1.5" title={t('plot.sp.overlapTitle')}>
+          <span className={lbl}>{t('plot.sp.overlap')}</span>
+          <select className={selectCls} value={spectrum.overlap} onChange={e => onSpectrum({ overlap: Number(e.target.value) })}>
+            {(OVERLAPS.includes(spectrum.overlap) ? OVERLAPS : [...OVERLAPS, spectrum.overlap]).map(o => <option key={o} value={o}>{o} %</option>)}
+          </select>
+        </label>
+        <label className="flex items-center gap-1.5" title={t('plot.sp.windowTitle')}>
+          <span className={lbl}>{t('plot.sp.window')}</span>
+          <select className={selectCls} value={spectrum.window} onChange={e => onSpectrum({ window: e.target.value })}>
+            {WINDOWS.map(w => <option key={w} value={w}>{w}</option>)}
+          </select>
+        </label>
+        {used && (
+          <span className="text-muted/80" data-testid="spectrum-caption">
+            {t(used.single_block ? 'plot.sp.captionOne' : 'plot.sp.caption', {
+              df: fmt(used.df_hz), n: used.n_averages, window: used.window, enbw: fmt(used.enbw_hz), overlap: used.overlap_pct,
+            })}
+          </span>
+        )}
       </div>
 
       {pins > 0 && (

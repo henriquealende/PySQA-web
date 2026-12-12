@@ -46,7 +46,7 @@ export default function PostProcessingDocEn() {
           widths={['22%', '48%', '30%']}
           rows={[
             ['Waveform', 'Waveform over time, with the file peak and a clipping warning', 'Section selection; calibration'],
-            ['Spectrum', 'Frequency spectrum of the section (FFT)', 'Hanning window; logarithmic axis'],
+            ['Spectrum', 'Frequency spectrum of the section (block average, Welch method)', 'Block, overlap, window; Spectrum or PSD scale; logarithmic axis'],
             ['Spectrogram', 'How the spectrum changes over time', 'NFFT, overlap, window, colormap, scale, max. frequency, dynamic range'],
             ['1/3 Octave', 'Level per 1/3-octave band (31 bands)', 'Z (none) or A weighting'],
             ['Envelope', 'Amplitude contour of the signal and its spectrum', 'Smoothing (ms), low-pass filter (Hz)'],
@@ -87,6 +87,12 @@ export default function PostProcessingDocEn() {
           Data Acquisition page and bring the already calibrated recording into Post-Processing, or type in the microphone sensitivity.
         </Callout>
         <P>
+          So that this does not go unnoticed, PySQA marks the results of files without calibration: the global value of each metric
+          gets the badge <em>Not calibrated: 1 FS = 1 Pa (94 dB SPL)</em> (94 dB SPL is the level of 1 Pa rms; a maximum-amplitude tone has a 1 Pa peak, ≈ 91 dB SPL).
+          In the Batch, these files get an amber asterisk in the list and in the table, and the XLSX workbook has a <em>Calibration</em> column
+          (the sensitivity in mV/Pa, or <em>Not calibrated</em>) and a note. Do not compare these numbers with a specification limit.
+        </P>
+        <P>
           In dBFS, the <strong>spectrum</strong> uses the peak value (0 dBFS is a maximum-amplitude tone) and the <strong>1/3-octave
           bands</strong> use the RMS value (a maximum-amplitude tone reads −3 dBFS). In dB SPL, both views use the RMS value.
         </P>
@@ -122,12 +128,27 @@ export default function PostProcessingDocEn() {
 
         <Section id="v-espectro" title="Spectrum" level={3}>
           <P>
-            The spectrum shows <em>how much energy there is at each frequency</em>. PySQA applies the Hanning window to the whole segment,
-            computes the fast Fourier transform (FFT) and corrects the window gain, so that a 94 dB SPL tone appears at 94 dB
-            at the peak (RMS level per line). The frequency resolution is Δf = fs / N: the longer the segment, the finer the spectrum.
+            The spectrum shows <em>how much energy there is at each frequency</em>. PySQA splits the segment into overlapping blocks of <em>N</em> samples,
+            applies a window to each block, computes the fast Fourier transform (FFT) and <strong>averages the power</strong> of the blocks
+            (Welch's method <Cite ids={['welch1967']} />). The frequency resolution is Δf = fs / N, and averaging <em>K</em> blocks reduces the scatter of
+            broadband noise by about 1/√K, so the result no longer depends on the duration of the segment. The default is N = 8192 at 48 kHz (Δf = 5.86 Hz),
+            50 % overlap and a Hann window; a file shorter than one block uses a single FFT. In the controls row you choose the <strong>block</strong> (or
+            <em> Whole file</em>, a single FFT with the finest resolution), the <strong>overlap</strong>, the <strong>window</strong> (Hann, Hamming, Blackman, flat top,
+            rectangular) and the <strong>scale</strong>; the caption below shows the Δf, the number of averages and the equivalent noise bandwidth (ENBW) actually used
+            <Cite ids={['harris1978']} />.
+          </P>
+          <P>
+            <strong>Scales.</strong> With <em>X</em><sub>k</sub> the FFT of a block, <em>w</em> the window, <em>S</em><sub>w</sub> = Σ<em>w</em> and
+            <em> S</em><sub>2</sub> = Σ<em>w</em>²: in the <strong>Spectrum</strong> scale each line is 2·⟨|<em>X</em><sub>k</sub>|²⟩ / <em>S</em><sub>w</sub>² (the mean square
+            of a tone that falls on the line; the level is 10·log<sub>10</sub> of it over (20 µPa)², in <strong>dB SPL</strong>, or in peak dBFS if the file is not calibrated: a
+            94 dB SPL tone reads 94 dB). In the <strong>PSD</strong> (power spectral density) scale each line is 2·⟨|<em>X</em><sub>k</sub>|²⟩ / (fs·<em>S</em><sub>2</sub>), in
+            Pa²/Hz, and the level is given in <strong>dB re (20 µPa)²/Hz</strong> (or <strong>dBFS/Hz</strong>, relative to 1 FS²/Hz). The integral of the PSD over frequency is the
+            mean square of the signal (Parseval), and the PSD of white noise does not change with N, whereas the level per line of noise rises by 10·log<sub>10</sub>(N) with the block.
+            The two scales are related by <em>S</em> = PSD · ENBW, with ENBW = fs·<em>S</em><sub>2</sub> / <em>S</em><sub>w</sub>² (1.5 bins for Hann)
+            <Cite ids={['bendat2010']} />. Use <em>Spectrum</em> to read tones and <em>PSD</em> to compare broadband noises measured with different resolutions.
           </P>
           <Figure n={1} title="Spectrum of two tones (1 kHz at 94 dB and 3 kHz at 74 dB) in weak noise. The peaks read the true levels."
-            note="4 s synthetic signal, calibrated. For a tone between two FFT lines, the Hanning window can underestimate the peak by up to about 1.4 dB.">
+            note="4 s synthetic signal, calibrated, one FFT of the whole segment. For a tone between two FFT lines, the Hann window can underestimate the peak by up to about 1.4 dB (the flat-top window, by less than 0.1 dB).">
             <SpectrumChart />
           </Figure>
           <P>
@@ -173,8 +194,10 @@ export default function PostProcessingDocEn() {
           />
           <Callout kind="info">
             There is an unavoidable trade-off: long blocks resolve frequency well and time poorly; short blocks do the opposite. The
-            image shows the relative level (in full scale), not calibrated values in pascals. With more than 400 blocks, PySQA
-            shows one every <em>k</em> to limit the size of the data.
+            colour is the level of the RMS value of each line, on the same scale as the spectrum: <strong>dB SPL</strong> if the file is calibrated (a 1 Pa RMS tone reads 94 dB,
+            whatever the NFFT or the window), or <strong>dBFS</strong> if it is not (0 dBFS is a maximum-amplitude tone); the colour bar title says which. With more than 400 time columns, PySQA
+            groups the columns and shows, for each frequency, the <em>largest</em> value of the group, so a click of a few milliseconds does not disappear from the image
+            (before, one column in every <em>k</em> was dropped).
           </Callout>
         </Section>
 
@@ -182,17 +205,28 @@ export default function PostProcessingDocEn() {
           <P>
             The ear does not resolve isolated frequencies as well as wide bands; that is why in acoustics it is common to summarize the spectrum
             in bands whose width is 1/3 octave. PySQA uses the 31 preferred center frequencies, from 20 Hz to 20 kHz
-            <Cite ids={['iso266']} />. Each band goes from f<sub>c</sub>/2<sup>1/6</sup> to f<sub>c</sub>·2<sup>1/6</sup>; the signal goes through a
-            band-pass filter and the level is the RMS value of what is left. Bands above 98 % of the Nyquist frequency are omitted.
+            <Cite ids={['iso266']} /> as labels; the calculation uses the exact base-10 frequencies of IEC 61260-1 <Cite ids={['iec61260']} />:
+            G = 10<sup>3/10</sup>, f<sub>m</sub> = 1000·G<sup>k/3</sup> Hz (k = −17 … +13) and band edges f<sub>c</sub>·G<sup>∓1/6</sup> (for example, the 1 kHz band
+            goes from 891 to 1122 Hz). Each band is a 6th-order Butterworth band-pass filter applied <em>forward only</em> (as in a real-time
+            analyzer; the zero-phase of a two-pass filter squares the response and gives −6 dB at the band edge). To keep the low bands stable and exact at 48 kHz,
+            the signal is decimated by factors of 2 until the sample rate of the band is 12 to 24 times its center frequency (the highest bands are computed after
+            interpolation, so that the warping of the bilinear transform near Nyquist does not push the response outside the limits). The level is the RMS value of the
+            filtered signal; the start-up of the filter is warmed up with a smooth extension of the signal itself, which is discarded. Bands above 98 % of the Nyquist frequency are omitted.
+          </P>
+          <P>
+            <strong>Conformity.</strong> The test <code>dev-tests/test_octave_iec.py</code> measures, with pure tones, the relative attenuation of every band at the frequencies
+            of Table 1 of IEC 61260-1 (class 1) at 44.1, 48 and 96 kHz: all of them fall inside the limits. White noise: the sum of the bands differs from the
+            broadband level by less than 0.1 dB. A tone at the edge between two bands reads about −3.4 dB in each, and the energy sum of the two gives the true level
+            within 0.4 dB. The previous version (4th-order two-pass Butterworth, base-2 edges) lost 0.45 dB on white noise and 1.9 dB on a tone at an edge.
           </P>
           <Figure n={3} title="1/3-octave levels of a white noise and a pink noise, both with 70 dB SPL overall."
             note="White noise has the same energy per hertz, so it rises 3 dB per octave across the bands; pink noise has the same energy per octave and stays flat.">
             <OctaveChart />
           </Figure>
-          <Callout kind="warn" title="Not a class 1 analyzer">
-            PySQA's filters are 4th-order Butterworth filters applied in both directions (see “Filters”), not the standardized filters
-            of IEC 61260-1 <Cite ids={['iec61260']} />. The results are very good for analysis and comparison, but they do not replace
-            a certified analyzer when a standard requires compliance.
+          <Callout kind="warn" title="Not a certified instrument">
+            The filters were designed and checked against the class 1 limits of IEC 61260-1 <Cite ids={['iec61260']} />, but PySQA has not gone
+            through the pattern-evaluation tests of IEC 61260-2, and the quality of the result also depends on the measurement chain (microphone,
+            calibration). For formal compliance, use a certified analyzer.
           </Callout>
           <P>
             In <K>⚙</K> you choose the weighting: <strong>Z</strong> (none) or <strong>A</strong> (applied before splitting into bands,
@@ -382,10 +416,18 @@ export default function PostProcessingDocEn() {
           <P>
             <strong>How PySQA computes it:</strong> by the Zwicker method of ISO 532-1 <Cite ids={['iso532', 'fastl2007']} />: the signal is decomposed into
             bands, the level of each one is converted into excitation and then into <em>specific loudness</em> (sone per Bark, in 240 steps of 0.1 Bark);
-            the integral of this curve is the overall loudness. The <K>global value</K> shown is that of the stationary method applied to the whole segment. The
-            <em> N(t)</em> curve (time-varying method, with the signal converted to 48 kHz) is shown for inspecting sounds that change.
+            the integral of this curve is the overall loudness. PySQA shows <strong>both</strong> results of the standard: the
+            <strong>stationary N</strong> loudness (the stationary method applied to the whole segment, as if the sound were constant) and the <em>N(t)</em> curve
+            of the time-varying method (with the signal converted to 48 kHz), from which <strong>N5</strong> (the value exceeded in 5 % of the time) and <strong>Nmax</strong> come.
           </P>
-          <P><strong>Interpretation:</strong> for sounds with strong temporal variation, the global value is an average; use the curve over time and, if
+          <P>
+            <strong>Which number to use.</strong> ISO 532-1 <Cite ids={['iso532']} /> recommends <strong>N5</strong> as the single number of a sound that varies in time
+            (a run-up, a door slam, an intermittent noise); the stationary N only describes constant sounds well and, for a sound that is silent part of the time,
+            underestimates what is heard in the loud parts. The <K>Method</K> switch beside the value picks the headline number: <em>time-varying (N5)</em> (default)
+            or <em>stationary</em>; the other two stay on the line beside it. The chosen method is saved in the analysis configuration. For a constant sound N and N5 coincide
+            (a difference larger than 5 % tells you that the sound varies).
+          </P>
+          <P><strong>Interpretation:</strong> for sounds with strong temporal variation, use N5 and the curve over time and, if
             necessary, select the segment of interest.</P>
         </Section>
 
@@ -608,12 +650,18 @@ export default function PostProcessingDocEn() {
           memory appear in a list of warnings. The result can be exported as XLSX.
         </P>
         <P>
+          <strong>Statistic of each column.</strong> Under the name of every metric that varies in time there is a selector with <em>global</em> (the value of the metric for the whole segment),
+          <em> N5</em> and <em>N10</em> (the values exceeded in 5 % and 10 % of the time) and <em>max</em> (the largest value of the curve). The default is the global value for every metric, except
+          ISO 532-1 loudness, whose default is <strong>N5</strong>, which the standard recommends for time-varying sounds. The column name and the workbook say which statistic was used, and switching the selector
+          does not need a new computation. The SIL annoyance column always uses the global values (stationary ISO 532-1 loudness, DIN sharpness, D&W roughness global, IPM global), whatever statistic the columns show; the Zwicker and Fastl annoyance always uses N5.
+        </P>
+        <P>
           Two optional columns combine metrics into a single <strong>annoyance</strong> number, and the necessary data are added automatically:
         </P>
-        <Eq n={4} where={<>N in sone (ISO 532-1), S in acum, R in asper (Daniel and Weber) and IPM in dB. It is a multiple linear regression, fitted to subjective annoyance judgments, developed in Silveira's thesis <Cite ids={['silveira2024tese']} />.</>}>
+        <Eq n={4} where={<>N in sone (ISO 532-1, the statistic of the loudness column: N5 by default), S in acum, R in asper (Daniel and Weber) and IPM in dB. It is a multiple linear regression, fitted to subjective annoyance judgments, developed in Silveira's thesis <Cite ids={['silveira2024tese']} />.</>}>
           Annoyance SIL = −25.95 + 10.24·N + 13.29·S + 7.75·R + 0.13·IPM
         </Eq>
-        <Eq n={5} where={<>Psychoacoustic annoyance model of Zwicker and Fastl <Cite ids={['fastl2007']} />, with F in vacil. PySQA uses the stationary loudness in place of N<sub>5</sub> (the loudness exceeded 5 % of the time); for stationary sounds the two coincide.</>}>
+        <Eq n={5} where={<>Psychoacoustic annoyance model of Zwicker and Fastl <Cite ids={['fastl2007']} />, with F in vacil. N is N<sub>5</sub> (the ISO 532-1 loudness exceeded in 5 % of the time), as in the definition; the Batch takes it from the N(t) curve, whatever statistic the loudness column shows.</>}>
           <span>PA = N · [ 1 + √( w<sub>S</sub>² + w<sub>FR</sub>² ) ]</span><br />
           <span>w<sub>S</sub> = (S − 1.75) · 0.25 · log₁₀(N + 10), if S &gt; 1.75, otherwise 0</span><br />
           <span>w<sub>FR</sub> = 2.18 / N<sup>0.4</sup> · (0.4·F + 0.6·R)</span>
@@ -688,6 +736,13 @@ export default function PostProcessingDocEn() {
           <li><strong>XLSX:</strong> spreadsheet with the tables of the displayed data, one sheet per table (for example, waveform, spectrum and metrics).</li>
           <li><strong>CSV:</strong> one table at a time, generated in the browser itself, with no size limit. If a segment was selected, the file name indicates it.</li>
         </UL>
+        <P>
+          <strong>Traceability.</strong> Every XLSX (the export of a file and the Batch) has a <K>Metadata</K> sheet, and every CSV starts with lines beginning with <code>#</code>, holding: the version of
+          PySQA Web and of the libraries (NumPy, SciPy, MoSQITo, Sottek Hearing Model, soundfile, Python), the date and time (UTC), the file, the sample rate, the channels, the calibration
+          (mV/Pa and full-scale voltage, or &ldquo;not calibrated&rdquo;), the section, the field type, the metric with the standard it implements, the statistic or method
+          (stationary, N5), the spectrum parameters (scaling, Δf, window, averages, overlap) and the 1/3-octave method. The CSV files of System Analysis and of Data Acquisition also carry the version and the date.
+          The same version is shown in the footer of the app and under <K>About</K>; quote it when you publish results.
+        </P>
       </Section>
 
       {/* ── 11 ── */}

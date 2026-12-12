@@ -203,6 +203,7 @@ def _both_channels(entry: AudioEntry, fn, keys: Tuple[str, ...], *args, **kwargs
 # ── Waveform ──────────────────────────────────────────────────────────────────
 
 _SPECTRUM_MAX_POINTS = 2_400
+_SPECTROGRAM_MAX_COLUMNS = 400   # time columns sent to the plot
 
 # Peak-preserving reduction for plotting. Plain decimation (x[::step]) drops whatever
 # falls between the kept samples: a clipped burst or a narrow tone can vanish from the
@@ -317,51 +318,133 @@ def compute_waveform(entry: AudioEntry) -> Dict[str, Any]:
     return out
 
 
-# ── Spectrum (FFT) ────────────────────────────────────────────────────────────
+# ── Spectrum (FFT, Welch average) ────────────────────────────────────────────
 
-def compute_spectrum(entry: AudioEntry, t0: Optional[float] = None, t1: Optional[float] = None) -> Dict[str, Any]:
-    """Magnitude spectrum of the file, one curve per channel (at most two: left and right).
+SPECTRUM_WINDOWS = {"hann": "hann", "hanning": "hann", "hamming": "hamming", "blackman": "blackman",
+                    "flattop": "flattop", "rect": "boxcar", "rectangular": "boxcar", "boxcar": "boxcar"}
+_WELCH_BATCH = 256          # segments transformed at once (bounds the memory of a long file)
+SPECTRUM_DEFAULT_NPERSEG_48K = 8192     # block size at 48 kHz (df = 5.86 Hz); scaled with the sample rate
 
-    `magnitude_db` is the first channel (what a mono file returns); a stereo file also lists both curves
-    in `channels`. When the spectrum is reduced for plotting each point is the peak of its bucket, so a
-    tone never disappears.
+
+def default_spectrum_nperseg(fs: int) -> int:
+    """The default block size: 8192 samples at 48 kHz, the power of two that keeps the same resolution at other rates."""
+    return int(2 ** np.round(np.log2(SPECTRUM_DEFAULT_NPERSEG_48K * fs / 48000.0)))
+
+
+def _welch_power(x: np.ndarray, fs: int, nperseg: int, overlap_pct: float, window: str) -> Tuple[np.ndarray, int, float, float]:
+    """Average of the periodograms of overlapping, windowed blocks of *x* (Welch).
+
+    Returns (mean |X|^2 per line, number of averages, sum(w), sum(w^2)); the callers scale it. No detrending: the mean of
+    the signal stays in the DC line. With nperseg >= len(x) it is one periodogram of the whole signal.
     """
+    from scipy.signal import get_window
+    n = len(x)
+    nperseg = int(min(max(nperseg, 8), n))
+    w = np.hanning(nperseg) if window == "hann" and nperseg == n else get_window(window, nperseg)
+    hop = max(1, int(round(nperseg * (1.0 - overlap_pct / 100.0)))) if nperseg < n else nperseg
+    starts = np.arange(0, n - nperseg + 1, hop)
+    acc = np.zeros(nperseg // 2 + 1)
+    for i in range(0, len(starts), _WELCH_BATCH):
+        idx = starts[i:i + _WELCH_BATCH]
+        seg = np.lib.stride_tricks.sliding_window_view(x, nperseg)[idx] * w
+        acc += np.sum(np.abs(np.fft.rfft(seg, axis=1)) ** 2, axis=0)
+    return acc / len(starts), len(starts), float(np.sum(w)), float(np.sum(w * w))
+
+
+def compute_spectrum(entry: AudioEntry, t0: Optional[float] = None, t1: Optional[float] = None,
+                     params: Optional[dict] = None) -> Dict[str, Any]:
+    """Averaged spectrum of the file, one curve per channel (at most two: left and right).
+
+    The signal is cut into overlapping blocks of `nperseg` samples (frequency resolution df = fs / nperseg), each block is
+    windowed, and the power of the blocks is averaged (Welch). `params`:
+      nperseg  block size in samples; 0 = the whole file in one block (a single FFT); absent = default (8192 at 48 kHz,
+               the whole file when it is shorter). `df` (Hz) sets it from the resolution instead.
+      overlap  percent, default 50 (ignored for a single block)
+      window   hann (default), hamming, blackman, flattop, rect
+      scaling  "spectrum": level of the RMS value of each line, dB SPL re 20 uPa when calibrated, dBFS otherwise (a
+               full-scale sine reads 0 dBFS, as before); a stationary sine reads its own level wherever it falls between lines
+               to within the scalloping loss of the window.
+               "psd": power spectral density, dB re (20 uPa)^2/Hz when calibrated, dBFS/Hz (re 1 FS^2/Hz) otherwise;
+               its integral over frequency is the mean square of the signal (Parseval).
+    `magnitude_db` is the first channel; a stereo file also lists both curves in `channels`. When the curve is reduced for
+    plotting each point is the peak of its bucket, so a tone never disappears. The parameters actually used are returned
+    in `params` (fs, nperseg, df_hz, n_averages, overlap_pct, window, scaling, enbw_hz) with the `unit` of the level.
+    """
+    p = params or {}
     sec = _section(entry, t0, t1)
     entry = sec.entry
     limits.check_budget("spectrum", entry.duration_s, entry.sample_rate, audio_ram_mb())
     calibrated = entry.calibration_pa is not None
     n_ch = 1 if entry.data.ndim == 1 else min(entry.data.shape[1], 2)
-
+    fs = int(entry.sample_rate)
     n = entry.data.shape[0]
-    window = np.hanning(n)
-    freqs = np.fft.rfftfreq(n, d=1.0 / entry.sample_rate)
 
-    # Window gain is divided out (sum(window)/2 is the line height of a unit-amplitude sine).
-    # Calibrated: dB SPL re 20 µPa, RMS per line, so a 94 dB tone peaks at ~94 dB.
-    # Uncalibrated: dBFS by peak amplitude, so a full-scale sine peaks at ~0 dBFS.
-    gain = float(np.sum(window)) / 2.0
-    ref = 20e-6 * gain * np.sqrt(2.0) if calibrated else gain
+    scaling = str(p.get("scaling") or "spectrum").lower()
+    if scaling not in ("spectrum", "psd"):
+        raise SectionError(msg("Escala do espectro desconhecida: use 'spectrum' ou 'psd'", "Unknown spectrum scaling: use 'spectrum' or 'psd'"))
+    win_name = SPECTRUM_WINDOWS.get(str(p.get("window") or "hann").lower())
+    if win_name is None:
+        raise SectionError(msg("Janela desconhecida: " + str(p.get("window")), "Unknown window: " + str(p.get("window"))))
+    overlap = float(p.get("overlap", 50.0) if p.get("overlap") is not None else 50.0)
+    if not 0.0 <= overlap < 100.0:
+        raise SectionError(msg("A sobreposição precisa estar entre 0 e 100 %", "The overlap must be between 0 and 100 %"))
+    if p.get("df"):
+        nperseg = int(round(fs / float(p["df"])))
+    elif p.get("nperseg") is None:
+        nperseg = default_spectrum_nperseg(fs)
+    else:
+        nperseg = int(p["nperseg"])
+    if nperseg <= 0 or nperseg >= n:
+        nperseg = n                                        # the whole file in one block
+    nperseg = max(nperseg, min(8, n))
 
-    def to_db(v):
-        return np.round(20 * np.log10(v / ref + 1e-12), 2)
-
-    reduced = len(freqs) > _SPECTRUM_MAX_POINTS
+    ref = 20e-6 if calibrated else 1.0
     curves: List[np.ndarray] = []
-    out_freqs = freqs
+    out_freqs = np.fft.rfftfreq(nperseg, d=1.0 / fs)
+    n_avg, sw, sw2 = 1, 1.0, 1.0
     for ch in range(n_ch):
         x = entry.data if entry.data.ndim == 1 else entry.data[:, ch]
+        x = np.asarray(x, dtype=np.float64)
         if calibrated:
-            x = x * entry.calibration_pa  # scale to Pa
-        mag = np.abs(np.fft.rfft(x * window))
-        if reduced:
-            out_freqs, mag, _ = _log_reduce(freqs, mag, _SPECTRUM_MAX_POINTS)
-        curves.append(to_db(mag))
+            x = x * entry.calibration_pa                   # Pa
+        pw, n_avg, sw, sw2 = _welch_power(x, fs, nperseg, overlap, win_name)
+        if scaling == "spectrum":
+            line = 2.0 * pw / (sw * sw)                    # mean square of the sine in each line (one-sided)
+            line[0] /= 2.0
+            if nperseg % 2 == 0:
+                line[-1] /= 2.0
+            if not calibrated:
+                line = 2.0 * line                          # dBFS by peak amplitude: a full-scale sine is 0 dBFS
+        else:
+            line = 2.0 * pw / (fs * sw2)                   # Pa^2/Hz (or FS^2/Hz), one-sided
+            line[0] /= 2.0
+            if nperseg % 2 == 0:
+                line[-1] /= 2.0
+        curves.append(line / (ref * ref))
 
+    freqs = out_freqs
+    reduced = len(freqs) > _SPECTRUM_MAX_POINTS
+    if reduced:
+        red = []
+        for c in curves:
+            freqs_r, peak, _ = _log_reduce(out_freqs, c, _SPECTRUM_MAX_POINTS)
+            red.append(peak)
+        freqs, curves = freqs_r, red
+    curves_db = [np.round(10.0 * np.log10(np.maximum(c, 1e-24)), 2) for c in curves]
+
+    unit = {("spectrum", True): "dB SPL", ("spectrum", False): "dBFS",
+            ("psd", True): "dB re (20 µPa)²/Hz", ("psd", False): "dBFS/Hz"}[(scaling, calibrated)]
     out: Dict[str, Any] = {"calibrated": calibrated, "section": sec.span,
-                           "freqs": np.round(out_freqs, 3).tolist(),
-                           "magnitude_db": curves[0].tolist()}
+                           "freqs": np.round(freqs, 3).tolist(),
+                           "magnitude_db": curves_db[0].tolist(),
+                           "scaling": scaling, "unit": unit,
+                           "params": {"fs": fs, "nperseg": int(nperseg), "single_block": nperseg >= n,
+                                      "df_hz": fs / nperseg, "n_averages": int(n_avg),
+                                      "overlap_pct": 0.0 if nperseg >= n else overlap,
+                                      "window": win_name, "scaling": scaling,
+                                      "enbw_hz": fs * sw2 / (sw * sw)}}
     if n_ch > 1:
-        out["channels"] = [{"name": nm, "magnitude_db": c.tolist()} for nm, c in zip(("L", "R"), curves)]
+        out["channels"] = [{"name": nm, "magnitude_db": c.tolist()} for nm, c in zip(("L", "R"), curves_db)]
     return out
 
 
@@ -387,9 +470,12 @@ def compute_spectrogram(entry: AudioEntry, params: dict | None = None,
                 "kaiser": "kaiser", "flattop": "flattop", "boxcar": "boxcar"}
     win_scipy = _WIN_MAP.get(win_name, "hann")
 
-    mono = _mono(entry.data)
+    mono = np.asarray(_mono(entry.data), dtype=np.float64)
     sr   = entry.sample_rate
     n    = len(mono)
+    calibrated = entry.calibration_pa is not None
+    if calibrated:
+        mono = mono * entry.calibration_pa          # Pa: the levels below are dB SPL re 20 uPa
 
     nperseg  = min(nfft, n // 2) if n > nfft else max(64, n // 4)
     noverlap = int(nperseg * overlap / 100.0)
@@ -399,10 +485,15 @@ def compute_spectrogram(entry: AudioEntry, params: dict | None = None,
         win_array = _sp.get_window(("kaiser", kaiser_beta), nperseg)
     else:
         win_array = _sp.get_window(win_scipy, nperseg)
+    # scaling="spectrum": mean square of a stationary sine in each line (2|X|^2 / sum(w)^2), as in the spectrum view, so the
+    # level of a tone does not depend on NFFT or on the window: 1 Pa RMS reads 94 dB SPL. Uncalibrated, 0 dBFS is a full-scale sine.
     f, t, Sxx = scipy_spectrogram(mono, fs=sr, window=win_array,
                                    nperseg=nperseg, noverlap=noverlap,
-                                   scaling="spectrum", mode="magnitude")
-    Sxx_db = 20.0 * np.log10(np.maximum(Sxx, 1e-12))
+                                   scaling="spectrum", mode="psd")
+    ref = 20e-6 if calibrated else 1.0
+    if not calibrated:
+        Sxx = 2.0 * Sxx
+    Sxx_db = 10.0 * np.log10(np.maximum(Sxx / (ref * ref), 1e-24))
     vmax   = float(np.max(Sxx_db))
     vmin   = vmax - dyn_range
 
@@ -412,10 +503,15 @@ def compute_spectrogram(entry: AudioEntry, params: dict | None = None,
     f         = f[:f_idx]
     Sxx_db    = Sxx_db[:f_idx, :]
 
-    if Sxx_db.shape[1] > 400:
-        step   = Sxx_db.shape[1] // 400
-        t      = t[::step]
-        Sxx_db = Sxx_db[:, ::step]
+    # Too many columns for the plot: each group of columns keeps, per frequency, its loudest frame (max pooling), so a short
+    # click survives. Plain decimation (the old [::step]) dropped the frames between the kept ones.
+    max_cols = _SPECTROGRAM_MAX_COLUMNS
+    reduced = Sxx_db.shape[1] > max_cols
+    if reduced:
+        idx  = _bucket_edges(Sxx_db.shape[1], max_cols)
+        ends = np.append(idx[1:], Sxx_db.shape[1])
+        Sxx_db = np.maximum.reduceat(Sxx_db, idx, axis=1)
+        t = (t[idx] + t[ends - 1]) / 2.0
 
     return {
         "t": np.round(t + sec.offset_s, 6).tolist(),
@@ -424,6 +520,10 @@ def compute_spectrogram(entry: AudioEntry, params: dict | None = None,
         "power_db": np.round(np.maximum(Sxx_db, vmin), 1).tolist(),
         "z_min": vmin,
         "z_max": vmax,
+        "calibrated": calibrated,
+        "unit": "dB SPL" if calibrated else "dBFS",
+        "scaling": "spectrum",          # RMS level of each line (as the spectrum view)
+        "reduced": reduced,             # True: each column is the per-frequency maximum of a group of frames
         "cmap": str(p.get("cmap", "magma")),
         "freq_scale": str(p.get("freq_scale", "log")),
         "section": sec.span,
@@ -437,7 +537,8 @@ def _compute_octave_bands(entry: AudioEntry, weighting: str = "Z",
     sec = _section(entry, t0, t1)
     entry = sec.entry
     limits.check_budget("octave", entry.duration_s, entry.sample_rate, audio_ram_mb())
-    from processing.filtering import THIRD_OCTAVE_CENTRES_HZ, apply_filter, FilterType, apply_weighting
+    from processing.filtering import apply_weighting
+    from processing import octave_bank
 
     mono = _mono(entry.data)
     sr   = entry.sample_rate
@@ -453,33 +554,16 @@ def _compute_octave_bands(entry: AudioEntry, weighting: str = "Z",
         except Exception:
             pass
 
-    SPL_REF = 20e-6  # Pa
-
-    levels_db = []
-    for fc in THIRD_OCTAVE_CENTRES_HZ:
-        factor = 2 ** (1 / 6)
-        f_low  = fc / factor
-        f_high = fc * factor
-        if f_high >= sr / 2 * 0.98:
-            levels_db.append(None)
-            continue
-        try:
-            filtered = apply_filter(mono, sr, filter_type=FilterType.BANDPASS,
-                                    cutoff=(f_low, f_high))
-            rms = np.sqrt(np.mean(filtered ** 2))
-            if calibrated:
-                db = 20 * np.log10(rms / SPL_REF + 1e-12)
-            else:
-                db = 20 * np.log10(rms + 1e-12)
-            levels_db.append(round(float(db), 2))
-        except Exception:
-            levels_db.append(None)
+    # IEC 61260-1 class 1 filter bank (base 10, 6th-order Butterworth, forward only, multirate): see processing/octave_bank.py
+    levels_db = octave_bank.band_levels_db(mono, sr, calibrated)
 
     return {
-        "centres_hz": THIRD_OCTAVE_CENTRES_HZ,
+        "centres_hz": octave_bank.NOMINAL_CENTRES_HZ,              # nominal labels (ISO 266)
+        "exact_centres_hz": [round(f, 3) for f in octave_bank.exact_centres_hz()],
         "levels_db": levels_db,
         "weighting": weighting.upper(),
         "calibrated": calibrated,
+        "method": "IEC 61260-1:2014, class 1, base 10",
         "section": sec.span,
     }
 
@@ -582,7 +666,14 @@ def compute_metric(entry: AudioEntry, metric_key: str, field_type: str = "free",
     cache_key = f"metric_{metric_key}_{field_type}_{cal_tag}" + ("_fast" if fast else "")
     if not sec.whole:
         cache_key += f"|s{sec.start}-{sec.end}"            # sample indices: the same section always hits the same entry
+    # Without a calibration full scale is taken as 1 Pa (about 94 dB SPL): the result says so, the UI shows a warning.
+    # The cache key already carries the calibration, so the flag is always the one of the cached result
+    # (setdefault: results restored from a session saved before this field existed).
+    calibrated = bool(entry.calibration_pa)
     if cache_key in entry._cache:
+        entry._cache[cache_key].setdefault("calibrated", calibrated)
+        if metric_key in _T_LABELS:
+            entry._cache[cache_key].setdefault("t_label", _T_LABELS[metric_key])
         return entry._cache[cache_key]
 
     # A calculation expected to take too long is refused at once, before it waits for the slot.
@@ -591,6 +682,9 @@ def compute_metric(entry: AudioEntry, metric_key: str, field_type: str = "free",
     # One memory-hungry computation at a time; the others wait for the slot.
     with limits.heavy_slot(cancelled, job, metric_key):
         if cache_key in entry._cache:          # finished by a request that was ahead in the queue
+            entry._cache[cache_key].setdefault("calibrated", calibrated)
+            if metric_key in _T_LABELS:
+                entry._cache[cache_key].setdefault("t_label", _T_LABELS[metric_key])
             return entry._cache[cache_key]
         part = sec.entry
         limits.check_budget(metric_key, part.duration_s, part.sample_rate, audio_ram_mb(),
@@ -606,8 +700,24 @@ def compute_metric(entry: AudioEntry, metric_key: str, field_type: str = "free",
             result["section"] = sec.span
             _remember_section(entry, cache_key)
         _add_statistics(result)
+        result["calibrated"] = calibrated
+        if metric_key in _T_LABELS:
+            result.setdefault("t_label", _T_LABELS[metric_key])
         entry._cache[cache_key] = result
         return result
+
+
+# Name of the quantity as a function of time (the y axis of the time plot). The axis label of the metric ("Specific Loudness
+# (sone/Bark)") describes the plot against frequency, so the time plot cannot reuse it. Translated by the client
+# (i18n/serverLabels.ts), like the other labels.
+_T_LABELS = {
+    "loudness_zwk": "Loudness N(t)", "loudness_ecma": "Loudness N(t)",
+    "sharpness_din": "Sharpness S(t)", "sharpness_aures": "Sharpness S(t)", "sharpness_bismarck": "Sharpness S(t)", "sharpness_fastl": "Sharpness S(t)",
+    "roughness_dw": "Roughness R(t)", "roughness_ecma": "Roughness R(t)",
+    "fluctuation_strength": "Fluctuation strength F(t)", "fluctuation_ecma": "Fluctuation strength F(t)",
+    "tonality_ecma": "Tonality T(t)",
+    "ipm": "IPM(t)",
+}
 
 
 def _add_statistics(result: Dict[str, Any]) -> None:
@@ -969,7 +1079,7 @@ def apply_filter_to_entry(
 ) -> AudioEntry:
     from processing.filtering import apply_filter, FilterType
     ft = FilterType.from_label(filter_type)
-    mono = _mono(entry.data)
+    data = entry.data      # every channel is filtered (apply_filter takes (N,) or (N, channels), time on axis 0)
 
     if isinstance(cutoff, list) and len(cutoff) == 2:
         cutoff = (float(cutoff[0]), float(cutoff[1]))
@@ -977,7 +1087,7 @@ def apply_filter_to_entry(
         cutoff = float(cutoff)
 
     filtered = apply_filter(
-        mono, entry.sample_rate,
+        data, entry.sample_rate,
         filter_type=ft,
         cutoff=cutoff,
         order=4,
@@ -998,8 +1108,7 @@ def apply_window_to_entry(
     audio_id: Optional[str] = None,
 ) -> AudioEntry:
     from processing.windowing import apply_window
-    mono = _mono(entry.data)
-    windowed, _ = apply_window(mono, entry.sample_rate,
+    windowed, _ = apply_window(entry.data, entry.sample_rate,      # all channels get the same window
                                start_sample=start_sample,
                                end_sample=end_sample,
                                window_type=window_type)
@@ -1009,29 +1118,40 @@ def apply_window_to_entry(
 
 def apply_weighting_to_entry(entry: AudioEntry, curve: str, audio_id: Optional[str] = None) -> AudioEntry:
     from processing.filtering import apply_weighting
-    mono = _mono(entry.data)
-    weighted = apply_weighting(mono, entry.sample_rate, curve)
+    weighted = apply_weighting(entry.data, entry.sample_rate, curve)      # all channels
     tag = f"[{curve.upper()}-weight]"
     return _derive(entry, weighted, tag, audio_id)
 
 
 def apply_loudness_adj_to_entry(entry: AudioEntry, ref: AudioEntry, audio_id: Optional[str] = None) -> AudioEntry:
     loud = _LOUD or __import__('psychoacoustics.loudness', fromlist=['Loudness']).Loudness()
-    mono = _mono(entry.data)
-    ref_mono = _mono(ref.data)
+    # The gain is computed once, on the louder channel of each file, and applied to every channel of *entry*,
+    # so the interaural level difference of a stereo / binaural recording is kept.
     # Two full ISO 532-1 runs: the same memory cost as the metric itself, so it takes the
     # same compute slot and passes the same budget check.
     def stationary_loudness(x, sr_):
         return float(loud.loudnessZWK(x, sr_, field_type="free", compute_time_varying=False)[1])
 
+    def loudest_channel(data, sr_):
+        """(1-D signal, stationary loudness) of the louder channel."""
+        if data.ndim == 1:
+            return data, stationary_loudness(data, sr_)
+        best = None
+        for ch in range(data.shape[1]):
+            x = data[:, ch]
+            n = stationary_loudness(x, sr_)
+            if best is None or n > best[1]:
+                best = (x, n)
+        return best
+
     with limits.heavy_slot():
         for e in (entry, ref):
             limits.check_budget("loudness_zwk", e.duration_s, e.sample_rate, audio_ram_mb(), can_select=False,
                                 time_kind="")      # the stationary loudness of the match is quick: only memory limits it
-        ref_global = stationary_loudness(ref_mono, ref.sample_rate)
-        src_global = stationary_loudness(mono, entry.sample_rate)
+        _, ref_global = loudest_channel(ref.data, ref.sample_rate)
+        mono, src_global = loudest_channel(entry.data, entry.sample_rate)
         if src_global < 1e-6 or ref_global < 1e-6:
-            return _derive(entry, mono, "[loudness_adj]", audio_id)
+            return _derive(entry, entry.data, "[loudness_adj]", audio_id)
         # Loudness grows with amplitude to the power of about 0.6, not linearly, so multiplying by the ratio of the two
         # loudnesses would land well short. Start from that power law, then correct on the measured loudness
         # (a few passes of a secant search on log N against log gain).
@@ -1048,4 +1168,4 @@ def apply_loudness_adj_to_entry(entry: AudioEntry, ref: AudioEntry, audio_id: Op
                     exponent = slope
             last = (scale, got)
             scale *= (ref_global / got) ** (1.0 / exponent)
-    return _derive(entry, mono * scale, "[loudness_adj]", audio_id)
+    return _derive(entry, entry.data * scale, "[loudness_adj]", audio_id)

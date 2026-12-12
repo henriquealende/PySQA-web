@@ -4,7 +4,7 @@ import clsx from 'clsx'
 import { useStore } from '../../store/useStore'
 import { fetchMetric, fetchServerLoad, isAbort, SessionExpiredError } from '../../api/audioApi'
 import { newClientId } from '../../api/http'
-import { MetricKey, FieldType, BatchLimit } from '../../types'
+import { MetricKey, FieldType, BatchLimit, BatchStat, BATCH_STATS, defaultBatchStat } from '../../types'
 import TonalityPrecisionSelect from '../../components/TonalityPrecision'
 import { exportXlsx } from '../../api/exportApi'
 import { toast } from '../../store/useToast'
@@ -38,20 +38,32 @@ const ANNOYANCE_MODELS = [
   { key: 'zwk', label: 'ZWK', fullKey: 'pp.batch.annZwk', tipKey: 'pp.batch.annZwkTip' },
 ]
 
+/** What a column shows: the global value, or the value exceeded in 5 % / 10 % of the time, or the maximum of the time series. */
+type Raw = Partial<Record<BatchStat, number | null>>
+function pickStat(raw: Raw | undefined, stat: BatchStat): number | null {
+  if (!raw) return null
+  const v = stat === 'global' ? raw.global : raw[stat]
+  return v ?? raw.global ?? null          // a metric without a time series has only the global value
+}
+
 function computeSIL(row: any) {
-  const N = row['loudness_zwk'], S = row['sharpness_din']
-  const R = row['roughness_dw'], I = row['ipm']
+  // The SIL regression was fitted on the global value of each metric (stationary ISO 532-1 loudness, DIN 45692 sharpness, Daniel & Weber roughness
+  // = 90th percentile, IPM global). It uses those whatever statistic a column shows, so the result does not change when a column is switched to N5.
+  // TODO(author): confirm which loudness statistic the thesis regression used.
+  const g = (m: string) => row.raw?.[m] ? (row.raw[m].global ?? null) : row[m]
+  const N = g('loudness_zwk'), S = g('sharpness_din')
+  const R = g('roughness_dw'), I = g('ipm')
   if ([N,S,R,I].some(v => v == null)) return null
   return -25.95 + 10.24*Number(N) + 13.29*Number(S) + 7.75*Number(R) + 0.13*Number(I)
 }
 function computeZWK(row: any) {
-  const N = row['loudness_zwk'], S = row['sharpness_din']
+  // The Zwicker-Fastl annoyance is defined with N5, the loudness exceeded in 5 % of the time: use it whatever statistic the N column shows
+  const N = row.raw?.loudness_zwk?.n5 ?? row['loudness_zwk'], S = row['sharpness_din']
   const R = row['roughness_dw'], F = row['fluctuation_strength']
   if ([N,S,R,F].some(v => v == null)) return null
   const n = Number(N), s = Number(S), r = Number(R), f = Number(F)
   if (n <= 0) return 0
   // Zwicker-Fastl Psychoacoustic Annoyance (Fastl & Zwicker, 2007): PA = N5 (1 + sqrt(wS² + wFR²)).
-  // N (stationary loudness) stands in for N5, the loudness exceeded 5 % of the time.
   const ws = s > 1.75 ? (s - 1.75) * 0.25 * Math.log10(n + 10) : 0
   const wfr = (2.18 / Math.pow(n, 0.4)) * (0.4 * f + 0.6 * r)
   return n * (1 + Math.sqrt(ws*ws + wfr*wfr))
@@ -89,8 +101,9 @@ function BatchProgress({ step, total, label, elapsed, eta, onCancel }: {
 
 export default function BatchPanel() {
   const t = useT()
-  const { sessionId, files, fieldType, setFieldType, precision, sections } = useStore()
-  const { batchMetrics: selected, batchAnnoyance: annoyance, batchLimits: limits, batchModels: models, setBatchMetrics, setBatchAnnoyance, setBatchLimit, setBatchModels } = useStore()
+  const { sessionId, files, fieldType, setFieldType, precision, sections, calibrations } = useStore()
+  const { batchMetrics: selected, batchAnnoyance: annoyance, batchLimits: limits, batchModels: models, batchStats, setBatchStat, setBatchMetrics, setBatchAnnoyance, setBatchLimit, setBatchModels } = useStore()
+  const statOf = (k: string): BatchStat => batchStats[k] ?? defaultBatchStat(k)
   const [editingId, setEditingId] = useState<string | null>(null)
   const locale = currentLocale()
 
@@ -180,13 +193,17 @@ export default function BatchPanel() {
     try {
       for (const f of selectedFiles) {
         const sec = sectionMap[f.audio_id] ?? null
-        const row: any = { audio_id: f.audio_id, name: f.name, section: sec }
+        // Calibration at the time of the calculation (mV/Pa); without it full scale was taken as 1 Pa
+        const row: any = { audio_id: f.audio_id, name: f.name, section: sec, calSens: calibrations[f.audio_id] ?? null, uncalibrated: !calibrations[f.audio_id] }
         for (const m of metrics) {
           if (ctrl.signal.aborted) throw new DOMException('cancelled', 'AbortError')
           setPLabel(`${f.name.replace(/\.wav$/i, '')} · ${keyLabel(m)}`)
           try {
             const res = await fetchMetric(sessionId, f.audio_id, m, fieldType, sec, { signal: ctrl.signal, job: newClientId(), precision })
             row[m] = res.global ?? null
+            // every statistic is kept, so the column can be switched afterwards without computing again
+            row.raw = { ...row.raw, [m]: { global: res.global ?? null, n5: res.stats?.exceeded?.['5'] ?? null, n10: res.stats?.exceeded?.['10'] ?? null, max: res.stats?.max ?? null } }
+            if (res.calibrated === false) row.uncalibrated = true
             if (res.section !== undefined) row.section = res.section
           } catch (e: any) {
             if (isAbort(e) || e instanceof SessionExpiredError) throw e
@@ -216,6 +233,7 @@ export default function BatchPanel() {
 
   const augRows = rows ? rows.map(row => {
     const r = {...row}
+    keys.forEach(k => { if (row.raw?.[k]) r[k] = pickStat(row.raw[k], statOf(k)) })
     if (annoyance.includes('sil')) r['annoyance_sil'] = computeSIL(row)
     if (annoyance.includes('zwk')) r['annoyance_zwk'] = computeZWK(row)
     models.filter(m => m.on).forEach(m => { r[modelKey(m.id)] = computeModel(m, row) })
@@ -239,8 +257,10 @@ export default function BatchPanel() {
     tnr_ecma: 'dB', pr_ecma: 'dB', sii_ansi: '',
     annoyance_sil: 'AU', annoyance_zwk: 'AU',
   }
+  // The statistic is part of the name of the column when it is not the global value ("Loudness ZWK · N5")
+  const statTag = (k: string) => (BATCH_METRICS.some(m => m.key === k) && statOf(k) !== 'global' && augRows?.some(r => r.raw?.[k]?.[statOf(k)] != null) ? ` · ${t('pp.batch.stat.' + statOf(k))}` : '')
   const colHeader = (k: string) => {
-    const label = keyLabel(k)
+    const label = keyLabel(k) + statTag(k)
     const unit  = isModelKey(k) ? models.find(m => modelKey(m.id) === k)?.unit : METRIC_UNITS[k]
     return unit ? `${label}\n(${unit})` : label
   }
@@ -259,7 +279,10 @@ export default function BatchPanel() {
     try {
       const columns: Record<string,any[]> = { [t('pp.batch.colFile')]: augRows.map(r => r.name) }
       if (augRows.some(r => r.section)) columns[t('pp.batch.colSection')] = augRows.map(r => r.section ? `${r.section[0]}-${r.section[1]}` : t('pp.batch.wholeFile'))
+      columns[t('pp.batch.colCalibration')] = augRows.map(r => r.uncalibrated ? t('pp.batch.notCalibrated') : `${Number(Number(r.calSens).toPrecision(4))} mV/Pa`)
       displayKeys.forEach(k => { columns[colHeader(k)] = augRows.map(r => r[k]??'') })
+      const notes: string[] = []
+      if (augRows.some(r => r.uncalibrated)) notes.push(t('pp.batch.uncalibratedNote'))
       const sheet: Record<string, any> = { sheet_name: t('pp.batch.sheetName'), columns }
       if (limited.length) {
         // Cells that pass or fail are coloured in the workbook; the Result column says it in words as well
@@ -269,12 +292,23 @@ export default function BatchPanel() {
         columns[resultHeader] = verdicts.map(v => [verdictMark(v), verdictText(v)].filter(Boolean).join(' '))
         marks[resultHeader] = verdicts.map(v => v === 'pass' || v === 'fail' ? v : null)
         sheet.marks = marks
-        sheet.notes = [
+        notes.push(
           t('pp.batch.limitsNote', { list: limited.map(k => `${keyLabel(k)} ${describeLimit(limits[k], locale)}`).join('; ') }),
           t('pp.batch.limitsSummary', { pass: nPass, fail: nFail, missing: nMissing }),
-        ]
+        )
       }
-      await exportXlsx(sessionId, selectedFiles.map(f => f.audio_id), [sheet])
+      if (notes.length) sheet.notes = notes
+      // Provenance sheet: versions, date, the files with their calibration, the standard of each metric and what each column shows
+      const metricKeys = keys.filter(k => BATCH_METRICS.some(m => m.key === k))
+      const extra: [string, string][] = [
+        [t('pp.meta.view'), t('pp.batch.sheetName')],
+        [t('pp.meta.fieldType'), t(fieldType === 'diffuse' ? 'pp.meta.diffuse' : 'pp.meta.free')],
+        [t('pp.meta.batchStats'), metricKeys.map(k => `${keyLabel(k)}: ${t('pp.batch.stat.' + statOf(k))}`).join('; ')],
+      ]
+      if (metricKeys.includes('tonality_ecma')) extra.push([t('pp.meta.precision'), t(precision === 'fast' ? 'pp.meta.fast' : 'pp.meta.exact')])
+      if (annoyance.length) extra.push([t('pp.meta.batchModels'), t('pp.meta.silGlobal')])
+      if (withSection.length) extra.push([t('pp.meta.section'), withSection.map(f => `${f.name}: ${t('pp.meta.sectionValue', { a: sections[f.audio_id]![0], b: sections[f.audio_id]![1] })}`).join('; ')])
+      await exportXlsx(sessionId, selectedFiles.map(f => f.audio_id), [sheet], 'pysqa_export.xlsx', { metric_keys: metricKeys, view: 'batch', extra })
       toast.success(t('pp.batch.xlsxExported'))
     } catch(e:any) { toast.error(t('pp.batch.exportFailed')) }
   }
@@ -310,6 +344,7 @@ export default function BatchPanel() {
               <span className="flex flex-col min-w-0">
                 <span className="text-xs truncate" title={f.name}>
                   {f.name.replace(/\.wav$/i,'')}
+                  {!calibrations[f.audio_id] && <span className="ml-1 text-amber-400" title={t('pp.batch.uncalibratedTip')} aria-label={t('pp.batch.notCalibrated')}>*</span>}
                 </span>
                 {sections[f.audio_id] && (
                   <span className="text-[11px] text-teal/80 truncate">
@@ -492,6 +527,12 @@ export default function BatchPanel() {
             </p>
           )}
 
+          {augRows && augRows.some(r => r.uncalibrated) && !busy && (
+            <p className="text-[11px] text-amber-300/90 shrink-0">
+              <span className="text-amber-400">*</span> {t('pp.batch.uncalibratedLegend')}
+            </p>
+          )}
+
           {augRows && augRows.length > 0 && !busy && (
             <div className="overflow-auto rounded-lg border border-border flex-1">
               <table className="text-xs border-collapse"
@@ -511,6 +552,13 @@ export default function BatchPanel() {
                         : failedKeys.includes(k) ? 'text-muted/70' : 'text-muted'
                       )}>
                         {keyLabel(k)}
+                        {BATCH_METRICS.some(m => m.key === k) && augRows.some(r => r.raw?.[k]?.n5 != null) && (
+                          <select aria-label={t('pp.batch.stat.label')} title={t('pp.batch.stat.title')} value={statOf(k)}
+                            onChange={e => setBatchStat(k, e.target.value as BatchStat)}
+                            className="block ml-auto mt-1 bg-field border border-border rounded px-1 py-0.5 text-[11px] text-white font-normal">
+                            {BATCH_STATS.map(s => <option key={s} value={s}>{t('pp.batch.stat.' + s)}</option>)}
+                          </select>
+                        )}
                         <span className="flex justify-end gap-1 mt-1">
                           <NumberInput value={limits[k]?.min ?? null} onChange={v => setBatchLimit(k, { min: v })}
                             placeholder={t('pp.batch.limitMin')} title={t('pp.batch.limitMinTitle')} />
@@ -532,6 +580,7 @@ export default function BatchPanel() {
                         title={row.name}
                         style={{ whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>
                         {row.name.replace(/\.wav$/i,'')}
+                        {row.uncalibrated && <span className="ml-1 text-amber-400" title={t('pp.batch.uncalibratedTip')} aria-label={t('pp.batch.notCalibrated')}>*</span>}
                         {row.section && <span className="block text-[11px] text-teal/80">{t('pp.batch.section', { a: row.section[0], b: row.section[1] })}</span>}
                       </td>
                       {displayKeys.map(k => {

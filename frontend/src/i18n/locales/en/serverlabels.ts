@@ -7,4 +7,10 @@ export default {
   'srv.specificFluctuation': 'Specific Fluctuation Strength (vacil/Bark)',
   'srv.specificTonality': 'Specific Tonality ECMA (tu/Bark)',
   'srv.impulsiveThreshold': 'Impulsive Threshold (5 dB)',
+  'srv.tLoudness': 'Loudness N(t)',
+  'srv.tSharpness': 'Sharpness S(t)',
+  'srv.tRoughness': 'Roughness R(t)',
+  'srv.tFluctuation': 'Fluctuation strength F(t)',
+  'srv.tTonality': 'Tonality T(t)',
+  'srv.tIpm': 'IPM(t)',
 } as Record<string, string>

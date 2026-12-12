@@ -8,6 +8,12 @@ const KEYS: Record<string, string> = {
   'Specific Fluctuation Strength (vacil/Bark)': 'srv.specificFluctuation',
   'Specific Tonality ECMA (tu/Bark)': 'srv.specificTonality',
   'Impulsive Threshold (5 dB)': 'srv.impulsiveThreshold',
+  'Loudness N(t)': 'srv.tLoudness',
+  'Sharpness S(t)': 'srv.tSharpness',
+  'Roughness R(t)': 'srv.tRoughness',
+  'Fluctuation strength F(t)': 'srv.tFluctuation',
+  'Tonality T(t)': 'srv.tTonality',
+  'IPM(t)': 'srv.tIpm',
 }
 
 export function serverLabel(label: string | undefined, t: (key: string) => string): string | undefined {

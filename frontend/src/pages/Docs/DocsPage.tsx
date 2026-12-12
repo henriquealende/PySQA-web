@@ -3,7 +3,7 @@ import { Link, Navigate, useParams } from 'react-router-dom'
 import { BookOpen, Hammer } from 'lucide-react'
 import clsx from 'clsx'
 import { CiteContext } from './ui'
-import { AURALIZATION_TOC, DATA_ACQUISITION_TOC, POST_PROCESSING_TOC, SYSTEM_ANALYSIS_TOC } from './tocs'
+import { AURALIZATION_TOC, DATA_ACQUISITION_TOC, POST_PROCESSING_TOC, SYSTEM_ANALYSIS_TOC, VALIDATION_TOC } from './tocs'
 import { ABOUT_TOC } from './AboutDoc'
 import { useLang, useT } from '../../i18n'
 import BugReportButton from '../../components/BugReportButton'
@@ -17,6 +17,7 @@ const DataAcquisitionDocEn = lazy(() => import('./DataAcquisitionDocEn'))
 const SystemAnalysisDocEn = lazy(() => import('./SystemAnalysisDocEn'))
 const AuralizationDoc = lazy(() => import('./AuralizationDoc'))
 const AuralizationDocEn = lazy(() => import('./AuralizationDocEn'))
+const ValidationDoc = lazy(() => import('./ValidationDoc'))     // loads validation.json (a separate chunk) when opened
 
 const PAGES = [
   { key: 'sobre',            label: 'docs.about',       ready: true },
@@ -24,6 +25,7 @@ const PAGES = [
   { key: 'post-processing',  label: 'nav.postProc',     ready: true },
   { key: 'system-analysis',  label: 'nav.sysAnalysis',  ready: true },
   { key: 'audio-preparation', label: 'nav.audioPrep',   ready: true },
+  { key: 'validacao',        label: 'docs.validation',  ready: true },
 ] as const
 
 const TOCS: Record<string, Record<'pt' | 'en', { id: string; title: string }[]>> = {
@@ -31,6 +33,7 @@ const TOCS: Record<string, Record<'pt' | 'en', { id: string; title: string }[]>>
   'data-acquisition': DATA_ACQUISITION_TOC,
   'system-analysis': SYSTEM_ANALYSIS_TOC,
   'audio-preparation': AURALIZATION_TOC,
+  'validacao': VALIDATION_TOC,
 }
 
 export default function DocsPage() {
@@ -98,6 +101,7 @@ export default function DocsPage() {
     : page === 'data-acquisition' ? (en ? <DataAcquisitionDocEn /> : <DataAcquisitionDoc />)
     : page === 'system-analysis' ? (en ? <SystemAnalysisDocEn /> : <SystemAnalysisDoc />)
     : page === 'audio-preparation' ? (en ? <AuralizationDocEn /> : <AuralizationDoc />)
+    : page === 'validacao' ? <ValidationDoc />
     : (en ? <PostProcessingDocEn /> : <PostProcessingDoc />)
 
   return (
