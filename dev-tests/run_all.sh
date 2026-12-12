@@ -4,7 +4,7 @@
 PY="${1:-python}"
 cd "$(dirname "$0")/../backend" || exit 2
 NOSERVER="test_static_paths test_channels test_extra_metrics test_frf test_filter_sos test_series_stats test_weighting_metrics test_views test_batch_limits
-test_octave_iec test_spectrum_welch test_spectrogram_cal test_loudness_n5 test_t_labels test_fluctuation_ecma test_provenance test_wave_stats test_ipm"
+test_octave_iec test_spectrum_welch test_spectrogram_cal test_loudness_n5 test_t_labels test_fluctuation_ecma test_provenance test_wave_stats test_ipm validation"
 SERVER="test_section test_ids test_export test_fidelity test_limits test_jobs test_lang test_aural"
 failed=""
 for t in $NOSERVER $SERVER; do

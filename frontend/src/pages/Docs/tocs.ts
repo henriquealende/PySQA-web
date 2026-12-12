@@ -128,3 +128,20 @@ export const AURALIZATION_TOC: Record<'pt' | 'en', { id: string; title: string }
     { id: 'referencias', title: 'References' },
   ],
 }
+
+export const VALIDATION_TOC: Record<'pt' | 'en', Toc> = {
+  pt: [
+    { id: 'resumo', title: 'Resumo' },
+    { id: 'como', title: 'Como é produzida e como repetir' },
+    { id: 'casos', title: 'Casos' },
+    { id: 'pendentes', title: 'Pendente de conferência' },
+    { id: 'limites-val', title: 'O que a validação não cobre' },
+  ],
+  en: [
+    { id: 'resumo', title: 'Summary' },
+    { id: 'como', title: 'How it is produced and how to repeat it' },
+    { id: 'casos', title: 'Cases' },
+    { id: 'pendentes', title: 'Pending verification' },
+    { id: 'limites-val', title: 'What the validation does not cover' },
+  ],
+}

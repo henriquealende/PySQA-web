@@ -20,9 +20,8 @@ Deployed on Render as one FastAPI service that also serves the built frontend. `
   (`pip install -r backend/requirements.txt`) and run from `backend/`. `requirements.txt` pins the **direct** dependencies with `==` (what Render installs); `requirements-lock.txt` is the full
   transitive environment the tests and `validation.json` were produced with (reproduce a result: `pip install -r requirements-lock.txt`). Bump a pin on purpose, run all tests, regenerate `validation.json`, update the lock. Start locally with `start_backend.ps1` and `start_frontend.ps1`; the Vite dev server
   proxies `/api` to `localhost:8000`.
-- **Checks before saying "done".** Backend: the `dev-tests` below. Frontend: `node node_modules/typescript/bin/tsc --noEmit -p tsconfig.json` (about
-  75 s). It reports **6 errors that were already there** (TS2769 about Plotly `title` typings in `PlotPanel.tsx`); anything beyond them is new.
-  `vite build` does not type-check.
+- **Checks before saying "done".** Backend: the `dev-tests` below. Frontend: `npm run typecheck` (`tsc --noEmit -p tsconfig.json`), which must exit **0** (no known errors
+  any more; Plotly `title` is always given as `{ text: ... }`). `vite build` does not type-check. All of this runs in CI (`.github/workflows/ci.yml`; `dev-tests/run_all.sh` runs every backend check).
 
 ## Stack
 
@@ -83,6 +82,10 @@ Deployed on Render as one FastAPI service that also serves the built frontend. `
 6. Run the checks listed under "Working rules".
 
 ## Tests (`dev-tests/`, see its README)
+
+`dev-tests/run_all.sh` runs every backend check (what CI runs). **Validation:** `dev-tests/validation.py` (reference signals of the standards, expected values and tolerances, 63 cases) writes `frontend/src/pages/Docs/validation.json`,
+rendered by `pages/Docs/ValidationDoc.tsx` (Documentation > Validation, loaded lazily). A new metric with a published reference value gets a case there (reference values must be definitions from the standard, never numbers copied from
+the code's own output; a doubtful reference is left out or marked `source_checked: false`). Commit the regenerated JSON whenever a metric, filter or pinned library changes.
 
 Run from `backend/` with the virtualenv's Python. Server tests start their own server on a port 83xx (they need the whole backend, including `auralization/catalog.json`):
 `test_jobs`, `test_fidelity`, `test_section`, `test_limits`, `test_ids`, `test_export` (149 checks, all must end `FAILS: 0 []`), plus `test_lang` and `test_aural` (needs `h5py`).

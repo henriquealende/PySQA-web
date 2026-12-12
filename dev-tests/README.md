@@ -26,7 +26,12 @@ the louder channel and is the same on both, so the interaural level difference s
 
 `test_aural` (Audio Preparation, phases 1 to 3, the headphone block, the level block, the noise spectrum, the headphone library and the Auralize Salas card): 199 checks on the spherical-head model, the SOFA reader and its azimuth sign, room responses (RT60, EDT, C50, C80, D50), synthetic rooms, background noise, the chain and the API (its own server on port 8350); needs `h5py`.
 
+`validation.py` (no server) is the validation suite: reference signals of the standards against expected values and stated tolerances; it writes `frontend/src/pages/Docs/validation.json` (the Documentation page *Validation*) and fails if any case fails. Run it again, and commit the JSON, whenever a metric, a filter or a pinned library changes.
+
+`run_all.sh` runs every backend check below in order (no-server first, then the server ones) and exits non-zero if any fails; it is what CI runs (`.github/workflows/ci.yml`, with `npm run typecheck`, `npm run build` and the Node tests).
+Every script must exit non-zero when it has a FAIL.
+
 Other files:
-- `test_aweight.js` (Node): the A-weighting filter of the recorder against IEC 61672.
+- `test_aweight.js` and `test_worklet.js` (Node, from `frontend/`: `node ../dev-tests/test_aweight.js public/recorder-processor.js`): the A-weighting filter of the recorder against IEC 61672 (fails above 1 dB) and the clipping report of the worklet.
 - `archive/` (`docker-test/`, `drive.py`, `stress.py`, `memexp.py`, `probe_wav.py`, `recv.py`, `seed_fidelity.py`, `check_exports.py`; one-off diagnostics, kept for reference): reproduce the old Render Starter plan (512 MB, 0.5 CPU) in Docker; for the current Standard plan (2 GB, 1 CPU) use `--memory=2g --cpus=1` and measure memory.
 - `edits.py`: exact-once text replacement; the Edit tool has truncated files on the OneDrive folder.
