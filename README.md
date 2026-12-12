@@ -427,8 +427,9 @@ PySQA web/
 | Filters (HP / LP / BP / Notch) | Done |
 | Time windowing | Done |
 | Analyse only a section of a file (drag on the waveform or type the limits) | Done |
-| Loudness adjustment | Done |
+| Loudness adjustment (one gain from the louder channel, applied to all channels) | Done |
 | Microphone calibration (mV/Pa) | Done |
+| "Not calibrated" warning on metric values, in the Batch table and in the XLSX | Done |
 | Field type selector (free / diffuse) | Done |
 | Batch analysis | Done |
 | Annoyance indices (SIL, Zwicker-Fastl) | Done |

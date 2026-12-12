@@ -87,6 +87,12 @@ export default function PostProcessingDoc() {
           página Data Acquisition e leve a gravação já calibrada ao Post-Processing, ou digite a sensibilidade do microfone.
         </Callout>
         <P>
+          Para que isso não passe despercebido, o PySQA marca os resultados de arquivos sem calibração: o valor global de cada métrica
+          ganha o selo <em>Não calibrado: 1 FS = 1 Pa (94 dB SPL)</em> (94 dB SPL é o nível de 1 Pa eficaz; um tom de amplitude máxima tem 1 Pa de pico, ≈ 91 dB SPL).
+          No Batch, esses arquivos levam um asterisco âmbar na lista e na tabela, e a planilha XLSX traz uma coluna <em>Calibração</em>
+          (a sensibilidade em mV/Pa, ou <em>Não calibrado</em>) e uma nota. Não compare esses números com um limite de especificação.
+        </P>
+        <P>
           Em dBFS, o <strong>espectro</strong> usa o valor de pico (0 dBFS é um tom de amplitude máxima) e as <strong>bandas de 1/3 de
           oitava</strong> usam o valor eficaz (um tom de amplitude máxima mede −3 dBFS). Em dB SPL, as duas telas usam o valor eficaz.
         </P>

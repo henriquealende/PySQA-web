@@ -65,6 +65,7 @@ export interface MetricStats {
 
 export interface MetricResult {
   global?: number
+  calibrated?: boolean               // false: no microphone calibration, so full scale was taken as 1 Pa
   stats?: MetricStats
   precision?: TonalityPrecision      // set by Tonality ECMA-418-2: how it was calculated
   unit?: string

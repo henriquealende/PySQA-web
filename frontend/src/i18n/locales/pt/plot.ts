@@ -103,6 +103,8 @@ export default {
   'plot.pins.clearMany': 'Limpar {n} marcadores (ESC)',
 
   'plot.metric.global': 'Global:',
+  'plot.metric.uncalibrated': 'Não calibrado: 1 FS = 1 Pa (94 dB SPL)',
+  'plot.metric.uncalibratedTip': 'Este arquivo não tem calibração: o fundo de escala digital é tratado como 1 Pa (94 dB SPL). Os valores absolutos (loudness, sharpness, roughness, tonalidade, SII...) só têm significado físico com a sensibilidade do microfone (mV/Pa); sem ela, serve apenas para comparar sinais gravados com o mesmo ganho.',
   'plot.metric.noTones': 'Nenhum tom encontrado neste sinal.',
   'plot.metric.compare': 'Comparação:',
   'plot.metric.requires': '(requer {what})',

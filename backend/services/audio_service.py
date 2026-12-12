@@ -582,7 +582,12 @@ def compute_metric(entry: AudioEntry, metric_key: str, field_type: str = "free",
     cache_key = f"metric_{metric_key}_{field_type}_{cal_tag}" + ("_fast" if fast else "")
     if not sec.whole:
         cache_key += f"|s{sec.start}-{sec.end}"            # sample indices: the same section always hits the same entry
+    # Without a calibration full scale is taken as 1 Pa (about 94 dB SPL): the result says so, the UI shows a warning.
+    # The cache key already carries the calibration, so the flag is always the one of the cached result
+    # (setdefault: results restored from a session saved before this field existed).
+    calibrated = bool(entry.calibration_pa)
     if cache_key in entry._cache:
+        entry._cache[cache_key].setdefault("calibrated", calibrated)
         return entry._cache[cache_key]
 
     # A calculation expected to take too long is refused at once, before it waits for the slot.
@@ -591,6 +596,7 @@ def compute_metric(entry: AudioEntry, metric_key: str, field_type: str = "free",
     # One memory-hungry computation at a time; the others wait for the slot.
     with limits.heavy_slot(cancelled, job, metric_key):
         if cache_key in entry._cache:          # finished by a request that was ahead in the queue
+            entry._cache[cache_key].setdefault("calibrated", calibrated)
             return entry._cache[cache_key]
         part = sec.entry
         limits.check_budget(metric_key, part.duration_s, part.sample_rate, audio_ram_mb(),
@@ -606,6 +612,7 @@ def compute_metric(entry: AudioEntry, metric_key: str, field_type: str = "free",
             result["section"] = sec.span
             _remember_section(entry, cache_key)
         _add_statistics(result)
+        result["calibrated"] = calibrated
         entry._cache[cache_key] = result
         return result
 

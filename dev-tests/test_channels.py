@@ -1,4 +1,5 @@
-"""Processing keeps every channel: filter, window, weighting and loudness adjustment on a stereo file with different L/R.
+"""Processing keeps every channel (filter, window, weighting and loudness adjustment on a stereo file with different L/R)
+and metric results carry the `calibrated` flag.
 
 No server needed. Run from `backend/`:
 
@@ -101,6 +102,19 @@ check("loudness adj: gain independent of channel order", abs(o2.data[0, 1] / (0.
 m = AudioEntry(audio_id="m", name="m.wav", sample_rate=fs, channels=1, duration_s=2.0, data=tone(300), raw_path=Path("x"))
 check("mono filter still 1-D", A.apply_filter_to_entry(m, "Low-pass", cutoff=1000.0).data.ndim == 1)
 check("mono loudness adj still 1-D", A.apply_loudness_adj_to_entry(m, ref).data.ndim == 1)
+
+# Calibration flag in the metric result (the UI shows a warning badge when it is False)
+c = make(0.05 * noise, 0.05 * noise)
+r = A.compute_metric(c, "loudness_zwk")
+check("metric result: calibrated False without calibration", r.get("calibrated") is False, r.get("calibrated"))
+c.calibration_pa = 2.0
+r2 = A.compute_metric(c, "loudness_zwk")
+check("metric result: calibrated True with calibration", r2.get("calibrated") is True, r2.get("calibrated"))
+check("metric result: calibration changes the value", r2["global"] != r["global"])
+c.calibration_pa = None
+check("metric result: flag back to False (cache key follows calibration)", A.compute_metric(c, "loudness_zwk").get("calibrated") is False)
+c._cache.clear(); c._cache["metric_loudness_zwk_free_raw"] = {"global": 1.0}      # a result saved before the field existed
+check("metric result: old cached result gets the flag", A.compute_metric(c, "loudness_zwk").get("calibrated") is False)
 
 print("FAILS:", fails)
 sys.exit(1 if fails else 0)

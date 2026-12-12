@@ -87,6 +87,12 @@ export default function PostProcessingDocEn() {
           Data Acquisition page and bring the already calibrated recording into Post-Processing, or type in the microphone sensitivity.
         </Callout>
         <P>
+          So that this does not go unnoticed, PySQA marks the results of files without calibration: the global value of each metric
+          gets the badge <em>Not calibrated: 1 FS = 1 Pa (94 dB SPL)</em> (94 dB SPL is the level of 1 Pa rms; a maximum-amplitude tone has a 1 Pa peak, ≈ 91 dB SPL).
+          In the Batch, these files get an amber asterisk in the list and in the table, and the XLSX workbook has a <em>Calibration</em> column
+          (the sensitivity in mV/Pa, or <em>Not calibrated</em>) and a note. Do not compare these numbers with a specification limit.
+        </P>
+        <P>
           In dBFS, the <strong>spectrum</strong> uses the peak value (0 dBFS is a maximum-amplitude tone) and the <strong>1/3-octave
           bands</strong> use the RMS value (a maximum-amplitude tone reads −3 dBFS). In dB SPL, both views use the RMS value.
         </P>

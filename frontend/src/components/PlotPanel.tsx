@@ -679,6 +679,18 @@ function BarkBadge({ isHMS }: { isHMS: boolean }) {
       </span>
 }
 
+/** Shown beside the global value when the file has no microphone calibration (full scale is taken as 1 Pa). */
+function UncalibratedBadge() {
+  const t = useT()
+  return (
+    <span title={t('plot.metric.uncalibratedTip')}
+      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-900/40 text-amber-300 border border-amber-700/50 cursor-help">
+      <span className="w-1.5 h-1.5 rounded-full bg-amber-400 inline-block" />
+      {t('plot.metric.uncalibrated')}
+    </span>
+  )
+}
+
 function MetricView({ sessionId, audioId, metricKey, compareId, compareName, section }: {
   sessionId: string; audioId: string; metricKey: string; compareId: string|null; compareName: string; section: Section|null
 }) {
@@ -814,6 +826,7 @@ function MetricView({ sessionId, audioId, metricKey, compareId, compareName, sec
     <div className="flex flex-col h-full gap-1 overflow-y-auto sm:overflow-visible">
       <div className="flex items-center gap-3 px-2 py-1 shrink-0 flex-wrap">
         {globalLabel && <span className="text-xs text-teal font-semibold">{globalLabel}{globalCmpLabel && <span className="text-blue-400 font-normal">{globalCmpLabel}</span>}</span>}
+        {(data.calibrated === false || dataCmp?.calibrated === false) && <UncalibratedBadge />}
         {isBark && <BarkBadge isHMS={isHMS} />}
         {compareId && <CompareBadge name={compareName} color={C_BLUE} />}
       </div>

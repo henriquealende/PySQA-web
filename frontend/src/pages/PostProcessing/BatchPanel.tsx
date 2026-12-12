@@ -89,7 +89,7 @@ function BatchProgress({ step, total, label, elapsed, eta, onCancel }: {
 
 export default function BatchPanel() {
   const t = useT()
-  const { sessionId, files, fieldType, setFieldType, precision, sections } = useStore()
+  const { sessionId, files, fieldType, setFieldType, precision, sections, calibrations } = useStore()
   const { batchMetrics: selected, batchAnnoyance: annoyance, batchLimits: limits, batchModels: models, setBatchMetrics, setBatchAnnoyance, setBatchLimit, setBatchModels } = useStore()
   const [editingId, setEditingId] = useState<string | null>(null)
   const locale = currentLocale()
@@ -180,13 +180,15 @@ export default function BatchPanel() {
     try {
       for (const f of selectedFiles) {
         const sec = sectionMap[f.audio_id] ?? null
-        const row: any = { audio_id: f.audio_id, name: f.name, section: sec }
+        // Calibration at the time of the calculation (mV/Pa); without it full scale was taken as 1 Pa
+        const row: any = { audio_id: f.audio_id, name: f.name, section: sec, calSens: calibrations[f.audio_id] ?? null, uncalibrated: !calibrations[f.audio_id] }
         for (const m of metrics) {
           if (ctrl.signal.aborted) throw new DOMException('cancelled', 'AbortError')
           setPLabel(`${f.name.replace(/\.wav$/i, '')} · ${keyLabel(m)}`)
           try {
             const res = await fetchMetric(sessionId, f.audio_id, m, fieldType, sec, { signal: ctrl.signal, job: newClientId(), precision })
             row[m] = res.global ?? null
+            if (res.calibrated === false) row.uncalibrated = true
             if (res.section !== undefined) row.section = res.section
           } catch (e: any) {
             if (isAbort(e) || e instanceof SessionExpiredError) throw e
@@ -259,7 +261,10 @@ export default function BatchPanel() {
     try {
       const columns: Record<string,any[]> = { [t('pp.batch.colFile')]: augRows.map(r => r.name) }
       if (augRows.some(r => r.section)) columns[t('pp.batch.colSection')] = augRows.map(r => r.section ? `${r.section[0]}-${r.section[1]}` : t('pp.batch.wholeFile'))
+      columns[t('pp.batch.colCalibration')] = augRows.map(r => r.uncalibrated ? t('pp.batch.notCalibrated') : `${Number(Number(r.calSens).toPrecision(4))} mV/Pa`)
       displayKeys.forEach(k => { columns[colHeader(k)] = augRows.map(r => r[k]??'') })
+      const notes: string[] = []
+      if (augRows.some(r => r.uncalibrated)) notes.push(t('pp.batch.uncalibratedNote'))
       const sheet: Record<string, any> = { sheet_name: t('pp.batch.sheetName'), columns }
       if (limited.length) {
         // Cells that pass or fail are coloured in the workbook; the Result column says it in words as well
@@ -269,11 +274,12 @@ export default function BatchPanel() {
         columns[resultHeader] = verdicts.map(v => [verdictMark(v), verdictText(v)].filter(Boolean).join(' '))
         marks[resultHeader] = verdicts.map(v => v === 'pass' || v === 'fail' ? v : null)
         sheet.marks = marks
-        sheet.notes = [
+        notes.push(
           t('pp.batch.limitsNote', { list: limited.map(k => `${keyLabel(k)} ${describeLimit(limits[k], locale)}`).join('; ') }),
           t('pp.batch.limitsSummary', { pass: nPass, fail: nFail, missing: nMissing }),
-        ]
+        )
       }
+      if (notes.length) sheet.notes = notes
       await exportXlsx(sessionId, selectedFiles.map(f => f.audio_id), [sheet])
       toast.success(t('pp.batch.xlsxExported'))
     } catch(e:any) { toast.error(t('pp.batch.exportFailed')) }
@@ -310,6 +316,7 @@ export default function BatchPanel() {
               <span className="flex flex-col min-w-0">
                 <span className="text-xs truncate" title={f.name}>
                   {f.name.replace(/\.wav$/i,'')}
+                  {!calibrations[f.audio_id] && <span className="ml-1 text-amber-400" title={t('pp.batch.uncalibratedTip')} aria-label={t('pp.batch.notCalibrated')}>*</span>}
                 </span>
                 {sections[f.audio_id] && (
                   <span className="text-[11px] text-teal/80 truncate">
@@ -492,6 +499,12 @@ export default function BatchPanel() {
             </p>
           )}
 
+          {augRows && augRows.some(r => r.uncalibrated) && !busy && (
+            <p className="text-[11px] text-amber-300/90 shrink-0">
+              <span className="text-amber-400">*</span> {t('pp.batch.uncalibratedLegend')}
+            </p>
+          )}
+
           {augRows && augRows.length > 0 && !busy && (
             <div className="overflow-auto rounded-lg border border-border flex-1">
               <table className="text-xs border-collapse"
@@ -532,6 +545,7 @@ export default function BatchPanel() {
                         title={row.name}
                         style={{ whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>
                         {row.name.replace(/\.wav$/i,'')}
+                        {row.uncalibrated && <span className="ml-1 text-amber-400" title={t('pp.batch.uncalibratedTip')} aria-label={t('pp.batch.notCalibrated')}>*</span>}
                         {row.section && <span className="block text-[11px] text-teal/80">{t('pp.batch.section', { a: row.section[0], b: row.section[1] })}</span>}
                       </td>
                       {displayKeys.map(k => {
