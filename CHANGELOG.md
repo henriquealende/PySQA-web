@@ -1,0 +1,82 @@
+# Changelog
+
+Every version of PySQA Web, newest first. The version lives in `backend/version.py` (and `frontend/package.json`); when a new one
+reaches `main` and CI passes, `.github/workflows/release.yml` tags the commit `vX.Y.Z` and publishes this section as the GitHub release.
+Changes not released yet go under **Unreleased**. Numbers that change are always said: a result that differs from the previous version
+is listed under *Results that change*.
+
+Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Versioning](https://semver.org/) (0.x: anything may still change).
+
+## [Unreleased]
+
+### Added
+- **Roadmap page** (`/roadmap`, side navigation above Documentation): what each module does today and the phases ahead, with the
+  live state of each task read from the GitHub issues (open, in progress, awaiting decision, done) and what is being worked on now.
+- Project registry: issue forms (bug, result that differs from a reference, feature, new metric), pull request template, labels
+  (type, area, priority, status), milestones per phase, `CONTRIBUTING.md`, this changelog, grouped Dependabot updates, and a release
+  workflow that tags every new version after CI passes.
+
+### Changed
+- Render deploys `main` only after the GitHub checks pass (`autoDeployTrigger: checksPass` in `render.yaml`).
+
+## [0.4.0] - 2026-12-12
+
+Phase 2D (formats and channels) and Phase 3A (teaching and verification). Pull request #19.
+
+### Added
+- FLAC and AIFF upload with one reader (libsndfile); MP3/Ogg refused (lossy). Files with any number of channels: the channel of the
+  metrics and the one or two the charts show are chosen per file and saved in the setup, the browser copy and the export metadata.
+- Keyboard shortcuts in Post-Processing (Space, ←/→, V, M, C, Esc, `?` for the list).
+- Time-weighted levels IEC 61672-1 (`level_laf`, `level_las`): LAF(t)/LAS(t), LAeq per interval, statistical distribution, LN,
+  LCpeak, SEL.
+- Modulation spectrum per critical band (`modulation_spectrum`): modulation depth per Zwicker band against modulation frequency.
+- Library of reference sounds (1 sone, 1 acum, 1 asper, 1 vacil, 1 Pa calibrator, 4 kHz bursts, pink noise) in Documentation >
+  Validation, opened calibrated in Post-Processing; the validation suite runs the same files (90 cases).
+- p-values and Fisher 95 % intervals for the Batch correlations.
+
+### Fixed
+- The calibrator measurement finds the tone on 4 s from the middle of the file (a 240 s recording used about 1.1 GB for an instant).
+- FLAC downloads stay FLAC; a converted AIFF is named WAV.
+
+## [0.3.0] - 2026-12-12
+
+Phase 2 (2A–2C): interface and workflow. Pull request #16.
+
+### Added
+- Result card on the metric view (value, standard, secondary values, calibration, field type, section, A/B/Δ, copy).
+- Calibration for all files (and files added later) and measured from a calibrator recording; `cal X mV/Pa` / `uncal` badge on every file.
+- Comparison of up to 8 files: overlay in every view, Δ vs A, listening with keys A, B, 1-8, one column per file in the exports.
+- Batch on its own page (`/batch`): bars, scatter with fit, correlation matrix, ranking, XLSX with a Correlation sheet.
+- What fits on the server is said before computing (`/api/limits/table`, `/api/limits/estimate`, hints in the metric view and in Batch).
+
+### Removed
+- The in-house fluctuation strength model: it was level-independent and 4–30 times too large for noise, FM and clicks.
+  `fluctuation_ecma` (ECMA-418-2) is the only one; the old key answers HTTP 410 and saved setups are migrated.
+
+### Results that change
+- The Zwicker–Fastl annoyance uses `fluctuation_ecma`.
+
+## [0.2.0] - 2026-12-12
+
+Phase 0 (hotfix) and Phase 1 (trustworthy numbers). Pull request #10.
+
+### Security
+- The route that serves the frontend only returns files from `frontend/dist` (a crafted path could read other files of the server).
+- 500 errors return a message and an `error_id`, not the traceback.
+
+### Added
+- One version (`backend/version.py`, `GET /api/version`, footer) and provenance metadata in every export (XLSX Metadata sheet, `#` CSV header).
+- Pinned dependencies (`requirements.txt`, `requirements-lock.txt`), continuous integration, and the Validation page (63 cases from the standards).
+- "Not calibrated" warning next to metric values, in Batch and in the XLSX.
+
+### Results that change
+- 1/3 octave with IEC 61260-1 class 1 filters (base 10, one-pass, multirate): a tone on a band edge lost 1.9 dB in the sum, now 0.38 dB.
+- Spectrum averaged with Welch (block, overlap, window chosen; PSD available).
+- Spectrogram in dB SPL when the file is calibrated, reduced by the maximum over time so short transients stay visible.
+- Loudness ISO 532-1 shows N5, stationary N and Nmax; the Batch loudness column defaults to N5.
+- Filter, window, weighting and loudness adjustment process every channel (the left one used to be copied to the right).
+
+## [0.1.0]
+
+The web version before the December 2026 audit: Post-Processing, System Analysis, Data Acquisition and Audio Preparation, with the
+Documentation in PT and EN. No release notes were kept.

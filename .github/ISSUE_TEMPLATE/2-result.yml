@@ -1,0 +1,41 @@
+name: "📏 Resultado diferente da referência / Result differs from a reference"
+description: Um número não bate com a norma, outro software ou um valor publicado / A number disagrees with a standard, another tool or a published value
+title: "[Validação] "
+labels: ["type: validation", "status: triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Para conferir um número precisamos saber **de onde vem a referência** e **como ela foi obtida**. Valores de referência valem quando vêm da norma ou de uma ferramenta de referência, não de outra saída do próprio PySQA.
+  - type: input
+    id: metric
+    attributes:
+      label: Métrica ou vista / Metric or view
+      placeholder: Loudness ISO 532-1, 1/3 de oitava, LAF ...
+    validations: { required: true }
+  - type: textarea
+    id: values
+    attributes:
+      label: Valores / Values
+      description: Valor do PySQA, valor de referência e a diferença. / PySQA value, reference value and the difference.
+      placeholder: |
+        PySQA: 4,02 sone
+        Referência: 4,00 sone (ISO 532-1:2017, anexo B, caso B.3)
+    validations: { required: true }
+  - type: textarea
+    id: source
+    attributes:
+      label: Fonte da referência / Source of the reference
+      description: Norma e cláusula, ou ferramenta e versão (ArtemiS, PAK, Test.Lab, MoSQITo...), com as opções usadas.
+    validations: { required: true }
+  - type: textarea
+    id: signal
+    attributes:
+      label: Sinal / Signal
+      description: Sinal da norma, sintético (descreva como gerar) ou gravação. Calibração, taxa, trecho, tipo de campo.
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Versão do PySQA / PySQA version
+      placeholder: v0.4.0

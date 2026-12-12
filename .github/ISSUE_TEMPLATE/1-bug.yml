@@ -1,0 +1,52 @@
+name: "🐞 Bug"
+description: Algo não funciona como deveria / Something does not work as it should
+title: "[Bug] "
+labels: ["type: bug", "status: triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado! Uma boa descrição economiza muito tempo. Não anexe gravações com dados confidenciais.
+        Thanks! Do not attach recordings with confidential data. You may write in English.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Módulo / Module
+      options: [Pós-processamento / Post-Processing, Lote / Batch, Análise de sistemas / System Analysis, Aquisição de dados / Data Acquisition, Preparação de áudios / Audio Preparation, Documentação / Documentation, Roadmap, Outro / Other]
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes:
+      label: O que aconteceu / What happened
+      description: E o que você esperava. / And what you expected.
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: Passos para reproduzir / Steps to reproduce
+      placeholder: |
+        1. Abri o arquivo ...
+        2. Escolhi a métrica ...
+        3. ...
+    validations: { required: true }
+  - type: textarea
+    id: file
+    attributes:
+      label: Arquivo e configuração / File and setup
+      description: Formato, taxa de amostragem, canais, duração, calibração (mV/Pa), trecho, tipo de campo. Se puder, anexe a configuração salva (.json) ou o XLSX exportado (a aba Metadata diz tudo isso).
+  - type: input
+    id: version
+    attributes:
+      label: Versão / Version
+      description: Aparece no rodapé do app (por exemplo v0.4.0). / Shown in the app footer.
+      placeholder: v0.4.0
+  - type: dropdown
+    id: where
+    attributes:
+      label: Onde / Where
+      options: [Site hospedado / Hosted site, Rodando no meu computador / Running locally]
+  - type: input
+    id: browser
+    attributes:
+      label: Navegador e sistema / Browser and OS
+      placeholder: Chrome 131, Windows 11

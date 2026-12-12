@@ -1,0 +1,29 @@
+# Dependency updates, grouped so they arrive as one pull request a month per ecosystem instead of one per package.
+# Python is not here on purpose: backend/requirements.txt pins the libraries that decide the numbers, and a bump needs all tests,
+# a regenerated validation.json and a new lock (see CLAUDE.md, "Running things"). Security alerts still open their own PRs.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule: { interval: monthly }
+    open-pull-requests-limit: 3
+    labels: ["dependencies", "type: maintenance"]
+    commit-message: { prefix: "chore(deps)" }
+    groups:
+      frontend-minor-patch:
+        update-types: [minor, patch]
+      frontend-security:
+        applies-to: security-updates
+        patterns: ["*"]
+    ignore:
+      # Major versions are done by hand with a visual check of every chart (issue #39)
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    labels: ["dependencies", "type: maintenance"]
+    commit-message: { prefix: "chore(ci)" }
+    groups:
+      actions:
+        patterns: ["*"]

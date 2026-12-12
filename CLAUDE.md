@@ -117,7 +117,16 @@ Code can be brought in from MIT, BSD, Apache-2.0 and GPL-3.0(-or-later) projects
 research (Moore et al. `tv2018.m`, ISO 532-3: commercial use needs their permission) or CC-BY-NC (SQAT up to v1.3 at repository level). Read the `LICENSE` file at the exact
 tag before porting: the LISQM page and SQAT's GitHub page disagreed about v2.0 (GPL-3.0-or-later, with BSD/MIT exceptions, according to LISQM). Writing a model again from its paper is not copying code.
 
+## Registry, roadmap and deploys (read `CONTRIBUTING.md`)
+
+- **Every task is a GitHub issue** with labels `type:`, `area:`, `priority:`, `status:` and a milestone (the phase). Before starting, check open PRs and issues labelled `status: in-progress` (the Roadmap page shows them): another agent may be on it. Label the issue `status: in-progress` when you start; a decision only Henrique can take gets `status: needs-decision` and a comment.
+- **Roadmap page** (`/roadmap`, side navigation above Documentation): content in `frontend/src/pages/Roadmap/roadmap.ts` (features per module, phases, one issue per item), live state from the GitHub API (`live.ts`). When a phase ends or starts, update it there; `dev-tests/test_roadmap.js` requires the newest `done` phase to carry the current version.
+- **Every PR** fills `.github/pull_request_template.md`, says `Closes #n` and adds a line to `CHANGELOG.md` under *Unreleased*. A new version needs a `## [X.Y.Z] - date` section (checked by `dev-tests/changelog_section.py` in `run_all.sh`); after CI passes on `main`, `.github/workflows/release.yml` tags `vX.Y.Z` and publishes the release.
+- **Merge into `main` = deploy**: `render.yaml` has `autoDeployTrigger: checksPass` (Render deploys only after the GitHub checks pass). Roll back in the Render dashboard.
+
 ## Roadmap (from the LISQM review, https://zhenxianli.github.io/LISQM/index.html)
+
+The open items below are GitHub issues now (milestones "Fase 3B", "Contínuo", "Fase 4"); the Roadmap page is the current view.
 
 - **Done:** sharpness Aures / von Bismarck / Fastl, TNR, PR, SII, fluctuation strength ECMA-418-2. **Removed in 0.3.0:** the in-house `fluctuation_strength` (an evaluation showed it level-independent, 4-30x too large for noise/FM/clicks, nonzero for stationary noise, Pearson 0.41 with ECMA over 36 cases). A request for the old key gets HTTP 410 with a message naming `fluctuation_ecma` (`REMOVED_METRICS` in `audio_service.py`, `test_removed_metric.py`); saved configurations and user batch models are migrated to `fluctuation_ecma` on load (`REMOVED_METRICS` in `utils/analysisConfig.ts`, with a notice), and cached results of the old key are dropped when a session is restored.
 - **Next:** Aures tonality; psychoacoustic

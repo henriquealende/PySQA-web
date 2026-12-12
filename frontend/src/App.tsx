@@ -8,6 +8,7 @@ import SystemAnalysisPage from './pages/SystemAnalysis/SystemAnalysisPage'
 const DocsPage = lazy(() => import('./pages/Docs/DocsPage'))
 const BatchPage = lazy(() => import('./pages/Batch/BatchPage'))
 const AuralizationPage = lazy(() => import('./pages/Auralization/AuralizationPage'))
+const RoadmapPage = lazy(() => import('./pages/Roadmap/RoadmapPage'))
 
 export default function App() {
   // After a reload (or a server restart) bring the file list back
@@ -22,6 +23,7 @@ export default function App() {
         <Route path="data-acquisition" element={null} />
         <Route path="system-analysis"  element={<SystemAnalysisPage />} />
         <Route path="audio-preparation" element={<Suspense fallback={null}><AuralizationPage /></Suspense>} />
+        <Route path="roadmap" element={<Suspense fallback={null}><RoadmapPage /></Suspense>} />
         <Route path="docs" element={<Navigate to="/docs/sobre" replace />} />
         <Route path="docs/:page" element={<Suspense fallback={null}><DocsPage /></Suspense>} />
       </Route>

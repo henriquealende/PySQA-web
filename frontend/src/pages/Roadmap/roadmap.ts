@@ -1,0 +1,258 @@
+/**
+ * Content of the Roadmap page (route /roadmap): what each module does today and the phases of the project, in PT and EN.
+ *
+ * This file is the single source of the public roadmap. GitHub issues are the single source of each task: an item names its issue,
+ * and the page reads the issue's live state (open, closed, labels) from the GitHub API, falling back to the `status` written here.
+ * When a phase ends, move its items to `done`, write the version and the pull request, and add the new phase. Checked by
+ * dev-tests/test_roadmap.js (ids, both languages, issue numbers).
+ */
+export type L = { pt: string; en: string }
+
+/** Where a phase stands. `continuous` = no date, done between phases. */
+export type PhaseStatus = 'done' | 'next' | 'planned' | 'later' | 'continuous'
+
+export type Area = 'pp' | 'batch' | 'sa' | 'daq' | 'ap' | 'docs' | 'infra'
+
+export interface RoadmapItem {
+  id: string
+  title: L
+  area: Area
+  /** GitHub issue that tracks it (the live state comes from there). */
+  issue?: number
+}
+
+export interface Phase {
+  id: string
+  title: L
+  summary: L
+  status: PhaseStatus
+  /** GitHub milestone number (open phases). */
+  milestone?: number
+  /** Release and pull request (finished phases). */
+  version?: string
+  pr?: number
+  date?: string
+  items: RoadmapItem[]
+}
+
+export interface Module {
+  id: Area
+  /** i18n key of the module name (the same as the side navigation). */
+  label: string
+  /** Route of the module, or of its documentation. */
+  to: string
+  features: L[]
+}
+
+export const REPO = 'henriquealende/PySQA-web'
+
+const l = (pt: string, en: string): L => ({ pt, en })
+
+/** What each module does today (version 0.4.0). */
+export const MODULES: Module[] = [
+  {
+    id: 'pp', label: 'nav.postProc', to: '/post-processing', features: [
+      l('WAV, FLAC e AIFF com qualquer número de canais; escolha do canal das métricas e dos canais mostrados',
+        'WAV, FLAC and AIFF with any number of channels; choice of the metric channel and of the channels shown'),
+      l('Vistas: forma de onda, espectro médio (Welch, nível por linha ou PSD), espectrograma calibrado, 1/3 de oitava IEC 61260-1 classe 1 (Z/A/C), envelope',
+        'Views: waveform, averaged spectrum (Welch, level per line or PSD), calibrated spectrogram, 1/3 octave IEC 61260-1 class 1 (Z/A/C), envelope'),
+      l('17 métricas: loudness ISO 532-1 e ECMA-418-2; sharpness DIN 45692, Aures, von Bismarck, Fastl; roughness Daniel & Weber e ECMA-418-2; flutuação e tonalidade ECMA-418-2; IPM; TNR/PR ECMA-74; SII ANSI S3.5; LAF/LAS IEC 61672-1; espectro de modulação',
+        '17 metrics: loudness ISO 532-1 and ECMA-418-2; sharpness DIN 45692, Aures, von Bismarck, Fastl; roughness Daniel & Weber and ECMA-418-2; fluctuation strength and tonality ECMA-418-2; IPM; TNR/PR ECMA-74; SII ANSI S3.5; LAF/LAS IEC 61672-1; modulation spectrum'),
+      l('Processamento: filtros PA/PB/PF/notch com prévia ao vivo, janelamento, ponderação, ajuste de loudness, análise de um trecho',
+        'Processing: HP/LP/BP/notch filters with live preview, windowing, weighting, loudness adjustment, analysis of a section'),
+      l('Calibração em mV/Pa digitada, para todos os arquivos ou medida de uma gravação de calibrador; selo cal/uncal em cada arquivo',
+        'Calibration in mV/Pa, typed, for all files or measured from a calibrator recording; cal/uncal badge on every file'),
+      l('Cartão de resultado (valor, norma, N5…N95), comparação de até 8 arquivos com Δ vs A e escuta A/B/1-8',
+        'Result card (value, standard, N5…N95), comparison of up to 8 files with Δ vs A and A/B/1-8 listening'),
+      l('O que cabe no servidor é dito antes de calcular; campo livre ou difuso',
+        'What fits on the server is said before computing; free or diffuse field'),
+      l('Exportação WAV/XLSX/CSV com metadados de proveniência; salvar a configuração; atalhos de teclado; recuperação da sessão',
+        'WAV/XLSX/CSV export with provenance metadata; saved setup; keyboard shortcuts; session recovery'),
+    ],
+  },
+  {
+    id: 'batch', label: 'nav.batch', to: '/batch', features: [
+      l('Qualquer métrica em vários arquivos; cada coluna mostra o global, N5, N10 ou o máximo; limites de passa/falha',
+        'Any metric on many files; each column shows the global value, N5, N10 or the maximum; pass/fail limits'),
+      l('Incômodo: SIL (regressão da tese) e Zwicker–Fastl; modelos ponderados do próprio usuário',
+        'Annoyance: SIL (thesis regression) and Zwicker–Fastl; user-defined weighted models'),
+      l('Gráficos: barras, dispersão com ajuste, matriz de correlação Pearson/Spearman com p-valor e intervalo de 95 %; ranking',
+        'Charts: bars, scatter with fit, Pearson/Spearman correlation matrix with p-values and 95 % interval; ranking'),
+      l('XLSX com aba de correlação; plano do que cabe e tempo estimado antes de calcular',
+        'XLSX with a correlation sheet; plan of what fits and estimated time before computing'),
+    ],
+  },
+  {
+    id: 'sa', label: 'nav.sysAnalysis', to: '/system-analysis', features: [
+      l('Arquivos UFF/UNV, WAV e CSV; canais de entrada (força) e saída', 'UFF/UNV, WAV and CSV files; input (force) and output channels'),
+      l('Estimadores H1, H2 e Hv; média de Welch ou por impacto (detecta cada batida)', 'H1, H2 and Hv estimators; Welch or impact averaging (finds each hit)'),
+      l('Bode com coerência, Real/Imag, Nyquist; modos e amortecimento com avisos em linguagem simples; exportação CSV',
+        'Bode with coherence, Real/Imag, Nyquist; modes and damping with plain-language warnings; CSV export'),
+    ],
+  },
+  {
+    id: 'daq', label: 'nav.dataAcq', to: '/data-acquisition', features: [
+      l('Dispositivo, taxa, canais e bits; monitor com forma de onda e espectro ao vivo', 'Device, rate, channels and bits; monitor with live waveform and spectrum'),
+      l('Medidor de nível em dB SPL ou dB(A): Leq, máximo, pico, aviso de saturação', 'Level meter in dB SPL or dB(A): Leq, max, peak, clipping warning'),
+      l('Duração exata, disparo por nível com pré-gravação, parada no silêncio, média de várias gravações',
+        'Exact duration, level trigger with pre-roll, stop on silence, averaging of several takes'),
+      l('Assistente de calibração (calibrador ou sensibilidade digitada), levada ao Pós-processamento',
+        'Calibration wizard (calibrator or typed sensitivity), carried into Post-Processing'),
+    ],
+  },
+  {
+    id: 'ap', label: 'nav.audioPrep', to: '/audio-preparation', features: [
+      l('Cadeia em seis etapas: fonte → ambiente → HRTF → ruído → fone → nível', 'Chain of six steps: source → environment → HRTF → noise → headphone → level'),
+      l('Ambiente: resposta medida (1 canal ou binaural) com T20, T30, EDT, C50, C80, D50, ou sala sintética',
+        'Environment: measured response (1 channel or binaural) with T20, T30, EDT, C50, C80, D50, or a synthetic room'),
+      l('HRTF por modelo esférico ou arquivo SOFA; fone pela biblioteca SBAF ou CSV próprio; nível em dB SPL',
+        'HRTF from a spherical model or a SOFA file; headphone from the SBAF library or your own CSV; level in dB SPL'),
+      l('Cenários rápidos (cozinha, sala, carro, avião) e escuta A/B', 'Quick scenes (kitchen, living room, car, aircraft) and A/B listening'),
+    ],
+  },
+  {
+    id: 'docs', label: 'nav.docs', to: '/docs/sobre', features: [
+      l('Uma página por módulo, em PT e EN, com teoria, exemplos e referências', 'One page per module, in PT and EN, with theory, examples and references'),
+      l('Validação: 90 casos de referência das normas, com tolerâncias, gerados no CI', 'Validation: 90 reference cases from the standards, with tolerances, produced in CI'),
+      l('Biblioteca de sons de referência (1 sone, 1 acum, 1 asper, 1 vacil, calibrador...)', 'Library of reference sounds (1 sone, 1 acum, 1 asper, 1 vacil, calibrator...)'),
+      l('Versões do app e das bibliotecas; botão de relatar bug', 'App and library versions; bug report button'),
+    ],
+  },
+]
+
+const it = (id: string, area: Area, pt: string, en: string, issue?: number): RoadmapItem => ({ id, area, title: l(pt, en), issue })
+
+export const PHASES: Phase[] = [
+  // ── finished ──
+  {
+    id: 'f0', status: 'done', version: '0.2.0', pr: 10, date: '2026-12',
+    title: l('Fase 0 · Correções urgentes', 'Phase 0 · Hotfix'),
+    summary: l('Segurança e integridade dos dados.', 'Security and data integrity.'),
+    items: [
+      it('f0-traversal', 'infra', 'Rota do frontend só serve arquivos de dentro de frontend/dist', 'The frontend route only serves files from frontend/dist'),
+      it('f0-trace', 'infra', 'Erros 500 sem traceback no navegador', '500 errors without a traceback in the browser'),
+      it('f0-channels', 'pp', 'Processamento preserva todos os canais', 'Processing keeps every channel'),
+      it('f0-uncal', 'pp', 'Aviso de arquivo não calibrado', '"Not calibrated" warning'),
+    ],
+  },
+  {
+    id: 'f1', status: 'done', version: '0.2.0', pr: 10, date: '2026-12',
+    title: l('Fase 1 · Números confiáveis', 'Phase 1 · Trustworthy numbers'),
+    summary: l('Resultados que valem em artigo e em aula.', 'Results good enough for papers and lectures.'),
+    items: [
+      it('f1-octave', 'pp', '1/3 de oitava IEC 61260-1 classe 1', '1/3 octave IEC 61260-1 class 1'),
+      it('f1-welch', 'pp', 'Espectro médio (Welch) e PSD; espectrograma calibrado', 'Averaged spectrum (Welch) and PSD; calibrated spectrogram'),
+      it('f1-n5', 'pp', 'Loudness com N5, N estacionário e Nmax', 'Loudness with N5, stationary N and Nmax'),
+      it('f1-prov', 'infra', 'Versão única, metadados em todo export, dependências travadas, CI', 'One version, metadata in every export, pinned dependencies, CI'),
+      it('f1-valid', 'docs', 'Página de Validação com casos das normas', 'Validation page with cases from the standards'),
+    ],
+  },
+  {
+    id: 'f2', status: 'done', version: '0.3.0', pr: 16, date: '2026-12',
+    title: l('Fase 2 · Interface e fluxo', 'Phase 2 · Interface and workflow'),
+    summary: l('Uso diário: calibração, comparação, Lote.', 'Daily use: calibration, comparison, Batch.'),
+    items: [
+      it('f2-card', 'pp', 'Cartão de resultado', 'Result card'),
+      it('f2-cal', 'pp', 'Calibração para todos e por gravação de calibrador', 'Calibration for all files and from a calibrator recording'),
+      it('f2-compare', 'pp', 'Comparação de até 8 arquivos com Δ vs A', 'Comparison of up to 8 files with Δ vs A'),
+      it('f2-batch', 'batch', 'Lote em página própria, com gráficos e correlação', 'Batch on its own page, with charts and correlation'),
+      it('f2-fits', 'infra', 'O que cabe no servidor, dito antes de calcular', 'What fits on the server, said before computing'),
+      it('f2-fs', 'pp', 'Flutuação: só a ECMA-418-2 (o modelo interno foi removido)', 'Fluctuation strength: ECMA-418-2 only (the in-house model was removed)'),
+    ],
+  },
+  {
+    id: 'f3a', status: 'done', version: '0.4.0', pr: 19, date: '2026-12',
+    title: l('Fase 2D + 3A · Formatos e ensino', 'Phase 2D + 3A · Formats and teaching'),
+    summary: l('Mais formatos e canais; métricas e sons para aula e verificação.', 'More formats and channels; metrics and sounds for teaching and checking.'),
+    items: [
+      it('f3a-formats', 'pp', 'FLAC, AIFF e arquivos com vários canais', 'FLAC, AIFF and multichannel files'),
+      it('f3a-keys', 'pp', 'Atalhos de teclado', 'Keyboard shortcuts'),
+      it('f3a-levels', 'pp', 'Níveis LAF/LAS IEC 61672-1, LN, LCpeak, SEL', 'LAF/LAS levels IEC 61672-1, LN, LCpeak, SEL'),
+      it('f3a-mod', 'pp', 'Espectro de modulação por banda crítica', 'Modulation spectrum per critical band'),
+      it('f3a-ref', 'docs', 'Biblioteca de sons de referência', 'Library of reference sounds'),
+    ],
+  },
+  // ── open ──
+  {
+    id: 'f3b', status: 'next', milestone: 1,
+    title: l('Fase 3B · Métricas de pesquisa', 'Phase 3B · Research metrics'),
+    summary: l('A próxima fase.', 'The next phase.'),
+    items: [
+      it('f3b-binaural', 'pp', 'Psicoacústica binaural ECMA-418-2 (L, R e binaural)', 'Binaural psychoacoustics ECMA-418-2 (L, R and binaural)', 20),
+      it('f3b-tonal', 'pp', 'Audibilidade tonal ISO/TS 20065', 'Tonal audibility ISO/TS 20065', 21),
+      it('f3b-aures', 'pp', 'Tonalidade de Aures', 'Aures tonality', 22),
+      it('f3b-annoy', 'batch', 'Annoyance de More e de Di et al.', 'More and Di et al. annoyance', 23),
+      it('f3b-sil', 'batch', 'Domínio de validade do SIL', 'Validity domain of the SIL', 24),
+    ],
+  },
+  {
+    id: 'f3c', status: 'planned', milestone: 2,
+    title: l('Fase 3C · Teste de júri', 'Phase 3C · Listening test'),
+    summary: l('Fecha o ciclo métrica ↔ percepção. Começa por um rascunho revisado com o Henrique.', 'Closes the metric ↔ perception loop. Starts with a draft reviewed with Henrique.'),
+    items: [
+      it('f3c-draft', 'ap', 'Rascunho de fluxo e telas', 'Draft of the workflow and screens', 25),
+      it('f3c-app', 'ap', 'Aplicação do teste no navegador', 'Running the test in the browser', 26),
+      it('f3c-reg', 'batch', 'Regressão própria métricas × respostas', 'Own regression metrics × answers', 27),
+    ],
+  },
+  {
+    id: 'ipm', status: 'planned', milestone: 3,
+    title: l('IPM · Alinhamento com a tese', 'IPM · Alignment with the thesis'),
+    summary: l('Depende do código original, dos áudios e das respostas do autor.', 'Depends on the original code, the audio files and the author\'s answers.'),
+    items: [
+      it('ipm-tests', 'pp', 'Tabelas da tese como testes de aceitação', 'Thesis tables as acceptance tests', 28),
+      it('ipm-global', 'batch', 'Valor global e fórmula do SIL', 'Global value and SIL formula', 29),
+      it('ipm-stats', 'batch', 'Validação estatística dos modelos de incômodo', 'Statistical validation of the annoyance models', 30),
+    ],
+  },
+  {
+    id: 'ap67', status: 'planned', milestone: 4,
+    title: l('Preparação de áudios · Fases 6–7', 'Audio Preparation · Phases 6–7'),
+    summary: l('O que falta do plano do módulo.', 'What is left of the module plan.'),
+    items: [
+      it('ap-chain', 'ap', 'Salvar a cadeia e enviar ao Pós-processamento', 'Save the chain and send it to Post-Processing', 31),
+      it('ap-ear', 'ap', 'Correção do fone por orelha', 'Headphone correction per ear', 32),
+      it('ap-move', 'ap', 'Fonte em movimento, ambisonics, absorção do ar', 'Moving source, ambisonics, air absorption', 33),
+      it('ap-bases', 'ap', 'Respostas de sala medidas embutidas', 'Built-in measured room responses', 34),
+    ],
+  },
+  {
+    id: 'q', status: 'continuous', milestone: 5,
+    title: l('Contínuo · Validação e manutenção', 'Continuous · Validation and maintenance'),
+    summary: l('Sem data: entra entre as fases.', 'No date: done between phases.'),
+    items: [
+      it('q-link', 'docs', 'Link do PySQA desktop no README', 'PySQA desktop link in the README', 7),
+      it('q-tnr', 'pp', 'Validar TNR e PR (ECMA-74)', 'Validate TNR and PR (ECMA-74)', 35),
+      it('q-sii', 'pp', 'Validar o SII (ANSI S3.5)', 'Validate the SII (ANSI S3.5)', 36),
+      it('q-cost', 'infra', 'Medir memória e tempo das métricas novas no Render', 'Measure memory and time of the new metrics on Render', 37),
+      it('q-lcpeak', 'pp', 'LCpeak com filtro C causal', 'LCpeak with a causal C filter', 38),
+      it('q-vite', 'infra', 'Atualizar Vite e Plotly', 'Update Vite and Plotly', 39),
+      it('q-cors', 'infra', 'CORS restrito e rate-limit do feedback', 'Restricted CORS and feedback rate limit', 40),
+      it('q-f32', 'infra', 'Áudio em float32 na memória', 'Audio as float32 in memory', 41),
+      it('q-demo', 'docs', 'Dados de demonstração fora do bundle', 'Demo data out of the bundle', 42),
+      it('q-docs', 'docs', 'Documentação PT/EN de fonte única', 'PT/EN documentation from one source', 43),
+      it('q-pytest', 'infra', 'Testes em pytest', 'Tests in pytest', 44),
+    ],
+  },
+  {
+    id: 'f4', status: 'later', milestone: 6,
+    title: l('Fase 4 · Depois da vitrine', 'Phase 4 · Beyond the showcase'),
+    summary: l('Quando o site deixar de ser só vitrine.', 'When the site is more than a showcase.'),
+    items: [
+      it('f4-rpm', 'pp', 'Análise de ordens e RPM', 'Order and RPM analysis', 45),
+      it('f4-stream', 'infra', 'ECMA-418-2 em blocos (arquivos longos)', 'ECMA-418-2 in blocks (long files)', 46),
+      it('f4-docker', 'infra', 'Modo local (Docker / pip)', 'Local mode (Docker / pip)', 47),
+      it('f4-jobs', 'infra', 'Fila de jobs com workers', 'Job queue with workers', 48),
+      it('f4-registry', 'infra', 'Registro único de métricas', 'Single metric registry', 49),
+      it('f4-mdof', 'sa', 'FRF MDOF, estabilização, MAC', 'FRF MDOF, stabilisation, MAC', 50),
+      it('f4-api', 'infra', 'API pública e cliente Python', 'Public API and Python client', 51),
+      it('f4-pdf', 'pp', 'Relatório PDF/HTML', 'PDF/HTML report', 52),
+      it('f4-project', 'pp', 'Projeto salvo (.pysqa)', 'Saved project (.pysqa)', 53),
+      it('f4-formats', 'pp', 'UFF 58, .mat/HDF5, TDMS', 'UFF 58, .mat/HDF5, TDMS', 54),
+      it('f4-cursor', 'pp', 'Cursor tempo-frequência', 'Time-frequency cursor', 55),
+      it('f4-theme', 'pp', 'Tema claro', 'Light theme', 56),
+      it('f4-undo', 'pp', 'Desfazer/refazer processamento', 'Undo/redo processing', 57),
+      it('f4-ideas', 'pp', 'Ideias para avaliar (golden sample, pasta observada, link)', 'Ideas to weigh (golden sample, watched folder, link)', 58),
+    ],
+  },
+]
