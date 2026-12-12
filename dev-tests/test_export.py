@@ -124,6 +124,33 @@ try:
     rows = list(csv.reader(io.StringIO(cs.decode("utf-8-sig"))))
     check("csv quotes headers with commas and line breaks", rows[0] == ["Loudness\n(sone), ISO", "plain"] and rows[1] == ["1.5", "1"] and rows[2] == ["2.5", ""], rows)
 
+    # Provenance: a Metadata sheet in the XLSX and `#` lines in the CSV, with the version, the calibration and the standard
+    st, ver = s.req("GET", "/api/version")
+    check("/api/version reports the app and the library versions", st == 200 and ver["version"] and all(k in ver["libraries"] for k in ("python", "numpy", "scipy", "mosqito", "sottek-hearing-model", "soundfile")), ver)
+    st, hl = s.req("GET", "/api/health")
+    check("/api/health carries the same version", hl["version"] == ver["version"] and hl["libraries"]["numpy"] == ver["libraries"]["numpy"])
+    meta = {"metric_key": "loudness_zwk", "view": "octave", "extra": [["Field type", "free"], ["Section", "whole file"]]}
+    st, xm = s.post("/api/export/xlsx", {**payload, "meta": meta}, raw=True)
+    wbm = openpyxl.load_workbook(io.BytesIO(xm))
+    check("xlsx with meta ends with a Metadata sheet", wbm.sheetnames == ["Waveform", "Third-octave", "Metadata"], wbm.sheetnames)
+    md = {r[0].value: r[1].value for r in wbm["Metadata"].iter_rows(min_row=2)}
+    check("metadata: app version, libraries and UTC date", md["Application"] == f"PySQA Web {ver['version']}" and f"mosqito {ver['libraries']['mosqito']}" in md["Libraries"] and md["Date and time"].endswith("UTC"), md)
+    check("metadata: file, sample rate, channels", md["File"] and md["Sample rate"] == "48000 Hz" and md["Channels"] == "1", md)
+    check("metadata: calibration 50 mV/Pa, 1 V full scale (20 Pa)", "50 mV/Pa" in md["Calibration"] and "20 Pa" in md["Calibration"], md["Calibration"])
+    check("metadata: metric key, standard and library version", md["Metric"] == "loudness_zwk" and "ISO 532-1" in md["Standard and implementation"] and "mosqito" in md["Standard and implementation"], md)
+    check("metadata: octave method and the rows the browser adds", "IEC 61260-1" in md["Octave method"] and md["Field type"] == "free" and md["Section"] == "whole file", md)
+    st, cm = s.post("/api/export/csv", {"session_id": sess, "audio_id": aid, "columns": {"a": [1, 2]}, "meta": meta}, raw=True)
+    ctext = cm.decode("utf-8-sig").splitlines()
+    check("csv with meta starts with # lines that carry version and calibration", ctext[0].startswith("# Application: PySQA Web ") and any(l.startswith("# Calibration: 50 mV/Pa") for l in ctext) and ctext[-3] == "a" and ctext[-1] == "2", ctext)
+    st, mm = s.post("/api/export/metadata", {"session_id": sess, "audio_ids": [aid], **meta})
+    check("/api/export/metadata gives rows and CSV lines", st == 200 and mm["lines"][0].startswith("# Application:") and len(mm["rows"]) == len(mm["lines"]), mm)
+    st, _ = s.post(f"/api/audio/{sess}/{aid}/calibrate", {"sensitivity_mv_pa": 50})
+    st, mm = s.post("/api/export/metadata", {"session_id": sess, "audio_ids": [aid]})
+    st2, none = s.req("DELETE", f"/api/audio/{sess}/{aid}/calibrate")
+    st, mm2 = s.post("/api/export/metadata", {"session_id": sess, "audio_ids": [aid]})
+    check("metadata of an uncalibrated file says so", any("not calibrated" in str(r[1]) for r in mm2["rows"]), mm2["rows"])
+    s.post(f"/api/audio/{sess}/{aid}/calibrate", {"sensitivity_mv_pa": 50})
+
     st, big = s.post("/api/export/xlsx", {"session_id": sess, "audio_ids": [], "plot_data": [{"sheet_name": "x", "columns": {"a": list(range(60000)), "b": list(range(60000))}}]}, raw=True)
     check("local mode builds a large workbook (no cap)", st == 200 and big[:2] == b"PK", st)
 finally:

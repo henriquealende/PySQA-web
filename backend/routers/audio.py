@@ -238,6 +238,8 @@ def calibrate(session_id: str, audio_id: str, body: CalibrateRequest, background
     if body.sensitivity_mv_pa <= 0:
         raise HTTPException(400, msg("A sensibilidade (mV/Pa) precisa ser maior que 0", "sensitivity_mv_pa must be > 0"))
     entry.calibration_pa = (body.fs_voltage * 1000.0) / body.sensitivity_mv_pa
+    entry.sensitivity_mv_pa = body.sensitivity_mv_pa
+    entry.fs_voltage = body.fs_voltage
     entry.invalidate_cache()
     background_tasks.add_task(persist_session, session_id)
     return {"audio_id": audio_id, "calibration_pa": entry.calibration_pa}
@@ -248,6 +250,8 @@ def clear_calibration(session_id: str, audio_id: str, background_tasks: Backgrou
     """Remove calibration (revert to normalised float signal)."""
     entry = _get(session_id, audio_id)
     entry.calibration_pa = None
+    entry.sensitivity_mv_pa = None
+    entry.fs_voltage = None
     entry.invalidate_cache()
     background_tasks.add_task(persist_session, session_id)
     return {"audio_id": audio_id, "calibration_pa": None}

@@ -5,6 +5,7 @@ import { useStore } from '../store/useStore'
 import { toast } from '../store/useToast'
 import { getWavUrl, exportXlsx, downloadCsv, slug } from '../api/exportApi'
 import { buildExport, rowCount, ExportData } from '../api/exportData'
+import { fetchMetadata } from '../api/provenance'
 import { useT, currentLocale } from '../i18n'
 
 interface Props {
@@ -24,7 +25,7 @@ export default function ExportModal({ sessionId, audioId, audioName, onClose }: 
   const [view] = useState(() => {
     const s = useStore.getState()
     return {
-      viewMode: s.viewMode, metricKey: s.metricKey, fieldType: s.fieldType, precision: s.precision, octaveWeighting: s.octaveWeighting,
+      viewMode: s.viewMode, metricKey: s.metricKey, fieldType: s.fieldType, loudnessMethod: s.loudnessMethod, precision: s.precision, octaveWeighting: s.octaveWeighting,
       spectrogramParams: s.spectrogramParams, spectrumParams: s.spectrumParams, envelopeParams: s.envelopeParams,
       section: s.sections[audioId] ?? null,
     }
@@ -60,6 +61,7 @@ export default function ExportModal({ sessionId, audioId, audioName, onClose }: 
         sessionId, [audioId],
         data.sheets.map((s) => ({ sheet_name: s.name, columns: s.columns })),
         `${base}_${slug(data.label)}.xlsx`,
+        data.meta,
       )
       toast.success(t('pp.export.xlsxReady'))
       onClose()
@@ -68,14 +70,15 @@ export default function ExportModal({ sessionId, audioId, audioName, onClose }: 
     } finally { setBusy(null) }
   }
 
-  const handleCsv = () => {
+  const handleCsv = async () => {
     const sheet = data?.sheets.find((s) => s.name === csvSheet)
     if (!data || !sheet) return
     setBusy('csv')
     try {
       // The analysis tables of a section say so in the file name; the waveform is always the whole file
       const part = view.section && sheet.id !== 'waveform' ? `_section-${slug(`${view.section[0]}-${view.section[1]}`)}` : ''
-      downloadCsv(sheet.columns, `${base}_${slug(sheet.name)}${part}.csv`)
+      const md = await fetchMetadata(sessionId, [audioId], data.meta)       // `# label: value` lines: version, calibration, standard, parameters
+      downloadCsv(sheet.columns, `${base}_${slug(sheet.name)}${part}.csv`, md.lines)
       toast.success(t('pp.export.csvReady'))
       onClose()
     } catch (e) {

@@ -1,6 +1,21 @@
 import { Link } from 'react-router-dom'
 import { Callout, P, Section, UL } from './ui'
 import { useLang } from '../../i18n'
+import { useVersionInfo, librariesText } from '../../api/provenance'
+
+function VersionBlock({ lang }: { lang: 'pt' | 'en' }) {
+  const v = useVersionInfo()
+  if (!v) return <P>{lang === 'pt' ? 'Versão indisponível: o servidor não respondeu.' : 'Version unavailable: the server did not answer.'}</P>
+  return (
+    <>
+      <P><strong>PySQA Web {v.version}</strong></P>
+      <P>{lang === 'pt' ? 'Bibliotecas que decidem os números' : 'Libraries that decide the numbers'}: {librariesText(v)}.</P>
+      <P>{lang === 'pt'
+        ? 'Toda exportação (XLSX, CSV) leva estas versões, a data, o arquivo, a calibração e a norma de cada métrica numa planilha “Metadata” ou em linhas iniciadas por #. Cite a versão ao publicar resultados.'
+        : 'Every export (XLSX, CSV) carries these versions, the date, the file, the calibration and the standard of each metric in a "Metadata" sheet or in lines starting with #. Quote the version when you publish results.'}</P>
+    </>
+  )
+}
 
 export const ABOUT_TOC = {
   pt: [
@@ -8,6 +23,7 @@ export const ABOUT_TOC = {
     { id: 'hoje', title: 'O PySQA hoje' },
     { id: 'agradecimentos', title: 'Agradecimentos' },
     { id: 'contribuir', title: 'Venha construir junto' },
+    { id: 'versao', title: 'Versão' },
     { id: 'contato', title: 'Contato' },
   ],
   en: [
@@ -15,6 +31,7 @@ export const ABOUT_TOC = {
     { id: 'hoje', title: 'PySQA today' },
     { id: 'agradecimentos', title: 'Acknowledgements' },
     { id: 'contribuir', title: 'Build it with us' },
+    { id: 'versao', title: 'Version' },
     { id: 'contato', title: 'Contact' },
   ],
 }
@@ -120,6 +137,10 @@ function AboutPt() {
         </Callout>
       </Section>
 
+      <Section id="versao" title="Versão">
+        <VersionBlock lang="pt" />
+      </Section>
+
       <Section id="contato" title="Contato">
         <P>Henrique Alende da Silveira, Universidade Federal de Santa Catarina (UFSC).</P>
         <P>E-mail: <Mail /></P>
@@ -207,6 +228,10 @@ function AboutEn() {
         <Callout kind="tip" title="Found something odd?">
           A result that does not add up, a confusing button, a text that is not clear: tell us. That is how the tool gets better. Use the <strong>Report a bug</strong> button at the bottom of the left column on any page: your text reaches us together with the current page, the open file and your browser (the audio itself is not sent).
         </Callout>
+      </Section>
+
+      <Section id="versao" title="Version">
+        <VersionBlock lang="en" />
       </Section>
 
       <Section id="contato" title="Contact">

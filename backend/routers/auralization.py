@@ -330,6 +330,7 @@ def render(body: RenderRequest):
     res = _run(body.session_id, chain_mod.downmix(entry.data), entry.sample_rate, body.blocks, "auralization", entry.calibration_pa)
     new_entry = svc._derive(entry, res.data, _tag(body.blocks, res), body.new_audio_id)
     new_entry.channels = 2
+    new_entry.sensitivity_mv_pa = new_entry.fs_voltage = None
     new_entry.calibration_pa = None         # the pressure scale of the original recording does not carry over
     add_entry(body.session_id, new_entry)
     return {

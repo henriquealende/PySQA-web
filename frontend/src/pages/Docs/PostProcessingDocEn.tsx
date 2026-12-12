@@ -736,6 +736,13 @@ export default function PostProcessingDocEn() {
           <li><strong>XLSX:</strong> spreadsheet with the tables of the displayed data, one sheet per table (for example, waveform, spectrum and metrics).</li>
           <li><strong>CSV:</strong> one table at a time, generated in the browser itself, with no size limit. If a segment was selected, the file name indicates it.</li>
         </UL>
+        <P>
+          <strong>Traceability.</strong> Every XLSX (the export of a file and the Batch) has a <K>Metadata</K> sheet, and every CSV starts with lines beginning with <code>#</code>, holding: the version of
+          PySQA Web and of the libraries (NumPy, SciPy, MoSQITo, Sottek Hearing Model, soundfile, Python), the date and time (UTC), the file, the sample rate, the channels, the calibration
+          (mV/Pa and full-scale voltage, or &ldquo;not calibrated&rdquo;), the section, the field type, the metric with the standard it implements, the statistic or method
+          (stationary, N5), the spectrum parameters (scaling, Δf, window, averages, overlap) and the 1/3-octave method. The CSV files of System Analysis and of Data Acquisition also carry the version and the date.
+          The same version is shown in the footer of the app and under <K>About</K>; quote it when you publish results.
+        </P>
       </Section>
 
       {/* ── 11 ── */}

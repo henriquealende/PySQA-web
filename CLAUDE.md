@@ -34,6 +34,13 @@ Deployed on Render as one FastAPI service that also serves the built frontend. `
 - **Sessions** live in memory and in `tmp_sessions/` (ephemeral on Render: lost on restart; the browser keeps a copy of the uploaded files and restores them).
 - Colours: teal `#50b89e` time domain / primary, orange `#ed693b` frequency domain, amber `#ffa94d` envelope.
 
+## Version and provenance
+
+- **One version, one source:** `backend/version.py` (`__version__`). `GET /api/version` (and `/api/health`) return it with the library versions (`utils/provenance.py`);
+  the frontend reads it from there (footer, Documentation "About"). `frontend/package.json` and `package-lock.json` carry the same number: `dev-tests/test_provenance.py` fails when they differ. Bump all together.
+- **Every export carries provenance:** XLSX gets a "Metadata" sheet (`routers/export.py`, `meta` in the request), CSV starts with `# label: value` lines (`POST /api/export/metadata` for Post-Processing; `provenanceLines` in `api/provenance.ts`
+  for the FRF and Recording CSV). The server writes versions, UTC date, file, fs, channels, calibration and the standard of each metric (`METRIC_STANDARDS`: **add the new metric there**); the browser adds section, field type, statistic, spectrum parameters.
+
 ## Metrics (keys of `_dispatch_metric` in `services/audio_service.py`)
 
 | Key | What | Where it comes from | Field type |

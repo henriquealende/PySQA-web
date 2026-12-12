@@ -4,17 +4,18 @@
  */
 import type {
   EnvelopeParams, FieldType, TonalityPrecision, MetricKey, Section, SpectrogramParams, SpectrumParams, ViewMode,
-  WaveformData, SpectrumData,
+  WaveformData, SpectrumData, LoudnessMethod,
 } from '../types'
 import { metricLabel } from '../components/MetricSelector'
 import { t as tr } from '../i18n'
+import type { ExportMeta, MetaRow } from './provenance'
 import {
   fetchEnvelope, fetchMetric, fetchOctave, fetchSpectrogram, fetchSpectrum, fetchWaveform,
 } from './audioApi'
 
 export type Column = (number | string | null)[]
 export interface Sheet { id: string; name: string; columns: Record<string, Column> }
-export interface ExportData { label: string; sheets: Sheet[] }
+export interface ExportData { label: string; sheets: Sheet[]; meta: ExportMeta }
 
 export interface ExportRequest {
   sessionId: string
@@ -22,6 +23,7 @@ export interface ExportRequest {
   viewMode: ViewMode
   metricKey: MetricKey
   fieldType: FieldType
+  loudnessMethod?: LoudnessMethod
   precision?: TonalityPrecision
   octaveWeighting: string
   spectrogramParams: SpectrogramParams
@@ -73,6 +75,22 @@ function spectrumSheet(sp: SpectrumData): Sheet {
   return { id: 'spectrum', name: tr('pp.export.sheetSpectrum'), columns }
 }
 
+const sectionRow = (section: Section | null): MetaRow =>
+  [tr('pp.meta.section'), section ? tr('pp.meta.sectionValue', { a: section[0], b: section[1] }) : tr('pp.export.wholeFile')]
+
+function spectrumRows(sp: SpectrumData): MetaRow[] {
+  const u = sp.params
+  if (!u) return []
+  return [
+    [tr('pp.meta.specScaling'), u.scaling === 'psd' ? tr('pp.meta.specScalingPsd') : tr('pp.meta.specScalingSpectrum')],
+    [tr('pp.meta.specDf'), `${Number(u.df_hz.toPrecision(5))} Hz`],
+    [tr('pp.meta.specWindow'), u.window],
+    [tr('pp.meta.specAverages'), String(u.n_averages)],
+    [tr('pp.meta.specOverlap'), `${u.overlap_pct} %`],
+    [tr('pp.meta.specBlock'), u.single_block ? tr('pp.meta.samples', { n: u.nperseg }) + ' (1 FFT)' : tr('pp.meta.samples', { n: u.nperseg })],
+  ]
+}
+
 async function buildSheets(req: ExportRequest): Promise<ExportData> {
   const { sessionId: sid, audioId: aid } = req
   const section = req.section ?? null
@@ -96,7 +114,10 @@ async function buildSheets(req: ExportRequest): Promise<ExportData> {
     if (r.time_data) {
       sheets.push({ id: 'timevarying', name: tr('pp.export.sheetTimeVarying'), columns: { [tr('pp.export.colTime')]: r.time_data.t, [`${label} (${r.unit ?? ''})`]: r.time_data.values } })
     }
-    return { label, sheets }
+    const extra: MetaRow[] = [[tr('pp.meta.view'), label], sectionRow(section), [tr('pp.meta.fieldType'), tr(req.fieldType === 'diffuse' ? 'pp.meta.diffuse' : 'pp.meta.free')]]
+    if (req.metricKey === 'loudness_zwk') extra.push([tr('pp.meta.loudnessStat'), tr(req.loudnessMethod === 'stationary' ? 'pp.meta.stationary' : 'pp.meta.timevarying')])
+    if (req.metricKey === 'tonality_ecma') extra.push([tr('pp.meta.precision'), tr(req.precision === 'fast' ? 'pp.meta.fast' : 'pp.meta.exact')])
+    return { label, sheets, meta: { metric_key: req.metricKey, view: 'normal', extra } }
   }
 
   if (req.viewMode === 'spectrogram') {
@@ -104,7 +125,9 @@ async function buildSheets(req: ExportRequest): Promise<ExportData> {
     const columns: Record<string, Column> = { [tr('pp.export.colFrequency')]: d.f }
     const unit = d.unit ?? (d.calibrated ? 'dB SPL' : 'dBFS')      // every column is a level: say which one
     d.t.forEach((time, j) => { columns[`${time.toFixed(3)} s (${unit})`] = d.power_db.map((row) => row[j]) })
-    return { label: tr('pp.export.labelSpectrogram'), sheets: [{ id: 'spectrogram', name: tr('pp.export.sheetSpectrogram'), columns }] }
+    const p = req.spectrogramParams
+    const extra: MetaRow[] = [sectionRow(section), [tr('pp.meta.spectrogram'), tr('pp.meta.spectrogramValue', { nfft: p.nfft, overlap: p.overlap, window: p.window, dyn: p.dyn_range, unit })]]
+    return { label: tr('pp.export.labelSpectrogram'), sheets: [{ id: 'spectrogram', name: tr('pp.export.sheetSpectrogram'), columns }], meta: { view: 'spectrogram', extra } }
   }
 
   if (req.viewMode === 'octave') {
@@ -119,6 +142,7 @@ async function buildSheets(req: ExportRequest): Promise<ExportData> {
     return {
       label: tr('pp.export.labelOctave'),
       sheets: [{ id: 'octave', name: tr('pp.export.sheetThirdOctave'), columns }],
+      meta: { view: 'octave', extra: [sectionRow(section), [tr('pp.meta.weighting'), w === 'A' || w === 'C' ? w : 'Z (' + unit + ')']] },
     }
   }
 
@@ -149,12 +173,13 @@ async function buildSheets(req: ExportRequest): Promise<ExportData> {
         { id: 'envelope', name: tr('pp.export.sheetEnvelope'), columns: sigCols },
         { id: 'envspectrum', name: tr('pp.export.sheetEnvSpectrum'), columns: specCols },
       ],
+      meta: { view: 'envelope', extra: [sectionRow(section), [tr('pp.meta.envelope'), tr('pp.meta.envelopeValue', { ms: req.envelopeParams.smoothing_ms, lpf: req.envelopeParams.lpf_hz ? `${req.envelopeParams.lpf_hz} Hz` : '–' })]] },
     }
   }
 
   // Default view: waveform and spectrum
   const [wf, sp] = await Promise.all([fetchWaveform(sid, aid), fetchSpectrum(sid, aid, section, req.spectrumParams)])
-  return { label: tr('pp.export.labelWaveSpec'), sheets: [waveformSheet(wf), spectrumSheet(sp)] }
+  return { label: tr('pp.export.labelWaveSpec'), sheets: [waveformSheet(wf), spectrumSheet(sp)], meta: { view: 'spectrum', extra: [sectionRow(section), ...spectrumRows(sp)] } }
 }
 
 /** The tables of the view on screen. With a section, the analysis tables cover only that part. */

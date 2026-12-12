@@ -15,7 +15,8 @@ from fastapi.staticfiles import StaticFiles
 from routers import audio, processing, export, frf, feedback, auralization
 from services.audio_service import SectionError
 from services.session_store import InvalidIdError, audio_ram_mb, load_all_sessions, start_janitor
-from utils import limits
+from utils import limits, provenance
+from version import __version__
 from utils.lang import msg, set_lang
 
 # ── App ───────────────────────────────────────────────────────────────────────
@@ -25,7 +26,7 @@ async def lifespan(app: FastAPI):
     start_janitor()
     yield
 
-app = FastAPI(title="PySQA Web API", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="PySQA Web API", version=__version__, lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -115,7 +116,14 @@ def health():
             status[dep] = getattr(m, "__version__", "ok")
         except ImportError as e:
             status[dep] = f"MISSING: {e}"
-    return {"status": "ok", "dependencies": status, "limits": limits.describe(audio_ram_mb())}
+    return {"status": "ok", "version": __version__, "dependencies": status, "libraries": provenance.library_versions(),
+            "limits": limits.describe(audio_ram_mb())}
+
+
+@app.get("/api/version")
+def version():
+    """Application version and the versions of the libraries that decide the numbers (also written into every export)."""
+    return provenance.version_info()
 
 
 # ── Serve built frontend (must come AFTER API routes) ─────────────────────────

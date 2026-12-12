@@ -10,6 +10,7 @@ import { useT } from '../i18n'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Activity, Mic, BarChart2, BookOpen, Headphones, Menu, X, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import clsx from 'clsx'
+import { useVersionInfo, librariesText } from '../api/provenance'
 
 // AGPL-3.0 section 13: whoever uses the hosted service must be able to get the source of what runs.
 const REPO = 'https://github.com/henriquealende/PySQA-web'
@@ -68,6 +69,7 @@ function SideItem({ to, label, Icon, daqState, wide }: { to: string; label: stri
 
 export default function Layout() {
   const t = useT()
+  const ver = useVersionInfo()
   const [menuOpen, setMenuOpen] = useState(false)
   const [wide, setWide] = useState(initialWide)
   const toggleWide = () => setWide((w) => { try { localStorage.setItem(NAV_KEY, w ? '0' : '1') } catch { /* storage blocked */ } return !w })
@@ -182,6 +184,7 @@ export default function Layout() {
           <span>{t('footer.free')}</span>
           <a href={`${REPO}/blob/main/LICENSE`} target="_blank" rel="noreferrer" className="hover:text-teal underline">{t('footer.license')}</a>
           <a href={REPO} target="_blank" rel="noreferrer" className="hover:text-teal underline">{t('footer.source')}</a>
+          {ver && <Link to="/docs/sobre#versao" className="hover:text-teal" title={librariesText(ver)} data-testid="app-version">v{ver.version}</Link>}
         </footer>
       </div>
       <ToastContainer />

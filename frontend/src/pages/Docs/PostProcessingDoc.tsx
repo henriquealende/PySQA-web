@@ -738,6 +738,13 @@ export default function PostProcessingDoc() {
           <li><strong>XLSX:</strong> planilha com as tabelas dos dados exibidos, uma aba por tabela (por exemplo, forma de onda, espectro e métricas).</li>
           <li><strong>CSV:</strong> uma tabela por vez, gerada no próprio navegador, sem limite de tamanho. Se o trecho foi selecionado, o nome do arquivo o indica.</li>
         </UL>
+        <P>
+          <strong>Rastreabilidade.</strong> Todo XLSX (exportação de um arquivo e do Lote) tem uma aba <K>Metadata</K>, e todo CSV começa com linhas iniciadas por <code>#</code>, com: a versão do
+          PySQA Web e das bibliotecas (NumPy, SciPy, MoSQITo, Sottek Hearing Model, soundfile, Python), a data e a hora (UTC), o arquivo, a taxa de amostragem, os canais, a calibração
+          (mV/Pa e tensão de fundo de escala, ou “não calibrado”), o trecho, o tipo de campo, a métrica com a norma que ela implementa, a estatística ou o método
+          (estacionário, N5), os parâmetros do espectro (escala, Δf, janela, médias, sobreposição) e o método de 1/3 de oitava. Os CSV da análise de sistemas e da aquisição também levam a versão e a data.
+          A mesma versão aparece no rodapé do aplicativo e em <K>Sobre</K>; cite-a ao publicar resultados.
+        </P>
       </Section>
 
       {/* ── 11 ── */}

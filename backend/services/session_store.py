@@ -59,6 +59,8 @@ class AudioEntry:
     data: np.ndarray        # float64, normalised to [-1, 1]
     raw_path: Path          # WAV on disk (for streaming / export)
     calibration_pa: Optional[float] = None
+    sensitivity_mv_pa: Optional[float] = None   # as typed by the user (kept for the export metadata)
+    fs_voltage: Optional[float] = None
 
     # Cached computation results — persisted to JSON
     _cache: Dict = field(default_factory=dict)
@@ -126,6 +128,8 @@ def persist_session(session_id: str) -> None:
                 "duration_s":     entry.duration_s,
                 "raw_path":       str(entry.raw_path),
                 "calibration_pa": entry.calibration_pa,
+                "sensitivity_mv_pa": entry.sensitivity_mv_pa,
+                "fs_voltage":     entry.fs_voltage,
                 "cache":          safe_cache,
             }
         payload = {"session_id": session_id, "entries": entries_data}
@@ -166,6 +170,8 @@ def load_all_sessions() -> None:
                     data          = norm,
                     raw_path      = raw_path,
                     calibration_pa= meta.get("calibration_pa"),
+                    sensitivity_mv_pa= meta.get("sensitivity_mv_pa"),
+                    fs_voltage    = meta.get("fs_voltage"),
                 )
                 entry._cache = meta.get("cache", {})
                 _sessions[session_id][aid] = entry

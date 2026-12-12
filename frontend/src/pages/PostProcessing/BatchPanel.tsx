@@ -298,7 +298,17 @@ export default function BatchPanel() {
         )
       }
       if (notes.length) sheet.notes = notes
-      await exportXlsx(sessionId, selectedFiles.map(f => f.audio_id), [sheet])
+      // Provenance sheet: versions, date, the files with their calibration, the standard of each metric and what each column shows
+      const metricKeys = keys.filter(k => BATCH_METRICS.some(m => m.key === k))
+      const extra: [string, string][] = [
+        [t('pp.meta.view'), t('pp.batch.sheetName')],
+        [t('pp.meta.fieldType'), t(fieldType === 'diffuse' ? 'pp.meta.diffuse' : 'pp.meta.free')],
+        [t('pp.meta.batchStats'), metricKeys.map(k => `${keyLabel(k)}: ${t('pp.batch.stat.' + statOf(k))}`).join('; ')],
+      ]
+      if (metricKeys.includes('tonality_ecma')) extra.push([t('pp.meta.precision'), t(precision === 'fast' ? 'pp.meta.fast' : 'pp.meta.exact')])
+      if (annoyance.length) extra.push([t('pp.meta.batchModels'), t('pp.meta.silGlobal')])
+      if (withSection.length) extra.push([t('pp.meta.section'), withSection.map(f => `${f.name}: ${t('pp.meta.sectionValue', { a: sections[f.audio_id]![0], b: sections[f.audio_id]![1] })}`).join('; ')])
+      await exportXlsx(sessionId, selectedFiles.map(f => f.audio_id), [sheet], 'pysqa_export.xlsx', { metric_keys: metricKeys, view: 'batch', extra })
       toast.success(t('pp.batch.xlsxExported'))
     } catch(e:any) { toast.error(t('pp.batch.exportFailed')) }
   }

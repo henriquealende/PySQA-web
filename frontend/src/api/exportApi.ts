@@ -1,4 +1,5 @@
 import { apiFetch, errorText } from './http'
+import type { ExportMeta } from './provenance'
 
 const BASE = '/api/export'
 
@@ -19,12 +20,12 @@ export function slug(text: string): string {
 }
 
 export async function exportXlsx(
-  sessionId: string, audioIds: string[], plotData: any[], fileName = 'pysqa_export.xlsx',
+  sessionId: string, audioIds: string[], plotData: any[], fileName = 'pysqa_export.xlsx', meta?: ExportMeta,
 ): Promise<void> {
   const res = await apiFetch(sessionId, `${BASE}/xlsx`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ session_id: sessionId, audio_ids: audioIds, plot_data: plotData }),
+    body: JSON.stringify({ session_id: sessionId, audio_ids: audioIds, plot_data: plotData, ...(meta ? { meta } : {}) }),   // meta: adds the Metadata sheet
   })
   if (!res.ok) throw new Error(await errorText(res))
   downloadBlob(await res.blob(), fileName)
@@ -39,15 +40,16 @@ const quote = (v: Cell): string => {
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
 }
 
-export function csvFromColumns(columns: Record<string, Cell[]>): string {
+/** `headerLines` are written first, as they are (comment lines starting with `#`: the provenance of the numbers). */
+export function csvFromColumns(columns: Record<string, Cell[]>, headerLines: string[] = []): string {
   const names = Object.keys(columns)
   const rows = Math.max(0, ...names.map((n) => columns[n].length))
-  const out = [names.map(quote).join(',')]
+  const out = [...headerLines, names.map(quote).join(',')]
   for (let i = 0; i < rows; i++) out.push(names.map((n) => quote(columns[n][i])).join(','))
   return out.join('\r\n')
 }
 
-export function downloadCsv(columns: Record<string, Cell[]>, fileName: string): void {
+export function downloadCsv(columns: Record<string, Cell[]>, fileName: string, headerLines: string[] = []): void {
   // The byte order mark makes Excel read accents and symbols (µ, °) correctly
-  downloadBlob(new Blob(['﻿', csvFromColumns(columns)], { type: 'text/csv;charset=utf-8' }), fileName)
+  downloadBlob(new Blob(['﻿', csvFromColumns(columns, headerLines)], { type: 'text/csv;charset=utf-8' }), fileName)
 }
