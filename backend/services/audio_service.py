@@ -969,7 +969,7 @@ def apply_filter_to_entry(
 ) -> AudioEntry:
     from processing.filtering import apply_filter, FilterType
     ft = FilterType.from_label(filter_type)
-    mono = _mono(entry.data)
+    data = entry.data      # every channel is filtered (apply_filter takes (N,) or (N, channels), time on axis 0)
 
     if isinstance(cutoff, list) and len(cutoff) == 2:
         cutoff = (float(cutoff[0]), float(cutoff[1]))
@@ -977,7 +977,7 @@ def apply_filter_to_entry(
         cutoff = float(cutoff)
 
     filtered = apply_filter(
-        mono, entry.sample_rate,
+        data, entry.sample_rate,
         filter_type=ft,
         cutoff=cutoff,
         order=4,
@@ -998,8 +998,7 @@ def apply_window_to_entry(
     audio_id: Optional[str] = None,
 ) -> AudioEntry:
     from processing.windowing import apply_window
-    mono = _mono(entry.data)
-    windowed, _ = apply_window(mono, entry.sample_rate,
+    windowed, _ = apply_window(entry.data, entry.sample_rate,      # all channels get the same window
                                start_sample=start_sample,
                                end_sample=end_sample,
                                window_type=window_type)
@@ -1009,29 +1008,40 @@ def apply_window_to_entry(
 
 def apply_weighting_to_entry(entry: AudioEntry, curve: str, audio_id: Optional[str] = None) -> AudioEntry:
     from processing.filtering import apply_weighting
-    mono = _mono(entry.data)
-    weighted = apply_weighting(mono, entry.sample_rate, curve)
+    weighted = apply_weighting(entry.data, entry.sample_rate, curve)      # all channels
     tag = f"[{curve.upper()}-weight]"
     return _derive(entry, weighted, tag, audio_id)
 
 
 def apply_loudness_adj_to_entry(entry: AudioEntry, ref: AudioEntry, audio_id: Optional[str] = None) -> AudioEntry:
     loud = _LOUD or __import__('psychoacoustics.loudness', fromlist=['Loudness']).Loudness()
-    mono = _mono(entry.data)
-    ref_mono = _mono(ref.data)
+    # The gain is computed once, on the louder channel of each file, and applied to every channel of *entry*,
+    # so the interaural level difference of a stereo / binaural recording is kept.
     # Two full ISO 532-1 runs: the same memory cost as the metric itself, so it takes the
     # same compute slot and passes the same budget check.
     def stationary_loudness(x, sr_):
         return float(loud.loudnessZWK(x, sr_, field_type="free", compute_time_varying=False)[1])
 
+    def loudest_channel(data, sr_):
+        """(1-D signal, stationary loudness) of the louder channel."""
+        if data.ndim == 1:
+            return data, stationary_loudness(data, sr_)
+        best = None
+        for ch in range(data.shape[1]):
+            x = data[:, ch]
+            n = stationary_loudness(x, sr_)
+            if best is None or n > best[1]:
+                best = (x, n)
+        return best
+
     with limits.heavy_slot():
         for e in (entry, ref):
             limits.check_budget("loudness_zwk", e.duration_s, e.sample_rate, audio_ram_mb(), can_select=False,
                                 time_kind="")      # the stationary loudness of the match is quick: only memory limits it
-        ref_global = stationary_loudness(ref_mono, ref.sample_rate)
-        src_global = stationary_loudness(mono, entry.sample_rate)
+        _, ref_global = loudest_channel(ref.data, ref.sample_rate)
+        mono, src_global = loudest_channel(entry.data, entry.sample_rate)
         if src_global < 1e-6 or ref_global < 1e-6:
-            return _derive(entry, mono, "[loudness_adj]", audio_id)
+            return _derive(entry, entry.data, "[loudness_adj]", audio_id)
         # Loudness grows with amplitude to the power of about 0.6, not linearly, so multiplying by the ratio of the two
         # loudnesses would land well short. Start from that power law, then correct on the measured loudness
         # (a few passes of a secant search on log N against log gain).
@@ -1048,4 +1058,4 @@ def apply_loudness_adj_to_entry(entry: AudioEntry, ref: AudioEntry, audio_id: Op
                     exponent = slope
             last = (scale, got)
             scale *= (ref_global / got) ** (1.0 / exponent)
-    return _derive(entry, mono * scale, "[loudness_adj]", audio_id)
+    return _derive(entry, entry.data * scale, "[loudness_adj]", audio_id)
