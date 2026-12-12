@@ -16,6 +16,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   (type, area, priority, status), milestones per phase, `CONTRIBUTING.md`, this changelog, grouped Dependabot updates, and a release
   workflow that tags every new version after CI passes.
 
+### Removed
+- Plans, audits and work notes are no longer kept on `main` (their tasks are GitHub issues): `AUDITORIA_2026-12.md`,
+  `PLANO_PREPARACAO_AUDIOS.md`, `docs/IPM_*.md`; also the obsolete ngrok script `start_share.bat` and `dev-tests/archive/`.
+
 ### Changed
 - Render deploys `main` only after the GitHub checks pass (`autoDeployTrigger: checksPass` in `render.yaml`).
 

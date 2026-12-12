@@ -22,24 +22,19 @@ Repositório = esta pasta (`PySQA web`). Deploy: Render (`render.yaml`), um úni
 | `dev-tests/` | verificações de desenvolvimento (não fazem parte do app) | ver abaixo |
 | `render.yaml` | Blueprint do Render | em uso |
 | `start_backend.*`, `start_frontend.*` | subir o app local (o README os cita) | em uso |
-| `start_share.bat` + `ngrok.exe` | compartilhar via túnel ngrok (antes do Render) | obsoleto |
 
-## Código órfão no git
+## Fora da `main`
 
-Nenhum: `graph_utils.py` e `audio_utils.py` (código do PySQA desktop) já não existem no repositório.
+Planos, auditorias e notas de trabalho não ficam no repositório: cada tarefa é uma issue (ver `CONTRIBUTING.md`). Removidos em 12/12/2026,
+e ainda no histórico do git (commit `ba0887e`): `AUDITORIA_2026-12.md`, `PLANO_PREPARACAO_AUDIOS.md`, `docs/IPM_AUDITORIA.md`,
+`docs/IPM_PROPOSTAS_TESE.md`, `start_share.bat` (túnel ngrok, anterior ao Render) e `dev-tests/archive/` (diagnósticos de uso único).
+Arquivos locais ignorados pelo git: `backend/tmp_sessions/` (sessões; apagar com o servidor parado), `backend/feedback/` (relatos de bug).
 
-## Candidatos a limpeza
+## Dependências
 
-1. **`start_share.bat` e `ngrok.exe` (32 MB)** — o ngrok não é mais necessário com o Render. `ngrok.exe` já está no `.gitignore` (só ocupa disco); o `.bat` está versionado.
-2. **`backend/tmp_sessions/` (94 itens, 128 MB)** — sessões locais antigas; ignorado pelo git; apagar com o servidor parado.
-3. **Fora do repositório** (pasta `PySQA-Web/`, acima desta):
-   - `CLAUDE.md` (10 KB, de 29/05) — versão antiga e desatualizada, duplica o do repositório.
-   - `PySQA_Web_Plan.md` — plano original de maio; histórico.
-   - `zinOxI1C` (69 KB) — arquivo zip sem extensão, de 28/05, com cópia antiga dos scripts `start_*`. Lixo.
-   - `.claude/` — `launch.json` e `start-frontend.cjs` do preview; úteis só para a ferramenta.
-4. **Dependências**: `aiofiles` foi removido (nada importa). `tqdm` e `bottleneck` são exigidos pelo `sottek-hearing-model` (continuam instalados; `bottleneck` fica listado). `matplotlib` só em `mpi_legacy.py`, num método de diagnóstico opcional. As versões estão fixadas em `requirements.txt` (diretas) e `requirements-lock.txt` (completo).
-5. **`CLAUDE.md` do repositório** — lista como "faltando" itens que já foram feitos (calibração, opções de spectrogram/envelope/octave, field type, annoyance, FRF, aquisição). Vale reescrever.
-6. **`dev-tests/`** — 24 arquivos. Testes de verdade: `test_*.py` e `test_*.js`. Scripts de uso único/diagnóstico (candidatos a arquivar): `memexp.py`, `probe_wav.py`, `recv.py`, `seed_fidelity.py`, `check_exports.py`, `drive.py`, `stress.py`, `docker-test/` (simulavam o plano Starter de 512 MB, já trocado pelo Standard). `edits.py` é um workaround do Edit no OneDrive.
+`tqdm` e `bottleneck` são exigidos pelo `sottek-hearing-model`. `matplotlib` só em `mpi_legacy.py`, num método de diagnóstico opcional.
+As versões estão fixadas em `requirements.txt` (diretas) e `requirements-lock.txt` (completo). `dev-tests/edits.py` é a ajuda para editar
+arquivos na pasta do OneDrive (ver `CLAUDE.md`).
 
 ## Falsos órfãos (parecem sem uso, mas estão em uso)
 

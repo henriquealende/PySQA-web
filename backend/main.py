@@ -30,7 +30,7 @@ app = FastAPI(title="PySQA Web API", version=__version__, lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],          # open for ngrok / any origin
+    allow_origins=["*"],          # any origin (to be restricted: issue #40)
     allow_credentials=False,      # must be False when allow_origins=["*"]
     allow_methods=["*"],
     allow_headers=["*"],

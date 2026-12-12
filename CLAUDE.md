@@ -2,7 +2,7 @@
 
 Web version of PySQA (Python Sound Quality Analyser, desktop, PySide6): same layout and features, in the browser. Four modules: Post-Processing
 (the main workbench), System Analysis (FRF), Data Acquisition (recording) and Audio Preparation (auralization), plus a Documentation page.
-Deployed on Render as one FastAPI service that also serves the built frontend. `PROJECT_MAP.md` says what every folder is and what is obsolete;
+Deployed on Render as one FastAPI service that also serves the built frontend. `PROJECT_MAP.md` says what every folder is;
 `README.md` is the user-facing description (keep its metric table and feature checklist in step with the code).
 
 ## Working rules (read first)
@@ -13,9 +13,7 @@ Deployed on Render as one FastAPI service that also serves the built frontend. `
   replaces an exact, unique string and aborts when it does not match exactly once (`dev-tests/edits.py` is the helper); write whole new files with a
   heredoc or a file commit. Keep each file's line endings (most are LF; `frontend/src/i18n/locales/*/plot.ts` and part of `refs.ts` have CRLF).
   Afterwards check `git diff --stat`: a file that lost lines was truncated.
-- **Paths.** Windows: `C:\Users\alend\OneDrive\Documentos\UFSC\PÓS-DOUTORADO\PSYCHOBOX\PySQA-Web\PySQA-Web\PySQA web\` (this repository; note the space in
-  `PySQA web`). From a Linux shell on the device: `$HOME/mnt/PSYCHOBOX/PySQA-Web/PySQA-Web/PySQA web`. The folders above the repository
-  (`PySQA-Web/CLAUDE.md`, `PySQA_Web_Plan.md`, `zinOxI1C`) are old; ignore them.
+- **Paths.** On the maintainer's computer the checkout is a folder named `PySQA web` (note the space) inside OneDrive; folders above it are old, ignore them.
 - **Running things.** `backend/.venv` is a Windows virtualenv: use `.venv\Scripts\python.exe` on Windows. In a Linux shell install the requirements
   (`pip install -r backend/requirements.txt`) and run from `backend/`. `requirements.txt` pins the **direct** dependencies with `==` (what Render installs); `requirements-lock.txt` is the full
   transitive environment the tests and `validation.json` were produced with (reproduce a result: `pip install -r requirements-lock.txt`). Bump a pin on purpose, run all tests, regenerate `validation.json`, update the lock (Python 3.12 like Render and CI: `uv pip compile requirements.txt --python-version 3.12 --python-platform x86_64-manylinux_2_28 --no-annotate`; a pin that needs Python 3.13 breaks CI). Tests also need `requirements-dev.txt` (`httpx2`). Start locally with `start_backend.ps1` and `start_frontend.ps1`; the Vite dev server
@@ -103,7 +101,7 @@ the code's own output; a doubtful reference is left out or marked `source_checke
 Run from `backend/` with the virtualenv's Python. Server tests start their own server on a port 83xx (they need the whole backend, including `auralization/catalog.json`):
 `test_jobs`, `test_fidelity`, `test_section`, `test_limits`, `test_ids`, `test_export` (149 checks, all must end `FAILS: 0 []`), plus `test_lang` and `test_aural` (needs `h5py`).
 No server: `test_frf`, `test_extra_metrics`, `test_batch_limits`, `test_static_paths`, `test_channels`, `test_octave_iec`, `test_spectrum_welch`, `test_spectrogram_cal`, `test_loudness_n5`, `test_calibrator` (TestClient), `test_removed_metric` (TestClient), `test_levels_modulation` (TestClient: levels, modulation, reference sounds router and an upload round trip). `test_aweight.js` and `test_worklet.js` run under Node. `bench_ecma.py` benchmarks the ECMA-418-2 code against the
-package. `archive/` holds one-off diagnostics. When a new metric touches `limits.py`, run at least `test_limits`, `test_section` and `test_extra_metrics`.
+package. When a new metric touches `limits.py`, run at least `test_limits`, `test_section` and `test_extra_metrics`.
 
 ## Hosting limits (Render Standard: 2 GB, 1 CPU, ephemeral disk)
 
