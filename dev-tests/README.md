@@ -23,6 +23,8 @@ coherence, impact averaging, mode detection and damping, and the UFF/WAV/CSV rea
 `test_static_paths` (no server, `TestClient` with a fake `frontend/dist` set through `PYSQA_DIST_DIR`): the SPA fallback must not serve files outside the
 dist folder (encoded `..` segments), normal files, `/assets` and SPA routes still work, and a 500 response carries an error id and no traceback.
 
+`test_formats` (no server, `TestClient`): the upload reads WAV, FLAC and AIFF with one reader (`utils/audio_io.py`): bit-for-bit the numbers of the previous scipy reader for 8/16/24/32-bit integer and 32/64-bit float WAV (extreme samples included); FLAC 16/24-bit equals the WAV of the same samples (waveform, spectrum, metric), is stored and streamed as it came; AIFF is rewritten as float WAV; MP3/Ogg (also renamed to .wav) and damaged files are refused with a readable 400; the limits act from the header; a FLAC session survives a restart and the re-upload of the stored original; 64-bit PCM WAV still loads through the scipy fallback.
+
 `test_channels` (no server): filter, window, weighting and loudness adjustment keep both channels of a stereo file independent (the loudness gain comes from
 the louder channel and is the same on both, so the interaural level difference stays), and metric results carry the `calibrated` flag.
 

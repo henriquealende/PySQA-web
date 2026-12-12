@@ -27,7 +27,7 @@ export default function PostProcessingDocEn() {
       <Section id="visao-geral" title="Overview">
         <P>The typical workflow has five steps:</P>
         <ol className="text-sm text-slate-200 leading-relaxed list-decimal pl-5 flex flex-col gap-1 max-w-[72ch]">
-          <li><strong>Import:</strong> drag WAV files onto the import area or click to choose them. You can upload several at once.</li>
+          <li><strong>Import:</strong> drag WAV or FLAC files onto the import area or click to choose them. You can upload several at once.</li>
           <li><strong>Choose the view:</strong> Time & Frequency (waveform + spectrum), Spectrogram, 1/3 Octave or Envelope. For a psychoacoustic metric, pick it in <K>Metric</K>.</li>
           <li><strong>Process (optional):</strong> the edit button of each file opens filters, windows, weightings and loudness adjustment. The result becomes a <em>new file</em>; the original is never changed.</li>
           <li><strong>Compare and analyze in batch:</strong> overlay up to eight files (<K>Compare with</K>, with the Δ mode) or use <K>Batch</K> to compute several metrics on several files.</li>
@@ -36,6 +36,21 @@ export default function PostProcessingDocEn() {
         <Callout kind="info" title="One channel at a time">
           In stereo files the waveform, spectrum, 1/3-octave and envelope show <strong>both channels</strong> (time charts: left in green, right in violet; frequency charts: left in orange, right in blue), and the spectrogram has an <strong>L / R</strong> switch. The <strong>metrics</strong> use only the <strong>left channel</strong>: computing both would double the processing time, and the screen warns you when this applies. To get metrics for the right channel, first split it into a mono file.
         </Callout>
+      </Section>
+
+      {/* ── 1b ── */}
+      <Section id="formatos" title="File formats and channels">
+        <P>
+          The server reads <strong>WAV</strong> (8, 16, 24 or 32-bit integer; 32 or 64-bit float; extended header; A-law and μ-law), <strong>FLAC</strong> (16 or 24 bits) and <strong>AIFF</strong> with a single library
+          (libsndfile, through <em>soundfile</em>). Every format becomes the same internal signal: 64-bit floating-point numbers with full scale at 1.0 (the integer divided by 2<sup>bits−1</sup>),
+          so a FLAC gives results identical, number for number, to the WAV of the same samples.
+        </P>
+        <UL>
+          <li><strong>FLAC</strong> is lossless compression: the original file is kept and played as it came (every current browser plays FLAC).</li>
+          <li><strong>AIFF</strong> is accepted but rewritten as a 32-bit float WAV (Chrome and Firefox do not play AIFF). No sample is lost.</li>
+          <li><strong>MP3, Ogg Vorbis and Opus are not accepted</strong>: they are lossy, and a sound-quality measurement on them would measure the codec. The content is checked, not only the name: an MP3 renamed to <K>.wav</K> is refused too.</li>
+          <li>Duration and memory limits are checked from the header, before decoding, for every format. The copy kept in the browser (to restore the session after a server restart) is the original file and is uploaded again as it is.</li>
+        </UL>
       </Section>
 
       {/* ── 2 ── */}

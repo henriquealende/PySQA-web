@@ -9,6 +9,7 @@ import { AudioFile } from '../types'
 import { fetchWaveform } from '../api/audioApi'
 import LiveFilterPreview from './LiveFilterPreview'
 import { applyFilter, applyWindow, applyWeighting, applyLoudnessAdj } from '../api/processingApi'
+import { AUDIO_EXT_RE } from '../utils/audioFormats'
 
 // ── Colours ───────────────────────────────────────────────────────────────────
 const C_TEAL   = '#50b89e'
@@ -417,7 +418,7 @@ export default function ProcessingModal({
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b border-border shrink-0">
           <span className="text-sm font-semibold text-white truncate max-w-xs" title={audioName}>
-            {t('pp.proc.header', { name: audioName.replace(/\.wav$/i, '') })}
+            {t('pp.proc.header', { name: audioName.replace(AUDIO_EXT_RE, '') })}
           </span>
           <button onClick={onClose} aria-label={t('pp.proc.close')} className="text-muted hover:text-white transition-colors ml-2">
             <X size={15} />

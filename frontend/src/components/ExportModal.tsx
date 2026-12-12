@@ -8,6 +8,7 @@ import { buildExport, rowCount, ExportData, type ExportFile } from '../api/expor
 import { letterOf } from '../utils/compare'
 import { fetchMetadata } from '../api/provenance'
 import { useT, currentLocale } from '../i18n'
+import { AUDIO_EXT_RE } from '../utils/audioFormats'
 
 interface Props {
   sessionId: string
@@ -42,7 +43,7 @@ export default function ExportModal({ sessionId, audioId, audioName, onClose }: 
   const [error, setError]         = useState('')
   const [csvSheet, setCsvSheet]   = useState('')
   const [busy, setBusy]           = useState<'xlsx' | 'csv' | null>(null)
-  const base = audioName.replace(/\.wav$/i, '')
+  const base = audioName.replace(AUDIO_EXT_RE, '')
   const ids = view.files.map((f) => f.audioId)                                  // A first, then the compared files
   const suffix = ids.length > 1 && view.viewMode !== 'spectrogram' ? `_vs-${ids.length - 1}` : ''
 

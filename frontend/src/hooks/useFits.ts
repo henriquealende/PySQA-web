@@ -2,6 +2,7 @@ import { useStore } from '../store/useStore'
 import { toSection } from '../components/SectionBar'
 import { checkFit, sectionLength, type FitCheck, type LimitsTable } from '../utils/fits'
 import type { AudioFile, Section } from '../types'
+import { AUDIO_EXT_RE } from '../utils/audioFormats'
 
 /** A file (or its section) that is longer than the metric accepts on this server. */
 export interface FitItem {
@@ -25,7 +26,7 @@ export function misfits(table: LimitsTable | null | undefined, metric: string, p
   for (const e of entries) {
     const workS = workSeconds(e.file, e.section)
     const c: FitCheck = checkFit(table, metric, workS, e.file.sample_rate, precision)
-    if (c.limited && !c.fits && c.fitsS != null) out.push({ id: e.file.audio_id, name: e.name ?? e.file.name.replace(/\.wav$/i, ''), letter: e.letter, workS, fitsS: c.fitsS, bound: c.bound, duration: e.file.duration_s, section: e.section })
+    if (c.limited && !c.fits && c.fitsS != null) out.push({ id: e.file.audio_id, name: e.name ?? e.file.name.replace(AUDIO_EXT_RE, ''), letter: e.letter, workS, fitsS: c.fitsS, bound: c.bound, duration: e.file.duration_s, section: e.section })
   }
   return out
 }

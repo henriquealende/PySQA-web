@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel
 
 from services.session_store import get_entry
-from utils import limits, provenance
+from utils import audio_io, limits, provenance
 from utils.lang import msg
 
 router = APIRouter()
@@ -24,7 +24,7 @@ def export_wav(session_id: str, audio_id: str):
         raise HTTPException(404, msg("Áudio não encontrado", "Audio not found"))
     return FileResponse(
         path=str(entry.raw_path),
-        media_type="audio/wav",
+        media_type=audio_io.media_type(entry.raw_path),
         filename=entry.name,
         headers={"Content-Disposition": f'attachment; filename="{entry.name}"'},
     )

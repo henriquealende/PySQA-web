@@ -28,7 +28,7 @@ export default {
   'plot.set': 'Definir',
   'plot.settings': 'Configurações',
   'plot.apply': 'Aplicar',
-  'plot.empty': 'Importe um arquivo WAV para começar',
+  'plot.empty': 'Importe um arquivo WAV ou FLAC para começar',
 
   'plot.spec.overlap': 'Sobreposição (%)',
   'plot.spec.window': 'Janela',

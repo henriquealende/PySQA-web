@@ -2,7 +2,7 @@
 
 **Sound quality analysis in your browser, with no programming needed.**
 
-PySQA Web is the web version of [PySQA](https://github.com/henriquealende/PySQA) (Python Sound Quality Analyser). You give it sound recordings (WAV files, or a microphone) and it shows you what they look like and how they are *perceived*: how loud, how sharp, how rough, how tonal. It also helps you measure how a structure vibrates and prepare listening-test sounds.
+PySQA Web is the web version of [PySQA](https://github.com/henriquealende/PySQA) (Python Sound Quality Analyser). You give it sound recordings (WAV or FLAC files, or a microphone) and it shows you what they look like and how they are *perceived*: how loud, how sharp, how rough, how tonal. It also helps you measure how a structure vibrates and prepare listening-test sounds.
 
 You do not need to write code, install audio tools or know signal processing. Open the page, drop a file, click a metric.
 
@@ -40,7 +40,7 @@ If something goes wrong, every page has a **Report a bug** button at the bottom 
 
 ### Post-Processing
 
-The main workbench. Load WAV files, look at them in four ways, compute psychoacoustic metrics, clean the sound with filters and compare files.
+The main workbench. Load WAV or FLAC files, look at them in four ways, compute psychoacoustic metrics, clean the sound with filters and compare files.
 
 ![Post-Processing, start screen](docs/img/post-start.png)
 
@@ -159,7 +159,7 @@ A full help section inside the app, in Portuguese and English, with the theory, 
 
 | Term | Meaning |
 |---|---|
-| **WAV** | An uncompressed audio file; the format this app reads |
+| **WAV**, **FLAC** | An uncompressed audio file, and its lossless compressed relative; the formats this app reads (AIFF too) |
 | **dBFS** | Level relative to the largest value the file can hold. Always negative; without calibration this is all the app can say |
 | **dB SPL** | Real sound pressure level (re 20 µPa). Needs a calibrated microphone |
 | **dB(A)** | A level weighted to follow human hearing; the usual choice for noise |
@@ -412,7 +412,7 @@ PySQA web/
 
 | Feature | Status |
 |---------|--------|
-| WAV upload (drag-and-drop or click) | Done |
+| WAV upload (drag-and-drop or click); FLAC (16/24-bit) and AIFF too, MP3/Ogg refused (lossy) | Done |
 | File list with metadata | Done |
 | Waveform + averaged Spectrum (Welch; level per line or PSD; block, overlap and window chosen) | Done |
 | Spectrogram (STFT heatmap) | Done |

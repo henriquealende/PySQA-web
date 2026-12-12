@@ -5,6 +5,7 @@ import { analysisFiles } from '../utils/fileRoles'
 import { MAX_COMPARED_FILES, FILE_COLORS, assignColors } from '../utils/compare'
 import { useMemo } from 'react'
 import { useT } from '../i18n'
+import { AUDIO_EXT_RE } from '../utils/audioFormats'
 
 /**
  * Side-panel list of the files to overlay on the selected one: a checkbox and a colour dot per file (the dot is the file's colour in every chart),
@@ -49,7 +50,7 @@ export default function CompareSelect() {
                 <input type="checkbox" className="accent-teal" checked={on} disabled={disabled} onChange={() => toggleCompare(f.audio_id)} data-testid="compare-check" />
                 <span className="h-2.5 w-2.5 shrink-0 rounded-full border" style={on ? { background: colorOf(f.audio_id), borderColor: colorOf(f.audio_id) } : { borderColor: colorOf(f.audio_id) }} aria-hidden="true" />
                 {letter && <span className="font-semibold" style={{ color: colorOf(f.audio_id) }}>{letter}</span>}
-                <span className={clsx('min-w-0 flex-1 truncate', on ? 'text-white' : 'text-slate-300')}>{f.name.replace(/\.wav$/i, '')}</span>
+                <span className={clsx('min-w-0 flex-1 truncate', on ? 'text-white' : 'text-slate-300')}>{f.name.replace(AUDIO_EXT_RE, '')}</span>
               </label>
             </li>
           )

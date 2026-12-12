@@ -1,3 +1,4 @@
+import { AUDIO_EXT_RE } from './audioFormats'
 export type Column = (number | string | null)[]
 export interface Sheet { id: string; name: string; columns: Record<string, Column> }
 
@@ -24,7 +25,7 @@ export function mergeSheets(fileColumn: string, parts: { file: { letter: string;
     const same = (c: Column | undefined) => !!c && c.length === axisA.length && c.every((v, i) => v === axisA[i])
     const columns: Record<string, Column> = { [axisName]: axisA }
     per.forEach(({ file, sheet: sh }, i) => {
-      const tag = `[${file.letter} ${file.name.replace(/\.wav$/i, '')}]`
+      const tag = `[${file.letter} ${file.name.replace(AUDIO_EXT_RE, '')}]`
       const axis = sh.columns[axisName]
       if (i > 0 && !same(axis)) columns[`${axisName} ${tag}`] = axis ?? []
       Object.keys(sh.columns).slice(1).forEach((n) => { columns[parts.length > 1 ? `${n} ${tag}` : n] = sh.columns[n] })

@@ -5,6 +5,7 @@ import { newClientId } from '../../api/http'
 import { toast } from '../../store/useToast'
 import { useT } from '../../i18n'
 import type { AudioFile, BatchRow, BatchSkip, MetricKey, Section } from '../../types'
+import { AUDIO_EXT_RE } from '../../utils/audioFormats'
 
 export interface BatchProgressState { step: number; total: number; label: string; startedAt: number; etaTotal: number | null }
 
@@ -62,7 +63,7 @@ export function useBatchRun() {
         const row: BatchRow = { audio_id: f.audio_id, name: f.name, section: sec, calSens: calibrations[f.audio_id] ?? null, uncalibrated: !calibrations[f.audio_id] }
         for (const m of metrics) {
           if (ctrl.signal.aborted) throw new DOMException('cancelled', 'AbortError')
-          setProgress(p => ({ ...p, label: `${f.name.replace(/\.wav$/i, '')} · ${keyLabel(m)}` }))
+          setProgress(p => ({ ...p, label: `${f.name.replace(AUDIO_EXT_RE, '')} · ${keyLabel(m)}` }))
           try {
             const res = await fetchMetric(sessionId, f.audio_id, m, fieldType, sec, { signal: ctrl.signal, job: newClientId(), precision })
             row[m] = res.global ?? null

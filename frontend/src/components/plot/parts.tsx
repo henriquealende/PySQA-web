@@ -1,6 +1,7 @@
 import { Loader2, Settings } from 'lucide-react'
 import { useStore } from '../../store/useStore'
 import { useT } from '../../i18n'
+import { AUDIO_EXT_RE } from '../../utils/audioFormats'
 
 // ─── Helper components ───────────────────────────────────────────────────────
 export function Spinner() {
@@ -61,7 +62,7 @@ export function CompareBadge({ name, color }: { name: string; color: string }) {
     <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[11px]"
       style={{ borderColor: color + '60', background: color + '15', color }}>
       <span className="w-2 h-2 rounded-full shrink-0" style={{ background: color }} />
-      {name.replace(/\.wav$/i, '')}
+      {name.replace(AUDIO_EXT_RE, '')}
     </div>
   )
 }

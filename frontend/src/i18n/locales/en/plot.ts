@@ -28,7 +28,7 @@ export default {
   'plot.set': 'Set',
   'plot.settings': 'Settings',
   'plot.apply': 'Apply',
-  'plot.empty': 'Import a WAV file to begin',
+  'plot.empty': 'Import a WAV or FLAC file to begin',
 
   'plot.spec.overlap': 'Overlap (%)',
   'plot.spec.window': 'Window',

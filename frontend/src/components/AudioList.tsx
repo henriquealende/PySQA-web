@@ -3,6 +3,7 @@ import clsx from 'clsx'
 import { AudioFile } from '../types'
 import { useStore } from '../store/useStore'
 import { useT } from '../i18n'
+import { AUDIO_EXT_RE } from '../utils/audioFormats'
 
 interface Props {
   files: AudioFile[]
@@ -45,7 +46,7 @@ export default function AudioList({ files, selectedId, onSelect, onRemove, onEdi
               className={clsx('text-xs font-semibold truncate pr-12', active ? 'text-white' : 'text-slate-200')}
               title={f.name}
             >
-              {f.name.replace(/\.wav$/i, '')}
+              {f.name.replace(AUDIO_EXT_RE, '')}
             </span>
             {/* Meta */}
             <span className="text-xs text-muted mt-0.5">

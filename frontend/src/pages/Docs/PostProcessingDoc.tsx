@@ -27,7 +27,7 @@ export default function PostProcessingDoc() {
       <Section id="visao-geral" title="Visão geral">
         <P>O fluxo típico de trabalho tem cinco passos:</P>
         <ol className="text-sm text-slate-200 leading-relaxed list-decimal pl-5 flex flex-col gap-1 max-w-[72ch]">
-          <li><strong>Importar:</strong> arraste arquivos WAV para a área de importação ou clique para escolher. É possível enviar vários de uma vez.</li>
+          <li><strong>Importar:</strong> arraste arquivos WAV ou FLAC para a área de importação ou clique para escolher. É possível enviar vários de uma vez.</li>
           <li><strong>Escolher a vista:</strong> Tempo e frequência (forma de onda + espectro), Espectrograma, 1/3 de oitava ou Envelope. Para uma métrica psicoacústica, escolha-a em <K>Métrica</K>.</li>
           <li><strong>Processar (opcional):</strong> o botão de edição de cada arquivo abre filtros, janelas, ponderações e ajuste de loudness. O resultado vira um <em>novo arquivo</em>; o original nunca é alterado.</li>
           <li><strong>Comparar e analisar em lote:</strong> sobreponha até oito arquivos (<K>Comparar com</K>, com o modo Δ) ou use <K>Lote</K> para calcular várias métricas em vários arquivos.</li>
@@ -36,6 +36,21 @@ export default function PostProcessingDoc() {
         <Callout kind="info" title="Um canal por vez">
           Em arquivos estéreo, a forma de onda, o espectro, o 1/3 de oitava e o envelope mostram os <strong>dois canais</strong> (nos gráficos de tempo, esquerdo em verde e direito em violeta; nos de frequência, esquerdo em laranja e direito em azul), e o espectrograma tem uma chave <strong>L / R</strong>. As <strong>métricas</strong> usam só o <strong>canal esquerdo</strong>: calcular os dois dobraria o tempo de processamento, e a tela avisa quando isso vale. Para obter métricas do canal direito, separe-o antes em um arquivo mono.
         </Callout>
+      </Section>
+
+      {/* ── 1b ── */}
+      <Section id="formatos" title="Formatos de arquivo e canais">
+        <P>
+          O servidor lê, com uma única biblioteca (libsndfile, pelo <em>soundfile</em>), arquivos <strong>WAV</strong> (inteiro de 8, 16, 24 ou 32 bits; ponto flutuante de 32 ou 64 bits; cabeçalho estendido; A-law e μ-law),
+          <strong> FLAC</strong> (16 ou 24 bits) e <strong>AIFF</strong>. Todos viram o mesmo sinal interno: números de ponto flutuante de 64 bits com o fundo de escala em 1,0 (inteiro dividido por 2<sup>bits−1</sup>),
+          de modo que um FLAC dá resultados idênticos, número por número, aos do WAV com as mesmas amostras.
+        </P>
+        <UL>
+          <li><strong>FLAC</strong> é compactação sem perdas: o arquivo original é guardado como veio e tocado como veio (todos os navegadores atuais tocam FLAC).</li>
+          <li><strong>AIFF</strong> é aceito, mas é regravado como WAV de ponto flutuante de 32 bits (o Chrome e o Firefox não tocam AIFF). Nenhuma amostra se perde.</li>
+          <li><strong>MP3, Ogg Vorbis e Opus não são aceitos</strong>: são formatos com perdas, e uma medição de qualidade sonora sobre eles mediria o codec. O conteúdo é conferido, não só o nome: um MP3 renomeado para <K>.wav</K> também é recusado.</li>
+          <li>Os limites de duração e de memória são conferidos pelo cabeçalho, antes de decodificar, para qualquer formato. A cópia guardada no navegador (para restaurar a sessão depois de um reinício do servidor) é o arquivo original e é reenviada tal qual.</li>
+        </UL>
       </Section>
 
       {/* ── 2 ── */}

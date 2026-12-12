@@ -6,7 +6,6 @@ import re
 from pathlib import Path
 from typing import Dict, List, Optional
 
-import soundfile as sf
 import anyio
 from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, Request, UploadFile, Query
 from fastapi.responses import FileResponse
@@ -17,7 +16,7 @@ from services import calibrator_service
 from services.session_store import (
     add_entry, check_session_id, ensure_room, get_entry, list_entries, new_audio_id, remove_entry, persist_session
 )
-from utils import limits
+from utils import audio_io, limits
 from utils.lang import msg
 from utils.series_stats import default_batch_statistic, pick_statistic
 
@@ -90,17 +89,28 @@ async def upload_audio(
     check_session_id(session_id)
     results = []
     for index, f in enumerate(files):
-        if not f.filename.lower().endswith(".wav"):
-            raise HTTPException(400, msg(f"{f.filename} não é um arquivo WAV", f"{f.filename} is not a WAV file"))
+        if not audio_io.is_supported_name(f.filename):
+            raise HTTPException(400, msg(f"{f.filename}: formato não aceito. Use WAV, FLAC ou AIFF (sem perdas).",
+                                         f"{f.filename}: format not accepted. Use WAV, FLAC or AIFF (lossless)."))
         data = await _read_upload(f)
-        try:                                   # header only: no decoding before the limits are checked
-            info = sf.info(io.BytesIO(data))
-        except Exception:
-            info = None
-        if info is not None and info.samplerate:
+        info = audio_io.describe(data)         # header only: no decoding before the limits are checked
+        if info is not None:
+            if info.format not in audio_io.ACCEPTED_FORMATS:       # the content decides, not the name (an MP3 renamed to .wav)
+                raise HTTPException(400, msg(f"{f.filename}: o conteúdo do arquivo não é WAV, FLAC nem AIFF (sem perdas).",
+                                             f"{f.filename}: the content of the file is not WAV, FLAC or AIFF (lossless)."))
             limits.check_upload_audio(f.filename, info.frames / info.samplerate)
-            ensure_room(session_id, info.frames * info.channels * 8 / 1048576)
-        entry = svc.load_wav(data, f.filename, audio_ids[index] if index < len(audio_ids) else None)
+            ensure_room(session_id, info.frames * info.channels * 8 / 1048576)     # float64, every channel
+        try:
+            entry = svc.load_audio(data, f.filename, audio_ids[index] if index < len(audio_ids) else None)
+        except Exception:
+            raise HTTPException(400, msg(f"{f.filename}: não foi possível ler o áudio (arquivo corrompido ou formato incomum).",
+                                         f"{f.filename}: the audio could not be read (damaged file or unusual format)."))
+        if info is None or not info.frames:    # no usable header (or a FLAC that does not state its length): the real length is known only now
+            try:
+                limits.check_upload_audio(f.filename, entry.duration_s)
+            except limits.ResourceLimitError:
+                entry.raw_path.unlink(missing_ok=True)
+                raise
         add_entry(session_id, entry)
         results.append(AudioMeta(
             audio_id=entry.audio_id,
@@ -137,7 +147,7 @@ def stream_audio(session_id: str, audio_id: str):
         raise HTTPException(404, msg("Áudio não encontrado", "Audio not found"))
     return FileResponse(
         path=str(entry.raw_path),
-        media_type="audio/wav",
+        media_type=audio_io.media_type(entry.raw_path),
         filename=entry.name,
     )
 

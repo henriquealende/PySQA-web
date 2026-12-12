@@ -1,5 +1,6 @@
 import type { BatchRow } from '../../../types'
 import type { Column } from '../useBatchTable'
+import { AUDIO_EXT_RE } from '../../../utils/audioFormats'
 
 export const C_FAIL = '#f87171'      // red of the failed cells of the table
 export const C_MISS = '#64748b'      // grey: no value or no limit to judge by
@@ -10,7 +11,7 @@ export interface ChartProps {
 }
 
 /** The name of a file as the charts show it. */
-export const fileName = (r: BatchRow) => r.name.replace(/\.wav$/i, '')
+export const fileName = (r: BatchRow) => r.name.replace(AUDIO_EXT_RE, '')
 
 /** "Loudness ZWK (sone)" */
 export const axisTitle = (c: Column) => (c.unit ? `${c.label} (${c.unit})` : c.label)

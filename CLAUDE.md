@@ -31,6 +31,7 @@ Deployed on Render as one FastAPI service that also serves the built frontend. `
 - **Backend** (`backend/`): FastAPI. `routers/` (audio, processing, export, frf, feedback, auralization), `services/` (`audio_service.py`, `session_store.py`,
   `frf_service.py`), `psychoacoustics/`, `processing/` (filters, windows), `auralization/`, `utils/` (`limits.py`, `lang.py`, `series_stats.py`).
   Libraries: MoSQITo (Apache-2.0), `sottek-hearing-model==0.1.13`, scipy, numpy, soundfile, h5py (SOFA), openpyxl, pyuff.
+- **File formats:** the upload reads WAV (8/16/24/32-bit int, 32/64-bit float, A-law ...), FLAC and AIFF with **one reader** (`utils/audio_io.py`: libsndfile through `soundfile`, scipy only as a fallback for 64-bit PCM WAV), always to float64 with full scale 1.0 (bit-identical to the old scipy path, `dev-tests/test_formats.py`). The original bytes are kept on disk when a browser plays them (WAV of 8/16/24/32-bit or 32-bit float, FLAC); AIFF, double precision and the like are rewritten as float WAV. MP3/Ogg are refused (lossy); the content decides, not the name. Header-only limit checks (`audio_io.describe`) come before decoding.
 - **Sessions** live in memory and in `tmp_sessions/` (ephemeral on Render: lost on restart; the browser keeps a copy of the uploaded files and restores them).
 - Colours: teal `#50b89e` time domain / primary, orange `#ed693b` frequency domain, amber `#ffa94d` envelope. `tailwind.config.js` defines the whole `amber` scale (DEFAULT is the envelope colour): a plain string would silently drop every `amber-300/400/...` class.
 

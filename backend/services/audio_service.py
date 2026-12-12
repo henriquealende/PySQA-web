@@ -12,13 +12,12 @@ from pathlib import Path
 from typing import Any, Dict, List, NamedTuple, Optional, Tuple
 
 import numpy as np
-from scipy.io import wavfile
 from scipy.signal import spectrogram as scipy_spectrogram, hilbert, oaconvolve
 
 from services.session_store import AudioEntry, audio_ram_mb, new_audio_id, persist_session, usable_audio_id
 from utils import limits
 from utils.lang import msg
-from utils.samples import BROWSER_SAFE, normalise_samples
+from utils import audio_io
 from utils.series_stats import series_statistics
 
 # ── Pre-warmed metric singletons ──────────────────────────────────────────────
@@ -63,26 +62,26 @@ _WAVEFORM_MAX_POINTS = 8_000
 
 # ── I/O ───────────────────────────────────────────────────────────────────────
 
-def load_wav(file_bytes: bytes, filename: str, audio_id: Optional[str] = None) -> AudioEntry:
-    """Parse WAV bytes, normalise to float64 (full scale = 1.0) and keep a copy on disk."""
-    sr, data = wavfile.read(io.BytesIO(file_bytes))
-    norm = normalise_samples(data)
+def load_audio(file_bytes: bytes, filename: str, audio_id: Optional[str] = None) -> AudioEntry:
+    """Decode a WAV, FLAC or AIFF file (utils/audio_io.py), normalise to float64 (full scale = 1.0) and keep a copy on disk."""
+    header = audio_io.describe(file_bytes)
+    norm, sr = audio_io.read_audio(io.BytesIO(file_bytes))
 
     channels = 1 if norm.ndim == 1 else norm.shape[1]
     n_samples = norm.shape[0]
     duration_s = n_samples / sr
 
     # The copy on disk is what is played, downloaded and reloaded after a restart, so it must not lose
-    # quality: keep the upload exactly as it came whenever a browser can play it (it used to be
-    # squeezed into 16 bits, and a peak above full scale wrapped around into noise); otherwise
-    # (64-bit samples) write 32-bit float, which holds every sample of a file of up to 24 bits.
+    # quality: keep the upload exactly as it came whenever a browser can play it (a WAV of 8, 16, 24 or 32-bit
+    # samples, or a FLAC); otherwise (AIFF, double precision, A-law ...) write 32-bit float WAV, which holds every sample of a file of up to 24 bits.
     audio_id = usable_audio_id(audio_id) or new_audio_id()
-    tmp_path = TMP_DIR / f"{uuid.uuid4().hex}.wav"      # the file name never comes from client input
-    if data.dtype in BROWSER_SAFE:
+    keep = audio_io.browser_can_play(header)
+    tmp_path = TMP_DIR / f"{uuid.uuid4().hex}{audio_io.suffix_for(header) if keep else '.wav'}"      # the file name never comes from client input
+    if keep:
         tmp_path.write_bytes(file_bytes)
     else:
         import soundfile as sf
-        sf.write(str(tmp_path), norm, sr, subtype="FLOAT")
+        sf.write(str(tmp_path), norm, sr, subtype="FLOAT", format="WAV")
 
     return AudioEntry(
         audio_id=audio_id,

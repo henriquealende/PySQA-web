@@ -261,7 +261,7 @@ export async function restoreRecords(
         const form = new FormData()
         form.append('session_id', sessionId)
         form.append('audio_ids', rec.audioId)
-        form.append('files', new File([blob], rec.name, { type: 'audio/wav' }))
+        form.append('files', new File([blob], rec.name, { type: blob.type }))
         await send('/api/audio/upload', { method: 'POST', body: form })
       } else {
         await send(rec.path!, {
