@@ -857,7 +857,7 @@ export default function PostProcessingDocEn() {
             ['Roughness ECMA-418-2', '2.1', 'about 10 s'],
             ['Loudness ISO 532-1', '2.4', 'about 28 s'],
             ['Roughness (Daniel and Weber)', '2.4', 'about 30 s'],
-            ['Fluctuation strength', '0.3', 'the whole file (up to 240 s)'],
+            ['Fluctuation strength ECMA-418-2', '1.5', 'about 48 s'],
             ['IPM', '0.15', 'the whole file (up to 240 s)'],
             ['Sharpness DIN 45692', '0.04', 'the whole file (up to 240 s)'],
             ['Spectrum, spectrogram, 1/3-octave and envelope', 'under 0.05', 'the whole file (up to 240 s)'],
@@ -867,6 +867,24 @@ export default function PostProcessingDocEn() {
           With other files open in the session the server has less free memory, and the longest segment may be shorter. When a calculation does not fit,
           PySQA refuses it at once, without spending time, and says which segment does fit.
         </Callout>
+        <Section id="l-cabe" title="What fits, said before computing" level={3}>
+          <P>
+            Instead of waiting for the refusal, the site <strong>tells you first</strong>. The server publishes its memory and time model (<code>GET /api/limits/table</code>, and
+            <code> /api/limits/estimate</code> for a single question) and the browser applies it to each file and section, with the same arithmetic as the refusal: the expected time of
+            a calculation cannot exceed the server's cap (75 s) and the memory it needs must fit in what is free at that moment. On a local installation there is no limit,
+            and none of this shows.
+          </P>
+          <UL>
+            <li><strong>Post-Processing.</strong> If the selected file (or section) is longer than the chosen metric accepts, instead of starting and failing the plot area says
+            “this metric fits about X s of this file on this server”, with the reason (time or memory), a <K>Select the first X s</K> button and <K>Try anyway</K>
+            (the estimate is cautious and the free memory changes; the server decides). Under the metric selector the same information appears in one line and, for the slow metrics, the estimated time.</li>
+            <li><strong>Batch.</strong> Before <K>Compute</K>, a table marks with ⚠ the cells (file × metric) that would be refused, with the stretch each metric accepts, and the option to
+            calculate those files on the first stretch that fits all their metrics (the table says which stretch was used). Next to the <K>Compute</K> button goes the estimated time of the batch.</li>
+          </UL>
+          <P>
+            The estimated time is the average of the latest real runs on that server, when there is one, or its cautious model (measured on one CPU, with a margin). It is an estimate: it helps you decide, it is not a promise.
+          </P>
+        </Section>
       </Section>
 
       {/* ── 12 ── */}

@@ -859,7 +859,7 @@ export default function PostProcessingDoc() {
             ['Roughness ECMA-418-2', '2,1', 'cerca de 10 s'],
             ['Loudness ISO 532-1', '2,4', 'cerca de 28 s'],
             ['Roughness (Daniel e Weber)', '2,4', 'cerca de 30 s'],
-            ['Fluctuation strength', '0,3', 'o arquivo inteiro (até 240 s)'],
+            ['Fluctuation strength ECMA-418-2', '1,5', 'cerca de 48 s'],
             ['IPM', '0,15', 'o arquivo inteiro (até 240 s)'],
             ['Sharpness DIN 45692', '0,04', 'o arquivo inteiro (até 240 s)'],
             ['Espectro, espectrograma, 1/3 de oitava e envelope', 'menos de 0,05', 'o arquivo inteiro (até 240 s)'],
@@ -869,6 +869,24 @@ export default function PostProcessingDoc() {
           Com outros arquivos abertos na sessão o servidor tem menos memória livre, e o trecho máximo pode ser menor. Quando um cálculo não cabe, o PySQA
           recusa na hora, sem gastar tempo, e diz o trecho que cabe.
         </Callout>
+        <Section id="l-cabe" title="O que cabe, dito antes de calcular" level={3}>
+          <P>
+            Em vez de esperar a recusa, o site <strong>avisa antes</strong>. O servidor publica o seu modelo de memória e de tempo (<code>GET /api/limits/table</code>, e
+            <code> /api/limits/estimate</code> para uma pergunta só) e o navegador o aplica a cada arquivo e trecho, com as mesmas contas da recusa: o tempo esperado de
+            um cálculo não pode passar do teto do servidor (75 s) e a memória que ele precisa tem de caber na que está livre naquele momento. Numa instalação local não há limite,
+            e nada disso aparece.
+          </P>
+          <UL>
+            <li><strong>Pós-processamento.</strong> Se o arquivo (ou o trecho) selecionado é mais longo do que a métrica escolhida aceita, em vez de começar e falhar o gráfico mostra
+            “esta métrica cabe cerca de X s deste arquivo neste servidor”, com o motivo (tempo ou memória), o botão <K>Selecionar os primeiros X s</K> e <K>Tentar assim mesmo</K>
+            (a estimativa é cautelosa e a memória livre muda; quem decide é o servidor). Sob o seletor de métrica aparece a mesma informação em uma linha e, para as métricas lentas, o tempo estimado.</li>
+            <li><strong>Lote.</strong> Antes de <K>Calcular</K>, uma tabela marca com ⚠ as células (arquivo × métrica) que seriam recusadas, com o trecho que cada métrica aceita, e a opção de
+            calcular esses arquivos no primeiro trecho que cabe em todas as suas métricas (a tabela diz qual trecho foi usado). Ao lado do botão <K>Calcular</K> vai o tempo estimado do lote.</li>
+          </UL>
+          <P>
+            O tempo estimado é a média das últimas execuções reais naquele servidor, quando existe, ou o modelo cauteloso dele (medido numa CPU, com margem). É uma estimativa: serve para decidir, não para prometer.
+          </P>
+        </Section>
       </Section>
 
       {/* ── 12 ── */}

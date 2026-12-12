@@ -49,3 +49,4 @@ jobs:
           node ../dev-tests/test_config.js
           node ../dev-tests/test_compare.js
           node ../dev-tests/test_stats.js
+          node ../dev-tests/test_fits.js

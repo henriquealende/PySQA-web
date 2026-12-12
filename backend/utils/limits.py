@@ -241,6 +241,77 @@ def estimate_s(kind: str, duration_s: float, sample_rate: int) -> Optional[float
     return cost[0] + cost[1] * duration_s * max(sample_rate, 48_000) / 48_000
 
 
+def time_fits_s(time_key: Optional[str], sample_rate: int) -> Optional[float]:
+    """Longest audio (seconds, at this sample rate) whose calculation is expected to stay within MAX_COMPUTE_S; None: not limited by time."""
+    if not MAX_COMPUTE_S or not time_key or time_key not in TIME:
+        return None
+    base, per_s = TIME[time_key]
+    return max(0.0, (MAX_COMPUTE_S - base) / per_s) / (max(sample_rate, 48_000) / 48_000)
+
+
+def memory_fits_s(kind: str, sample_rate: int, audio_ram_mb: float = 0.0) -> Optional[float]:
+    """Longest audio (seconds, at this sample rate) that fits in the memory free now; None: memory is not limited here or the metric has no cost entry."""
+    if not ENABLED or MEMORY_LIMIT_MB is None or kind not in COST:
+        return None
+    free = MEMORY_LIMIT_MB - RESERVE_MB - used_mb(audio_ram_mb)
+    base, per_s = COST[kind]
+    return max(0.0, (free / SAFETY - base) / per_s) / (max(sample_rate, 48_000) / 48_000) if per_s > 0 else 0.0
+
+
+def fit_report(kind: str, duration_s: float, sample_rate: int, audio_ram_mb: float = 0.0, time_kind: Optional[str] = None) -> Dict[str, object]:
+    """What check_time and check_budget would decide for this calculation, without raising (so the browser can say it before the click).
+
+    fits_s is the longest audio that fits at this sample rate (None: nothing limits it); bound says which limit sets it, "time" (MAX_COMPUTE_S) or
+    "memory" (what is free now). `fits` repeats the two refusals' own tests, so it is true exactly when the calculation would be accepted.
+    """
+    key = kind if time_kind is None else time_kind
+    est_s = estimate_s(key, duration_s, sample_rate) if key else None
+    time_ok = not MAX_COMPUTE_S or est_s is None or est_s <= MAX_COMPUTE_S
+    need = estimate_mb(kind, duration_s, sample_rate)
+    free = None if not ENABLED or MEMORY_LIMIT_MB is None else MEMORY_LIMIT_MB - RESERVE_MB - used_mb(audio_ram_mb)
+    mem_ok = free is None or need is None or need <= free
+    t_fit = time_fits_s(key, sample_rate)
+    m_fit = memory_fits_s(kind, sample_rate, audio_ram_mb)
+    bounds = [(v, name) for v, name in ((t_fit, "time"), (m_fit, "memory")) if v is not None]
+    fits_s, bound = min(bounds) if bounds else (None, None)
+    return {
+        "metric": kind, "time_kind": key, "duration_s": duration_s, "sample_rate": sample_rate,
+        "limited": bool(bounds), "fits": bool(time_ok and mem_ok), "fits_s": fits_s, "bound": bound,
+        "est_s": est_s, "est_mb": need, "free_mb": None if free is None else max(free, 0.0), "max_compute_s": MAX_COMPUTE_S,
+    }
+
+
+# Names that are variants of a metric with their own TIME entry: (variant key, the metric whose memory cost they share)
+_TIME_VARIANTS = {"tonality_ecma_fast": "tonality_ecma"}
+
+
+def fit_table(audio_ram_mb: float = 0.0) -> Dict[str, object]:
+    """Everything the browser needs to decide, for any file, whether a calculation fits here: the cost model and the longest audio per metric now.
+
+    `metrics[key].fits_s_48k` is the longest 48 kHz audio that fits (divide by max(fs, 48000) / 48000 for another rate; null: no limit applies);
+    `time` is (fixed s, s per audio s) of the expected time and `memory` (base MB, MB per audio s), both at 48 kHz; `recorded_s_per_audio_s`
+    is the average of the real runs on this server (the best guess of the time when it exists).
+    """
+    free = None if not ENABLED or MEMORY_LIMIT_MB is None else max(MEMORY_LIMIT_MB - RESERVE_MB - used_mb(audio_ram_mb), 0.0)
+    keys = list(COST) + [k for k in TIME if k not in COST and k not in _TIME_VARIANTS]
+    metrics: Dict[str, object] = {}
+    for k in keys + list(_TIME_VARIANTS):
+        mem_key = _TIME_VARIANTS.get(k, k)
+        t_fit = time_fits_s(k if k in TIME else None, 48_000)
+        m_fit = memory_fits_s(mem_key, 48_000, audio_ram_mb)
+        bounds = [(v, name) for v, name in ((t_fit, "time"), (m_fit, "memory")) if v is not None]
+        fits_s, bound = min(bounds) if bounds else (None, None)
+        metrics[k] = {
+            "label": label(mem_key), "fits_s_48k": fits_s, "bound": bound,
+            "time": list(TIME[k]) if k in TIME else None,
+            "memory": list(COST[mem_key]) if mem_key in COST else None,
+            "recorded_s_per_audio_s": round(_TIMING[k], 3) if k in _TIMING else None,
+        }
+    return {"enabled": bool(ENABLED or MAX_COMPUTE_S), "memory_limit_mb": None if MEMORY_LIMIT_MB is None else round(MEMORY_LIMIT_MB),
+            "free_mb": None if free is None else round(free), "max_compute_s": MAX_COMPUTE_S, "max_audio_seconds": MAX_AUDIO_SECONDS,
+            "safety": SAFETY, "metrics": metrics}
+
+
 def check_time(kind: str, duration_s: float, sample_rate: int, can_select: bool = True,
                time_kind: Optional[str] = None) -> None:
     """Refuse a calculation expected to hold the only compute slot for longer than MAX_COMPUTE_S.
@@ -254,8 +325,7 @@ def check_time(kind: str, duration_s: float, sample_rate: int, can_select: bool 
     est = estimate_s(key, duration_s, sample_rate) if key else None
     if est is None or est <= MAX_COMPUTE_S:
         return
-    base, per_s = TIME[key]
-    fits_s = max(0.0, (MAX_COMPUTE_S - base) / per_s) / (max(sample_rate, 48_000) / 48_000)
+    fits_s = time_fits_s(key, sample_rate) or 0.0
     if fits_s >= 1.0 and can_select:
         hint = msg(
             f"Escolha um trecho de até cerca de {fits_s:.0f} s (a barra Trecho acima do gráfico) ou rode o PySQA no seu computador.",
@@ -291,9 +361,7 @@ def check_budget(kind: str, duration_s: float, sample_rate: int, audio_ram_mb: f
     if need <= free:
         return
 
-    base, per_s = COST[kind]
-    rate_factor = max(sample_rate, 48_000) / 48_000
-    fits_s = max(0.0, (free / SAFETY - base) / per_s) / rate_factor if per_s > 0 else 0.0
+    fits_s = memory_fits_s(kind, sample_rate, audio_ram_mb) or 0.0
     need_one_s = estimate_mb(kind, 1.0, sample_rate)
     if fits_s >= 1.0 and can_select:
         hint = msg(

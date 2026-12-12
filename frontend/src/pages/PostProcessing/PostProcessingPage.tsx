@@ -12,6 +12,7 @@ import { AudioFile, ViewMode, MetricKey, FieldType } from '../../types'
 import FileDropzone from '../../components/FileDropzone'
 import ImportCallout from '../../components/ImportCallout'
 import ChannelNotice from '../../components/ChannelNotice'
+import FitHint from '../../components/FitHint'
 import TonalityPrecisionSelect from '../../components/TonalityPrecision'
 import BugReportButton from '../../components/BugReportButton'
 import ConfigMenu from '../../components/ConfigMenu'
@@ -144,6 +145,7 @@ export default function PostProcessingPage() {
               disabled={!selectedId}
             />
             {(selectedFile?.channels ?? 1) > 1 && metricKey !== 'none' && <ChannelNotice />}
+            <FitHint />
           </div>
 
           <div className="space-y-2">

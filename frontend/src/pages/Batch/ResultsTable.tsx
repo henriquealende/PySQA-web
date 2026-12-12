@@ -31,7 +31,7 @@ export default function ResultsTable({ rows, columns, failedKeys, verdicts, sort
   const rankW = showRank ? 44 : 0
 
   return (
-    <div className="overflow-auto rounded-lg border border-border max-h-[70vh] shrink-0">
+    <div className="overflow-auto rounded-lg border border-border max-h-[70vh] shrink-0" data-testid="batch-table">
       <table className="text-xs border-collapse" style={{ tableLayout: 'fixed', width: '100%', minWidth: `${rankW + 180 + columns.length * 120 + (limited.length ? 110 : 0)}px` }}>
         <colgroup>
           {showRank && <col style={{ width: `${rankW}px` }} />}

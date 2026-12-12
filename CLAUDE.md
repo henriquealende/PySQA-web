@@ -102,7 +102,7 @@ package. `archive/` holds one-off diagnostics. When a new metric touches `limits
 ## Hosting limits (Render Standard: 2 GB, 1 CPU, ephemeral disk)
 
 `render.yaml` sets `PYSQA_MEMORY_MB=2048`; the limits are read in `utils/limits.py` (`PYSQA_*` variables). ECMA-418-2 roughness and tonality accept only a few seconds of
-audio on the site (see `COST` and `TIME`; running locally removes the limit). Bug reports go through `routers/feedback.py` (webhook / e-mail variables set in the Render dashboard).
+audio on the site (see `COST` and `TIME`; running locally removes the limit). **What fits is said before computing:** `GET /api/limits/table` (cost/time model per metric and the longest 48 kHz audio that fits now) and `GET /api/limits/estimate?metric&duration&fs&precision` (`routers/limits_info.py`, built on `limits.fit_table` / `fit_report`, which `check_time` and `check_budget` share with it); the browser applies the table in `utils/fits.ts` (`api/limitsApi.ts` caches it 15 s): `components/FitHint.tsx` (under the metric selector), `components/FitNotice.tsx` (replaces the metric view when the file or section is too long: select the first X s or try anyway) and `pages/Batch/FitPlan.tsx` + `fitPlan.ts` (cells that will not fit, option to calculate on the first stretch that fits, time estimate beside Compute). Add a metric to `COST`/`TIME` and all of this follows. Tests: `test_limits_estimate.py` (estimate = compute decision), `test_fits.js`. Bug reports go through `routers/feedback.py` (webhook / e-mail variables set in the Render dashboard).
 
 ## Licence and reuse of code
 

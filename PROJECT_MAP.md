@@ -7,7 +7,7 @@ Repositório = esta pasta (`PySQA web`). Deploy: Render (`render.yaml`), um úni
 | Caminho | Papel | Estado |
 |---|---|---|
 | `backend/main.py` | App FastAPI, handlers, `/api/health`, serve `frontend/dist` | em uso |
-| `backend/routers/` | `audio`, `processing`, `export`, `frf`, `feedback`, `auralization` | em uso |
+| `backend/routers/` | `audio`, `processing`, `export`, `frf`, `feedback`, `auralization`, `limits_info` (`/api/limits/table` e `/estimate`: o que cabe neste servidor, dito antes de calcular) | em uso |
 | `backend/services/` | `audio_service`, `session_store`, `frf_service` | em uso |
 | `backend/processing/` | filtros e janelamento | em uso |
 | `backend/auralization/` | HRTF (SOFA e modelo esférico), respostas de sala (RIR/BRIR) com parâmetros ISO 3382, sala sintética e ruído de fundo (cenários rápidos), fone (compensar/simular a partir de CSV), nível em dB SPL, cadeia de renderização, catálogo de bases abertas com licença | em uso (fases 1 e 2; plano em `PLANO_PREPARACAO_AUDIOS.md`) |

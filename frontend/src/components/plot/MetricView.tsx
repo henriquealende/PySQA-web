@@ -17,6 +17,10 @@ import { C_TEAL, C_ORANGE, PLOT_CONFIG, barkTicksHz, useChartPick, pickCls, BASE
 import { ErrorMsg, SessionExpiredMsg, CancelledPanel, ChartSwitch } from './parts'
 import { CompareLegend, useHiddenFiles } from './compareParts'
 import ResultCard, { type CardRow } from './ResultCard'
+import FitNotice from '../FitNotice'
+import { useLimits } from '../../api/limitsApi'
+import { misfits } from '../../hooks/useFits'
+import { metricLabel } from '../MetricSelector'
 
 export default function MetricView({ sessionId, audioId, metricKey, section }: {
   sessionId: string; audioId: string; metricKey: string; section: Section|null
@@ -31,6 +35,13 @@ export default function MetricView({ sessionId, audioId, metricKey, section }: {
   const [jobs, setJobs] = useState<Record<string, string>>({})
   const [retry, setRetry] = useState(0)
   const [cancelled, setCancelled] = useState<{ wasRunning: boolean } | null>(null)
+  // Before anything is sent: a file or section longer than this metric accepts on this server is announced (with the length that fits) instead of failing after the wait.
+  const limitsTable = useLimits()
+  const fitList = useMemo(() => misfits(limitsTable, metricKey, precision, cmp.list.flatMap(f => { const file = files.find(x => x.audio_id === f.id); return file ? [{ file, section: f.section, letter: cmp.multi ? f.letter : undefined, name: f.short }] : [] })),
+    [limitsTable, metricKey, precision, cmp.list, cmp.multi, files])
+  const fitKey = `${metricKey}|${precision}|${cmp.list.map(f => `${f.id}:${sectionKey(f.section)}`).join(',')}`
+  const [forced, setForced] = useState('')                // the fitKey the user chose to try anyway
+  const blocked = limitsTable === undefined || (fitList.length > 0 && forced !== fitKey)       // undefined: the first answer of the server is still on its way
   const [freqPins, setFreqPins] = useState<{x: number; y: number}[]>([])
   const freqZoom  = useRef<{ x?: [number,number]; y?: [number,number] }>({})
 
@@ -48,7 +59,7 @@ export default function MetricView({ sessionId, audioId, metricKey, section }: {
   // being calculated and the next in the queue) instead of all of them: the queue wait of the last file would otherwise grow with the number of files.
   // Leaving the view, a new section or a cancel aborts what is still on its way (and takes it out of the server's queue).
   const stamp = (id: string) => `${sessionId}|${metricKey}|${fieldType}|${metricKey === 'tonality_ecma' ? precision : ''}|${calibrations[id] ?? ''}|${fsVoltages[id] ?? ''}|${sectionKey(cmp.byId[id]?.section ?? null)}|${retry}`
-  const slots = useMultiFetch(cancelled ? [] : cmp.ids, stamp, (id, signal) => {
+  const slots = useMultiFetch(cancelled || blocked ? [] : cmp.ids, stamp, (id, signal) => {
     const job = newClientId()
     setJobs(j => ({ ...j, [id]: job }))
     return fetchMetric(sessionId, id, metricKey as any, fieldType, cmp.byId[id]?.section ?? null, { signal, job, precision })
@@ -65,6 +76,7 @@ export default function MetricView({ sessionId, audioId, metricKey, section }: {
   }, [slots, cmp.list, t])
   const data = results[audioId] ?? null
 
+  if (limitsTable && fitList.length > 0 && forced !== fitKey) return <FitNotice metricLabel={metricLabel(metricKey as any)} items={fitList} table={limitsTable} onForce={() => setForced(fitKey)} />
   const expired = cmp.list.some(f => { const x = slots[f.id]; return x?.status === 'error' && x.expired })
   if (expired) return <SessionExpiredMsg />
   if (slotA?.status === 'error') return <ErrorMsg msg={slotA.error} />

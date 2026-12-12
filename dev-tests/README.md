@@ -13,7 +13,9 @@ cd backend
 `test_jobs`, `test_fidelity`, `test_section`, `test_limits`, `test_ids`, `test_export`: 149 checks in total,
 all of them must end with `FAILS: 0 []`.
 
-`test_field_type_metrics` (no server): the list of metrics the sidebar says use the field type is the set the backend dispatcher really passes it to.
+`test_limits_estimate` (starts servers on 8351-8353): the what-fits estimate (`GET /api/limits/estimate` and `/table`) must say "fits" exactly when the compute call is not refused with 413, for several metrics on both sides of the limit, on a 2 GB and a 400 MB server (time bound and memory bound), at 96 kHz, and with limits off. `test_field_type_metrics` (no server): the list of metrics the sidebar says use the field type is the set the backend dispatcher really passes it to.
+
+`test_fits.js` (Node): the same decisions in the browser (`utils/fits.ts`) on a table in the server's format.
 
 `test_frf` (System Analysis) needs no server: it builds a system with known modes and checks the FRF estimators,
 coherence, impact averaging, mode detection and damping, and the UFF/WAV/CSV readers.

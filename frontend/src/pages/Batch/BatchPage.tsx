@@ -7,6 +7,7 @@ import { useT, currentLocale } from '../../i18n'
 import { analysisFiles } from '../../utils/fileRoles'
 import { modelNeeds } from '../../utils/batchModels'
 import { rankColumn } from '../../utils/stats'
+import { loadLimits, useLimits } from '../../api/limitsApi'
 import ChannelNotice from '../../components/ChannelNotice'
 import type { MetricKey, Section } from '../../types'
 import { SIL_NEEDS, ZWK_NEEDS } from './config'
@@ -17,6 +18,8 @@ import ResultsTable, { type SortState } from './ResultsTable'
 import { useBatchRun } from './useBatchRun'
 import { useBatchTable } from './useBatchTable'
 import { exportBatchXlsx } from './exportBatch'
+import FitPlan from './FitPlan'
+import { batchEstimate, buildPlan, shortenedSection } from './fitPlan'
 
 const BatchCharts = lazy(() => import('./charts/BatchCharts'))   // Plotly is only loaded when there are results to draw
 
@@ -38,7 +41,7 @@ export default function BatchPage() {
   const toggleFile = (id: string) => { const n = new Set(checked); n.has(id) ? n.delete(id) : n.add(id); setBatchChecked([...n]) }
   const allChecked = files.length > 0 && files.every(f => checked.has(f.audio_id))
   const toggleAll = () => setBatchChecked(allChecked ? [] : null)
-  const selectedFiles = files.filter(f => checked.has(f.audio_id))
+  const selectedFiles = useMemo(() => files.filter(f => checked.has(f.audio_id)), [files, checked])
   // A file with a section selected in the Time & Frequency view is analysed on that part only
   const withSection = selectedFiles.filter(f => sections[f.audio_id])
 
@@ -52,7 +55,24 @@ export default function BatchPage() {
   }
   const autoAdded = metricsToCompute().filter(k => !selected.includes(k))
   const sectionOf = (f: { audio_id: string }): Section | null => sections[f.audio_id] ?? null
-  const compute = () => run.run({ files: selectedFiles, metrics: metricsToCompute(), sectionOf, keyLabel: table.keyLabel })
+  const metricList = metricsToCompute()
+
+  // What the server would refuse as the files are (said before Compute), and the option to calculate those files on the first stretch that fits
+  const limitsTable = useLimits()
+  const [shorten, setShorten] = useState(false)
+  const plan = useMemo(() => buildPlan(limitsTable, selectedFiles, metricList, sectionOf, precision), [limitsTable, selectedFiles, metricList.join('|'), sections, precision])   // eslint-disable-line react-hooks/exhaustive-deps
+  const est = useMemo(() => batchEstimate(limitsTable, plan, metricList, precision, shorten), [limitsTable, plan, metricList.join('|'), precision, shorten])   // eslint-disable-line react-hooks/exhaustive-deps
+  const compute = async () => {
+    const fresh = await loadLimits(true)                  // the memory free on the server moves: decide with its latest answer
+    const p = buildPlan(fresh, selectedFiles, metricList, sectionOf, precision)
+    const byId = Object.fromEntries(p.map(x => [x.file.audio_id, x]))
+    const section = (f: { audio_id: string }): Section | null => {
+      const x = byId[f.audio_id]
+      if (shorten && x?.bad.length) { const s = shortenedSection(x); if (s !== undefined) return s }
+      return sectionOf(f)
+    }
+    await run.run({ files: selectedFiles, metrics: metricList, sectionOf: section, keyLabel: table.keyLabel })
+  }
 
   // Order of the rows: by a column (click on its name), and the rank of each file in it
   const rows = table.rows
@@ -100,6 +120,11 @@ export default function BatchPage() {
 
   const actions = (
     <>
+      {est.s >= 5 && !run.busy && (
+        <span className="text-[11px] text-muted whitespace-nowrap" title={t(est.known ? 'batch.estimateTip' : 'batch.estimateTipPartial')} data-testid="batch-estimate">
+          {t('batch.estimate', { s: Math.round(est.s) })}{est.known ? '' : '+'}
+        </span>
+      )}
       <button onClick={compute} disabled={run.busy || !selected.length || !selectedFiles.length} className="btn btn-primary">
         {run.busy ? <><Loader2 size={12} className="animate-spin" /> {t('pp.batch.computing')}</> : t('pp.batch.compute')}
       </button>
@@ -141,6 +166,10 @@ export default function BatchPage() {
         <div className="p-4 flex flex-col gap-3 min-h-[320px] sm:min-h-0">
           {run.busy && <BatchProgress progress={run.progress} onCancel={run.cancel} />}
           {run.error && <p className="text-xs text-red-400">{run.error}</p>}
+
+          {!run.busy && limitsTable && (
+            <FitPlan plan={plan} metricKeys={metricList} labelOf={table.keyLabel} table={limitsTable} shorten={shorten} onShorten={setShorten} disabled={run.busy} />
+          )}
 
           {!run.busy && !rows && !run.error && (
             <div className="flex flex-col items-center justify-center gap-2 text-muted py-16">

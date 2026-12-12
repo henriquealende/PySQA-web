@@ -442,6 +442,7 @@ PySQA web/
 | "Not calibrated" warning on metric values, in the Batch table and in the XLSX | Done |
 | Field type selector (free / diffuse) | Done |
 | Batch analysis, on a page of its own (`/batch`) | Done |
+| What fits is said before computing: `GET /api/limits/table` / `estimate`, notice with "select the first X s" in the metric view, hint under the selector, cells that will not fit and estimated time in Batch | Done |
 | Batch charts: bars per column (pass/fail), scatter metric × metric with linear fit and R², Pearson / Spearman correlation matrix, sortable table with rank; `Correlation` sheet in the XLSX | Done |
 | Annoyance indices (SIL, Zwicker-Fastl) | Done |
 | Export WAV / XLSX / CSV, each with a Metadata sheet / `#` header (app and library versions, UTC date, file, calibration, standard, parameters) | Done |
