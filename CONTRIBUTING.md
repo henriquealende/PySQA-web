@@ -91,6 +91,7 @@ a interface e a documentação, em PT e EN).
 - Uma versão nova sobe junto em `backend/version.py`, `frontend/package.json` e `package-lock.json` (`dev-tests/test_provenance.py` confere),
   com a seção `## [X.Y.Z] - data` no `CHANGELOG.md` (o CI falha sem ela) e a fase movida para `done` no Roadmap (`test_roadmap.js` confere).
 - Quando o CI passa na `main` com uma versão sem tag, `.github/workflows/release.yml` cria a tag `vX.Y.Z` e a release com as notas do CHANGELOG.
+  Para registrar uma versão antiga: *Actions → Release → Run workflow*, com a versão e o commit (0.2.0 = `7df3954`, 0.3.0 = `11855d5`).
 - Resultado numérico que muda entre versões vai em *Results that change*: quem usa o PySQA em artigo precisa saber.
 
 ## Deploy (Render)
