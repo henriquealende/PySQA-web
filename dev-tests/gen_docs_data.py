@@ -82,7 +82,7 @@ data["roughnessVsFmod"] = {"fmod": fms, "asper": [
 print("fluctuation strength vs modulation frequency")
 ffs = [0.5, 1, 2, 4, 8, 16, 32]
 data["fluctuationVsFmod"] = {"fmod": ffs, "vacil": [
-    round(svc._metric_fluctuation(am_tone(1000, f, 60, 8.0), SR)["global"], 4) for f in ffs]}
+    round(svc._metric_fluctuation_ecma(am_tone(1000, f, 60, 4.0), SR)["global"], 4) for f in ffs]}
 
 print("tonality vs level (Sottek Hearing Model)")
 tl = [20, 40, 60, 80]

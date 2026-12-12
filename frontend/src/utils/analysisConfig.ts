@@ -50,6 +50,8 @@ export interface AnalysisConfig {
   }
   files: FileSetup[]
   compare: CompareSetup
+  /** Set by parseConfig when the file named a removed metric and it was replaced: the interface tells the user once. Never written to a file. */
+  migrated?: boolean
 }
 
 export type ConfigErrorCode = 'notJson' | 'notPysqa' | 'newer'
@@ -60,10 +62,14 @@ export class ConfigError extends Error {
 
 const VIEW_MODES: ViewMode[] = ['normal', 'spectrogram', 'octave', 'envelope']
 const METRICS: MetricKey[] = [
-  'none', 'loudness_zwk', 'loudness_ecma', 'sharpness_din', 'roughness_dw', 'roughness_ecma', 'fluctuation_strength', 'tonality_ecma', 'ipm',
+  'none', 'loudness_zwk', 'loudness_ecma', 'sharpness_din', 'roughness_dw', 'roughness_ecma', 'tonality_ecma', 'ipm',
   'sharpness_aures', 'sharpness_bismarck', 'sharpness_fastl', 'tnr_ecma', 'pr_ecma', 'sii_ansi', 'fluctuation_ecma',
 ]
 const ANNOYANCE = ['sil', 'zwk']
+
+/** Metrics that were removed, and the one that replaces each. The in-house fluctuation strength (0.2.x) gave way to ECMA-418-2 clause 9 in 0.3.0. */
+export const REMOVED_METRICS: Record<string, MetricKey> = { fluctuation_strength: 'fluctuation_ecma' }
+const migrateKey = (k: unknown): unknown => (typeof k === 'string' && Object.prototype.hasOwnProperty.call(REMOVED_METRICS, k) ? REMOVED_METRICS[k] : k)
 
 const isObj = (v: unknown): v is Record<string, any> => !!v && typeof v === 'object' && !Array.isArray(v)
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
@@ -115,6 +121,8 @@ export function parseConfig(text: string, current: { spectrogram: SpectrogramPar
   const en = isObj(v.envelope) ? v.envelope : {}
   const su = isObj(v.spectrum) ? v.spectrum : {}
   const b = isObj(raw.batch) ? raw.batch : {}
+  let migrated = false
+  const mig = (k: unknown): unknown => { const n = migrateKey(k); if (n !== k) migrated = true; return n }
 
   const spectrogram: SpectrogramParams = {
     ...current.spectrogram,
@@ -143,8 +151,10 @@ export function parseConfig(text: string, current: { spectrogram: SpectrogramPar
 
   const limits: Record<string, BatchLimit> = {}
   if (isObj(b.limits)) {
-    for (const [k, l] of Object.entries(b.limits)) {
+    for (const [k0, l] of Object.entries(b.limits)) {
       if (!isObj(l)) continue
+      const k = mig(k0) as string
+      if (k !== k0 && k in limits) continue                  // the replacement already has its own limit: keep it
       const min = num(l.min), max = num(l.max)
       if (min != null || max != null) limits[k] = { min, max }
     }
@@ -155,7 +165,10 @@ export function parseConfig(text: string, current: { spectrogram: SpectrogramPar
     for (const m of b.models.slice(0, 20)) {
       if (!isObj(m) || typeof m.id !== 'string' || !m.id || typeof m.name !== 'string') continue
       const weights: BatchModel['weights'] = {}
-      if (isObj(m.weights)) for (const [k, w] of Object.entries(m.weights)) if (METRICS.includes(k as MetricKey) && k !== 'none' && num(w) != null && w !== 0) weights[k as MetricKey] = w as number
+      if (isObj(m.weights)) for (const [k0, w] of Object.entries(m.weights)) {
+        const k = mig(k0) as string
+        if (METRICS.includes(k as MetricKey) && k !== 'none' && num(w) != null && w !== 0 && !(k !== k0 && k in weights)) weights[k as MetricKey] = w as number
+      }
       models.push({
         id: m.id.slice(0, 16), name: m.name.slice(0, 40), unit: typeof m.unit === 'string' ? m.unit.slice(0, 16) : '',
         intercept: num(m.intercept) ?? 0, weights, on: m.on !== false,
@@ -165,7 +178,10 @@ export function parseConfig(text: string, current: { spectrogram: SpectrogramPar
 
   const statistics: Record<string, BatchStat> = {}
   if (isObj(b.statistics)) {
-    for (const [k, st] of Object.entries(b.statistics)) if (METRICS.includes(k as MetricKey) && BATCH_STATS.includes(st as BatchStat)) statistics[k] = st as BatchStat
+    for (const [k0, st] of Object.entries(b.statistics)) {
+      const k = mig(k0) as string
+      if (METRICS.includes(k as MetricKey) && BATCH_STATS.includes(st as BatchStat) && !(k !== k0 && k in statistics)) statistics[k] = st as BatchStat
+    }
   }
 
   const files: FileSetup[] = []
@@ -193,7 +209,7 @@ export function parseConfig(text: string, current: { spectrogram: SpectrogramPar
     saved_at: typeof raw.saved_at === 'string' ? raw.saved_at : '',
     view: {
       viewMode: oneOf(v.viewMode, VIEW_MODES, 'normal'),
-      metricKey: oneOf(v.metricKey, METRICS, 'none'),
+      metricKey: oneOf(mig(v.metricKey), METRICS, 'none'),
       fieldType: oneOf(v.fieldType, ['free', 'diffuse'] as const, 'free'),
       precision: oneOf(v.precision, ['exact', 'fast'] as const, 'exact'),
       octaveWeighting: oneOf(v.octaveWeighting, ['Z', 'A'] as const, 'Z'),
@@ -203,7 +219,9 @@ export function parseConfig(text: string, current: { spectrogram: SpectrogramPar
       envelope,
     },
     batch: {
-      metrics: Array.isArray(b.metrics) ? b.metrics.filter((k: unknown): k is MetricKey => METRICS.includes(k as MetricKey) && k !== 'none') : [],
+      metrics: Array.isArray(b.metrics)
+        ? [...new Set(b.metrics.map(mig))].filter((k: unknown): k is MetricKey => METRICS.includes(k as MetricKey) && k !== 'none')
+        : [],
       annoyance: Array.isArray(b.annoyance) ? b.annoyance.filter((k: unknown): k is string => ANNOYANCE.includes(k as string)) : [],
       limits,
       models,
@@ -211,5 +229,6 @@ export function parseConfig(text: string, current: { spectrogram: SpectrogramPar
     },
     files,
     compare: { reference, others, delta: cmp.delta === true },
+    ...(migrated ? { migrated: true } : {}),
   }
 }

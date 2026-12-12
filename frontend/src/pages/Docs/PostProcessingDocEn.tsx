@@ -332,7 +332,7 @@ export default function PostProcessingDocEn() {
           <UL>
             <li><strong>N5</strong> is the value the metric exceeds in 5 % of the time, that is, the 95th percentile of the curve. <strong>N95</strong> is the value exceeded in 95 % of the time (5th percentile). The rule is the same for every metric. The letter follows the metric: N for loudness (the N5 of ISO 532-1), S for sharpness, R for roughness and P (percentile) for the others; the R5 of a roughness is just the value exceeded in 5 % of the time.</li>
             <li>Every point of the curve weighs the same, because the time steps of the metric are uniform. Points that are not numbers are left out.</li>
-            <li>The statistics follow the chosen segment and the calibration. The table appears only for metrics that have a curve over time; sharpness, fluctuation strength and IPM do not.</li>
+            <li>The statistics follow the chosen segment and the calibration. The table appears only for metrics that have a curve over time; DIN sharpness and IPM do not.</li>
             <li>The start of the curve has a filter transient, which enters the minimum and the mean. To measure only the stable part, choose a segment that starts after it.</li>
           </UL>
         </Section>
@@ -566,43 +566,39 @@ export default function PostProcessingDocEn() {
           </P>
         </Section>
 
-        <Section id="m-fluctuation" title="Fluctuation strength" level={3}>
+        <Section id="m-fluctuation" title="Fluctuation strength – ECMA-418-2" level={3}>
           <P>
             <strong>What it is:</strong> the sensation of slow “beating” of the volume (up to about 20 Hz), like a siren or an engine running unevenly.
             Unit: <strong>vacil</strong>. 1 vacil is that of a 1 kHz tone at 60 dB with 100 % modulation at 4 Hz; the maximum occurs near 4 Hz
-            <Cite ids={['fastl2007']} />.
+            <Cite ids={['fastl2007']} />. PySQA uses the standardized version, clause 9 of ECMA-418-2 (2025 edition), on top of the same Sottek hearing
+            model as loudness, roughness and tonality <Cite ids={['ecma418']} />.
           </P>
-          <Figure n={12} title="Fluctuation strength of a 1 kHz tone at 60 dB with 100 % modulation, as a function of modulation frequency."
+          <Figure n={12} title="Fluctuation strength (ECMA-418-2) of a 1 kHz tone at 60 dB with 100 % modulation, as a function of modulation frequency."
             note="The curve peaks at 4 Hz, as predicted by the literature, and falls on both sides.">
             <FluctuationChart />
           </Figure>
-          <Callout kind="warn" title="In-house implementation, not standardized">
-            There is no standard for this metric, and MoSQITo does not offer it. PySQA uses its own model, inspired by Fastl and Zwicker
-            <Cite ids={['fastl2007']} />: the signal is split into 47 bands of 0.5 Bark; in each one, the envelope is extracted, the modulation
-            index is measured at the dominant frequency (between 0.5 and 20 Hz) and the weight <em>1 / (f<sub>mod</sub>/4 + 4/f<sub>mod</sub>)</em> is applied. The bands
-            are weighted by energy, and a constant calibrates the reference point (1 vacil). Use it to <strong>compare</strong> sounds,
-            not as a normative absolute value.
-          </Callout>
-        </Section>
-
-        <Section id="m-fluctuation-ecma" title="Fluctuation strength – ECMA-418-2" level={3}>
-          <P>
-            The 2025 edition of ECMA-418-2 also standardizes fluctuation strength (clause 9) on top of the same Sottek hearing model
-            <Cite ids={['ecma418']} />. It is offered <strong>beside</strong> the in-house model, not instead of it: the two give different
-            values, and the standardized one is the one to quote in reports. The unit is the <strong>vacil</strong>, with the same reference
-            (1 vacil for a 1 kHz tone at 60 dB with 100 % modulation at 4 Hz).
-          </P>
           <P>
             The signal goes through the outer and middle ear and is split into 53 auditory bands (0.5 to 26.5 Bark HMS); in each one the envelope
             spectrum is fitted by least squares with pairs of spectral lines, and the most prominent modulation (with its harmonics) gives the
             specific fluctuation strength, every 20 ms. The single value is the <strong>90th percentile</strong> of the curve over time, leaving out the first
-            0.7 s, and the analysis needs at least 1 s of signal. A <strong>calibrated</strong> file (in pascals) is needed for the absolute value.
+            0.7 s, and the analysis needs <strong>at least 1 s of signal</strong> (a shorter file or segment gives a message instead of a value). For files of 1 to 2 s the value
+            tends to fall below the true one, because the discarded start weighs a lot: prefer 4 s or more. A <strong>calibrated</strong> file (in pascals) is needed for the absolute value,
+            and the <K>Field Type</K> applies to it.
           </P>
           <Callout kind="info" title="Origin of the code and validation">
             It is a NumPy version of the <em>ecma418-torch</em> package (A. A. Grathwohl, MIT licence), which reproduces the standard's reference code.
             Against that package's test files the relative difference is at most 2 × 10<sup>-4</sup>, and the calibration tone gives 0.994 vacil.
             By default PySQA uses the parameters of the standard authors' reference code, which differ from the printed text by tenths of a percent.
-            It needs about 12 MB of memory per second of audio and takes about 0.9 s per second of audio.
+            It needs about 12 MB of memory per second of audio and takes about 0.9 s per second of audio: much slower than the in-house model it replaced.
+          </Callout>
+          <Callout kind="warn" title="Why the in-house model was removed (version 0.3.0)">
+            Up to version 0.2 PySQA also had an in-house model, inspired by Fastl and Zwicker. An evaluation against ECMA-418-2 showed that it agrees
+            with the standard only near the point where it was calibrated (1 kHz tone, 60 dB, 100 % modulation, 1 to 8 Hz). Away from it, it was <strong>independent of level</strong>
+            (0.991 vacil from 40 to 80 dB, while ECMA goes from 0.61 to 1.63, as Fastl and Zwicker describe); it gave values <strong>4 to 30 times larger</strong> for noise, FM and clicks
+            (AM white noise: 10.9 against 1.28; click train: 11.0 against 0.86); and it gave 0.5 to 2.1 vacil for stationary noise, which should be about zero.
+            Over 36 cases the correlation with ECMA was only 0.41 (Pearson) and 0.68 (Spearman). ECMA-418-2 is therefore now the only fluctuation strength in PySQA,
+            including in the Zwicker and Fastl annoyance of the Batch. Old results change; saved setups and user models that named the old metric
+            use ECMA-418-2 when they are loaded.
           </Callout>
         </Section>
 
@@ -695,7 +691,7 @@ export default function PostProcessingDocEn() {
           A microphone measures the pressure at a point; the ear, however, receives sound differently depending on the environment. In a <strong>free field</strong>,
           the sound comes from one direction (anechoic room, open air); in a <strong>diffuse field</strong>, it arrives equally from all directions (reverberant room).
           The models correct the response of the ear according to this choice. In the sidebar, <K>Field Type</K> applies to: ISO 532-1 loudness,
-          sharpness (DIN, Aures, Bismarck and Fastl), ECMA-418-2 loudness, ECMA-418-2 roughness and tonality. The other metrics (D&amp;W roughness, fluctuation strength, IPM, TNR, PR and SII)
+          sharpness (DIN, Aures, Bismarck and Fastl), ECMA-418-2 loudness, ECMA-418-2 roughness, ECMA-418-2 fluctuation strength and tonality. The other metrics (D&amp;W roughness, IPM, TNR, PR and SII)
           do not depend on the field. The default is free field.
         </P>
       </Section>
@@ -720,7 +716,7 @@ export default function PostProcessingDocEn() {
         <Eq n={4} where={<>N in sone (ISO 532-1, the statistic of the loudness column: N5 by default), S in acum, R in asper (Daniel and Weber) and IPM in dB. It is a multiple linear regression, fitted to subjective annoyance judgments, developed in Silveira's thesis <Cite ids={['silveira2024tese']} />.</>}>
           Annoyance SIL = −25.95 + 10.24·N + 13.29·S + 7.75·R + 0.13·IPM
         </Eq>
-        <Eq n={5} where={<>Psychoacoustic annoyance model of Zwicker and Fastl <Cite ids={['fastl2007']} />, with F in vacil. N is N<sub>5</sub> (the ISO 532-1 loudness exceeded in 5 % of the time), as in the definition; the Batch takes it from the N(t) curve, whatever statistic the loudness column shows.</>}>
+        <Eq n={5} where={<>Psychoacoustic annoyance model of Zwicker and Fastl <Cite ids={['fastl2007']} />, with F in vacil: the ECMA-418-2 fluctuation strength (its global value, the 90th percentile), which needs at least 1 s of audio and is slower; for a shorter file or segment the ZWK annoyance cell is left empty, with a notice. N is N<sub>5</sub> (the ISO 532-1 loudness exceeded in 5 % of the time), as in the definition; the Batch takes it from the N(t) curve, whatever statistic the loudness column shows.</>}>
           <span>PA = N · [ 1 + √( w<sub>S</sub>² + w<sub>FR</sub>² ) ]</span><br />
           <span>w<sub>S</sub> = (S − 1.75) · 0.25 · log₁₀(N + 10), if S &gt; 1.75, otherwise 0</span><br />
           <span>w<sub>FR</sub> = 2.18 / N<sup>0.4</sup> · (0.4·F + 0.6·R)</span>

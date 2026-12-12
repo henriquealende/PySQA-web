@@ -1,8 +1,8 @@
 {
- "generated": "2026-12-12 13:19:41 UTC",
- "app_version": "0.2.0",
+ "generated": "2026-12-12 13:39:45 UTC",
+ "app_version": "0.3.0",
  "libraries": {
-  "python": "3.13.18",
+  "python": "3.12.13",
   "numpy": "2.5.3",
   "scipy": "1.18.1",
   "mosqito": "1.2.1",
@@ -11,8 +11,8 @@
   "openpyxl": "3.1.5",
   "libsndfile": "1.2.2"
  },
- "n_cases": 63,
- "n_pass": 63,
+ "n_cases": 62,
+ "n_pass": 62,
  "n_pending_source": 4,
  "command": "python dev-tests/validation.py",
  "cases": [
@@ -167,34 +167,10 @@
   {
    "group": "Fluctuation strength",
    "case": {
-    "pt": "Modelo próprio",
-    "en": "In-house model"
-   },
-   "source": "Fastl & Zwicker (2007), ch. 10: 1 vacil = 1 kHz tone, 60 dB, 100 % amplitude modulation at 4 Hz",
-   "signal": {
-    "pt": "Tom de 1 kHz com modulação em amplitude de 100 % a 4 Hz, 60 dB SPL (RMS do sinal modulado), 6 s",
-    "en": "1 kHz tone, 100 % amplitude modulation at 4 Hz, 60 dB SPL (RMS of the modulated signal), 6 s"
-   },
-   "expected": 1.0,
-   "obtained": 0.9709,
-   "mode": "abs",
-   "tolerance": 0.05,
-   "tolerance_text": "±5 %",
-   "unit": "vacil",
-   "pass": true,
-   "source_checked": true,
-   "note": {
-    "pt": "Modelo não normalizado, calibrado neste ponto: o caso verifica a calibração, não a validade do modelo.",
-    "en": "Not a standardized model, calibrated at this point: the case checks the calibration, not the validity of the model."
-   }
-  },
-  {
-   "group": "Fluctuation strength",
-   "case": {
     "pt": "ECMA-418-2",
     "en": "ECMA-418-2"
    },
-   "source": "ECMA-418-2 clause 9; reference signal of the Sottek Hearing Model (shm_reference_signals): 1 vacil_HMS",
+   "source": "Fastl & Zwicker (2007), ch. 10: 1 vacil = 1 kHz tone, 60 dB, 100 % amplitude modulation at 4 Hz; ECMA-418-2 clause 9, reference signal of the Sottek Hearing Model (shm_reference_signals): 1 vacil_HMS",
    "signal": {
     "pt": "Tom de 1 kHz com modulação em amplitude de 100 % a 4 Hz, 60 dB SPL (RMS do sinal modulado), 6 s",
     "en": "1 kHz tone, 100 % amplitude modulation at 4 Hz, 60 dB SPL (RMS of the modulated signal), 6 s"

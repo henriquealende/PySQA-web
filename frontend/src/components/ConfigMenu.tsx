@@ -67,6 +67,7 @@ export default function ConfigMenu() {
       const missing = [...names].filter(n => !useStore.getState().files.some(f => f.name === n)).length
 
       toast.success(t('pp.cfg.loaded'))
+      if (cfg.migrated) toast.info(t('pp.cfg.migrated'))
       if (missing > 0) toast.info(t('pp.cfg.missing', { n: missing }))
       if (calFailed > 0) toast.error(t('pp.cfg.calFailed', { n: calFailed }))
     } catch (e) {

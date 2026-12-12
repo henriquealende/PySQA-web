@@ -95,7 +95,7 @@ function AboutPt() {
         </P>
         <UL>
           <li><Link to="/data-acquisition" className="text-teal underline"><strong>Aquisição de dados</strong></Link>: grava pelo microfone, calibra em dB SPL, dispara a gravação por nível e mede o nível sonoro ao vivo.</li>
-          <li><Link to="/post-processing" className="text-teal underline"><strong>Pós-processamento</strong></Link>: espectro, espectrograma, 1/3 de oitava, envelope e as métricas de qualidade sonora (loudness, sharpness, roughness, fluctuation strength, tonalidade e impulsividade), com análise em lote.</li>
+          <li><Link to="/post-processing" className="text-teal underline"><strong>Pós-processamento</strong></Link>: espectro, espectrograma, 1/3 de oitava, envelope e as métricas de qualidade sonora (loudness, sharpness, roughness, fluctuation strength (ECMA-418-2), tonalidade e impulsividade), com análise em lote.</li>
           <li><Link to="/system-analysis" className="text-teal underline"><strong>Análise de sistemas</strong></Link>: funções de resposta em frequência, Bode, coerência, modos e amortecimento.</li>
         </UL>
         <P>
@@ -139,6 +139,12 @@ function AboutPt() {
 
       <Section id="versao" title="Versão">
         <VersionBlock lang="pt" />
+        <Callout kind="warn" title="Versão 0.3.0: a fluctuation strength própria foi removida">
+          A métrica própria (inspirada em Fastl e Zwicker) concordava com a ECMA-418-2 só perto do ponto de calibração: não variava com o nível (0,991 vacil de 40 a 80 dB,
+          contra 0,61 a 1,63 da ECMA) e dava valores 4 a 30 vezes maiores em ruído, FM e cliques. Agora a única é a ECMA-418-2 (cláusula 9), também no incômodo ZWK do Lote
+          (que passa a exigir pelo menos 1 s de áudio). Configurações salvas e modelos do usuário são migrados ao carregar; resultados antigos mudam.
+          Detalhes em Pós-processamento, “Fluctuation strength”.
+        </Callout>
       </Section>
 
       <Section id="contato" title="Contato">
@@ -188,7 +194,7 @@ function AboutEn() {
         </P>
         <UL>
           <li><Link to="/data-acquisition" className="text-teal underline"><strong>Data Acquisition</strong></Link>: records from the microphone, calibrates in dB SPL, triggers recording by level, and measures sound level live.</li>
-          <li><Link to="/post-processing" className="text-teal underline"><strong>Post-Processing</strong></Link>: spectrum, spectrogram, 1/3-octave bands, envelope and sound quality metrics (loudness, sharpness, roughness, fluctuation strength, tonality and impulsiveness), with batch analysis.</li>
+          <li><Link to="/post-processing" className="text-teal underline"><strong>Post-Processing</strong></Link>: spectrum, spectrogram, 1/3-octave bands, envelope and sound quality metrics (loudness, sharpness, roughness, fluctuation strength (ECMA-418-2), tonality and impulsiveness), with batch analysis.</li>
           <li><Link to="/system-analysis" className="text-teal underline"><strong>System Analysis</strong></Link>: frequency response functions, Bode plots, coherence, modes and damping.</li>
         </UL>
         <P>
@@ -232,6 +238,12 @@ function AboutEn() {
 
       <Section id="versao" title="Version">
         <VersionBlock lang="en" />
+        <Callout kind="warn" title="Version 0.3.0: the in-house fluctuation strength was removed">
+          The in-house metric (inspired by Fastl and Zwicker) agreed with ECMA-418-2 only near its calibration point: it did not vary with level (0.991 vacil from 40 to 80 dB,
+          against 0.61 to 1.63 for ECMA) and gave values 4 to 30 times larger for noise, FM and clicks. The only one now is ECMA-418-2 (clause 9), also in the Batch ZWK annoyance
+          (which now needs at least 1 s of audio). Saved setups and user models are migrated when loaded; old results change.
+          Details in Post-Processing, “Fluctuation strength”.
+        </Callout>
       </Section>
 
       <Section id="contato" title="Contact">

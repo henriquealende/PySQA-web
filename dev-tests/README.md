@@ -26,6 +26,8 @@ the louder channel and is the same on both, so the interaural level difference s
 
 `test_calibrator` (no server, `TestClient`): sensitivity (mV/Pa) from a recording of an acoustic calibrator: synthetic 94 dB and 114 dB tones with known scaling, with noise, hum, a fade-in, a drop at the end, an off-nominal frequency and another full-scale voltage must give the sensitivity within 0.05 dB; the endpoint measures without storing and the result can be applied with `/calibrate`.
 
+`test_removed_metric` (no server, `TestClient`): the in-house `fluctuation_strength` (removed in 0.3.0) is gone from the limits, the provenance table and the dispatcher; a request for it gets HTTP 410 in PT and EN with a message that names `fluctuation_ecma` (also in the Batch, as a skipped item); a cached result under the old key is never served and is dropped when a session is restored; `fluctuation_ecma` answers on the same file.
+
 `test_aural` (Audio Preparation, phases 1 to 3, the headphone block, the level block, the noise spectrum, the headphone library and the Auralize Salas card): 199 checks on the spherical-head model, the SOFA reader and its azimuth sign, room responses (RT60, EDT, C50, C80, D50), synthetic rooms, background noise, the chain and the API (its own server on port 8350); needs `h5py`.
 
 `validation.py` (no server) is the validation suite: reference signals of the standards against expected values and stated tolerances; it writes `frontend/src/pages/Docs/validation.json` (the Documentation page *Validation*) and fails if any case fails. Run it again, and commit the JSON, whenever a metric, a filter or a pinned library changes.

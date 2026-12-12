@@ -22,10 +22,10 @@ from utils.samples import BROWSER_SAFE, normalise_samples
 from utils.series_stats import series_statistics
 
 # ── Pre-warmed metric singletons ──────────────────────────────────────────────
-_LOUD = _SHARP = _ROUGH = _FS_CALC = _TON = _MPI = None
+_LOUD = _SHARP = _ROUGH = _TON = _MPI = None
 
 def _init_singletons():
-    global _LOUD, _SHARP, _ROUGH, _FS_CALC, _TON, _MPI
+    global _LOUD, _SHARP, _ROUGH, _TON, _MPI
     try:
         from psychoacoustics.loudness import Loudness
         _LOUD = Loudness()
@@ -39,11 +39,6 @@ def _init_singletons():
     try:
         from psychoacoustics.roughness import Roughness
         _ROUGH = Roughness()
-    except Exception:
-        pass
-    try:
-        from psychoacoustics.fluctuation_strength import FluctuationStrength
-        _FS_CALC = FluctuationStrength()
     except Exception:
         pass
     try:
@@ -119,6 +114,23 @@ _MAX_SECTION_RESULTS = 8        # section results kept per file (the oldest are 
 
 class SectionError(ValueError):
     """The requested section cannot be analysed (HTTP 400)."""
+
+
+# Metrics that no longer exist, with the one that replaces them. A request for one (an old browser tab, a saved
+# configuration, an API client) is refused with a readable message instead of being computed with another model.
+REMOVED_METRICS = {"fluctuation_strength": "fluctuation_ecma"}
+
+
+class MetricRemovedError(ValueError):
+    """The requested metric was removed from PySQA Web (HTTP 410)."""
+
+
+def check_metric_not_removed(metric_key: str) -> None:
+    new = REMOVED_METRICS.get(metric_key)
+    if new:
+        raise MetricRemovedError(msg(
+            f"A métrica «{metric_key}» (fluctuation strength própria) foi removida na versão 0.3.0; use «{new}» (ECMA-418-2, cláusula 9).",
+            f"The metric '{metric_key}' (in-house fluctuation strength) was removed in version 0.3.0; use '{new}' (ECMA-418-2, clause 9) instead."))
 
 
 class _Slice(NamedTuple):
@@ -660,6 +672,7 @@ def compute_metric(entry: AudioEntry, metric_key: str, field_type: str = "free",
     precision="fast" only matters for Tonality ECMA-418-2 (an approximate, faster calculation); every other
     metric ignores it, so it never splits their cache.
     """
+    check_metric_not_removed(metric_key)        # before the cache: a result restored from an old session is never served
     sec = _section(entry, t0, t1)
     cal_tag = f"cal{entry.calibration_pa:.6f}" if entry.calibration_pa else "raw"
     fast = metric_key == "tonality_ecma" and str(precision).lower() == "fast"
@@ -714,7 +727,7 @@ _T_LABELS = {
     "loudness_zwk": "Loudness N(t)", "loudness_ecma": "Loudness N(t)",
     "sharpness_din": "Sharpness S(t)", "sharpness_aures": "Sharpness S(t)", "sharpness_bismarck": "Sharpness S(t)", "sharpness_fastl": "Sharpness S(t)",
     "roughness_dw": "Roughness R(t)", "roughness_ecma": "Roughness R(t)",
-    "fluctuation_strength": "Fluctuation strength F(t)", "fluctuation_ecma": "Fluctuation strength F(t)",
+    "fluctuation_ecma": "Fluctuation strength F(t)",
     "tonality_ecma": "Tonality T(t)",
     "ipm": "IPM(t)",
 }
@@ -749,8 +762,6 @@ def _dispatch_metric(mono: np.ndarray, sr: int, key: str, field_type: str = "fre
         return _metric_roughness_dw(mono, sr)
     if key == "roughness_ecma":
         return _metric_roughness_ecma(mono, sr, diffuse=is_diffuse)
-    if key == "fluctuation_strength":
-        return _metric_fluctuation(mono, sr)
     if key == "tonality_ecma":
         return _metric_tonality(mono, sr, diffuse=is_diffuse, fast=fast)
     if key == "ipm":
@@ -901,20 +912,6 @@ def _metric_roughness_ecma(mono, sr, diffuse=False):
     return out
 
 
-def _metric_fluctuation(mono, sr):
-    fs_calc = _FS_CALC or __import__('psychoacoustics.fluctuation_strength', fromlist=['FluctuationStrength']).FluctuationStrength()
-    bark, global_val, specific = fs_calc.calculateFS(mono, sr)
-    return {
-        "global": round(float(global_val), 4),
-        "unit": "vacil",
-        "x_axis": bark.tolist(),
-        "x_label": "Bark",
-        "y_axis": specific.tolist(),
-        "y_label": "Specific Fluctuation Strength (vacil/Bark)",
-        "plot_type": "bar_or_line",
-    }
-
-
 def _metric_tonality(mono, sr, diffuse=False, fast=False):
     ton = _TON or __import__('psychoacoustics.tonality', fromlist=['TonalityECMA']).TonalityECMA()
 
@@ -977,7 +974,7 @@ def _metric_sii(mono, sr):
 
 
 def _metric_fluctuation_ecma(mono, sr, diffuse=False):
-    """Fluctuation strength of ECMA-418-2 (clause 9), a NumPy port of ecma418-torch; it sits beside the in-house model."""
+    """Fluctuation strength of ECMA-418-2 (clause 9), a NumPy port of ecma418-torch; the only fluctuation strength of PySQA Web."""
     from psychoacoustics import fluctuation_ecma as fe
     try:
         r = fe.fluctuation_strength(mono, sr, soundfield="diffuse" if diffuse else "free")

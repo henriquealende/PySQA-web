@@ -184,7 +184,6 @@ export default function ValidationDoc() {
             <UL>
               <li>{L ? 'Os sinais de referência verificam pontos de calibração das métricas, não o comportamento em sons reais; para isso, compare com outro software com os mesmos arquivos.' : 'The reference signals check calibration points of the metrics, not the behaviour on real sounds; for that, compare with other software on the same files.'}</li>
               <li>{L ? 'Os exemplos numéricos do anexo B da ISO 532-1 e da ECMA-418-2 ainda não estão incluídos: dependem das tabelas da norma.' : 'The numerical examples of annex B of ISO 532-1 and of ECMA-418-2 are not included yet: they depend on the tables of the standard.'}</li>
-              <li>{L ? 'A fluctuation strength própria não é padronizada: o caso apenas confere a sua calibração.' : 'The in-house fluctuation strength is not standardized: its case only checks its calibration.'}</li>
               <li>{L ? 'TNR, PR, SII, IPM e as demais métricas sem valor de referência publicado não têm caso aqui.' : 'TNR, PR, SII, IPM and the other metrics with no published reference value have no case here.'}</li>
             </UL>
           </Section>

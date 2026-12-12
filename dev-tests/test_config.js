@@ -27,6 +27,27 @@ const bad = JSON.parse(JSON.stringify(cfg)); bad.files[0].fs_voltage = -3; bad.f
 check('config: an invalid voltage reads as 1 V', parseConfig(JSON.stringify(bad), cur).files.slice(0, 2).every(f => f.fs_voltage === 1))
 check('config: version is a number the reader accepts', typeof CONFIG_VERSION === 'number' && back.version === CONFIG_VERSION)
 
+// The in-house fluctuation strength was removed in 0.3.0: a setup that names it is migrated to the ECMA-418-2 one, once, with a flag for the notice
+check('migration: a current setup is not flagged', back.migrated === undefined)
+const oldCfg = JSON.parse(JSON.stringify(cfg))
+oldCfg.view.metricKey = 'fluctuation_strength'
+oldCfg.batch = {
+  metrics: ['loudness_zwk', 'fluctuation_strength', 'fluctuation_ecma'], annoyance: ['zwk'],
+  limits: { fluctuation_strength: { min: null, max: 1.5 }, loudness_zwk: { min: null, max: 20 } },
+  statistics: { fluctuation_strength: 'global' },
+  models: [{ id: 'm1', name: 'mine', unit: 'AU', intercept: 1, on: true, weights: { fluctuation_strength: 2, loudness_zwk: 3 } },
+           { id: 'm2', name: 'both', unit: '', intercept: 0, on: true, weights: { fluctuation_strength: 5, fluctuation_ecma: 7 } }],
+}
+const mig = parseConfig(JSON.stringify(oldCfg), cur)
+check('migration: the selected metric becomes fluctuation_ecma', mig.view.metricKey === 'fluctuation_ecma', mig.view.metricKey)
+check('migration: batch metrics have no old key and no duplicate', mig.batch.metrics.join() === 'loudness_zwk,fluctuation_ecma', mig.batch.metrics.join())
+check('migration: limits and statistics move to the new key', JSON.stringify(mig.batch.limits.fluctuation_ecma) === '{"min":null,"max":1.5}' && !('fluctuation_strength' in mig.batch.limits)
+  && mig.batch.limits.loudness_zwk.max === 20 && mig.batch.statistics.fluctuation_ecma === 'global' && !('fluctuation_strength' in mig.batch.statistics))
+check('migration: model weights move, and an existing ECMA weight wins', mig.batch.models[0].weights.fluctuation_ecma === 2 && mig.batch.models[0].weights.loudness_zwk === 3
+  && !('fluctuation_strength' in mig.batch.models[0].weights) && mig.batch.models[1].weights.fluctuation_ecma === 7 && !('fluctuation_strength' in mig.batch.models[1].weights))
+check('migration: the notice flag is set', mig.migrated === true)
+check('migration: nothing of the old key is written again', !JSON.stringify(buildConfig({ ...state, metricKey: mig.view.metricKey, batchMetrics: mig.batch.metrics, batchModels: mig.batch.models, batchLimits: mig.batch.limits, batchStats: mig.batch.statistics })).includes('fluctuation_strength'))
+
 // Data Acquisition -> Post-Processing
 const h = handoffCalibration(0.05, { sensitivityMvPa: 10, fsVoltage: 4 })
 check('handoff: a calibrated recording keeps its own calibration (1 V full scale)', Math.abs(h.sensitivityMvPa - 20000) < 1e-9 && h.fsVoltage === 1)

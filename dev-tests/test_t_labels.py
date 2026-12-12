@@ -32,7 +32,7 @@ sigma_pa = 20e-6 * 10 ** (65 / 20)
 short = AudioEntry(audio_id="s", name="s", sample_rate=FS, channels=1, duration_s=2.0,
                    data=(sigma_pa * rng.standard_normal(FS * 2)).reshape(-1, 1), raw_path=Path("x"), calibration_pa=1.0)
 expected = {"loudness_zwk": "Loudness N(t)", "sharpness_din": "Sharpness S(t)", "roughness_dw": "Roughness R(t)",
-            "fluctuation_strength": "Fluctuation strength F(t)"}
+            "fluctuation_ecma": "Fluctuation strength F(t)"}
 for k, lab in expected.items():
     rr = svc.compute_metric(short, k)
     check(f"{k}: t_label is '{lab}'", rr.get("t_label") == lab, rr.get("t_label"))
@@ -42,7 +42,7 @@ for k, lab in svc._T_LABELS.items():
     check(f"{k} has a time label ending in (t)", isinstance(lab, str) and lab.endswith("(t)"), lab)
 # every metric key the dispatcher knows has a label
 keys = ["loudness_zwk", "loudness_ecma", "sharpness_din", "sharpness_aures", "sharpness_bismarck", "sharpness_fastl", "roughness_dw",
-        "roughness_ecma", "fluctuation_strength", "fluctuation_ecma", "tonality_ecma", "ipm"]
+        "roughness_ecma", "fluctuation_ecma", "tonality_ecma", "ipm"]
 check("every metric with a time series has a label", all(k in svc._T_LABELS for k in keys))
 
 print()

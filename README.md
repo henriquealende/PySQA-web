@@ -71,13 +71,13 @@ The main workbench. Load WAV files, look at them in four ways, compute psychoaco
 | Loudness (ISO 532-1 Zwicker, ECMA-418-2) | How loud it sounds | sone |
 | Sharpness (DIN 45692; also Aures, von Bismarck, Fastl) | How "shrill" or bright it sounds | acum |
 | Roughness (Daniel & Weber, ECMA-418-2) | The harsh, rattling feeling of fast modulation | asper |
-| Fluctuation Strength (in-house model, ECMA-418-2) | The slow wobble of modulation | vacil |
+| Fluctuation Strength (ECMA-418-2) | The slow wobble of modulation | vacil |
 | Tonality (ECMA-418-2) | How much a pure tone stands out of the noise | tu |
 | IPM (Impulsive Prominence Metric) | How much impulsive events (clicks, bangs) stand out | dB |
 | TNR and PR (ECMA-74) | How far each tone stands above the noise, or above the neighbouring bands | dB |
 | SII (ANSI S3.5) | How much of normal speech stays audible over the recording taken as noise (needs a calibrated file) | 0 to 1 |
 
-Two options matter for these numbers: **Field type** (*Free-field* or *Diffuse*) tells the loudness, sharpness and tonality models how the sound reached the listener, and **Mic calibration** (mV/Pa, with the full-scale voltage of the recording chain) turns the file from relative units into real pascals so levels read in dB SPL. The sensitivity can be typed, applied to all files (and to files added later), or measured from a recording of an acoustic calibrator (94 or 114 dB SPL) already loaded; each file in the list shows a *cal X mV/Pa* or *uncal* badge. Annoyance indices (SIL and Zwicker-Fastl) combine several metrics into one number in the Batch panel. Each Batch column can show the global value, N5, N10 or the maximum of the metric (N5 by default for the ISO 532-1 loudness, as the standard recommends for time-varying sounds, and always N5 in the Zwicker-Fastl annoyance); the result card on top of a metric shows the main value in large type, the standard, the secondary values (mean, N5, N10, N50, maximum; for the ISO 532-1 loudness N5, stationary N and Nmax with the method selector), the calibration, the field type and the section, with a *Copy* button (tab-separated text); with files under *Compare with*, it becomes a table (one row per file with its value, the difference to A and the difference in %). On phones the card starts folded to leave room for the chart.
+Two options matter for these numbers: **Field type** (*Free-field* or *Diffuse*) tells the loudness, sharpness and tonality models how the sound reached the listener, and **Mic calibration** (mV/Pa, with the full-scale voltage of the recording chain) turns the file from relative units into real pascals so levels read in dB SPL. The sensitivity can be typed, applied to all files (and to files added later), or measured from a recording of an acoustic calibrator (94 or 114 dB SPL) already loaded; each file in the list shows a *cal X mV/Pa* or *uncal* badge. Annoyance indices (SIL and Zwicker-Fastl) combine several metrics into one number in the Batch panel. Each Batch column can show the global value, N5, N10 or the maximum of the metric (N5 by default for the ISO 532-1 loudness, as the standard recommends for time-varying sounds, and always N5 in the Zwicker-Fastl annoyance, whose F is the ECMA-418-2 fluctuation strength: it needs at least 1 s of audio, and a shorter file or section leaves that cell empty); the result card on top of a metric shows the main value in large type, the standard, the secondary values (mean, N5, N10, N50, maximum; for the ISO 532-1 loudness N5, stationary N and Nmax with the method selector), the calibration, the field type and the section, with a *Copy* button (tab-separated text); with files under *Compare with*, it becomes a table (one row per file with its value, the difference to A and the difference in %). On phones the card starts folded to leave room for the chart.
 
 **Processing.** The *Processing* button on a file opens a window with four tabs: *Filtering* (band-pass, low-pass, high-pass, band-reject, 1/3-octave equaliser, harmonic notch), *Windowing*, *Weighting* (A or C) and *Loudness adjustment* (scale a sound to a target loudness). The result is a new file in the list; the original is never changed.
 
@@ -421,7 +421,7 @@ PySQA web/
 | Sharpness DIN 45692 | Done |
 | Sharpness Aures, von Bismarck, Fastl | Done (MoSQITo) |
 | Roughness Daniel & Weber | Done |
-| Fluctuation Strength D&W | Done |
+| Fluctuation Strength, in-house model | Removed in 0.3.0 (replaced by ECMA-418-2: level-independent and 4-30 times too large for noise, FM and clicks) |
 | Fluctuation Strength ECMA-418-2 | Done (NumPy port of ecma418-torch, MIT; checked against its fixtures) |
 | IPM (Impulsive Prominence Metric) | Done |
 | Loudness ECMA-418-2 | Done (requires sottek_hearing_model) |

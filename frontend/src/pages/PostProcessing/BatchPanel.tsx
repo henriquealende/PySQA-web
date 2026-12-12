@@ -25,8 +25,7 @@ const BATCH_METRICS: { key: MetricKey; label: string; short: string }[] = [
   { key: 'sharpness_fastl',      label: 'Sharpness Fastl', short: 'S (Fastl)' },
   { key: 'roughness_dw',         label: 'Roughness D&W',   short: 'R (D&W)' },
   { key: 'roughness_ecma',       label: 'Roughness ECMA',  short: 'R (ECMA)' },
-  { key: 'fluctuation_strength', label: 'Fluct. Strength', short: 'FS' },
-  { key: 'fluctuation_ecma',     label: 'Fluct. Str. ECMA', short: 'FS (ECMA)' },
+  { key: 'fluctuation_ecma',     label: 'Fluct. Strength ECMA', short: 'FS (ECMA)' },
   { key: 'tonality_ecma',        label: 'Tonality ECMA',   short: 'T' },
   { key: 'tnr_ecma',             label: 'TNR ECMA-74',     short: 'TNR' },
   { key: 'pr_ecma',              label: 'PR ECMA-74',      short: 'PR' },
@@ -60,7 +59,9 @@ function computeSIL(row: any) {
 function computeZWK(row: any) {
   // The Zwicker-Fastl annoyance is defined with N5, the loudness exceeded in 5 % of the time: use it whatever statistic the N column shows
   const N = row.raw?.loudness_zwk?.n5 ?? row['loudness_zwk'], S = row['sharpness_din']
-  const R = row['roughness_dw'], F = row['fluctuation_strength']
+  // F is the fluctuation strength of ECMA-418-2: its global value (the 90th percentile of the curve), whatever statistic its column shows.
+  // It needs at least 1 s of audio: for a shorter file or section it is missing, and so is the annoyance (the panel says why).
+  const R = row['roughness_dw'], F = row.raw?.fluctuation_ecma?.global ?? row['fluctuation_ecma']
   if ([N,S,R,F].some(v => v == null)) return null
   const n = Number(N), s = Number(S), r = Number(R), f = Number(F)
   if (n <= 0) return 0
@@ -129,7 +130,7 @@ export default function BatchPanel() {
     setBatchAnnoyance(annoyance.includes(k) ? annoyance.filter(x => x !== k) : [...annoyance, k])
 
   const silNeeds: MetricKey[] = ['loudness_zwk','sharpness_din','roughness_dw','ipm']
-  const zwkNeeds: MetricKey[] = ['loudness_zwk','sharpness_din','roughness_dw','fluctuation_strength']
+  const zwkNeeds: MetricKey[] = ['loudness_zwk','sharpness_din','roughness_dw','fluctuation_ecma']
   const metricsToCompute = (): MetricKey[] => {
     const extra: MetricKey[] = []
     if (annoyance.includes('sil')) silNeeds.forEach(k => { if (!selected.includes(k)) extra.push(k) })
@@ -144,7 +145,7 @@ export default function BatchPanel() {
   const [keys,   setKeys]   = useState<string[]>([])
   const [busy,   setBusy]   = useState(false)
   const [error,  setError]  = useState('')
-  const [skipped, setSkipped] = useState<{ name: string; metric: string; reason: string }[]>([])
+  const [skipped, setSkipped] = useState<{ name: string; metric: string; reason: string; failed?: boolean }[]>([])
   const [pStep,  setPStep]  = useState(0)
   const [pTotal, setPTotal] = useState(0)
   const [pLabel, setPLabel] = useState('')
@@ -190,7 +191,7 @@ export default function BatchPanel() {
       if (known && eta > 0) setEtaTotal(eta)
     }
     const out: any[] = []
-    const skip: { audio_id: string; name: string; metric: string; reason: string }[] = []
+    const skip: { audio_id: string; name: string; metric: string; reason: string; failed?: boolean }[] = []
     let step = 0
     try {
       for (const f of selectedFiles) {
@@ -203,6 +204,8 @@ export default function BatchPanel() {
           try {
             const res = await fetchMetric(sessionId, f.audio_id, m, fieldType, sec, { signal: ctrl.signal, job: newClientId(), precision })
             row[m] = res.global ?? null
+            // the server answered with a reason instead of a value (a file shorter than the metric needs, a sample rate it cannot use...)
+            if (res.global == null && res.error) skip.push({ audio_id: f.audio_id, name: f.name, metric: m, reason: res.error, failed: true })
             // every statistic is kept, so the column can be switched afterwards without computing again
             row.raw = { ...row.raw, [m]: { global: res.global ?? null, n5: res.stats?.exceeded?.['5'] ?? null, n10: res.stats?.exceeded?.['10'] ?? null, max: res.stats?.max ?? null } }
             if (res.calibrated === false) row.uncalibrated = true
@@ -255,7 +258,7 @@ export default function BatchPanel() {
     loudness_zwk: 'sone', loudness_ecma: 'sone',
     sharpness_din: 'acum', roughness_dw: 'asper', roughness_ecma: 'asper',
     sharpness_aures: 'acum', sharpness_bismarck: 'acum', sharpness_fastl: 'acum',
-    fluctuation_strength: 'vacil', fluctuation_ecma: 'vacil', tonality_ecma: 'tu', ipm: 'dB',
+    fluctuation_ecma: 'vacil', tonality_ecma: 'tu', ipm: 'dB',
     tnr_ecma: 'dB', pr_ecma: 'dB', sii_ansi: '',
     annoyance_sil: 'AU', annoyance_zwk: 'AU',
   }
@@ -499,18 +502,26 @@ export default function BatchPanel() {
             </div>
           )}
 
-          {skipped.length > 0 && (
-            <div className="text-[11px] text-amber-300 bg-amber-400/10 border border-amber-400/30 rounded px-3 py-2 space-y-1">
-              <p className="font-semibold">
-                {t(skipped.length > 1 ? 'pp.batch.skippedMany' : 'pp.batch.skippedOne', { n: skipped.length })}
-              </p>
-              {skipped.slice(0, 4).map((s, i) => (
-                <p key={i} className="text-amber-300/80">
-                  {s.name.replace(/\.wav$/i, '')} · {keyLabel(s.metric)}: {s.reason}
+          {[false, true].map(failed => {
+            const list = skipped.filter(s => !!s.failed === failed)
+            if (!list.length) return null
+            return (
+              <div key={String(failed)} className="text-[11px] text-amber-300 bg-amber-400/10 border border-amber-400/30 rounded px-3 py-2 space-y-1">
+                <p className="font-semibold">
+                  {t(failed ? (list.length > 1 ? 'pp.batch.failedMany' : 'pp.batch.failedOne') : (list.length > 1 ? 'pp.batch.skippedMany' : 'pp.batch.skippedOne'), { n: list.length })}
                 </p>
-              ))}
-              {skipped.length > 4 && <p className="text-amber-300/60">{t('pp.batch.more', { n: skipped.length - 4 })}</p>}
-            </div>
+                {list.slice(0, 4).map((s, i) => (
+                  <p key={i} className="text-amber-300/80">
+                    {s.name.replace(/\.wav$/i, '')} · {keyLabel(s.metric)}: {s.reason}
+                  </p>
+                ))}
+                {list.length > 4 && <p className="text-amber-300/60">{t('pp.batch.more', { n: list.length - 4 })}</p>}
+              </div>
+            )
+          })}
+
+          {augRows && !busy && annoyance.includes('zwk') && augRows.some(r => r.annoyance_zwk == null) && (
+            <p className="text-[11px] text-amber-400 bg-amber-400/10 border border-amber-400/30 rounded px-3 py-2">{t('pp.batch.zwkEmpty')}</p>
           )}
 
           {unexplainedFailures.length > 0 && (

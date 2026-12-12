@@ -24,7 +24,6 @@ export type MetricKey =
   | 'sharpness_din'
   | 'roughness_dw'
   | 'roughness_ecma'
-  | 'fluctuation_strength'
   | 'tonality_ecma'
   | 'ipm'
   | 'sharpness_aures'

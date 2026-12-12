@@ -235,6 +235,8 @@ def compute_metric(session_id: str, audio_id: str, body: MetricRequest, backgrou
         return result
     except (limits.ResourceLimitError, limits.ServerBusyError, limits.RequestCancelled, svc.SectionError):
         raise                                  # answered as 413 / 503 / 499 / 400 with a readable message
+    except svc.MetricRemovedError as e:
+        raise HTTPException(410, str(e))       # Gone: the metric was removed, the message names its replacement
     except Exception as e:
         raise HTTPException(500, str(e))
 
@@ -314,7 +316,7 @@ def batch_metrics(session_id: str, body: BatchRequest, background_tasks: Backgro
                     "global": res.get("global"),
                     "n5": st["exceeded"]["5"] if st else None, "n10": st["exceeded"]["10"] if st else None,
                     "max": st["max"] if st else None}
-            except (limits.ResourceLimitError, limits.ServerBusyError) as exc:
+            except (limits.ResourceLimitError, limits.ServerBusyError, svc.MetricRemovedError) as exc:
                 row[mk] = None
                 skipped.append({"audio_id": aid, "name": entry.name, "metric": mk, "reason": str(exc)})
             except Exception:
