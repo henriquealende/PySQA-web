@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentação / Documentation
+    url: https://github.com/henriquealende/PySQA-web#readme
+    about: Como usar cada módulo, teoria e referências (também dentro do app, em Documentação). / How to use each module.
+  - name: Roadmap
+    url: https://github.com/henriquealende/PySQA-web/blob/main/CONTRIBUTING.md#roadmap
+    about: Veja se o que você quer já está planejado (página Roadmap do app). / Check whether it is already planned.

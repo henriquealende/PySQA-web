@@ -8,7 +8,7 @@ import Logo from './Logo'
 import LanguageSwitch from './LanguageSwitch'
 import { useT } from '../i18n'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { Activity, Mic, BarChart2, Table2, BookOpen, Headphones, Menu, X, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { Activity, Mic, BarChart2, Table2, BookOpen, Headphones, Menu, Milestone, X, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import clsx from 'clsx'
 import { useVersionInfo, librariesText } from '../api/provenance'
 
@@ -83,7 +83,7 @@ export default function Layout() {
   // Data Acquisition stays mounted once opened (it is only hidden on other pages), so a recording,
   // a take under review and the open microphone survive a visit to Post-Processing.
   const pathname = useLocation().pathname
-  const pageKey = pathname.startsWith('/docs') ? 'nav.docs' : NAV.find((n) => pathname.startsWith(n.to))?.label
+  const pageKey = pathname.startsWith('/docs') ? 'nav.docs' : pathname.startsWith('/roadmap') ? 'nav.roadmap' : NAV.find((n) => pathname.startsWith(n.to))?.label
   const isDaq = pathname.startsWith('/data-acquisition')
   useEffect(() => {
     document.title = pageKey ? `${t(pageKey)} · PySQA` : 'PySQA'
@@ -119,6 +119,7 @@ export default function Layout() {
         </nav>
 
         <div className="flex flex-col gap-3 px-3 py-4 border-t border-border">
+          <SideItem to="/roadmap" label="nav.roadmap" Icon={Milestone} wide={wide} />
           <SideItem to="/docs" label="nav.docs" Icon={BookOpen} wide={wide} />
           <LanguageSwitch className={clsx('[&>button]:flex-1 [&>button]:px-2', wide ? 'self-stretch' : 'self-center')} />
           <button
@@ -163,6 +164,7 @@ export default function Layout() {
             {NAV.map(({ to, label, Icon }) => (
               <SideItem key={to} to={to} label={label} Icon={Icon} wide daqState={to === '/data-acquisition' ? daqState : undefined} />
             ))}
+            <SideItem to="/roadmap" label="nav.roadmap" Icon={Milestone} wide />
             <SideItem to="/docs" label="nav.docs" Icon={BookOpen} wide />
             <div onClick={(e) => e.stopPropagation()} className="self-start mt-2">
               <LanguageSwitch />

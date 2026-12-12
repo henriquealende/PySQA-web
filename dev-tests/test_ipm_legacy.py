@@ -10,7 +10,7 @@ Two kinds of line:
 
   PASS / FAIL    what the metric must do today (contract, formulas, invariances, a golden vector). A FAIL means a change in
                  behaviour: either a bug, or an intended change that needs the golden vector and the thresholds updated.
-  KNOWN ISSUE    a limitation found in the audit (see docs/IPM_AUDITORIA.md); the ones about memory, error messages and invalid input
+  KNOWN ISSUE    a limitation found in the audit (found in the 2026 audit of the IPM); the ones about memory, error messages and invalid input
                  were fixed without changing a value and are plain checks now (sections 5 and 7). The test asserts that the limitation is still
                  there, so the suite stays green; when a fix removes it the line becomes FIXED and tells you to turn it into a
                  plain check. Nothing here changes the metric: the numbers are the thesis' implementation as it is.
@@ -178,7 +178,7 @@ check("and calculateMPI needs at least 4x less memory for 10 s of audio", mem_al
 check("the filters are designed once per sample rate (cached)", mpi._band_sos(FS) is mpi._band_sos(FS) and len(mpi._band_sos(FS)) == 21)
 
 # ── 6. known limitations found in the audit ───────────────────────────────────
-print("\n== 6. known limitations (docs/IPM_AUDITORIA.md) ==")
+print("\n== 6. known limitations (2026 audit of the IPM) ==")
 zw = 13 * np.arctan(0.00076 * F) + 3.5 * np.arctan((F / 7500) ** 2)
 hms = (1 / 0.1618) * np.arcsinh(F * 0.1618 / 81.9289)
 known("the Bark axis is a straight line between two values, not the Bark of the centre frequencies (up to 3.5 Bark off)",

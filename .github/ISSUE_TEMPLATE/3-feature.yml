@@ -1,0 +1,29 @@
+name: "✨ Funcionalidade ou melhoria / Feature or improvement"
+description: Uma ideia nova ou uma melhoria de algo que já existe / A new idea or an improvement
+title: "[Ideia] "
+labels: ["type: feature", "status: triage"]
+body:
+  - type: markdown
+    attributes:
+      value: "Antes de abrir, veja a página **Roadmap** do app: talvez já esteja planejado. / Check the Roadmap page of the app first."
+  - type: dropdown
+    id: area
+    attributes:
+      label: Módulo / Module
+      options: [Pós-processamento / Post-Processing, Lote / Batch, Análise de sistemas / System Analysis, Aquisição de dados / Data Acquisition, Preparação de áudios / Audio Preparation, Documentação / Documentation, Servidor / Server, Novo módulo / New module]
+    validations: { required: true }
+  - type: textarea
+    id: problem
+    attributes:
+      label: Qual problema resolve / What problem it solves
+      description: O que você está tentando fazer hoje e por que é difícil. / What you are trying to do and why it is hard today.
+    validations: { required: true }
+  - type: textarea
+    id: idea
+    attributes:
+      label: O que você imagina / What you have in mind
+  - type: dropdown
+    id: use
+    attributes:
+      label: Uso / Use
+      options: [Pesquisa / Research, Ensino / Teaching, Indústria (NVH) / Industry, Outro / Other]
