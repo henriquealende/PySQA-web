@@ -8,6 +8,8 @@ though the server disk is temporary (Render wipes it on every deploy):
                              PYSQA_SMTP_PORT, PYSQA_SMTP_USER, PYSQA_SMTP_PASSWORD, PYSQA_SMTP_FROM)
     PYSQA_FEEDBACK_TOKEN     secret that opens GET /api/feedback (the reports stored on this server)
     PYSQA_FEEDBACK_DIR       where the file lives (default: backend/feedback)
+    PYSQA_TRUSTED_PROXY_HOPS how many proxies in front of the app append to X-Forwarded-For (default 1: Render's); the
+                             rate limit reads the address the outermost of them saw, never an entry the client wrote
 """
 from __future__ import annotations
 
@@ -51,9 +53,17 @@ class Report(BaseModel):
     session_id: Optional[str] = Field(default=None, max_length=64)
 
 
+TRUSTED_PROXY_HOPS = max(0, int(os.environ.get("PYSQA_TRUSTED_PROXY_HOPS", "1") or 0))
+
+
 def _sender(request: Request) -> str:
-    fwd = request.headers.get("x-forwarded-for", "")
-    return (fwd.split(",")[0].strip() or (request.client.host if request.client else "?"))
+    """The client address for the rate limit. Each proxy appends the address it received the request from to X-Forwarded-For,
+    so with N trusted proxies the N-th entry from the right is the one the outermost proxy saw. Entries further left were written
+    by the client (anyone can send "X-Forwarded-For: 1.2.3.4") and are ignored (issue #40)."""
+    hops = [h.strip() for h in request.headers.get("x-forwarded-for", "").split(",") if h.strip()]
+    if TRUSTED_PROXY_HOPS and hops:
+        return hops[-min(TRUSTED_PROXY_HOPS, len(hops))]
+    return request.client.host if request.client else "?"
 
 
 def _rate_ok(who: str) -> bool:

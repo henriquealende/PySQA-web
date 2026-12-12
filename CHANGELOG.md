@@ -16,6 +16,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 - **TNR and PR (ECMA-74)**: MoSQITo's method with two corrections (`psychoacoustics/ecma74_tonal.py`). The tone level is always the sum of the
   lines of its peak (a 500 Hz tone gave a TNR of 2.8 dB instead of 19.3 dB), and the critical bands are summed over the whole spectrum, not
   the spectrum cut at 89.1 Hz (PR of a 125 Hz tone 3 dB high). Both now stay within 0.5 dB of the definition from 125 Hz to 3 kHz (#35).
+- Security (#40): CORS no longer allows every origin (only the local dev servers and `PYSQA_CORS_ORIGINS`; the site itself is
+  same-origin), and the bug-report rate limit reads the X-Forwarded-For entry written by Render's proxy instead of the first one, which
+  the client can forge (`PYSQA_TRUSTED_PROXY_HOPS`, test `dev-tests/test_security.py`).
 - Documentation > Validation: 11 new cases (TNR and PR of tones in white noise, SII reference program cases, noise spectrum level).
 
 ### Results that change
