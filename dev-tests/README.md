@@ -13,6 +13,8 @@ cd backend
 `test_jobs`, `test_fidelity`, `test_section`, `test_limits`, `test_ids`, `test_export`: 149 checks in total,
 all of them must end with `FAILS: 0 []`.
 
+`test_field_type_metrics` (no server): the list of metrics the sidebar says use the field type is the set the backend dispatcher really passes it to.
+
 `test_frf` (System Analysis) needs no server: it builds a system with known modes and checks the FRF estimators,
 coherence, impact averaging, mode detection and damping, and the UFF/WAV/CSV readers.
 

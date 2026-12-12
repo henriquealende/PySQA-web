@@ -26,7 +26,7 @@ export default {
   'pp.page.calCleared': 'Calibration cleared',
   'pp.page.title': 'Post-Processing',
   'pp.page.uploading': 'Uploading…',
-  'pp.page.fieldHelp': 'Free-field: sound arrives from one direction (the default). Diffuse: it arrives from all directions, as in a reverberant room. Applies to ISO 532-1 loudness, sharpness and tonality.',
+  'pp.page.fieldHelp': 'Free-field: sound arrives from one direction (the default). Diffuse: it arrives from all directions, as in a reverberant room. Applies to {list}.',
   'pp.page.calHelp': 'Microphone sensitivity in mV/Pa. With it, levels are shown in dB SPL instead of dBFS.',
   'pp.cal.none': 'Not calibrated: levels are in dBFS and absolute metric values have no physical meaning.',
   'pp.cal.sens': 'Sensitivity (mV/Pa)',

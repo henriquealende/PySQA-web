@@ -20,7 +20,7 @@ import AudioList from '../../components/AudioList'
 import CompareSelect from '../../components/CompareSelect'
 import { useCompare } from '../../hooks/useCompare'
 import CalibrationSection from '../../components/CalibrationSection'
-import MetricSelector from '../../components/MetricSelector'
+import MetricSelector, { fieldTypeMetricList } from '../../components/MetricSelector'
 import AudioPlayer from '../../components/AudioPlayer'
 import ExportModal from '../../components/ExportModal'
 import { useT } from '../../i18n'
@@ -159,7 +159,7 @@ export default function PostProcessingPage() {
                 </button>
               ))}
             </div>
-            <p className="text-[11px] leading-snug text-muted">{t('pp.page.fieldHelp')}</p>
+            <p className="text-[11px] leading-snug text-muted">{t('pp.page.fieldHelp', { list: fieldTypeMetricList() })}</p>
           </div>
 
           {metricKey === 'tonality_ecma' && <TonalityPrecisionSelect />}
