@@ -118,6 +118,13 @@ export default {
   'plot.pins.clearOne': 'Clear {n} pin (ESC)',
   'plot.pins.clearMany': 'Clear {n} pins (ESC)',
 
+  'plot.metric.n5': 'N5',
+  'plot.metric.nStationary': 'N (stationary)',
+  'plot.metric.nMax': 'Nmax',
+  'plot.metric.method': 'Method',
+  'plot.metric.methodStationary': 'stationary',
+  'plot.metric.methodTimeVarying': 'time-varying (N5)',
+  'plot.metric.methodTip': 'ISO 532-1 recommends N5, the loudness exceeded in 5 % of the time, as the single number of a time-varying sound. The stationary N treats the sound as steady.',
   'plot.metric.global': 'Global:',
   'plot.metric.uncalibrated': 'Not calibrated: full scale = 1 Pa',
   'plot.metric.uncalibratedTip': 'This file has no calibration: digital full scale is treated as 1 Pa (a full-scale sine is about 91 dB SPL). Absolute values (loudness, sharpness, roughness, tonality, SII...) are only physically meaningful with the microphone sensitivity (mV/Pa); without it they are only good for comparing signals recorded with the same gain.',

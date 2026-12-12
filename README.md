@@ -77,7 +77,7 @@ The main workbench. Load WAV files, look at them in four ways, compute psychoaco
 | TNR and PR (ECMA-74) | How far each tone stands above the noise, or above the neighbouring bands | dB |
 | SII (ANSI S3.5) | How much of normal speech stays audible over the recording taken as noise (needs a calibrated file) | 0 to 1 |
 
-Two options matter for these numbers: **Field type** (*Free-field* or *Diffuse*) tells the loudness, sharpness and tonality models how the sound reached the listener, and **Mic calibration** (mV/Pa) turns the file from relative units into real pascals so levels read in dB SPL. Annoyance indices (SIL and Zwicker-Fastl) combine several metrics into one number in the Batch panel.
+Two options matter for these numbers: **Field type** (*Free-field* or *Diffuse*) tells the loudness, sharpness and tonality models how the sound reached the listener, and **Mic calibration** (mV/Pa) turns the file from relative units into real pascals so levels read in dB SPL. Annoyance indices (SIL and Zwicker-Fastl) combine several metrics into one number in the Batch panel. Each Batch column can show the global value, N5, N10 or the maximum of the metric (N5 by default for the ISO 532-1 loudness, as the standard recommends for time-varying sounds, and always N5 in the Zwicker-Fastl annoyance); the result header of the ISO 532-1 loudness shows the stationary N, N5 and Nmax.
 
 **Processing.** The *Processing* button on a file opens a window with four tabs: *Filtering* (band-pass, low-pass, high-pass, band-reject, 1/3-octave equaliser, harmonic notch), *Windowing*, *Weighting* (A or C) and *Loudness adjustment* (scale a sound to a target loudness). The result is a new file in the list; the original is never changed.
 

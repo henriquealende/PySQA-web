@@ -416,10 +416,18 @@ export default function PostProcessingDocEn() {
           <P>
             <strong>How PySQA computes it:</strong> by the Zwicker method of ISO 532-1 <Cite ids={['iso532', 'fastl2007']} />: the signal is decomposed into
             bands, the level of each one is converted into excitation and then into <em>specific loudness</em> (sone per Bark, in 240 steps of 0.1 Bark);
-            the integral of this curve is the overall loudness. The <K>global value</K> shown is that of the stationary method applied to the whole segment. The
-            <em> N(t)</em> curve (time-varying method, with the signal converted to 48 kHz) is shown for inspecting sounds that change.
+            the integral of this curve is the overall loudness. PySQA shows <strong>both</strong> results of the standard: the
+            <strong>stationary N</strong> loudness (the stationary method applied to the whole segment, as if the sound were constant) and the <em>N(t)</em> curve
+            of the time-varying method (with the signal converted to 48 kHz), from which <strong>N5</strong> (the value exceeded in 5 % of the time) and <strong>Nmax</strong> come.
           </P>
-          <P><strong>Interpretation:</strong> for sounds with strong temporal variation, the global value is an average; use the curve over time and, if
+          <P>
+            <strong>Which number to use.</strong> ISO 532-1 <Cite ids={['iso532']} /> recommends <strong>N5</strong> as the single number of a sound that varies in time
+            (a run-up, a door slam, an intermittent noise); the stationary N only describes constant sounds well and, for a sound that is silent part of the time,
+            underestimates what is heard in the loud parts. The <K>Method</K> switch beside the value picks the headline number: <em>time-varying (N5)</em> (default)
+            or <em>stationary</em>; the other two stay on the line beside it. The chosen method is saved in the analysis configuration. For a constant sound N and N5 coincide
+            (a difference larger than 5 % tells you that the sound varies).
+          </P>
+          <P><strong>Interpretation:</strong> for sounds with strong temporal variation, use N5 and the curve over time and, if
             necessary, select the segment of interest.</P>
         </Section>
 
@@ -642,12 +650,18 @@ export default function PostProcessingDocEn() {
           memory appear in a list of warnings. The result can be exported as XLSX.
         </P>
         <P>
+          <strong>Statistic of each column.</strong> Under the name of every metric that varies in time there is a selector with <em>global</em> (the value of the metric for the whole segment),
+          <em> N5</em> and <em>N10</em> (the values exceeded in 5 % and 10 % of the time) and <em>max</em> (the largest value of the curve). The default is the global value for every metric, except
+          ISO 532-1 loudness, whose default is <strong>N5</strong>, which the standard recommends for time-varying sounds. The column name and the workbook say which statistic was used, and switching the selector
+          does not need a new computation. The SIL annoyance column uses the value of the loudness column; the Zwicker and Fastl annoyance always uses N5.
+        </P>
+        <P>
           Two optional columns combine metrics into a single <strong>annoyance</strong> number, and the necessary data are added automatically:
         </P>
-        <Eq n={4} where={<>N in sone (ISO 532-1), S in acum, R in asper (Daniel and Weber) and IPM in dB. It is a multiple linear regression, fitted to subjective annoyance judgments, developed in Silveira's thesis <Cite ids={['silveira2024tese']} />.</>}>
+        <Eq n={4} where={<>N in sone (ISO 532-1, the statistic of the loudness column: N5 by default), S in acum, R in asper (Daniel and Weber) and IPM in dB. It is a multiple linear regression, fitted to subjective annoyance judgments, developed in Silveira's thesis <Cite ids={['silveira2024tese']} />.</>}>
           Annoyance SIL = −25.95 + 10.24·N + 13.29·S + 7.75·R + 0.13·IPM
         </Eq>
-        <Eq n={5} where={<>Psychoacoustic annoyance model of Zwicker and Fastl <Cite ids={['fastl2007']} />, with F in vacil. PySQA uses the stationary loudness in place of N<sub>5</sub> (the loudness exceeded 5 % of the time); for stationary sounds the two coincide.</>}>
+        <Eq n={5} where={<>Psychoacoustic annoyance model of Zwicker and Fastl <Cite ids={['fastl2007']} />, with F in vacil. N is N<sub>5</sub> (the ISO 532-1 loudness exceeded in 5 % of the time), as in the definition; the Batch takes it from the N(t) curve, whatever statistic the loudness column shows.</>}>
           <span>PA = N · [ 1 + √( w<sub>S</sub>² + w<sub>FR</sub>² ) ]</span><br />
           <span>w<sub>S</sub> = (S − 1.75) · 0.25 · log₁₀(N + 10), if S &gt; 1.75, otherwise 0</span><br />
           <span>w<sub>FR</sub> = 2.18 / N<sup>0.4</sup> · (0.4·F + 0.6·R)</span>

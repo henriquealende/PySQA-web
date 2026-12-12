@@ -18,6 +18,7 @@ from services.session_store import (
 )
 from utils import limits
 from utils.lang import msg
+from utils.series_stats import default_batch_statistic, pick_statistic
 
 router = APIRouter()
 
@@ -47,6 +48,7 @@ class BatchRequest(BaseModel):
     field_type: str = "free"
     precision: str = "exact"
     sections: Optional[Dict[str, List[float]]] = None   # audio_id → [t0, t1]: files that use only a section
+    statistics: Optional[Dict[str, str]] = None         # metric key → "global" | "n5" | "n10" | "max" (default: global; N5 for loudness_zwk)
 
 
 class CalibrateRequest(BaseModel):
@@ -274,7 +276,15 @@ def batch_metrics(session_id: str, body: BatchRequest, background_tasks: Backgro
         for mk in body.metric_keys:
             try:
                 res = svc.compute_metric(entry, mk, field_type=body.field_type, t0=t0, t1=t1, precision=body.precision)
-                row[mk] = res.get("global")
+                want = (body.statistics or {}).get(mk) or default_batch_statistic(mk)
+                value, used = pick_statistic(res, want)
+                row[mk] = value
+                row.setdefault("statistic", {})[mk] = used            # what the number is (a metric without a time series gives "global")
+                st = res.get("stats")
+                row.setdefault("values", {})[mk] = {                  # every statistic, so a client can switch without asking again
+                    "global": res.get("global"),
+                    "n5": st["exceeded"]["5"] if st else None, "n10": st["exceeded"]["10"] if st else None,
+                    "max": st["max"] if st else None}
             except (limits.ResourceLimitError, limits.ServerBusyError) as exc:
                 row[mk] = None
                 skipped.append({"audio_id": aid, "name": entry.name, "metric": mk, "reason": str(exc)})

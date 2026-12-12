@@ -63,6 +63,15 @@ export interface MetricStats {
   exceeded: Record<'5' | '10' | '50' | '90' | '95', number>
 }
 
+/** How the headline number of the ISO 532-1 loudness is chosen: the stationary N, or N5 of the time-varying loudness. */
+export type LoudnessMethod = 'stationary' | 'timevarying'
+
+/** The statistic of a metric that a Batch column shows: the global value, or the value exceeded in 5 % / 10 % of the time, or the maximum. */
+export type BatchStat = 'global' | 'n5' | 'n10' | 'max'
+export const BATCH_STATS: BatchStat[] = ['global', 'n5', 'n10', 'max']
+/** Default of each column: the global value, except the ISO 532-1 loudness, for which ISO 532-1 recommends N5 for time-varying sounds. */
+export const defaultBatchStat = (metric: string): BatchStat => (metric === 'loudness_zwk' ? 'n5' : 'global')
+
 export interface MetricResult {
   global?: number
   calibrated?: boolean               // false: no microphone calibration, so full scale was taken as 1 Pa

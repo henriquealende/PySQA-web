@@ -44,3 +44,31 @@ def series_statistics(t: Sequence[float], values: Sequence[float]) -> Optional[D
         "duration_s": float(t[-1] - t[0]),
         "exceeded": exceeded,
     }
+
+
+#: Statistics a batch column can show, besides the global value of the metric.
+BATCH_STATISTICS = ("global", "n5", "n10", "max")
+
+
+def pick_statistic(result: Dict[str, Any], stat: str) -> tuple:
+    """(value, statistic used) of a metric result: its global value, N5, N10 (the value exceeded in 5 % / 10 % of the time) or the maximum.
+
+    A result without a time series has no percentiles: it falls back to the global value and says so in the second item.
+    """
+    stat = (stat or "global").lower()
+    glob = result.get("global")
+    stats = result.get("stats")
+    if stat == "global" or not stats:
+        return glob, "global"
+    if stat == "n5":
+        return stats["exceeded"]["5"], "n5"
+    if stat == "n10":
+        return stats["exceeded"]["10"], "n10"
+    if stat == "max":
+        return stats["max"], "max"
+    return glob, "global"
+
+
+def default_batch_statistic(metric_key: str) -> str:
+    """Global value for every metric, except the ISO 532-1 loudness, for which the standard recommends N5 (time-varying sounds)."""
+    return "n5" if metric_key == "loudness_zwk" else "global"

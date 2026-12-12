@@ -700,7 +700,7 @@ function MetricView({ sessionId, audioId, metricKey, compareId, compareName, sec
 }) {
   const t = useT()
   const [mv, setMv] = useChartPick()
-  const { fieldType, precision, files, setMetricKey } = useStore()
+  const { fieldType, precision, files, setMetricKey, loudnessMethod, setLoudnessMethod } = useStore()
   const secKey = sectionKey(section)
   const workSeconds = section ? section[1] - section[0] : (files.find(f => f.audio_id === audioId)?.duration_s ?? 0)
   // `job` is this request's name on the server (it tells where it is in the queue); `retry` asks again after a cancel
@@ -758,11 +758,25 @@ function MetricView({ sessionId, audioId, metricKey, compareId, compareName, sec
   const barkTicks = isBark && data.x_axis ? barkTicksHz(data.x_axis, isHMS) : null
   const showLegend = !!compareId
 
+  // ISO 532-1 loudness: the stationary N, N5 (time-varying) and Nmax are all shown; the method picks the main number.
+  // N5 is the loudness exceeded in 5 % of the time, the value ISO 532-1 recommends for time-varying sounds.
+  const isZwk = metricKey === 'loudness_zwk'
+  const n5Of = (d: MetricResult | null) => d?.stats?.exceeded?.['5']
+  const useN5 = isZwk && loudnessMethod === 'timevarying' && n5Of(data) !== undefined
+  const unitOf = (d: MetricResult) => d.unit ?? ''
   const globalLabel = data.global !== undefined
-    ? `${t('plot.metric.global')} ${data.global.toFixed(3)} ${data.unit ?? ''}`
+    ? (useN5
+        ? `${t('plot.metric.n5')} ${n5Of(data)!.toFixed(3)} ${unitOf(data)}`
+        : `${isZwk ? t('plot.metric.nStationary') : t('plot.metric.global')} ${data.global.toFixed(3)} ${unitOf(data)}`)
     : ''
+  const zwkExtras = isZwk && data.stats
+    ? (useN5
+        ? [`${t('plot.metric.nStationary')} ${data.global?.toFixed(3)}`, `${t('plot.metric.nMax')} ${data.stats.max.toFixed(3)}`]
+        : [`${t('plot.metric.n5')} ${n5Of(data)?.toFixed(3)}`, `${t('plot.metric.nMax')} ${data.stats.max.toFixed(3)}`]).join(' · ')
+    : ''
+  const cmpValue = (d: MetricResult) => (useN5 && n5Of(d) !== undefined ? n5Of(d)! : d.global!)
   const globalCmpLabel = dataCmp?.global !== undefined
-    ? ` · ${t('plot.metric.compare')} ${dataCmp.global.toFixed(3)} ${dataCmp.unit ?? ''}`
+    ? ` · ${t('plot.metric.compare')} ${cmpValue(dataCmp).toFixed(3)} ${dataCmp.unit ?? ''}`
     : ''
 
   const isBar  = data.plot_type === 'bar'
@@ -830,6 +844,13 @@ function MetricView({ sessionId, audioId, metricKey, compareId, compareName, sec
     <div className="flex flex-col h-full gap-1 overflow-y-auto sm:overflow-visible">
       <div className="flex items-center gap-3 px-2 py-1 shrink-0 flex-wrap">
         {globalLabel && <span className="text-xs text-teal font-semibold">{globalLabel}{globalCmpLabel && <span className="text-blue-400 font-normal">{globalCmpLabel}</span>}</span>}
+        {zwkExtras && <span className="text-[11px] text-muted" data-testid="zwk-extras">{zwkExtras}</span>}
+        {isZwk && data.stats && (
+          <div className="seg" role="group" aria-label={t('plot.metric.method')} title={t('plot.metric.methodTip')}>
+            <button onClick={() => setLoudnessMethod('stationary')} aria-pressed={loudnessMethod === 'stationary'}>{t('plot.metric.methodStationary')}</button>
+            <button onClick={() => setLoudnessMethod('timevarying')} aria-pressed={loudnessMethod === 'timevarying'}>{t('plot.metric.methodTimeVarying')}</button>
+          </div>
+        )}
         {(data.calibrated === false || dataCmp?.calibrated === false) && <UncalibratedBadge />}
         {isBark && <BarkBadge isHMS={isHMS} />}
         {compareId && <CompareBadge name={compareName} color={C_BLUE} />}

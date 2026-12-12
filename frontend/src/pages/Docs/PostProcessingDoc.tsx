@@ -418,10 +418,18 @@ export default function PostProcessingDoc() {
           <P>
             <strong>Como o PySQA calcula:</strong> pelo método de Zwicker da ISO 532-1 <Cite ids={['iso532', 'fastl2007']} />: o sinal é decomposto em
             bandas, o nível de cada uma é convertido em excitação e daí em <em>loudness específica</em> (sone por Bark, em 240 passos de 0,1 Bark);
-            a integral dessa curva é a loudness global. O <K>valor global</K> mostrado é o do método estacionário aplicado a todo o trecho. A curva
-            <em> N(t)</em> (método variante no tempo, com o sinal convertido para 48 kHz) é mostrada para inspeção de sons que mudam.
+            a integral dessa curva é a loudness global. O PySQA mostra os <strong>dois</strong> resultados da norma: a
+            loudness <strong>N estacionária</strong> (o método estacionário aplicado a todo o trecho, como se o som fosse constante) e a curva <em>N(t)</em>
+            do método variante no tempo (com o sinal convertido para 48 kHz), da qual saem <strong>N5</strong> (o valor excedido em 5 % do tempo) e <strong>Nmax</strong>.
           </P>
-          <P><strong>Interpretação:</strong> para sons com forte variação temporal, o valor global é uma média; use a curva no tempo e, se
+          <P>
+            <strong>Qual número usar.</strong> A ISO 532-1 <Cite ids={['iso532']} /> recomenda o <strong>N5</strong> como número único de um som que varia no tempo
+            (aceleração, porta batendo, ruído intermitente); o N estacionário só descreve bem sons constantes e, num som que fica em silêncio parte do tempo,
+            subestima o que se ouve nos trechos fortes. O seletor <K>Método</K> ao lado do valor escolhe o número de destaque: <em>variável no tempo (N5)</em> (padrão)
+            ou <em>estacionário</em>; os outros dois continuam na linha ao lado. O método escolhido é salvo na configuração de análise. Para um som constante, N e N5 coincidem
+            (uma diferença maior que 5 % indica que o som varia).
+          </P>
+          <P><strong>Interpretação:</strong> para sons com forte variação temporal, use o N5 e a curva no tempo e, se
             necessário, selecione o trecho de interesse.</P>
         </Section>
 
@@ -644,12 +652,18 @@ export default function PostProcessingDoc() {
           memória aparecem numa lista de avisos. O resultado pode ser exportado em XLSX.
         </P>
         <P>
+          <strong>Estatística de cada coluna.</strong> Sob o nome de cada métrica que varia no tempo há um seletor com <em>global</em> (o valor da métrica para o trecho todo),
+          <em> N5</em> e <em>N10</em> (os valores excedidos em 5 % e 10 % do tempo) e <em>máx.</em> (o maior valor da curva). O padrão é o valor global em todas as métricas, exceto a
+          loudness ISO 532-1, cujo padrão é o <strong>N5</strong>, que a norma recomenda para sons variáveis no tempo. O nome da coluna e a planilha dizem qual estatística foi usada, e trocar o seletor não
+          exige calcular de novo. A coluna de incômodo SIL usa o valor da coluna de loudness; o incômodo de Zwicker e Fastl usa sempre o N5.
+        </P>
+        <P>
           Duas colunas opcionais combinam métricas num único número de <strong>incômodo</strong>, e os dados necessários são adicionados automaticamente:
         </P>
-        <Eq n={4} where={<>N em sone (ISO 532-1), S em acum, R em asper (Daniel e Weber) e IPM em dB. É uma regressão linear múltipla, ajustada a julgamentos subjetivos de incômodo, desenvolvida na tese de Silveira <Cite ids={['silveira2024tese']} />.</>}>
+        <Eq n={4} where={<>N em sone (ISO 532-1, a estatística da coluna de loudness: N5 por padrão), S em acum, R em asper (Daniel e Weber) e IPM em dB. É uma regressão linear múltipla, ajustada a julgamentos subjetivos de incômodo, desenvolvida na tese de Silveira <Cite ids={['silveira2024tese']} />.</>}>
           Incômodo SIL = −25,95 + 10,24·N + 13,29·S + 7,75·R + 0,13·IPM
         </Eq>
-        <Eq n={5} where={<>Modelo de incômodo psicoacústico de Zwicker e Fastl <Cite ids={['fastl2007']} />, com F em vacil. O PySQA usa a loudness estacionária no lugar de N<sub>5</sub> (a loudness excedida em 5 % do tempo); para sons estacionários os dois coincidem.</>}>
+        <Eq n={5} where={<>Modelo de incômodo psicoacústico de Zwicker e Fastl <Cite ids={['fastl2007']} />, com F em vacil. N é o N<sub>5</sub> (a loudness ISO 532-1 excedida em 5 % do tempo), como na definição; o Lote o toma da curva N(t), qualquer que seja a estatística mostrada na coluna de loudness.</>}>
           <span>PA = N · [ 1 + √( w<sub>S</sub>² + w<sub>FR</sub>² ) ]</span><br />
           <span>w<sub>S</sub> = (S − 1,75) · 0,25 · log₁₀(N + 10), se S &gt; 1,75, senão 0</span><br />
           <span>w<sub>FR</sub> = 2,18 / N<sup>0,4</sup> · (0,4·F + 0,6·R)</span>

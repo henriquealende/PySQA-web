@@ -118,6 +118,13 @@ export default {
   'plot.pins.clearOne': 'Limpar {n} marcador (ESC)',
   'plot.pins.clearMany': 'Limpar {n} marcadores (ESC)',
 
+  'plot.metric.n5': 'N5',
+  'plot.metric.nStationary': 'N (estacionária)',
+  'plot.metric.nMax': 'Nmax',
+  'plot.metric.method': 'Método',
+  'plot.metric.methodStationary': 'estacionário',
+  'plot.metric.methodTimeVarying': 'variável no tempo (N5)',
+  'plot.metric.methodTip': 'A ISO 532-1 recomenda o N5, a loudness excedida em 5 % do tempo, como número único de um som que varia no tempo. A N estacionária trata o som como constante.',
   'plot.metric.global': 'Global:',
   'plot.metric.uncalibrated': 'Não calibrado: fundo de escala = 1 Pa',
   'plot.metric.uncalibratedTip': 'Este arquivo não tem calibração: o fundo de escala digital é tratado como 1 Pa (um seno em fundo de escala dá cerca de 91 dB SPL). Os valores absolutos (loudness, sharpness, roughness, tonalidade, SII...) só têm significado físico com a sensibilidade do microfone (mV/Pa); sem ela, serve apenas para comparar sinais gravados com o mesmo ganho.',

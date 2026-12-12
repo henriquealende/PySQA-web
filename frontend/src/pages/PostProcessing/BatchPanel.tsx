@@ -4,7 +4,7 @@ import clsx from 'clsx'
 import { useStore } from '../../store/useStore'
 import { fetchMetric, fetchServerLoad, isAbort, SessionExpiredError } from '../../api/audioApi'
 import { newClientId } from '../../api/http'
-import { MetricKey, FieldType, BatchLimit } from '../../types'
+import { MetricKey, FieldType, BatchLimit, BatchStat, BATCH_STATS, defaultBatchStat } from '../../types'
 import TonalityPrecisionSelect from '../../components/TonalityPrecision'
 import { exportXlsx } from '../../api/exportApi'
 import { toast } from '../../store/useToast'
@@ -38,6 +38,14 @@ const ANNOYANCE_MODELS = [
   { key: 'zwk', label: 'ZWK', fullKey: 'pp.batch.annZwk', tipKey: 'pp.batch.annZwkTip' },
 ]
 
+/** What a column shows: the global value, or the value exceeded in 5 % / 10 % of the time, or the maximum of the time series. */
+type Raw = Partial<Record<BatchStat, number | null>>
+function pickStat(raw: Raw | undefined, stat: BatchStat): number | null {
+  if (!raw) return null
+  const v = stat === 'global' ? raw.global : raw[stat]
+  return v ?? raw.global ?? null          // a metric without a time series has only the global value
+}
+
 function computeSIL(row: any) {
   const N = row['loudness_zwk'], S = row['sharpness_din']
   const R = row['roughness_dw'], I = row['ipm']
@@ -45,13 +53,13 @@ function computeSIL(row: any) {
   return -25.95 + 10.24*Number(N) + 13.29*Number(S) + 7.75*Number(R) + 0.13*Number(I)
 }
 function computeZWK(row: any) {
-  const N = row['loudness_zwk'], S = row['sharpness_din']
+  // The Zwicker-Fastl annoyance is defined with N5, the loudness exceeded in 5 % of the time: use it whatever statistic the N column shows
+  const N = row.raw?.loudness_zwk?.n5 ?? row['loudness_zwk'], S = row['sharpness_din']
   const R = row['roughness_dw'], F = row['fluctuation_strength']
   if ([N,S,R,F].some(v => v == null)) return null
   const n = Number(N), s = Number(S), r = Number(R), f = Number(F)
   if (n <= 0) return 0
   // Zwicker-Fastl Psychoacoustic Annoyance (Fastl & Zwicker, 2007): PA = N5 (1 + sqrt(wS² + wFR²)).
-  // N (stationary loudness) stands in for N5, the loudness exceeded 5 % of the time.
   const ws = s > 1.75 ? (s - 1.75) * 0.25 * Math.log10(n + 10) : 0
   const wfr = (2.18 / Math.pow(n, 0.4)) * (0.4 * f + 0.6 * r)
   return n * (1 + Math.sqrt(ws*ws + wfr*wfr))
@@ -90,7 +98,8 @@ function BatchProgress({ step, total, label, elapsed, eta, onCancel }: {
 export default function BatchPanel() {
   const t = useT()
   const { sessionId, files, fieldType, setFieldType, precision, sections, calibrations } = useStore()
-  const { batchMetrics: selected, batchAnnoyance: annoyance, batchLimits: limits, batchModels: models, setBatchMetrics, setBatchAnnoyance, setBatchLimit, setBatchModels } = useStore()
+  const { batchMetrics: selected, batchAnnoyance: annoyance, batchLimits: limits, batchModels: models, batchStats, setBatchStat, setBatchMetrics, setBatchAnnoyance, setBatchLimit, setBatchModels } = useStore()
+  const statOf = (k: string): BatchStat => batchStats[k] ?? defaultBatchStat(k)
   const [editingId, setEditingId] = useState<string | null>(null)
   const locale = currentLocale()
 
@@ -188,6 +197,8 @@ export default function BatchPanel() {
           try {
             const res = await fetchMetric(sessionId, f.audio_id, m, fieldType, sec, { signal: ctrl.signal, job: newClientId(), precision })
             row[m] = res.global ?? null
+            // every statistic is kept, so the column can be switched afterwards without computing again
+            row.raw = { ...row.raw, [m]: { global: res.global ?? null, n5: res.stats?.exceeded?.['5'] ?? null, n10: res.stats?.exceeded?.['10'] ?? null, max: res.stats?.max ?? null } }
             if (res.calibrated === false) row.uncalibrated = true
             if (res.section !== undefined) row.section = res.section
           } catch (e: any) {
@@ -218,6 +229,7 @@ export default function BatchPanel() {
 
   const augRows = rows ? rows.map(row => {
     const r = {...row}
+    keys.forEach(k => { if (row.raw?.[k]) r[k] = pickStat(row.raw[k], statOf(k)) })
     if (annoyance.includes('sil')) r['annoyance_sil'] = computeSIL(row)
     if (annoyance.includes('zwk')) r['annoyance_zwk'] = computeZWK(row)
     models.filter(m => m.on).forEach(m => { r[modelKey(m.id)] = computeModel(m, row) })
@@ -241,8 +253,10 @@ export default function BatchPanel() {
     tnr_ecma: 'dB', pr_ecma: 'dB', sii_ansi: '',
     annoyance_sil: 'AU', annoyance_zwk: 'AU',
   }
+  // The statistic is part of the name of the column when it is not the global value ("Loudness ZWK · N5")
+  const statTag = (k: string) => (BATCH_METRICS.some(m => m.key === k) && statOf(k) !== 'global' && augRows?.some(r => r.raw?.[k]?.[statOf(k)] != null) ? ` · ${t('pp.batch.stat.' + statOf(k))}` : '')
   const colHeader = (k: string) => {
-    const label = keyLabel(k)
+    const label = keyLabel(k) + statTag(k)
     const unit  = isModelKey(k) ? models.find(m => modelKey(m.id) === k)?.unit : METRIC_UNITS[k]
     return unit ? `${label}\n(${unit})` : label
   }
@@ -524,6 +538,13 @@ export default function BatchPanel() {
                         : failedKeys.includes(k) ? 'text-muted/70' : 'text-muted'
                       )}>
                         {keyLabel(k)}
+                        {BATCH_METRICS.some(m => m.key === k) && augRows.some(r => r.raw?.[k]?.n5 != null) && (
+                          <select aria-label={t('pp.batch.stat.label')} title={t('pp.batch.stat.title')} value={statOf(k)}
+                            onChange={e => setBatchStat(k, e.target.value as BatchStat)}
+                            className="block ml-auto mt-1 bg-field border border-border rounded px-1 py-0.5 text-[11px] text-white font-normal">
+                            {BATCH_STATS.map(s => <option key={s} value={s}>{t('pp.batch.stat.' + s)}</option>)}
+                          </select>
+                        )}
                         <span className="flex justify-end gap-1 mt-1">
                           <NumberInput value={limits[k]?.min ?? null} onChange={v => setBatchLimit(k, { min: v })}
                             placeholder={t('pp.batch.limitMin')} title={t('pp.batch.limitMinTitle')} />

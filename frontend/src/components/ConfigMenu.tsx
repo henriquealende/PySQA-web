@@ -31,6 +31,8 @@ export default function ConfigMenu() {
       s.setFieldType(cfg.view.fieldType)
       s.setPrecision(cfg.view.precision)
       s.setOctaveWeighting(cfg.view.octaveWeighting)
+      s.setLoudnessMethod(cfg.view.loudnessMethod)
+      s.setBatchStats(cfg.batch.statistics)
       s.setSpectrogramParams(cfg.view.spectrogram)
       s.setSpectrumParams(cfg.view.spectrum)
       s.setEnvelopeParams(cfg.view.envelope)

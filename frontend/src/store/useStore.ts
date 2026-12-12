@@ -1,5 +1,6 @@
 import { create } from 'zustand'
-import { AudioFile, ViewMode, MetricKey, FieldType, TonalityPrecision, Section, SpectrogramParams, EnvelopeParams, BatchLimit, BatchModel } from '../types'
+import { AudioFile, ViewMode, MetricKey, FieldType, TonalityPrecision, Section, SpectrogramParams, SpectrumParams, EnvelopeParams, BatchLimit, BatchModel } from '../types'
+import type { LoudnessMethod, BatchStat } from '../types'
 import { forgetSession } from '../api/recovery'
 import { clearViewCache } from '../api/viewCache'
 
@@ -36,6 +37,7 @@ interface AppState {
   fieldType: FieldType
   precision: TonalityPrecision
   octaveWeighting: string
+  loudnessMethod: LoudnessMethod                  // headline of the ISO 532-1 loudness: stationary N or N5 (time-varying)
   spectrogramParams: SpectrogramParams
   spectrumParams: SpectrumParams
   envelopeParams: EnvelopeParams
@@ -43,6 +45,7 @@ interface AppState {
   sections: Record<string, Section | undefined> // audio_id → the part of the file every analysis looks at
   batchEnabled: boolean
   batchMetrics: MetricKey[]                       // metrics ticked in the batch
+  batchStats: Record<string, BatchStat>           // statistic shown by a batch column (absent: defaultBatchStat)
   batchAnnoyance: string[]                        // annoyance models ticked in the batch
   batchLimits: Record<string, BatchLimit>         // pass/fail limit per batch column
   batchModels: BatchModel[]                       // user-defined indices (weights on the metrics)
@@ -64,6 +67,9 @@ interface AppState {
   setFieldType: (t: FieldType) => void
   setPrecision: (p: TonalityPrecision) => void
   setOctaveWeighting: (w: string) => void
+  setLoudnessMethod: (m: LoudnessMethod) => void
+  setBatchStats: (s: Record<string, BatchStat>) => void
+  setBatchStat: (metric: string, stat: BatchStat) => void
   setSpectrogramParams: (p: Partial<SpectrogramParams>) => void
   setSpectrumParams: (p: Partial<SpectrumParams>) => void
   setEnvelopeParams: (p: Partial<EnvelopeParams>) => void
@@ -102,6 +108,8 @@ export const useStore = create<AppState>((set, get) => ({
   fieldType: 'free',
   precision: 'exact',
   octaveWeighting: 'Z',
+  loudnessMethod: 'timevarying',
+  batchStats: {},
   spectrogramParams: DEFAULT_SPECTROGRAM,
   spectrumParams: DEFAULT_SPECTRUM,
   envelopeParams: DEFAULT_ENVELOPE,
@@ -143,6 +151,9 @@ export const useStore = create<AppState>((set, get) => ({
   setFieldType: (fieldType) => set({ fieldType }),
   setPrecision: (precision) => set({ precision }),
   setOctaveWeighting: (octaveWeighting) => set({ octaveWeighting }),
+  setLoudnessMethod: (loudnessMethod) => set({ loudnessMethod }),
+  setBatchStats: (batchStats) => set({ batchStats }),
+  setBatchStat: (metric, stat) => set((s) => ({ batchStats: { ...s.batchStats, [metric]: stat } })),
   setSpectrogramParams: (p) => set((s) => ({ spectrogramParams: { ...s.spectrogramParams, ...p } })),
   setSpectrumParams: (p) => set((s) => ({ spectrumParams: { ...s.spectrumParams, ...p } })),
   setEnvelopeParams: (p) => set((s) => ({ envelopeParams: { ...s.envelopeParams, ...p } })),
