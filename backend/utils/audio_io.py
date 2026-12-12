@@ -65,6 +65,15 @@ def suffix_for(header: Optional[AudioHeader]) -> str:
     return _SUFFIX.get(header.format, ".wav") if header else ".wav"
 
 
+def download_name(name: str, path) -> str:
+    """The file name to offer for the copy on disk: an AIFF upload is kept as a WAV, so its extension follows."""
+    suffix = str(path)[str(path).rfind("."):].lower()
+    if (name or "").lower().endswith(suffix):
+        return name
+    stem = name.rsplit(".", 1)[0] if "." in (name or "") else (name or "audio")
+    return stem + suffix
+
+
 def media_type(path) -> str:
     return _MEDIA_TYPE.get(str(path)[str(path).rfind("."):].lower(), "application/octet-stream")
 

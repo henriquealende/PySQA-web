@@ -89,7 +89,7 @@ export default {
   'pp.export.title': 'Exportar',
   'pp.export.close': 'Fechar',
   'pp.export.from': 'Exportar de',
-  'pp.export.audio': 'Áudio (.wav)',
+  'pp.export.audio': 'Arquivo de áudio (.wav, .flac)',
   'pp.export.audioHint': 'Sem perdas: o arquivo como você enviou, ou float de 32 bits se foi processado',
   'pp.export.dataOnScreen': 'Dados na tela',
   'pp.export.collecting': 'Reunindo os dados…',

@@ -25,8 +25,8 @@ def export_wav(session_id: str, audio_id: str):
     return FileResponse(
         path=str(entry.raw_path),
         media_type=audio_io.media_type(entry.raw_path),
-        filename=entry.name,
-        headers={"Content-Disposition": f'attachment; filename="{entry.name}"'},
+        filename=audio_io.download_name(entry.name, entry.raw_path),
+        headers={"Content-Disposition": f'attachment; filename="{audio_io.download_name(entry.name, entry.raw_path)}"'},
     )
 
 

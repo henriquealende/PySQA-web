@@ -59,7 +59,7 @@ export default function ExportModal({ sessionId, audioId, audioName, onClose }: 
 
   const handleWav = () => {
     const a = document.createElement('a')
-    a.href = getWavUrl(sessionId, audioId); a.download = audioName; a.click()
+    a.href = getWavUrl(sessionId, audioId); a.download = audioName.replace(/\.(aiff?|aifc)$/i, '.wav'); a.click()      // an AIFF is kept as a WAV
     onClose()
   }
 
