@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useMemo, lazy, Suspense } from 'react'
+import { Link } from 'react-router-dom'
 import { Download, PanelLeftOpen, PanelLeftClose, BarChart3, Waves, LayoutGrid, BarChart2, TrendingUp, Activity } from 'lucide-react'
 import clsx from 'clsx'
 import { useStore } from '../../store/useStore'
@@ -22,7 +23,6 @@ import CalibrationSection from '../../components/CalibrationSection'
 import MetricSelector from '../../components/MetricSelector'
 import AudioPlayer from '../../components/AudioPlayer'
 import ExportModal from '../../components/ExportModal'
-import BatchPanel from './BatchPanel'
 import { useT } from '../../i18n'
 
 // Plotly is the heaviest part of the app: load it only when a chart is first needed
@@ -56,7 +56,6 @@ export default function PostProcessingPage() {
   const [showExport,   setShowExport]   = useState(false)
   const [uploadError,  setUploadError]  = useState('')
   const [sidebarOpen,  setSidebarOpen]  = useState(false)
-  const [showBatch,    setShowBatch]    = useState(false)
 
   const selectedFile = files.find((f) => f.audio_id === selectedId) ?? null
   // The files heard with A/B and the keys 1-8: the selected file first, then the ones compared with it
@@ -165,7 +164,7 @@ export default function PostProcessingPage() {
 
           {metricKey === 'tonality_ecma' && <TonalityPrecisionSelect />}
 
-          {!showBatch && <CompareSelect />}
+          <CompareSelect />
         </SideSection>
 
         {selectedId && (
@@ -202,9 +201,9 @@ export default function PostProcessingPage() {
             {VIEW_MODES.map(({ key, labelKey, Icon }) => (
               <button
                 key={key}
-                onClick={() => { setViewMode(key); if (key !== 'normal') setMetricKey('none'); setShowBatch(false) }}
+                onClick={() => { setViewMode(key); if (key !== 'normal') setMetricKey('none') }}
                 disabled={!selectedId}
-                aria-pressed={viewMode === key && metricKey === 'none' && !showBatch}
+                aria-pressed={viewMode === key && metricKey === 'none'}
               >
                 <Icon size={13} />
                 {t(labelKey)}
@@ -215,19 +214,15 @@ export default function PostProcessingPage() {
           {files.length > 0 && <span className="hidden sm:block w-px h-5 bg-border mx-1" aria-hidden="true" />}
 
           {files.length > 0 && (
-            <button
-              onClick={() => setShowBatch(!showBatch)}
-              aria-pressed={showBatch}
-              className="btn btn-secondary btn-sm"
-            >
+            <Link to="/batch" className="btn btn-secondary btn-sm" title={t('pp.page.batchTip')}>
               <BarChart3 size={13} />
               {t('pp.page.batch')}
-            </button>
+            </Link>
           )}
 
           <div className="flex-1" />
 
-          {selectedId && !showBatch && (
+          {selectedId && (
             <button
               onClick={() => setShowExport(true)}
               className="btn btn-secondary btn-sm"
@@ -240,23 +235,18 @@ export default function PostProcessingPage() {
         )}
 
         <div className="flex flex-col flex-1 overflow-hidden">
-          {showBatch && files.length > 0
-            ? <BatchPanel />
-            : (
-              <div className="flex flex-col flex-1 overflow-hidden p-2 gap-1">
-                <div className="flex-1 overflow-hidden">
-                  {files.length === 0
-                    ? <ImportCallout onFiles={handleFiles} disabled={uploading} hintLeft={false} />
-                    : <Suspense fallback={<ChartFallback />}><PlotPanel /></Suspense>}
-                </div>
-                {selectedFile && (
-                  <AudioPlayer src={streamUrl} fileName={selectedFile.name} refColor={cmpSet.ref?.color}
-                    alts={listenFiles.slice(1).map(f => ({ src: `/api/audio/${sessionId}/${f.audio_id}/stream`, name: f.name, letter: cmpSet.byId[f.audio_id]?.letter ?? '?', color: cmpSet.byId[f.audio_id]?.color ?? '' }))}
-                    onError={() => { void restoreSession(sessionId) }} />
-                )}
-              </div>
-            )
-          }
+          <div className="flex flex-col flex-1 overflow-hidden p-2 gap-1">
+            <div className="flex-1 overflow-hidden">
+              {files.length === 0
+                ? <ImportCallout onFiles={handleFiles} disabled={uploading} hintLeft={false} />
+                : <Suspense fallback={<ChartFallback />}><PlotPanel /></Suspense>}
+            </div>
+            {selectedFile && (
+              <AudioPlayer src={streamUrl} fileName={selectedFile.name} refColor={cmpSet.ref?.color}
+                alts={listenFiles.slice(1).map(f => ({ src: `/api/audio/${sessionId}/${f.audio_id}/stream`, name: f.name, letter: cmpSet.byId[f.audio_id]?.letter ?? '?', color: cmpSet.byId[f.audio_id]?.color ?? '' }))}
+                onError={() => { void restoreSession(sessionId) }} />
+            )}
+          </div>
         </div>
       </div>
 

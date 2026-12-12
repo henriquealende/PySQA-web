@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { AudioFile, ViewMode, MetricKey, FieldType, TonalityPrecision, Section, SpectrogramParams, SpectrumParams, EnvelopeParams, BatchLimit, BatchModel } from '../types'
+import { AudioFile, ViewMode, MetricKey, FieldType, TonalityPrecision, Section, SpectrogramParams, SpectrumParams, EnvelopeParams, BatchLimit, BatchModel, BatchResult } from '../types'
 import type { LoudnessMethod, BatchStat } from '../types'
 import { forgetSession } from '../api/recovery'
 import { clearViewCache } from '../api/viewCache'
@@ -55,6 +55,8 @@ interface AppState {
   batchAnnoyance: string[]                        // annoyance models ticked in the batch
   batchLimits: Record<string, BatchLimit>         // pass/fail limit per batch column
   batchModels: BatchModel[]                       // user-defined indices (weights on the metrics)
+  batchResult: BatchResult | null                 // the last batch run: kept while the user visits other pages
+  batchChecked: string[] | null                   // files ticked on the Batch page (null: all of them)
   isLoading: boolean
   loadingMessage: string
   audioIsPlaying: boolean
@@ -92,6 +94,8 @@ interface AppState {
   setBatchAnnoyance: (a: string[]) => void
   setBatchLimits: (l: Record<string, BatchLimit>) => void
   setBatchModels: (m: BatchModel[]) => void
+  setBatchResult: (r: BatchResult | null) => void
+  setBatchChecked: (ids: string[] | null) => void
   setBatchLimit: (key: string, patch: Partial<BatchLimit>) => void
   setLoading: (v: boolean, msg?: string) => void
   setAudioPlayback: (isPlaying: boolean, duration: number) => void
@@ -136,6 +140,8 @@ export const useStore = create<AppState>((set, get) => ({
   batchAnnoyance: [],
   batchLimits: {},
   batchModels: [],
+  batchResult: null,
+  batchChecked: null,
   isLoading: false,
   loadingMessage: '',
   audioIsPlaying: false,
@@ -202,6 +208,8 @@ export const useStore = create<AppState>((set, get) => ({
   setBatchAnnoyance: (batchAnnoyance) => set({ batchAnnoyance }),
   setBatchLimits: (batchLimits) => set({ batchLimits }),
   setBatchModels: (batchModels) => set({ batchModels }),
+  setBatchResult: (batchResult) => set({ batchResult }),
+  setBatchChecked: (batchChecked) => set({ batchChecked }),
   setBatchLimit: (key, patch) => set((s) => {
     const prev = s.batchLimits[key]
     const next: BatchLimit = { min: prev?.min ?? null, max: prev?.max ?? null, ...patch }

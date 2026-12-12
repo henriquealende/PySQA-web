@@ -6,6 +6,7 @@ import PostProcessingPage from './pages/PostProcessing/PostProcessingPage'
 import SystemAnalysisPage from './pages/SystemAnalysis/SystemAnalysisPage'
 
 const DocsPage = lazy(() => import('./pages/Docs/DocsPage'))
+const BatchPage = lazy(() => import('./pages/Batch/BatchPage'))
 const AuralizationPage = lazy(() => import('./pages/Auralization/AuralizationPage'))
 
 export default function App() {
@@ -17,6 +18,7 @@ export default function App() {
       <Route path="/" element={<Layout />}>
         <Route index element={<Navigate to="/post-processing" replace />} />
         <Route path="post-processing" element={<PostProcessingPage />} />
+        <Route path="batch" element={<Suspense fallback={null}><BatchPage /></Suspense>} />
         <Route path="data-acquisition" element={null} />
         <Route path="system-analysis"  element={<SystemAnalysisPage />} />
         <Route path="audio-preparation" element={<Suspense fallback={null}><AuralizationPage /></Suspense>} />

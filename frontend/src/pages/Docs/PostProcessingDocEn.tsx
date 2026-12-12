@@ -58,7 +58,7 @@ export default function PostProcessingDocEn() {
             ['Metrics', 'Loudness (ISO 532-1 and ECMA-418-2), sharpness, roughness (D&W and ECMA), fluctuation strength, tonality, TNR/PR, IPM, SII', 'Free field or diffuse field'],
             ['Mic Calibration', 'Converts the digital signal to pascals (dB SPL); for one file or all; can be measured on a calibrator recording', 'Sensitivity in mV/Pa, full scale (V), calibrator level'],
             ['Result card', 'Main value, standard, secondary values, calibration, field and section; with Compare with, a row per file and the difference from A', 'Method (ISO 532-1 loudness)'],
-            ['Batch', 'Several metrics on several files, plus annoyance models (SIL and ZWK)', 'Files, metrics, sections'],
+            ['Batch', 'A page of its own: several metrics on several files, annoyance models (SIL and ZWK), limits, charts (bars, scatter, correlation) and ranking', 'Files, metrics, sections'],
             ['Export', 'WAV, XLSX and CSV', 'Chosen table'],
           ]}
         />
@@ -699,7 +699,9 @@ export default function PostProcessingDocEn() {
       {/* ── 9 ── */}
       <Section id="lote" title="Batch analysis and annoyance">
         <P>
-          <K>Batch</K> computes several metrics on several files and gathers everything in a table. Tick the files in the left column, choose the metrics
+          <K>Batch</K> computes several metrics on several files and gathers everything in a table. It is a page of its own (the <K>Batch</K> item of the menu, or the <K>Batch</K>
+          button of Post-Processing) that shares the files, the calibrations and the sections with Post-Processing; the last result is kept while you
+          visit other pages. Tick the files in the left column, choose the metrics
           and click <K>Compute</K>. The computation runs one file and one metric at a time, with a progress bar, a time estimate and a cancel button
           (what was already computed is kept). If a file has a selected segment, only that segment enters the computation. Calculations that the server refuses because of lack of
           memory appear in a list of warnings. The result can be exported as XLSX.
@@ -762,6 +764,37 @@ export default function PostProcessingDocEn() {
             PySQA does the arithmetic but <strong>does not validate the coefficients</strong>: an index is only valid for the kind of sound and the group of listeners it was fitted to.
             Describe the model (the equation and where the weights come from) in the method of your study.
           </Callout>
+        </Section>
+
+        <Section id="l-graficos" title="Charts, ranking and correlation" level={3}>
+          <P>
+            Under the table, the <K>Charts</K> area uses the same numbers as the table (the statistic chosen in each column, the annoyance models and your own models),
+            so what you see is what you export. To sort the table, click a column name (highest first, then lowest first, then unsorted); the <K>#</K> column
+            then appears with the rank of each file (1 is the first row; equal values share the rank, and empty cells have none). The charts follow the order of the table.
+          </P>
+          <ul className="list-disc pl-5 space-y-1">
+            <li><strong>Bars.</strong> One bar per file for the chosen column. If the column has pass/fail limits, the bars that pass keep their colour and the ones that fail are red <em>and hatched</em>, with dashed lines at the limits.</li>
+            <li><strong>Scatter.</strong> Choose the X and Y columns (any metric, annoyance model or own model). Each point is a file, with its name on hover (or written on the point, if you tick it). <K>Linear fit</K> draws the least-squares line and writes the equation, R², the r and ρ coefficients and the number of files n.</li>
+            <li><strong>Correlation.</strong> A matrix of all computed columns, with the value in every cell, as <em>Pearson</em> or <em>Spearman</em>. Each pair uses the files that have both values (n shows on hover); a dash means there is no coefficient (a column with the same value in every file, or fewer than two files).</li>
+          </ul>
+          <Eq n={6} where={<>x<sub>i</sub> and y<sub>i</sub> are the values of two columns for file i, and x̄ and ȳ the means, over n files. r goes from −1 to +1 and measures <em>linear</em> association.</>}>
+            r = Σ (x<sub>i</sub> − x̄)(y<sub>i</sub> − ȳ) / √[ Σ (x<sub>i</sub> − x̄)² · Σ (y<sub>i</sub> − ȳ)² ]
+          </Eq>
+          <Eq n={7} where={<>Spearman's coefficient is the r of equation (6) applied to the <em>ranks</em> of the values (1 for the smallest); equal values get the mean of the ranks they occupy. It therefore captures any monotonic relation, not only a straight line, and is less affected by one extreme file.</>}>
+            ρ = r( rank(x), rank(y) )
+          </Eq>
+          <Eq n={8} where={<>Ordinary least squares. R² is the share of the variance of y that the line explains (with one explanatory variable, R² = r²).</>}>
+            y = a·x + b,  a = Σ (x<sub>i</sub> − x̄)(y<sub>i</sub> − ȳ) / Σ (x<sub>i</sub> − x̄)²,  b = ȳ − a·x̄,  R² = 1 − Σ (y<sub>i</sub> − a·x<sub>i</sub> − b)² / Σ (y<sub>i</sub> − ȳ)²
+          </Eq>
+          <Callout kind="warn" title="Few files, and correlation is not causation">
+            With few files a correlation says little: with 4 files that have no relation at all, |r| &gt; 0.8 appears by chance in about 1 case in 5. That is why PySQA
+            warns when there are fewer than 5 files, and it <strong>does not compute a p-value or a confidence interval</strong>: use the matrix to <em>look for</em> relations and
+            confirm them with more samples. A high correlation between two metrics can also come from their measuring almost the same thing (for example, SIL contains the loudness, sharpness and roughness)
+            or from a third cause; it does not show that one quantity causes the other.
+          </Callout>
+          <P>
+            The Batch XLSX gets a <K>Correlation</K> sheet (Pearson, Spearman and the number of files of each pair) when there are at least 3 files and 2 columns with values, besides the <K>Metadata</K> sheet.
+          </P>
         </Section>
       </Section>
 

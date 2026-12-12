@@ -58,7 +58,7 @@ export default function PostProcessingDoc() {
             ['Métricas', 'Loudness (ISO 532-1 e ECMA-418-2), sharpness, roughness (D&W e ECMA), fluctuation strength, tonalidade, TNR/PR, IPM, SII', 'Campo livre ou difuso'],
             ['Calibração do microfone', 'Converte o sinal digital em pascais (dB SPL); vale para um arquivo ou todos; pode ser medida numa gravação de calibrador', 'Sensibilidade em mV/Pa, fundo de escala (V), nível do calibrador'],
             ['Cartão de resultado', 'Valor principal, norma, valores secundários, calibração, campo e trecho; com Comparar com, uma linha por arquivo e a diferença em relação ao A', 'Método (loudness ISO 532-1)'],
-            ['Lote', 'Várias métricas em vários arquivos, mais modelos de incômodo (SIL e ZWK)', 'Arquivos, métricas, trechos'],
+            ['Lote', 'Página própria: várias métricas em vários arquivos, modelos de incômodo (SIL e ZWK), limites, gráficos (barras, dispersão, correlação) e ranking', 'Arquivos, métricas, trechos'],
             ['Exportar', 'WAV, XLSX e CSV', 'Tabela escolhida'],
           ]}
         />
@@ -701,7 +701,9 @@ export default function PostProcessingDoc() {
       {/* ── 9 ── */}
       <Section id="lote" title="Análise em lote e incômodo">
         <P>
-          <K>Lote</K> calcula várias métricas em vários arquivos e junta tudo numa tabela. Marque os arquivos na coluna da esquerda, escolha as métricas
+          <K>Lote</K> calcula várias métricas em vários arquivos e junta tudo numa tabela. É uma página própria (item <K>Lote</K> do menu, ou o botão <K>Lote</K>
+          do Pós-processamento), que compartilha com o Pós-processamento os arquivos, as calibrações e os trechos; o último resultado fica guardado enquanto você
+          visita outras páginas. Marque os arquivos na coluna da esquerda, escolha as métricas
           e clique em <K>Calcular</K>. O cálculo é feito um arquivo e uma métrica por vez, com barra de progresso, estimativa de tempo e botão para cancelar
           (o que já foi calculado é mantido). Se um arquivo tem um trecho selecionado, só ele entra no cálculo. Cálculos que o servidor recusa por falta de
           memória aparecem numa lista de avisos. O resultado pode ser exportado em XLSX.
@@ -764,6 +766,37 @@ export default function PostProcessingDoc() {
             O PySQA calcula a conta, mas <strong>não valida os coeficientes</strong>: um índice só vale para o tipo de som e o grupo de ouvintes com que foi ajustado.
             Descreva o modelo (a equação e a origem dos pesos) no método do seu estudo.
           </Callout>
+        </Section>
+
+        <Section id="l-graficos" title="Gráficos, ranking e correlação" level={3}>
+          <P>
+            Sob a tabela, a área <K>Gráficos</K> usa os mesmos números da tabela (a estatística escolhida em cada coluna, os modelos de incômodo e os seus modelos),
+            então o que se vê é o que se exporta. Para ordenar a tabela, clique no nome de uma coluna (maior primeiro, depois menor primeiro, depois sem ordem); aparece
+            então a coluna <K>#</K> com a posição de cada arquivo (1 é a primeira linha; valores iguais dividem a posição, e células vazias ficam sem posição). Os gráficos seguem a ordem da tabela.
+          </P>
+          <ul className="list-disc pl-5 space-y-1">
+            <li><strong>Barras.</strong> Uma barra por arquivo para a coluna escolhida. Se a coluna tem limites de aprovação, as barras que passam mantêm a cor e as que reprovam ficam vermelhas <em>e hachuradas</em>, com linhas tracejadas nos limites.</li>
+            <li><strong>Dispersão.</strong> Escolha as colunas X e Y (qualquer métrica, modelo de incômodo ou modelo seu). Cada ponto é um arquivo, com o nome ao passar o mouse (ou escrito sobre o ponto, se marcar). O <K>Ajuste linear</K> traça a reta de mínimos quadrados e escreve a equação, o R², os coeficientes r e ρ e o número de arquivos n.</li>
+            <li><strong>Correlação.</strong> Matriz com todas as colunas calculadas, com o valor em cada célula, em <em>Pearson</em> ou <em>Spearman</em>. Cada par usa os arquivos que têm os dois valores (o n aparece ao passar o mouse); um traço indica que não há coeficiente (coluna com o mesmo valor em todos os arquivos ou menos de dois arquivos).</li>
+          </ul>
+          <Eq n={6} where={<>x<sub>i</sub> e y<sub>i</sub> são os valores de duas colunas para o arquivo i, e x̄ e ȳ as médias, em n arquivos. r vai de −1 a +1 e mede a associação <em>linear</em>.</>}>
+            r = Σ (x<sub>i</sub> − x̄)(y<sub>i</sub> − ȳ) / √[ Σ (x<sub>i</sub> − x̄)² · Σ (y<sub>i</sub> − ȳ)² ]
+          </Eq>
+          <Eq n={7} where={<>O coeficiente de Spearman é o r da equação (6) aplicado aos <em>postos</em> dos valores (1 para o menor); valores iguais recebem a média dos postos que ocupam. Por isso capta qualquer relação monotônica, não só a reta, e sofre menos com um arquivo extremo.</>}>
+            ρ = r( posto(x), posto(y) )
+          </Eq>
+          <Eq n={8} where={<>Mínimos quadrados ordinários. R² é a parcela da variância de y explicada pela reta (com uma só variável explicativa, R² = r²).</>}>
+            y = a·x + b,  a = Σ (x<sub>i</sub> − x̄)(y<sub>i</sub> − ȳ) / Σ (x<sub>i</sub> − x̄)²,  b = ȳ − a·x̄,  R² = 1 − Σ (y<sub>i</sub> − a·x<sub>i</sub> − b)² / Σ (y<sub>i</sub> − ȳ)²
+          </Eq>
+          <Callout kind="warn" title="Poucos arquivos, e correlação não é causa">
+            Com poucos arquivos a correlação diz pouco: com 4 arquivos sem nenhuma relação, |r| &gt; 0,8 aparece por acaso em cerca de 1 caso em 5. Por isso o PySQA
+            avisa quando há menos de 5 arquivos, e ele <strong>não calcula valor-p nem intervalo de confiança</strong>: use a matriz para <em>procurar</em> relações e
+            confirme-as com mais amostras. Uma correlação alta entre duas métricas também pode vir de elas medirem quase a mesma coisa (por exemplo, o SIL contém a loudness, a sharpness e a roughness)
+            ou de uma terceira causa; ela não mostra que uma grandeza causa a outra.
+          </Callout>
+          <P>
+            O XLSX do Lote ganha a aba <K>Correlação</K> (Pearson, Spearman e o número de arquivos de cada par) quando há pelo menos 3 arquivos e 2 colunas com valores, além da aba <K>Metadata</K>.
+          </P>
         </Section>
       </Section>
 
