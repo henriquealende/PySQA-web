@@ -891,7 +891,7 @@ export default function PostProcessingDoc() {
         </UL>
         <Callout kind="warn" title="Domínio de validade">
           Cada modelo de incômodo foi ajustado a julgamentos de ouvintes para um tipo de som (refrigeradores no SIL, aeronaves no More, transformadores no Di). Fora desse tipo, use-os para comparar sons entre si, não
-          como um valor absoluto de incômodo. As colunas More e Di ficam vazias quando falta um valor (a fluctuation strength precisa de pelo menos 1 s, a tonalidade de Aures de 0,5 s).
+          como um valor absoluto de incômodo. A tela do Lote repete este aviso sob a tabela (e no nome de cada coluna), e o XLSX o traz nas notas e na aba Metadata. As colunas More e Di ficam vazias quando falta um valor (a fluctuation strength precisa de pelo menos 1 s, a tonalidade de Aures de 0,5 s).
         </Callout>
         <Section id="l-limites" title="Limites de aprovação" level={3}>
           <P>
