@@ -43,6 +43,7 @@ const GROUPS: Group[] = [
       { key: 'fluctuation_ecma',     label: 'Fluct. Strength ECMA-418-2', fullLabel: 'Fluctuation Strength ECMA-418-2' },
       { key: 'tonality_ecma',        label: 'Tonality ECMA-418-2',     fullLabel: 'Tonality ECMA-418-2' },
       { key: 'tonality_aures',       label: 'Tonality Aures',          fullLabel: 'Tonality Aures (1985)' },
+      { key: 'tonal_audibility',     label: 'Tonal audibility ISO/TS 20065', fullLabel: 'Tonal audibility ISO/TS 20065' },
       { key: 'tnr_ecma',             label: 'TNR ECMA-74',             fullLabel: 'Tone-to-noise ratio ECMA-74' },
       { key: 'pr_ecma',              label: 'PR ECMA-74',              fullLabel: 'Prominence ratio ECMA-74' },
       { key: 'sii_ansi',             label: 'SII ANSI S3.5',           fullLabel: 'Speech Intelligibility Index ANSI S3.5' },

@@ -452,6 +452,29 @@ _wn = np.random.default_rng(21).standard_normal(3 * FS)
 case(G, ("Ruído branco, 60 dB", "White noise, 60 dB"), "Aures (1985): with no tonal component the loudness weighting w_Gr = 1 − N_noise/N is 0, so K = 0",
      ("Ruído branco gaussiano, 60 dB SPL, 3 s", "Gaussian white noise, 60 dB SPL, 3 s"), 0.0, metric("tonality_aures", _wn / np.sqrt(np.mean(_wn ** 2)) * P0 * 1e3), 0.05, "tu")
 
+# ── Tonal audibility (ISO/TS 20065) ──────────────────────────────────────────
+G = "Tonal audibility"
+from psychoacoustics import tonal_audibility as tamod                     # noqa: E402
+SRC_TA = ("ISO/TS 20065:2022, 5.2-5.3: delta_L = L_T - L_G - a_v, with L_G the level of the masking noise in the critical band "
+          "delta_fc = 25 + 75 (1 + 1.4 (fT/1 kHz)^2)^0.69 and a_v = -2 - lg(1 + (fT/502 Hz)^2.5)")
+_rng_ta = np.random.default_rng(31)
+for f_, lt_ in ((250, 50), (1000, 50), (1000, 40), (4000, 45)):
+    _t = np.arange(12 * FS) / FS
+    _w = _rng_ta.standard_normal(_t.size)
+    _x = _w / np.sqrt(np.mean(_w ** 2)) * P0 * 1e3 + np.sqrt(2) * P0 * 10 ** (lt_ / 20) * np.sin(2 * np.pi * f_ * _t)
+    _dfc = float(tamod.critical_band(f_)[0])
+    _exp = lt_ - (60 - 10 * np.log10((FS / 2) / _dfc)) - float(tamod.masking_index(f_))
+    case(G, (f"Tom de {f_} Hz, {lt_} dB, em ruído branco de 60 dB", f"{f_} Hz tone, {lt_} dB, in 60 dB white noise"), SRC_TA,
+         (f"Senoide de {f_} Hz ({lt_} dB SPL) + ruído branco gaussiano (60 dB SPL até 24 kHz), 12 s: quatro espectros de 3 s",
+          f"{f_} Hz sine ({lt_} dB SPL) + Gaussian white noise (60 dB SPL up to 24 kHz), 12 s: four 3 s spectra"),
+         _exp, metric("tonal_audibility", _x), 1.0, "dB", source_checked=False,
+         note=("O esperado sai da definição: L_G = 60 − 10·lg(24 000 Hz / Δfc). A iteração de 5.3.2 tira as raias do ruído mais de 6 dB acima da média, "
+               "o que baixa L_S alguns décimos de dB: daí a tolerância de 1 dB. A fórmula de a_v é a da DIN 45681 e da ISO 1996-2 anexo C; ela não foi "
+               "lida no texto completo da ISO/TS 20065 (só num extrato), por isso a fonte está marcada como não verificada.",
+               "The expectation follows from the definition: L_G = 60 − 10·lg(24 000 Hz / Δfc). The iteration of 5.3.2 drops the noise lines more than 6 dB "
+               "above the mean, which lowers L_S by a few tenths of a dB: hence the 1 dB tolerance. The formula of a_v is the one of DIN 45681 and "
+               "ISO 1996-2 annex C; it was not read in the full text of ISO/TS 20065 (only an extract), so the source is marked as not checked."))
+
 # ── Reference sounds (the library of Documentation > Validation) ──────────────
 G = "Reference sounds"
 import io as _io                                     # noqa: E402

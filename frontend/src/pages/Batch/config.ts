@@ -13,6 +13,7 @@ export const BATCH_METRICS: { key: MetricKey; label: string; short: string; unit
   { key: 'fluctuation_ecma',     label: 'Fluct. Strength ECMA', short: 'FS (ECMA)', unit: 'vacil' },
   { key: 'tonality_ecma',        label: 'Tonality ECMA',   short: 'T',            unit: 'tu' },
   { key: 'tonality_aures',       label: 'Tonality Aures',  short: 'K (Aures)',    unit: 'tu' },
+  { key: 'tonal_audibility',     label: 'Tonal audibility ISO/TS 20065', short: 'ΔL',   unit: 'dB' },
   { key: 'tnr_ecma',             label: 'TNR ECMA-74',     short: 'TNR',          unit: 'dB' },
   { key: 'pr_ecma',              label: 'PR ECMA-74',      short: 'PR',           unit: 'dB' },
   { key: 'sii_ansi',             label: 'SII ANSI S3.5',   short: 'SII',          unit: '' },

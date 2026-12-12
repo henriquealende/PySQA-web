@@ -187,6 +187,7 @@ COST: Dict[str, Tuple[float, float]] = {
     "level_laf":            (5.0,   2.5),      # measured away from Render, not on it: +12 MB at 10 s, +57 at 30 s, +97 at 60 s (1.6 MB/s, with a margin)
     "level_las":            (5.0,   2.5),      # the same calculation with another time constant
     "modulation_spectrum":  (5.0,   1.5),      # idem: +7 MB at 10 s, +24 at 30 s, +49 at 60 s (0.8 MB/s; the band filters run block by block)
+    "tonal_audibility":     (5.0,   0.5),      # idem: +5 MB at 10, 30 and 60 s (Welch spectra of 3 s blocks); 0.13 s for 60 s
     "tonality_aures":       (35.0,  0.5),      # idem: +31 MB at 10, 30 and 60 s (frames in batches of 32); 0.4 MB/s is the 48 kHz copy of a 44.1 kHz file
 }
 
@@ -227,6 +228,7 @@ LABELS: Dict[str, Tuple[str, str]] = {
     "level_las": ("O nível LAS (IEC 61672-1)", "The level LAS (IEC 61672-1)"),
     "modulation_spectrum": ("O espectro de modulação", "The modulation spectrum"),
     "tonality_aures": ("A tonalidade de Aures", "Aures tonality"),
+    "tonal_audibility": ("A audibilidade tonal (ISO/TS 20065)", "Tonal audibility (ISO/TS 20065)"),
 }
 
 

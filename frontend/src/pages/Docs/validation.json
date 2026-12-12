@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-12 18:22:13 UTC",
+ "generated": "2026-12-12 18:27:13 UTC",
  "app_version": "0.4.0",
  "libraries": {
   "python": "3.12.3",
@@ -11,8 +11,8 @@
   "openpyxl": "3.1.5",
   "libsndfile": "1.2.2"
  },
- "n_cases": 94,
- "n_pass": 94,
+ "n_cases": 98,
+ "n_pass": 98,
  "n_pending_source": 4,
  "command": "python dev-tests/validation.py",
  "cases": [
@@ -1683,6 +1683,102 @@
    "unit": "tu",
    "pass": true,
    "source_checked": true
+  },
+  {
+   "group": "Tonal audibility",
+   "case": {
+    "pt": "Tom de 250 Hz, 50 dB, em ruído branco de 60 dB",
+    "en": "250 Hz tone, 50 dB, in 60 dB white noise"
+   },
+   "source": "ISO/TS 20065:2022, 5.2-5.3: delta_L = L_T - L_G - a_v, with L_G the level of the masking noise in the critical band delta_fc = 25 + 75 (1 + 1.4 (fT/1 kHz)^2)^0.69 and a_v = -2 - lg(1 + (fT/502 Hz)^2.5)",
+   "signal": {
+    "pt": "Senoide de 250 Hz (50 dB SPL) + ruído branco gaussiano (60 dB SPL até 24 kHz), 12 s: quatro espectros de 3 s",
+    "en": "250 Hz sine (50 dB SPL) + Gaussian white noise (60 dB SPL up to 24 kHz), 12 s: four 3 s spectra"
+   },
+   "expected": 15.682285971298558,
+   "obtained": 15.43,
+   "mode": "abs",
+   "tolerance": 1.0,
+   "tolerance_text": "±1 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "O esperado sai da definição: L_G = 60 − 10·lg(24 000 Hz / Δfc). A iteração de 5.3.2 tira as raias do ruído mais de 6 dB acima da média, o que baixa L_S alguns décimos de dB: daí a tolerância de 1 dB.",
+    "en": "The expectation follows from the definition: L_G = 60 − 10·lg(24 000 Hz / Δfc). The iteration of 5.3.2 drops the noise lines more than 6 dB above the mean, which lowers L_S by a few tenths of a dB: hence the 1 dB tolerance."
+   }
+  },
+  {
+   "group": "Tonal audibility",
+   "case": {
+    "pt": "Tom de 1000 Hz, 50 dB, em ruído branco de 60 dB",
+    "en": "1000 Hz tone, 50 dB, in 60 dB white noise"
+   },
+   "source": "ISO/TS 20065:2022, 5.2-5.3: delta_L = L_T - L_G - a_v, with L_G the level of the masking noise in the critical band delta_fc = 25 + 75 (1 + 1.4 (fT/1 kHz)^2)^0.69 and a_v = -2 - lg(1 + (fT/502 Hz)^2.5)",
+   "signal": {
+    "pt": "Senoide de 1000 Hz (50 dB SPL) + ruído branco gaussiano (60 dB SPL até 24 kHz), 12 s: quatro espectros de 3 s",
+    "en": "1000 Hz sine (50 dB SPL) + Gaussian white noise (60 dB SPL up to 24 kHz), 12 s: four 3 s spectra"
+   },
+   "expected": 14.520745009097398,
+   "obtained": 14.29,
+   "mode": "abs",
+   "tolerance": 1.0,
+   "tolerance_text": "±1 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "O esperado sai da definição: L_G = 60 − 10·lg(24 000 Hz / Δfc). A iteração de 5.3.2 tira as raias do ruído mais de 6 dB acima da média, o que baixa L_S alguns décimos de dB: daí a tolerância de 1 dB.",
+    "en": "The expectation follows from the definition: L_G = 60 − 10·lg(24 000 Hz / Δfc). The iteration of 5.3.2 drops the noise lines more than 6 dB above the mean, which lowers L_S by a few tenths of a dB: hence the 1 dB tolerance."
+   }
+  },
+  {
+   "group": "Tonal audibility",
+   "case": {
+    "pt": "Tom de 1000 Hz, 40 dB, em ruído branco de 60 dB",
+    "en": "1000 Hz tone, 40 dB, in 60 dB white noise"
+   },
+   "source": "ISO/TS 20065:2022, 5.2-5.3: delta_L = L_T - L_G - a_v, with L_G the level of the masking noise in the critical band delta_fc = 25 + 75 (1 + 1.4 (fT/1 kHz)^2)^0.69 and a_v = -2 - lg(1 + (fT/502 Hz)^2.5)",
+   "signal": {
+    "pt": "Senoide de 1000 Hz (40 dB SPL) + ruído branco gaussiano (60 dB SPL até 24 kHz), 12 s: quatro espectros de 3 s",
+    "en": "1000 Hz sine (40 dB SPL) + Gaussian white noise (60 dB SPL up to 24 kHz), 12 s: four 3 s spectra"
+   },
+   "expected": 4.520745009097398,
+   "obtained": 4.41,
+   "mode": "abs",
+   "tolerance": 1.0,
+   "tolerance_text": "±1 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "O esperado sai da definição: L_G = 60 − 10·lg(24 000 Hz / Δfc). A iteração de 5.3.2 tira as raias do ruído mais de 6 dB acima da média, o que baixa L_S alguns décimos de dB: daí a tolerância de 1 dB.",
+    "en": "The expectation follows from the definition: L_G = 60 − 10·lg(24 000 Hz / Δfc). The iteration of 5.3.2 drops the noise lines more than 6 dB above the mean, which lowers L_S by a few tenths of a dB: hence the 1 dB tolerance."
+   }
+  },
+  {
+   "group": "Tonal audibility",
+   "case": {
+    "pt": "Tom de 4000 Hz, 45 dB, em ruído branco de 60 dB",
+    "en": "4000 Hz tone, 45 dB, in 60 dB white noise"
+   },
+   "source": "ISO/TS 20065:2022, 5.2-5.3: delta_L = L_T - L_G - a_v, with L_G the level of the masking noise in the critical band delta_fc = 25 + 75 (1 + 1.4 (fT/1 kHz)^2)^0.69 and a_v = -2 - lg(1 + (fT/502 Hz)^2.5)",
+   "signal": {
+    "pt": "Senoide de 4000 Hz (45 dB SPL) + ruído branco gaussiano (60 dB SPL até 24 kHz), 12 s: quatro espectros de 3 s",
+    "en": "4000 Hz sine (45 dB SPL) + Gaussian white noise (60 dB SPL up to 24 kHz), 12 s: four 3 s spectra"
+   },
+   "expected": 4.698351979390343,
+   "obtained": 4.38,
+   "mode": "abs",
+   "tolerance": 1.0,
+   "tolerance_text": "±1 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "O esperado sai da definição: L_G = 60 − 10·lg(24 000 Hz / Δfc). A iteração de 5.3.2 tira as raias do ruído mais de 6 dB acima da média, o que baixa L_S alguns décimos de dB: daí a tolerância de 1 dB.",
+    "en": "The expectation follows from the definition: L_G = 60 − 10·lg(24 000 Hz / Δfc). The iteration of 5.3.2 drops the noise lines more than 6 dB above the mean, which lowers L_S by a few tenths of a dB: hence the 1 dB tolerance."
+   }
   },
   {
    "group": "Reference sounds",

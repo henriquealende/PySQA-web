@@ -788,7 +788,7 @@ _T_LABELS = {
     "sharpness_din": "Sharpness S(t)", "sharpness_aures": "Sharpness S(t)", "sharpness_bismarck": "Sharpness S(t)", "sharpness_fastl": "Sharpness S(t)",
     "roughness_dw": "Roughness R(t)", "roughness_ecma": "Roughness R(t)",
     "fluctuation_ecma": "Fluctuation strength F(t)",
-    "tonality_ecma": "Tonality T(t)", "tonality_aures": "Tonality K(t)",
+    "tonality_ecma": "Tonality T(t)", "tonality_aures": "Tonality K(t)", "tonal_audibility": "Tonal audibility ΔL(t)",
     "ipm": "IPM(t)",
     "level_laf": "Sound level LAF(t)", "level_las": "Sound level LAS(t)",
 }
@@ -843,6 +843,8 @@ def _dispatch_metric(mono: np.ndarray, sr: int, key: str, field_type: str = "fre
         return _metric_modulation(mono, sr)
     if key == "tonality_aures":
         return _metric_tonality_aures(mono, sr, diffuse=is_diffuse)
+    if key == "tonal_audibility":
+        return _metric_tonal_audibility(mono, sr)
     raise ValueError(msg(f"Métrica desconhecida: {key}", f"Unknown metric: {key}"))
 
 
@@ -1105,6 +1107,20 @@ def _metric_tonality_aures(mono, sr, diffuse=False):
         if str(e).startswith("too_short:"):
             return {"error": msg(f"A tonalidade de Aures precisa de pelo menos {ta.MIN_S:g} s de áudio (dois quadros de 250 ms).",
                                  f"Aures tonality needs at least {ta.MIN_S:g} s of audio (two 250 ms frames).")}
+        return {"error": msg("O sinal tem valores inválidos (NaN ou infinito).", "The signal has invalid values (NaN or infinity).")}
+    except Exception as e:
+        return {"error": str(e)}
+
+
+def _metric_tonal_audibility(mono, sr):
+    """Audibility of tones in noise, ISO/TS 20065 (written from the standard); global = mean audibility over the 3 s spectra (dB)."""
+    from psychoacoustics import tonal_audibility as tam
+    try:
+        return tam.tonal_audibility(mono, sr)
+    except tam.AudibilityInputError as e:
+        if str(e).startswith("too_short:"):
+            return {"error": msg(f"A audibilidade tonal precisa de pelo menos {tam.MIN_S:g} s de áudio (a norma pede espectros de cerca de 3 s).",
+                                 f"Tonal audibility needs at least {tam.MIN_S:g} s of audio (the standard asks for spectra of about 3 s).")}
         return {"error": msg("O sinal tem valores inválidos (NaN ou infinito).", "The signal has invalid values (NaN or infinity).")}
     except Exception as e:
         return {"error": str(e)}

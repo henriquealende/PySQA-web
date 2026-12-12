@@ -14,6 +14,8 @@ const KEYS: Record<string, string> = {
   'Fluctuation strength F(t)': 'srv.tFluctuation',
   'Tonality T(t)': 'srv.tTonality',
   'Tonality K(t)': 'srv.tTonalityK',
+  'Tonal audibility ΔL(t)': 'srv.tAudibility',
+  'Audibility of each tone, decisive spectrum (dB)': 'srv.audibilityTone',
   'Level excess of each component, most tonal frame (dB)': 'srv.auresExcess',
   'IPM(t)': 'srv.tIpm',
   'Sound level LAF(t)': 'srv.tLaf',

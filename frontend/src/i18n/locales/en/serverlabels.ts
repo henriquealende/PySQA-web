@@ -21,5 +21,7 @@ export default {
   'srv.modFrequency': 'Modulation frequency (Hz)',
   'srv.modDepth': 'Modulation depth m',
   'srv.tTonalityK': 'Tonality K(t)',
+  'srv.tAudibility': 'Tonal audibility ΔL(t)',
+  'srv.audibilityTone': 'Audibility of each tone, decisive spectrum (dB)',
   'srv.auresExcess': 'Level excess of each component, most tonal frame (dB)',
 } as Record<string, string>

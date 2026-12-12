@@ -66,7 +66,7 @@ const VIEW_MODES: ViewMode[] = ['normal', 'spectrogram', 'octave', 'envelope']
 const METRICS: MetricKey[] = [
   'none', 'loudness_zwk', 'loudness_ecma', 'sharpness_din', 'roughness_dw', 'roughness_ecma', 'tonality_ecma', 'ipm',
   'sharpness_aures', 'sharpness_bismarck', 'sharpness_fastl', 'tnr_ecma', 'pr_ecma', 'sii_ansi', 'fluctuation_ecma',
-  'level_laf', 'level_las', 'modulation_spectrum', 'tonality_aures',
+  'level_laf', 'level_las', 'modulation_spectrum', 'tonality_aures', 'tonal_audibility',
 ]
 const ANNOYANCE = ['sil', 'zwk', 'more', 'di']
 

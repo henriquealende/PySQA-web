@@ -37,6 +37,7 @@ export type MetricKey =
   | 'level_las'
   | 'modulation_spectrum'
   | 'tonality_aures'
+  | 'tonal_audibility'
 
 export interface SpectrogramParams {
   nfft: number
@@ -111,6 +112,11 @@ export interface MetricResult {
   prominent?: boolean[]             // TNR / PR: which of the tones are prominent
   y_unit?: string                   // unit of y_axis when it is not the metric's (Aures tonality: level excess in dB)
   top_frame_s?: number              // Aures tonality: time of the most tonal frame, whose components the stem plot shows
+  /** Tonal audibility ISO/TS 20065: the spectra averaged, how many had a tone, and the decisive tone of the most audible one */
+  n_spectra?: number
+  n_spectra_tonal?: number
+  block_s?: number
+  decisive?: { f: number; lt: number; lg: number; ls: number; av: number; dl: number; dfc: number; n_tones_band: number } | null
   time_data?: { t: number[]; values: number[] }
   threshold?: number
   threshold_label?: string

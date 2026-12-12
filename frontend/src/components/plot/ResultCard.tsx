@@ -41,6 +41,17 @@ function buildDefs(metricKey: string, A: MetricResult, method: 'stationary' | 't
       { key: 'lcpeak', label: 'LCpeak', get: lv('lcpeak') }, { key: 'sel', label: 'LAE (SEL)', get: lv('sel') }, { key: 'lceq', label: 'LCeq', get: lv('lceq') },
     ]
   }
+  if (metricKey === 'tonal_audibility') {
+    // ISO/TS 20065: the mean audibility large, then the decisive tone of the most audible spectrum and how many spectra had a tone
+    return [
+      { key: 'dl', label: 'ΔL', get: d => d.global ?? undefined, headline: true },
+      { key: 'fhz', label: t('plot.card.toneHz'), get: d => d.decisive?.f },
+      { key: 'lt', label: t('plot.card.toneLt'), get: d => d.decisive?.lt },
+      { key: 'lg', label: t('plot.card.toneLg'), get: d => d.decisive?.lg },
+      { key: 'av', label: t('plot.card.toneAv'), get: d => d.decisive?.av },
+      { key: 'ns', label: t('plot.card.spectraTonal'), get: d => d.n_spectra_tonal },
+    ]
+  }
   if (metricKey === 'modulation_spectrum') {
     return [
       { key: 'm', label: t('plot.card.modDepth'), get: d => d.global, headline: true },
