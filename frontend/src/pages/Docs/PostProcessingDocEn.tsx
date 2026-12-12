@@ -66,6 +66,30 @@ export default function PostProcessingDocEn() {
         </Section>
       </Section>
 
+      {/* ── shortcuts ── */}
+      <Section id="atalhos" title="Keyboard shortcuts">
+        <P>
+          Post-Processing has shortcuts for what you repeat all day. Press <K>?</K> (or the keyboard button in the top bar) to see the list on screen; <K>Esc</K> closes it. They do not work while you type
+          in a box or a list, or while a window is open, and they use no Ctrl, Alt or Cmd combination, which stay with the browser.
+        </P>
+        <Table
+          head={['Key', 'What it does']}
+          widths={['150px']}
+          rows={[
+            [<K>Space</K>, 'Play / pause the file being heard (with a button in focus, Space presses the button).'],
+            [<><K>←</K> <K>→</K></>, 'Previous / next file in the list. At the ends nothing changes.'],
+            [<K>V</K>, 'Next view: Time & Frequency, Spectrogram, 1/3 Octave, Envelope and back. With a metric open, it goes to the Spectrogram.'],
+            [<K>M</K>, 'Go to the metric selector (opens the side panel if it is closed).'],
+            [<K>C</K>, 'Turn the Δ vs A mode on / off. Needs at least one compared file.'],
+            [<K>Esc</K>, 'Clear the section of the selected file and the pins on the charts. Inside a box it gives the value up; in a menu it closes it.'],
+            [<K>?</K>, 'Show the list of shortcuts.'],
+            [<><K>A</K> <K>B</K> <K>1</K>…<K>8</K></>, 'Hear file A, B ... (1 is A, 2 is B ...), when files are compared. These already existed and still work.'],
+            [<K>Enter</K>, 'In the section start and end boxes: apply the value.'],
+            [<><K>↑</K> <K>↓</K></>, 'In the right-click menu of a chart: move through the options.'],
+          ]}
+        />
+      </Section>
+
       {/* ── 2 ── */}
       <Section id="mapa" title="Feature map">
         <P>The table summarizes everything the page offers. The names are the same ones that appear on the buttons of the interface.</P>

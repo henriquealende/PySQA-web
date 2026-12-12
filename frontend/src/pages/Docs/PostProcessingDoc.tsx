@@ -66,6 +66,30 @@ export default function PostProcessingDoc() {
         </Section>
       </Section>
 
+      {/* ── atalhos ── */}
+      <Section id="atalhos" title="Atalhos de teclado">
+        <P>
+          O Post-Processing tem atalhos para o que se repete o dia todo. Aperte <K>?</K> (ou o botão de teclado na barra de cima) para ver a lista na tela; <K>Esc</K> fecha. Eles não funcionam enquanto você
+          digita numa caixa ou lista, nem com uma janela aberta, e não usam combinações com Ctrl, Alt ou Cmd, que ficam com o navegador.
+        </P>
+        <Table
+          head={['Tecla', 'O que faz']}
+          widths={['150px']}
+          rows={[
+            [<K>Espaço</K>, 'Toca / pausa o arquivo ouvido (com um botão em foco, o Espaço aperta o botão).'],
+            [<><K>←</K> <K>→</K></>, 'Arquivo anterior / seguinte da lista. Nas pontas, nada muda.'],
+            [<K>V</K>, 'Próxima vista: Tempo e frequência, Espectrograma, 1/3 de oitava, Envelope e de volta. Com uma métrica aberta, vai ao Espectrograma.'],
+            [<K>M</K>, 'Vai ao seletor de métrica (abre o painel lateral, se estiver fechado).'],
+            [<K>C</K>, 'Liga / desliga o modo Δ vs A. Precisa de pelo menos um arquivo comparado.'],
+            [<K>Esc</K>, 'Limpa o trecho do arquivo selecionado e os marcadores dos gráficos. Dentro de uma caixa, desiste do valor; num menu, fecha.'],
+            [<K>?</K>, 'Mostra a lista de atalhos.'],
+            [<><K>A</K> <K>B</K> <K>1</K>…<K>8</K></>, 'Ouvir o arquivo A, B ... (1 é A, 2 é B ...), com arquivos comparados. Já existiam; continuam valendo.'],
+            [<K>Enter</K>, 'Nas caixas de início e fim do trecho: aplica o valor.'],
+            [<><K>↑</K> <K>↓</K></>, 'No menu do botão direito de um gráfico: percorre as opções.'],
+          ]}
+        />
+      </Section>
+
       {/* ── 2 ── */}
       <Section id="mapa" title="Mapa de recursos">
         <P>A tabela resume tudo o que a página oferece. Os nomes em inglês são os mesmos que aparecem nos botões.</P>

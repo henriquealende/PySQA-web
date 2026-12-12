@@ -15,6 +15,8 @@ all of them must end with `FAILS: 0 []`.
 
 `test_limits_estimate` (starts servers on 8351-8353): the what-fits estimate (`GET /api/limits/estimate` and `/table`) must say "fits" exactly when the compute call is not refused with 413, for several metrics on both sides of the limit, on a 2 GB and a 400 MB server (time bound and memory bound), at 96 kHz, and with limits off. `test_field_type_metrics` (no server): the list of metrics the sidebar says use the field type is the set the backend dispatcher really passes it to.
 
+`test_shortcuts.js` (Node): the keyboard shortcuts of Post-Processing as a pure decision (`utils/shortcuts.ts`): each key does its action; nothing while typing in a box, with a dialog open, with Ctrl/Alt/Cmd, on a held key or during IME composition; Space on a focused button is the button's; the listening keys A, B, 1-8 stay free; the view cycle and the previous/next file; the help lists every shortcut.
+
 `test_fits.js` (Node): the same decisions in the browser (`utils/fits.ts`) on a table in the server's format.
 
 `test_frf` (System Analysis) needs no server: it builds a system with known modes and checks the FRF estimators,

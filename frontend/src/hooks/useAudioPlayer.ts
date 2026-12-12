@@ -20,6 +20,8 @@ export const audioCurrentTimeRef = { current: 0 }
 /** The <audio> element being heard, and callbacks run whenever its time changes (playing, seeking, ending). */
 export const audioElementRef: { current: HTMLAudioElement | null } = { current: null }
 export const audioTimeListeners = new Set<() => void>()
+/** Play / pause of the player on screen, for the keyboard shortcut (the player registers it while it is mounted). */
+export const audioControls: { current: { toggle: () => void } | null } = { current: null }
 const notifyTime = () => audioTimeListeners.forEach((f) => f())
 
 /**
@@ -158,6 +160,11 @@ export function useAudioPlayer(src: string | null, onError?: () => void, altSrcs
     altRefs.current.forEach(a => { if (a) a.muted = next })
     setState((s) => ({ ...s, isMuted: next }))
   }, [])
+
+  useEffect(() => {
+    audioControls.current = { toggle: () => { if (stateRef.current.isPlaying) pause(); else play() } }
+    return () => { audioControls.current = null }
+  }, [play, pause])
 
   /** Hears the other file from the same point, still playing if it was playing. */
   const switchTo = useCallback((target: ListenIndex) => {

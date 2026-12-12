@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { ChevronDown } from 'lucide-react'
 import clsx from 'clsx'
 
@@ -17,6 +17,12 @@ export default function SideSection({ id, title, defaultOpen = true, summary, ch
     return !o
   })
   const panel = `sect-${id}`
+  // The keyboard shortcut for the metric selector opens the block that holds it
+  useEffect(() => {
+    const on = (e: Event) => { if ((e as CustomEvent).detail === id) setOpen(true) }
+    window.addEventListener('pysqa:open-section', on)
+    return () => window.removeEventListener('pysqa:open-section', on)
+  }, [id])
 
   return (
     <section className="border-t border-border first:border-t-0 pt-3">

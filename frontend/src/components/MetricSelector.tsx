@@ -80,6 +80,7 @@ export default function MetricSelector({ value, onChange, disabled }: Props) {
     <select
       value={value}
       disabled={disabled}
+      data-shortcut="metric"
       onChange={(e) => onChange(e.target.value as MetricKey)}
       className={clsx(
         'bg-panel border border-field text-xs text-white rounded px-2 py-1.5',

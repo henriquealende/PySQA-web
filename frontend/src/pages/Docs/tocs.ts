@@ -5,6 +5,7 @@ export const POST_PROCESSING_TOC: Record<'pt' | 'en', Toc> = {
   pt: [
     { id: 'visao-geral', title: 'Visão geral' },
     { id: 'formatos', title: 'Formatos de arquivo e canais' },
+    { id: 'atalhos', title: 'Atalhos de teclado' },
     { id: 'mapa', title: 'Mapa de recursos' },
     { id: 'niveis', title: 'Níveis, unidades e calibração' },
     { id: 'trecho', title: 'Seleção de trecho' },
@@ -22,6 +23,7 @@ export const POST_PROCESSING_TOC: Record<'pt' | 'en', Toc> = {
   en: [
     { id: 'visao-geral', title: 'Overview' },
     { id: 'formatos', title: 'File formats and channels' },
+    { id: 'atalhos', title: 'Keyboard shortcuts' },
     { id: 'mapa', title: 'Feature map' },
     { id: 'niveis', title: 'Levels, units and calibration' },
     { id: 'trecho', title: 'Selecting a segment' },

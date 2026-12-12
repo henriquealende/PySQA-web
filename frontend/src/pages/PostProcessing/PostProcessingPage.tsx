@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useMemo, lazy, Suspense } from 'react'
 import { Link } from 'react-router-dom'
-import { Download, PanelLeftOpen, PanelLeftClose, BarChart3, Waves, LayoutGrid, BarChart2, TrendingUp, Activity } from 'lucide-react'
+import { Download, Keyboard, PanelLeftOpen, PanelLeftClose, BarChart3, Waves, LayoutGrid, BarChart2, TrendingUp, Activity } from 'lucide-react'
 import clsx from 'clsx'
 import { useStore } from '../../store/useStore'
 import { toast } from '../../store/useToast'
@@ -28,6 +28,8 @@ import ExportModal from '../../components/ExportModal'
 import { useT } from '../../i18n'
 import { channelName, normalizeSel } from '../../utils/channels'
 import { getStreamUrl } from '../../api/audioApi'
+import ShortcutsHelp from '../../components/ShortcutsHelp'
+import { useShortcuts } from '../../hooks/useShortcuts'
 
 // Plotly is the heaviest part of the app: load it only when a chart is first needed
 const PlotPanel = lazy(() => import('../../components/PlotPanel'))
@@ -60,6 +62,8 @@ export default function PostProcessingPage() {
   const [showExport,   setShowExport]   = useState(false)
   const [uploadError,  setUploadError]  = useState('')
   const [sidebarOpen,  setSidebarOpen]  = useState(false)
+  const [showHelp,     setShowHelp]     = useState(false)
+  useShortcuts(() => setShowHelp((v) => !v), () => setSidebarOpen(true))
 
   const selectedFile = files.find((f) => f.audio_id === selectedId) ?? null
   // The files heard with A/B and the keys 1-8: the selected file first, then the ones compared with it
@@ -232,6 +236,10 @@ export default function PostProcessingPage() {
 
           <div className="flex-1" />
 
+          <button onClick={() => setShowHelp(true)} className="btn btn-secondary btn-sm" aria-label={t('sc.button')} title={t('sc.button')} data-testid="shortcuts-button">
+            <Keyboard size={13} aria-hidden="true" />
+          </button>
+
           {selectedId && (
             <button
               onClick={() => setShowExport(true)}
@@ -271,6 +279,8 @@ export default function PostProcessingPage() {
           onResult={handleProcessed}
         /></Suspense>
       )}
+
+      {showHelp && <ShortcutsHelp onClose={() => setShowHelp(false)} />}
 
       {showExport && selectedFile && (
         <ExportModal
