@@ -56,6 +56,7 @@ export default function PostProcessingDocEn() {
             ['Weighting', 'A or C frequency weighting', 'Curve'],
             ['Loudness adjustment', 'Adjusts the level of one file to match the loudness of another', 'Reference file'],
             ['Metrics', 'Loudness (ISO 532-1 and ECMA-418-2), sharpness, roughness (D&W and ECMA), fluctuation strength, tonality, TNR/PR, IPM, SII', 'Free field or diffuse field'],
+            ['Result card', 'Main value, standard, secondary values, calibration, field and section; with Compare with, A, B and the difference', 'Method (ISO 532-1 loudness)'],
             ['Mic Calibration', 'Converts the digital signal to pascals (dB SPL)', 'Sensitivity in mV/Pa'],
             ['Batch', 'Several metrics on several files, plus annoyance models (SIL and ZWK)', 'Files, metrics, sections'],
             ['Export', 'WAV, XLSX and CSV', 'Chosen table'],
@@ -87,8 +88,8 @@ export default function PostProcessingDocEn() {
           Data Acquisition page and bring the already calibrated recording into Post-Processing, or type in the microphone sensitivity.
         </Callout>
         <P>
-          So that this does not go unnoticed, PySQA marks the results of files without calibration: the global value of each metric
-          gets the badge <em>Not calibrated: 1 FS = 1 Pa (94 dB SPL)</em> (94 dB SPL is the level of 1 Pa rms; a maximum-amplitude tone has a 1 Pa peak, ≈ 91 dB SPL).
+          So that this does not go unnoticed, PySQA marks the results of files without calibration: the result card of each metric
+          gets the badge <em>Not calibrated: full scale = 1 Pa</em> (a maximum-amplitude tone has a 1 Pa peak, ≈ 91 dB SPL).
           In the Batch, these files get an amber asterisk in the list and in the table, and the XLSX workbook has a <em>Calibration</em> column
           (the sensitivity in mV/Pa, or <em>Not calibrated</em>) and a note. Do not compare these numbers with a specification limit.
         </P>
@@ -261,6 +262,19 @@ export default function PostProcessingDocEn() {
             <K>A</K> and <K>B</K> do the same. The switch happens <strong>at the same point of the playback</strong>, without stopping, and keeps playing if it was playing: it is the most direct way to hear
             the difference between the original and the processed one. Both files are loaded together, so the switch is almost immediate. If the compared file is shorter, the switch lands at its end. The keys
             are ignored while you type in a field. Always listen at the same volume; PySQA does not match the loudness of the two files, and a louder sound tends to seem better.
+          </P>
+        </Section>
+
+        <Section id="v-cartao" title="Result card" level={3}>
+          <P>
+            When you pick a metric, the top of the screen shows a card with the result: the main value in large type, with its unit; the name of the metric and the <strong>standard</strong> it implements
+            (the same text that goes into the export metadata); the <strong>secondary values</strong> (for metrics with a curve over time: the mean, N5, N10, N50 and the maximum, with the letter of the metric; for ISO 532-1 loudness:
+            N5, the stationary N and Nmax, with the <K>Method</K> selector choosing which one is in large type); and <strong>what the number depends on</strong>: the calibration
+            (<em>calibrated, X mV/Pa</em>, with the full scale if it is not 1 V, or the amber badge <em>Not calibrated: full scale = 1 Pa</em>), the field type (for the metrics it applies to) and the section analysed.
+          </P>
+          <P>
+            With <K>Compare with</K>, the card becomes a table: file A (the selected one), file B, the difference <strong>Δ = A − B</strong> and the relative difference <strong>Δ % = (A − B) / |B|</strong>, for the main value and for each secondary value.
+            The <K>Copy</K> button takes the values, as tab-separated text, to a spreadsheet (with the calibration, the field type and the section).
           </P>
         </Section>
 

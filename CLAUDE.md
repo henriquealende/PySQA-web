@@ -26,13 +26,13 @@ Deployed on Render as one FastAPI service that also serves the built frontend. `
 ## Stack
 
 - **Frontend** (`frontend/src/`): React + TypeScript + Vite + Tailwind, Plotly (react-plotly.js), Zustand (`store/useStore.ts`). `pages/` (PostProcessing,
-  SystemAnalysis, DataAcquisition, Auralization, Docs), `components/` (`PlotPanel.tsx`, `MetricSelector.tsx`, `ProcessingModal.tsx`...), `api/`, `utils/`,
+  SystemAnalysis, DataAcquisition, Auralization, Docs), `components/` (`PlotPanel.tsx` is only the dispatcher; one file per view in `components/plot/`: `NormalView`, `MetricView` (with `ResultCard.tsx`), `SpectrogramView`, `OctaveView`, `EnvelopeView`, shared colours/layout/helpers in `common.ts`, small pieces in `parts.tsx`; also `MetricSelector.tsx`, `ProcessingModal.tsx`...), `api/`, `utils/`,
   `i18n/locales/{en,pt}/*.ts` (loaded with `import.meta.glob`; metric names in the selector are plain English, group labels use keys).
 - **Backend** (`backend/`): FastAPI. `routers/` (audio, processing, export, frf, feedback, auralization), `services/` (`audio_service.py`, `session_store.py`,
   `frf_service.py`), `psychoacoustics/`, `processing/` (filters, windows), `auralization/`, `utils/` (`limits.py`, `lang.py`, `series_stats.py`).
   Libraries: MoSQITo (Apache-2.0), `sottek-hearing-model==0.1.13`, scipy, numpy, soundfile, h5py (SOFA), openpyxl, pyuff.
 - **Sessions** live in memory and in `tmp_sessions/` (ephemeral on Render: lost on restart; the browser keeps a copy of the uploaded files and restores them).
-- Colours: teal `#50b89e` time domain / primary, orange `#ed693b` frequency domain, amber `#ffa94d` envelope.
+- Colours: teal `#50b89e` time domain / primary, orange `#ed693b` frequency domain, amber `#ffa94d` envelope. `tailwind.config.js` defines the whole `amber` scale (DEFAULT is the envelope colour): a plain string would silently drop every `amber-300/400/...` class.
 
 ## Version and provenance
 
@@ -61,6 +61,7 @@ Deployed on Render as one FastAPI service that also serves the built frontend. `
 - **Field type** (free / diffuse) is a sidebar option passed to the metrics marked "yes".
 - **Microphone calibration:** the user gives mV/Pa and the full-scale voltage (default 1 V); `calibration_pa = (fs_voltage × 1000) / sensitivity_mv_pa`, applied in
   `_calibrated_mono()` before every metric and kept per file in `AudioEntry.calibration_pa` (cached metrics are keyed by it).
+- **Result card** (`components/plot/ResultCard.tsx`, top of the metric view): main value, standard (`/api/version` → `standards`, from `METRIC_STANDARDS`), secondary values, calibration state, field type, section, copy as TSV; with a compared file, A / B / Δ (A − B) / Δ % (relative to B).
 - **Statistics** (N5 … N95, `utils/series_stats.py`): only for metrics that return `time_data`.
 - **Batch** (`pages/PostProcessing/BatchPanel.tsx`): any metric, several files, XLSX export, pass/fail limits, and amber annoyance columns:
   `SIL = −25.95 + 10.24·N + 13.29·S + 7.75·R + 0.13·IPM` (thesis regression, fitted on refrigerator sounds; N loudness ZWK, S sharpness DIN, R roughness D&W) and

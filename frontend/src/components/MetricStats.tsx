@@ -8,7 +8,7 @@ interface Row { name: string; color: string; stats: Stats; unit: string }
 const EXCEEDED = ['5', '10', '50', '90', '95'] as const
 
 /** Letter of the exceeded value: N for loudness, S sharpness, R roughness, P (percentile) for the others. */
-function letter(metricKey: string): string {
+export function letter(metricKey: string): string {
   if (metricKey.startsWith('loudness')) return 'N'
   if (metricKey.startsWith('sharpness')) return 'S'
   if (metricKey.startsWith('roughness')) return 'R'

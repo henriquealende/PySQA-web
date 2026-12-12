@@ -42,6 +42,8 @@ interface AppState {
   spectrumParams: SpectrumParams
   envelopeParams: EnvelopeParams
   calibrations: Record<string, number | null>  // audio_id → sensitivity_mv_pa
+  fsVoltages: Record<string, number>            // audio_id → full-scale voltage of its calibration (absent: 1 V)
+  calibrateNew: { sensitivityMvPa: number; fsVoltage: number } | null   // applied to the files uploaded from now on (this session only)
   sections: Record<string, Section | undefined> // audio_id → the part of the file every analysis looks at
   batchEnabled: boolean
   batchMetrics: MetricKey[]                       // metrics ticked in the batch
@@ -73,7 +75,8 @@ interface AppState {
   setSpectrogramParams: (p: Partial<SpectrogramParams>) => void
   setSpectrumParams: (p: Partial<SpectrumParams>) => void
   setEnvelopeParams: (p: Partial<EnvelopeParams>) => void
-  setCalibration: (audioId: string, mVPa: number | null) => void
+  setCalibration: (audioId: string, mVPa: number | null, fsVoltage?: number) => void
+  setCalibrateNew: (c: { sensitivityMvPa: number; fsVoltage: number } | null) => void
   setSection: (audioId: string, section: Section | null) => void
   setBatchEnabled: (v: boolean) => void
   setBatchMetrics: (m: MetricKey[]) => void
@@ -84,7 +87,7 @@ interface AppState {
   setLoading: (v: boolean, msg?: string) => void
   setAudioPlayback: (isPlaying: boolean, duration: number) => void
   clearSession: () => void
-  hydrate: (files: AudioFile[], calibrations: Record<string, number | null>) => void
+  hydrate: (files: AudioFile[], calibrations: Record<string, number | null>, fsVoltages?: Record<string, number>) => void
   setRestore: (r: { done: number; total: number } | null) => void
   setServerWaking: (v: boolean) => void
   setDaqState: (s: 'idle' | 'monitoring' | 'recording') => void
@@ -114,6 +117,8 @@ export const useStore = create<AppState>((set, get) => ({
   spectrumParams: DEFAULT_SPECTRUM,
   envelopeParams: DEFAULT_ENVELOPE,
   calibrations: {},
+  fsVoltages: {},
+  calibrateNew: null,
   sections: {},
   batchEnabled: false,
   batchMetrics: ['loudness_zwk', 'sharpness_din'],
@@ -157,9 +162,11 @@ export const useStore = create<AppState>((set, get) => ({
   setSpectrogramParams: (p) => set((s) => ({ spectrogramParams: { ...s.spectrogramParams, ...p } })),
   setSpectrumParams: (p) => set((s) => ({ spectrumParams: { ...s.spectrumParams, ...p } })),
   setEnvelopeParams: (p) => set((s) => ({ envelopeParams: { ...s.envelopeParams, ...p } })),
-  setCalibration: (audioId, mVPa) => set((s) => ({
+  setCalibration: (audioId, mVPa, fsVoltage = 1) => set((s) => ({
     calibrations: { ...s.calibrations, [audioId]: mVPa },
+    fsVoltages: { ...s.fsVoltages, [audioId]: mVPa == null ? 1 : fsVoltage },
   })),
+  setCalibrateNew: (calibrateNew) => set({ calibrateNew }),
   setSection: (audioId, section) => set((s) => {
     const prev = s.sections[audioId]
     if (!section && !prev) return s
@@ -187,16 +194,17 @@ export const useStore = create<AppState>((set, get) => ({
   clearSession: () => {
     void forgetSession(get().sessionId)     // also drop this browser's copy, or it would be restored again
     clearViewCache()
-    set({ files: [], selectedId: null, compareId: null, calibrations: {}, sections: {} })
+    set({ files: [], selectedId: null, compareId: null, calibrations: {}, fsVoltages: {}, calibrateNew: null, sections: {} })
   },
   // After a reload: the files the server (or this browser's copy) still has, with their calibrations
-  hydrate: (incoming, calibrations) => set((s) => {
+  hydrate: (incoming, calibrations, fsVoltages = {}) => set((s) => {
     const ids = new Set(incoming.map((f) => f.audio_id))
     const files = [...incoming, ...s.files.filter((f) => !ids.has(f.audio_id))]
     return {
       files,
       selectedId: s.selectedId ?? files[0]?.audio_id ?? null,
       calibrations: { ...calibrations, ...s.calibrations },
+      fsVoltages: { ...fsVoltages, ...s.fsVoltages },
     }
   }),
   setRestore: (restore) => set({ restore }),

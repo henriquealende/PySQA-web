@@ -39,7 +39,9 @@ def library_versions() -> Dict[str, str]:
 
 
 def version_info() -> dict:
-    return {"app": APP_NAME, "version": __version__, "libraries": library_versions()}
+    # `standards`: the standard behind each metric key, shown on the result card of the frontend (same text as in the exports)
+    return {"app": APP_NAME, "version": __version__, "libraries": library_versions(),
+            "standards": {k: text for k, (text, _libs) in METRIC_STANDARDS.items()}}
 
 
 def _lib(name: str) -> str:

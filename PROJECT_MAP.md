@@ -13,7 +13,7 @@ Repositório = esta pasta (`PySQA web`). Deploy: Render (`render.yaml`), um úni
 | `backend/auralization/` | HRTF (SOFA e modelo esférico), respostas de sala (RIR/BRIR) com parâmetros ISO 3382, sala sintética e ruído de fundo (cenários rápidos), fone (compensar/simular a partir de CSV), nível em dB SPL, cadeia de renderização, catálogo de bases abertas com licença | em uso (fases 1 e 2; plano em `PLANO_PREPARACAO_AUDIOS.md`) |
 | `backend/psychoacoustics/` | loudness, sharpness, roughness, FS, tonalidade, IPM (`mpi.py`), `fluctuation_ecma.py` (FS ECMA-418-2), `extra_metrics.py` (sharpness Aures/Bismarck/Fastl, TNR/PR ECMA-74, SII ANSI S3.5, via MoSQITo) | em uso |
 | `backend/utils/` | `lang`, `limits`, `samples` | em uso |
-| `frontend/src/` | App React: `pages/` (PostProcessing, SystemAnalysis, DataAcquisition, Docs), `components/`, `api/`, `store/`, `hooks/`, `i18n/` | em uso |
+| `frontend/src/` | App React: `pages/` (PostProcessing, SystemAnalysis, DataAcquisition, Docs), `components/` (`plot/` tem um arquivo por vista do painel de gráficos: `NormalView`, `MetricView` com `ResultCard`, `SpectrogramView`, `OctaveView`, `EnvelopeView`; `PlotPanel.tsx` só escolhe a vista), `api/`, `store/`, `hooks/`, `i18n/` | em uso |
 | `frontend/public/` | logo e `recorder-processor.js` (worklet) | em uso |
 | `dev-tests/` | verificações de desenvolvimento (não fazem parte do app) | ver abaixo |
 | `render.yaml` | Blueprint do Render | em uso |

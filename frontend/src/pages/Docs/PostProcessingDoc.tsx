@@ -56,6 +56,7 @@ export default function PostProcessingDoc() {
             ['Ponderação', 'Ponderação em frequência A ou C', 'Curva'],
             ['Ajuste de loudness', 'Ajusta o nível de um arquivo para igualar a loudness de outro', 'Arquivo de referência'],
             ['Métricas', 'Loudness (ISO 532-1 e ECMA-418-2), sharpness, roughness (D&W e ECMA), fluctuation strength, tonalidade, TNR/PR, IPM, SII', 'Campo livre ou difuso'],
+            ['Cartão de resultado', 'Valor principal, norma, valores secundários, calibração, campo e trecho; com Comparar com, A, B e a diferença', 'Método (loudness ISO 532-1)'],
             ['Calibração do microfone', 'Converte o sinal digital em pascais (dB SPL)', 'Sensibilidade em mV/Pa'],
             ['Lote', 'Várias métricas em vários arquivos, mais modelos de incômodo (SIL e ZWK)', 'Arquivos, métricas, trechos'],
             ['Exportar', 'WAV, XLSX e CSV', 'Tabela escolhida'],
@@ -87,8 +88,8 @@ export default function PostProcessingDoc() {
           página Data Acquisition e leve a gravação já calibrada ao Post-Processing, ou digite a sensibilidade do microfone.
         </Callout>
         <P>
-          Para que isso não passe despercebido, o PySQA marca os resultados de arquivos sem calibração: o valor global de cada métrica
-          ganha o selo <em>Não calibrado: 1 FS = 1 Pa (94 dB SPL)</em> (94 dB SPL é o nível de 1 Pa eficaz; um tom de amplitude máxima tem 1 Pa de pico, ≈ 91 dB SPL).
+          Para que isso não passe despercebido, o PySQA marca os resultados de arquivos sem calibração: o cartão de resultado de cada métrica
+          ganha o selo <em>Não calibrado: fundo de escala = 1 Pa</em> (um tom de amplitude máxima tem 1 Pa de pico, ≈ 91 dB SPL).
           No Batch, esses arquivos levam um asterisco âmbar na lista e na tabela, e a planilha XLSX traz uma coluna <em>Calibração</em>
           (a sensibilidade em mV/Pa, ou <em>Não calibrado</em>) e uma nota. Não compare esses números com um limite de especificação.
         </P>
@@ -263,6 +264,19 @@ export default function PostProcessingDoc() {
             <K>A</K> e <K>B</K> fazem o mesmo. A troca acontece <strong>no mesmo ponto da reprodução</strong>, sem parar, e continua tocando se já estava tocando: é a forma mais direta de ouvir
             a diferença entre o original e o processado. Os dois arquivos ficam carregados juntos, então a troca é quase imediata. Se o comparado for mais curto, a troca cai no fim dele. As teclas
             são ignoradas enquanto você digita em um campo. Ouça sempre no mesmo volume; o PySQA não iguala a loudness dos dois arquivos, e um som mais alto tende a parecer melhor.
+          </P>
+        </Section>
+
+        <Section id="v-cartao" title="Cartão de resultado" level={3}>
+          <P>
+            Ao escolher uma métrica, o topo da tela mostra um cartão com o resultado: o valor principal em destaque, com a unidade; o nome da métrica e a <strong>norma</strong> que ela implementa
+            (o mesmo texto que vai nos metadados das exportações); os <strong>valores secundários</strong> (nas métricas com curva no tempo: média, N5, N10, N50 e máximo, com a letra da métrica; na loudness ISO 532-1:
+            N5, N estacionária e Nmax, com o seletor <K>Método</K> que escolhe qual deles fica em destaque); e <strong>aquilo de que o número depende</strong>: a calibração
+            (<em>calibrado, X mV/Pa</em>, com o fundo de escala se não for 1 V, ou o selo âmbar <em>Não calibrado: fundo de escala = 1 Pa</em>), o tipo de campo (nas métricas em que ele vale) e o trecho analisado.
+          </P>
+          <P>
+            Com <K>Comparar com</K>, o cartão vira uma tabela: o arquivo A (o selecionado), o arquivo B, a diferença <strong>Δ = A − B</strong> e a diferença relativa <strong>Δ % = (A − B) / |B|</strong>, para o valor principal e para cada valor secundário.
+            O botão <K>Copiar</K> leva os valores, como texto separado por tabulação, para uma planilha (inclui a calibração, o tipo de campo e o trecho).
           </P>
         </Section>
 
