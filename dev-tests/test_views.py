@@ -33,8 +33,8 @@ def check(name, ok, detail):
 # 1) tone in the spectrum
 tone = 0.5 * np.sin(2 * np.pi * 3217.3 * t)
 n = len(tone)
-true_peak = (20 * np.log10(np.abs(np.fft.rfft(tone * np.hanning(n))) / (n / 2) + 1e-12)).max()
-sp = svc.compute_spectrum(entry(tone))
+true_peak = (20 * np.log10(np.abs(np.fft.rfft(tone * np.hanning(n))) / (np.sum(np.hanning(n)) / 2) + 1e-12)).max()
+sp = svc.compute_spectrum(entry(tone), params={"nperseg": 0})      # one FFT of the whole file: the reference above is one FFT too
 shown = max(sp["magnitude_db"])
 fpk = sp["freqs"][int(np.argmax(sp["magnitude_db"]))]
 check("spectrum tone level", abs(shown - true_peak) < 0.1, f"true {true_peak:.2f} dBFS, plotted {shown:.2f} dBFS")
@@ -45,7 +45,7 @@ check("spectrum monotonic x", bool(np.all(np.diff(sp["freqs"]) > 0)), "freqs str
 # 1b) stereo: one curve per channel, each with its own tone
 st2 = entry(tone)
 st2.data = np.stack([tone, 0.1 * np.sin(2 * np.pi * 1000.0 * t)], axis=1)
-sps = svc.compute_spectrum(st2)
+sps = svc.compute_spectrum(st2, params={"nperseg": 0})
 chs = sps.get("channels", [])
 fl = np.array(sps["freqs"])
 peaks = [fl[int(np.argmax(c["magnitude_db"]))] for c in chs]
@@ -86,7 +86,7 @@ check("short spectrum untouched", len(ss["freqs"]) == 501, f"{len(ss['freqs'])} 
 
 # 3) envelope view
 env = svc.compute_envelope(entry(cl), smoothing_ms=0)
-lens = {k: len(v) for k, v in env.items()}
+lens = {k: len(v) for k, v in env.items() if isinstance(v, list)}
 check("envelope arrays aligned", lens["t"] == lens["signal"] == lens["envelope"], str(lens))
 check("envelope keeps clipping", max(env["signal"]) >= 1.0 - 1e-6, f"signal max {max(env['signal']):.2f}")
 amp = 0.5 * (1 + 0.8 * np.sin(2 * np.pi * 7 * t)) * np.sin(2 * np.pi * 1000 * t)

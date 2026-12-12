@@ -107,8 +107,10 @@ try:
 
     # ── spectrum ──────────────────────────────────────────────────────────────
     st, whole = s.get(f"{base}/spectrum")
-    st, a = s.get(f"{base}/spectrum?t0=0&t1=5")
-    st, b = s.get(f"{base}/spectrum?t0=5&t1=10")
+    # flat-top window: the level of a tone does not depend on where it falls between two lines (Hann loses up to 1.4 dB there,
+    # and the two tones sit differently between the lines of the default 8192-point blocks)
+    st, a = s.get(f"{base}/spectrum?t0=0&t1=5&window=flattop")
+    st, b = s.get(f"{base}/spectrum?t0=5&t1=10&window=flattop")
     check("whole file reports no section", whole.get("section") is None, whole.get("section"))
     check("section reports the span it used", a["section"] == [0.0, 5.0] and b["section"] == [5.0, 10.0], (a["section"], b["section"]))
     fa, la = peak(a)

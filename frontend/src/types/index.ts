@@ -105,11 +105,28 @@ export interface WaveformData {
   sample_rate: number
 }
 
+/** How the spectrum is estimated: Welch average of windowed blocks, scaled as the level of each line or as a density. */
+export interface SpectrumParams {
+  scaling: 'spectrum' | 'psd'        // RMS level per line (dB SPL / dBFS) or power spectral density (dB re (20 µPa)²/Hz / dBFS/Hz)
+  nperseg: number | null             // block size in samples; 0 = the whole file in one FFT; null = automatic (8192 at 48 kHz)
+  overlap: number                    // percent
+  window: string                     // hann | hamming | blackman | flattop | rect
+}
+
+/** What the server actually used for a spectrum (its caption and its export). */
+export interface SpectrumUsed {
+  fs: number; nperseg: number; single_block: boolean; df_hz: number; n_averages: number
+  overlap_pct: number; window: string; scaling: 'spectrum' | 'psd'; enbw_hz: number
+}
+
 export interface SpectrumData {
   freqs: number[]
   magnitude_db: number[]  // first channel; per-bucket peak when the spectrum was reduced for plotting
   channels?: { name: string; magnitude_db: number[] }[]   // left and right, only for a file with two or more channels
   calibrated?: boolean
+  scaling?: 'spectrum' | 'psd'
+  unit?: string                                            // dB SPL | dB re (20 µPa)²/Hz | dBFS | dBFS/Hz
+  params?: SpectrumUsed
   section?: Section | null
 }
 

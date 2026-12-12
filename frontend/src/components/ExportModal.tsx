@@ -25,7 +25,7 @@ export default function ExportModal({ sessionId, audioId, audioName, onClose }: 
     const s = useStore.getState()
     return {
       viewMode: s.viewMode, metricKey: s.metricKey, fieldType: s.fieldType, precision: s.precision, octaveWeighting: s.octaveWeighting,
-      spectrogramParams: s.spectrogramParams, envelopeParams: s.envelopeParams,
+      spectrogramParams: s.spectrogramParams, spectrumParams: s.spectrumParams, envelopeParams: s.envelopeParams,
       section: s.sections[audioId] ?? null,
     }
   })

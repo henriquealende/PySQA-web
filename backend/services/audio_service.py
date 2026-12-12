@@ -317,51 +317,133 @@ def compute_waveform(entry: AudioEntry) -> Dict[str, Any]:
     return out
 
 
-# ── Spectrum (FFT) ────────────────────────────────────────────────────────────
+# ── Spectrum (FFT, Welch average) ────────────────────────────────────────────
 
-def compute_spectrum(entry: AudioEntry, t0: Optional[float] = None, t1: Optional[float] = None) -> Dict[str, Any]:
-    """Magnitude spectrum of the file, one curve per channel (at most two: left and right).
+SPECTRUM_WINDOWS = {"hann": "hann", "hanning": "hann", "hamming": "hamming", "blackman": "blackman",
+                    "flattop": "flattop", "rect": "boxcar", "rectangular": "boxcar", "boxcar": "boxcar"}
+_WELCH_BATCH = 256          # segments transformed at once (bounds the memory of a long file)
+SPECTRUM_DEFAULT_NPERSEG_48K = 8192     # block size at 48 kHz (df = 5.86 Hz); scaled with the sample rate
 
-    `magnitude_db` is the first channel (what a mono file returns); a stereo file also lists both curves
-    in `channels`. When the spectrum is reduced for plotting each point is the peak of its bucket, so a
-    tone never disappears.
+
+def default_spectrum_nperseg(fs: int) -> int:
+    """The default block size: 8192 samples at 48 kHz, the power of two that keeps the same resolution at other rates."""
+    return int(2 ** np.round(np.log2(SPECTRUM_DEFAULT_NPERSEG_48K * fs / 48000.0)))
+
+
+def _welch_power(x: np.ndarray, fs: int, nperseg: int, overlap_pct: float, window: str) -> Tuple[np.ndarray, int, float, float]:
+    """Average of the periodograms of overlapping, windowed blocks of *x* (Welch).
+
+    Returns (mean |X|^2 per line, number of averages, sum(w), sum(w^2)); the callers scale it. No detrending: the mean of
+    the signal stays in the DC line. With nperseg >= len(x) it is one periodogram of the whole signal.
     """
+    from scipy.signal import get_window
+    n = len(x)
+    nperseg = int(min(max(nperseg, 8), n))
+    w = np.hanning(nperseg) if window == "hann" and nperseg == n else get_window(window, nperseg)
+    hop = max(1, int(round(nperseg * (1.0 - overlap_pct / 100.0)))) if nperseg < n else nperseg
+    starts = np.arange(0, n - nperseg + 1, hop)
+    acc = np.zeros(nperseg // 2 + 1)
+    for i in range(0, len(starts), _WELCH_BATCH):
+        idx = starts[i:i + _WELCH_BATCH]
+        seg = np.lib.stride_tricks.sliding_window_view(x, nperseg)[idx] * w
+        acc += np.sum(np.abs(np.fft.rfft(seg, axis=1)) ** 2, axis=0)
+    return acc / len(starts), len(starts), float(np.sum(w)), float(np.sum(w * w))
+
+
+def compute_spectrum(entry: AudioEntry, t0: Optional[float] = None, t1: Optional[float] = None,
+                     params: Optional[dict] = None) -> Dict[str, Any]:
+    """Averaged spectrum of the file, one curve per channel (at most two: left and right).
+
+    The signal is cut into overlapping blocks of `nperseg` samples (frequency resolution df = fs / nperseg), each block is
+    windowed, and the power of the blocks is averaged (Welch). `params`:
+      nperseg  block size in samples; 0 = the whole file in one block (a single FFT); absent = default (8192 at 48 kHz,
+               the whole file when it is shorter). `df` (Hz) sets it from the resolution instead.
+      overlap  percent, default 50 (ignored for a single block)
+      window   hann (default), hamming, blackman, flattop, rect
+      scaling  "spectrum": level of the RMS value of each line, dB SPL re 20 uPa when calibrated, dBFS otherwise (a
+               full-scale sine reads 0 dBFS, as before); a stationary sine reads its own level wherever it falls between lines
+               to within the scalloping loss of the window.
+               "psd": power spectral density, dB re (20 uPa)^2/Hz when calibrated, dBFS/Hz (re 1 FS^2/Hz) otherwise;
+               its integral over frequency is the mean square of the signal (Parseval).
+    `magnitude_db` is the first channel; a stereo file also lists both curves in `channels`. When the curve is reduced for
+    plotting each point is the peak of its bucket, so a tone never disappears. The parameters actually used are returned
+    in `params` (fs, nperseg, df_hz, n_averages, overlap_pct, window, scaling, enbw_hz) with the `unit` of the level.
+    """
+    p = params or {}
     sec = _section(entry, t0, t1)
     entry = sec.entry
     limits.check_budget("spectrum", entry.duration_s, entry.sample_rate, audio_ram_mb())
     calibrated = entry.calibration_pa is not None
     n_ch = 1 if entry.data.ndim == 1 else min(entry.data.shape[1], 2)
-
+    fs = int(entry.sample_rate)
     n = entry.data.shape[0]
-    window = np.hanning(n)
-    freqs = np.fft.rfftfreq(n, d=1.0 / entry.sample_rate)
 
-    # Window gain is divided out (sum(window)/2 is the line height of a unit-amplitude sine).
-    # Calibrated: dB SPL re 20 µPa, RMS per line, so a 94 dB tone peaks at ~94 dB.
-    # Uncalibrated: dBFS by peak amplitude, so a full-scale sine peaks at ~0 dBFS.
-    gain = float(np.sum(window)) / 2.0
-    ref = 20e-6 * gain * np.sqrt(2.0) if calibrated else gain
+    scaling = str(p.get("scaling") or "spectrum").lower()
+    if scaling not in ("spectrum", "psd"):
+        raise SectionError(msg("Escala do espectro desconhecida: use 'spectrum' ou 'psd'", "Unknown spectrum scaling: use 'spectrum' or 'psd'"))
+    win_name = SPECTRUM_WINDOWS.get(str(p.get("window") or "hann").lower())
+    if win_name is None:
+        raise SectionError(msg("Janela desconhecida: " + str(p.get("window")), "Unknown window: " + str(p.get("window"))))
+    overlap = float(p.get("overlap", 50.0) if p.get("overlap") is not None else 50.0)
+    if not 0.0 <= overlap < 100.0:
+        raise SectionError(msg("A sobreposição precisa estar entre 0 e 100 %", "The overlap must be between 0 and 100 %"))
+    if p.get("df"):
+        nperseg = int(round(fs / float(p["df"])))
+    elif p.get("nperseg") is None:
+        nperseg = default_spectrum_nperseg(fs)
+    else:
+        nperseg = int(p["nperseg"])
+    if nperseg <= 0 or nperseg >= n:
+        nperseg = n                                        # the whole file in one block
+    nperseg = max(nperseg, min(8, n))
 
-    def to_db(v):
-        return np.round(20 * np.log10(v / ref + 1e-12), 2)
-
-    reduced = len(freqs) > _SPECTRUM_MAX_POINTS
+    ref = 20e-6 if calibrated else 1.0
     curves: List[np.ndarray] = []
-    out_freqs = freqs
+    out_freqs = np.fft.rfftfreq(nperseg, d=1.0 / fs)
+    n_avg, sw, sw2 = 1, 1.0, 1.0
     for ch in range(n_ch):
         x = entry.data if entry.data.ndim == 1 else entry.data[:, ch]
+        x = np.asarray(x, dtype=np.float64)
         if calibrated:
-            x = x * entry.calibration_pa  # scale to Pa
-        mag = np.abs(np.fft.rfft(x * window))
-        if reduced:
-            out_freqs, mag, _ = _log_reduce(freqs, mag, _SPECTRUM_MAX_POINTS)
-        curves.append(to_db(mag))
+            x = x * entry.calibration_pa                   # Pa
+        pw, n_avg, sw, sw2 = _welch_power(x, fs, nperseg, overlap, win_name)
+        if scaling == "spectrum":
+            line = 2.0 * pw / (sw * sw)                    # mean square of the sine in each line (one-sided)
+            line[0] /= 2.0
+            if nperseg % 2 == 0:
+                line[-1] /= 2.0
+            if not calibrated:
+                line = 2.0 * line                          # dBFS by peak amplitude: a full-scale sine is 0 dBFS
+        else:
+            line = 2.0 * pw / (fs * sw2)                   # Pa^2/Hz (or FS^2/Hz), one-sided
+            line[0] /= 2.0
+            if nperseg % 2 == 0:
+                line[-1] /= 2.0
+        curves.append(line / (ref * ref))
 
+    freqs = out_freqs
+    reduced = len(freqs) > _SPECTRUM_MAX_POINTS
+    if reduced:
+        red = []
+        for c in curves:
+            freqs_r, peak, _ = _log_reduce(out_freqs, c, _SPECTRUM_MAX_POINTS)
+            red.append(peak)
+        freqs, curves = freqs_r, red
+    curves_db = [np.round(10.0 * np.log10(np.maximum(c, 1e-24)), 2) for c in curves]
+
+    unit = {("spectrum", True): "dB SPL", ("spectrum", False): "dBFS",
+            ("psd", True): "dB re (20 µPa)²/Hz", ("psd", False): "dBFS/Hz"}[(scaling, calibrated)]
     out: Dict[str, Any] = {"calibrated": calibrated, "section": sec.span,
-                           "freqs": np.round(out_freqs, 3).tolist(),
-                           "magnitude_db": curves[0].tolist()}
+                           "freqs": np.round(freqs, 3).tolist(),
+                           "magnitude_db": curves_db[0].tolist(),
+                           "scaling": scaling, "unit": unit,
+                           "params": {"fs": fs, "nperseg": int(nperseg), "single_block": nperseg >= n,
+                                      "df_hz": fs / nperseg, "n_averages": int(n_avg),
+                                      "overlap_pct": 0.0 if nperseg >= n else overlap,
+                                      "window": win_name, "scaling": scaling,
+                                      "enbw_hz": fs * sw2 / (sw * sw)}}
     if n_ch > 1:
-        out["channels"] = [{"name": nm, "magnitude_db": c.tolist()} for nm, c in zip(("L", "R"), curves)]
+        out["channels"] = [{"name": nm, "magnitude_db": c.tolist()} for nm, c in zip(("L", "R"), curves_db)]
     return out
 
 

@@ -3,7 +3,7 @@
  * server endpoints the plots use (metrics are cached on the server, so this is cheap).
  */
 import type {
-  EnvelopeParams, FieldType, TonalityPrecision, MetricKey, Section, SpectrogramParams, ViewMode,
+  EnvelopeParams, FieldType, TonalityPrecision, MetricKey, Section, SpectrogramParams, SpectrumParams, ViewMode,
   WaveformData, SpectrumData,
 } from '../types'
 import { metricLabel } from '../components/MetricSelector'
@@ -25,6 +25,7 @@ export interface ExportRequest {
   precision?: TonalityPrecision
   octaveWeighting: string
   spectrogramParams: SpectrogramParams
+  spectrumParams?: SpectrumParams
   envelopeParams: EnvelopeParams
   section?: Section | null      // analyse only this part of the file (the waveform is always the whole file)
 }
@@ -62,7 +63,7 @@ function waveformSheet(wf: WaveformData): Sheet {
 }
 
 function spectrumSheet(sp: SpectrumData): Sheet {
-  const unit = sp.calibrated ? 'dB SPL re 20 µPa' : 'dBFS'
+  const unit = sp.unit ?? (sp.calibrated ? 'dB SPL re 20 µPa' : 'dBFS')
   const columns: Record<string, Column> = { [tr('pp.export.colFrequency')]: sp.freqs }
   if (sp.channels && sp.channels.length > 1) {
     sp.channels.forEach((c) => { columns[tr('pp.export.colChannel', { ch: c.name, unit })] = c.magnitude_db })
@@ -151,7 +152,7 @@ async function buildSheets(req: ExportRequest): Promise<ExportData> {
   }
 
   // Default view: waveform and spectrum
-  const [wf, sp] = await Promise.all([fetchWaveform(sid, aid), fetchSpectrum(sid, aid, section)])
+  const [wf, sp] = await Promise.all([fetchWaveform(sid, aid), fetchSpectrum(sid, aid, section, req.spectrumParams)])
   return { label: tr('pp.export.labelWaveSpec'), sheets: [waveformSheet(wf), spectrumSheet(sp)] }
 }
 

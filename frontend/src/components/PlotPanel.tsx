@@ -358,8 +358,9 @@ function NormalView({ sessionId, audioId, compareId, compareName, section }: {
   sessionId: string; audioId: string; compareId: string|null; compareName: string; section: Section|null
 }) {
   const t = useT()
-  const { calibrations, audioIsPlaying, setSection, files } = useStore()
+  const { calibrations, audioIsPlaying, setSection, files, spectrumParams, setSpectrumParams } = useStore()
   const secKey = sectionKey(section)
+  const spKey = JSON.stringify(spectrumParams)
   const isCalibrated = !!calibrations[audioId]
   const [wf,    setWf]    = useState<WaveformData|null>(null)
   const [sp,    setSp]    = useState<SpectrumData|null>(null)
@@ -454,13 +455,13 @@ function NormalView({ sessionId, audioId, compareId, compareName, section }: {
     let alive = true
     const ctrl = new AbortController()
     setSp(null); setSpCmp(null); setErr('')
-    const primary  = fetchSpectrum(sessionId, audioId, section, ctrl.signal).then(d => { if (alive) setSp(d) })
-    const compare  = compareId ? fetchSpectrum(sessionId, compareId, section, ctrl.signal).then(d => { if (alive) setSpCmp(d) }) : Promise.resolve()
+    const primary  = fetchSpectrum(sessionId, audioId, section, spectrumParams, ctrl.signal).then(d => { if (alive) setSp(d) })
+    const compare  = compareId ? fetchSpectrum(sessionId, compareId, section, spectrumParams, ctrl.signal).then(d => { if (alive) setSpCmp(d) }) : Promise.resolve()
     Promise.all([primary, compare])
       .catch(e => { if (alive && !isAbort(e)) setErr(e instanceof SessionExpiredError ? '__session_expired__' : e.message) })
     return () => { alive = false; ctrl.abort() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sessionId, audioId, compareId, calKey, secKey])
+  }, [sessionId, audioId, compareId, calKey, secKey, spKey])
 
   if (err === '__session_expired__') return <SessionExpiredMsg />
   if (err) return <ErrorMsg msg={err} />
@@ -485,7 +486,9 @@ function NormalView({ sessionId, audioId, compareId, compareName, section }: {
   ]
 
   const specCalibrated = sp.calibrated ?? false
-  const specUnit = specCalibrated ? 'dB SPL' : 'dBFS'
+  const specUnit = sp.unit ?? (specCalibrated ? 'dB SPL' : 'dBFS')
+  // The label of the level axis states what the numbers are (the unit comes from the server, which knows the scaling it used)
+  const specAxisUnit = specUnit === 'dB SPL' ? 'dB SPL re 20 µPa' : specUnit
 
   // A file with two channels draws one curve each (left orange, right blue); a mono file draws one.
   const stereo = !!sp.channels && sp.channels.length > 1
@@ -632,6 +635,7 @@ function NormalView({ sessionId, audioId, compareId, compareName, section }: {
         <SpectrumBar
           x={spX} y={spY} nyquist={sp.freqs[sp.freqs.length - 1] ?? 20000} unit={specUnit} f0={f0} pins={spPins.length}
           onX={setSpX} onY={setSpY} onF0={setF0} onClearPins={() => setSpPins([])}
+          spectrum={spectrumParams} used={sp.params} onSpectrum={setSpectrumParams}
         />
       </div>
       <div ref={spWrap} className={pickCls(mv === 'freq')} onContextMenu={openMenu} {...rightButtonFree}>
@@ -639,7 +643,7 @@ function NormalView({ sessionId, audioId, compareId, compareName, section }: {
           layout={{ ...BASE_LAYOUT,
             xaxis: { ...BASE_LAYOUT.xaxis, title: t('plot.axis.frequency'), type: 'log',
               ...(spX ? { range: [Math.log10(spX[0]), Math.log10(spX[1])], autorange: false } : {}) },
-            yaxis: { ...BASE_LAYOUT.yaxis, title: isCalibrated ? t('plot.axis.spl') : t('plot.axis.magnitudeDbfs'),
+            yaxis: { ...BASE_LAYOUT.yaxis, title: t(sp.scaling === 'psd' ? 'plot.axis.psd' : 'plot.axis.level', { unit: specAxisUnit }),
               ...(spY ? { range: spY, autorange: false } : {}) },
             shapes: f0 ? harmonicShapes(f0, spFMax, C_ORANGE) : [],
             annotations: [

@@ -46,7 +46,7 @@ export default function PostProcessingDocEn() {
           widths={['22%', '48%', '30%']}
           rows={[
             ['Waveform', 'Waveform over time, with the file peak and a clipping warning', 'Section selection; calibration'],
-            ['Spectrum', 'Frequency spectrum of the section (FFT)', 'Hanning window; logarithmic axis'],
+            ['Spectrum', 'Frequency spectrum of the section (block average, Welch method)', 'Block, overlap, window; Spectrum or PSD scale; logarithmic axis'],
             ['Spectrogram', 'How the spectrum changes over time', 'NFFT, overlap, window, colormap, scale, max. frequency, dynamic range'],
             ['1/3 Octave', 'Level per 1/3-octave band (31 bands)', 'Z (none) or A weighting'],
             ['Envelope', 'Amplitude contour of the signal and its spectrum', 'Smoothing (ms), low-pass filter (Hz)'],
@@ -128,12 +128,27 @@ export default function PostProcessingDocEn() {
 
         <Section id="v-espectro" title="Spectrum" level={3}>
           <P>
-            The spectrum shows <em>how much energy there is at each frequency</em>. PySQA applies the Hanning window to the whole segment,
-            computes the fast Fourier transform (FFT) and corrects the window gain, so that a 94 dB SPL tone appears at 94 dB
-            at the peak (RMS level per line). The frequency resolution is Δf = fs / N: the longer the segment, the finer the spectrum.
+            The spectrum shows <em>how much energy there is at each frequency</em>. PySQA splits the segment into overlapping blocks of <em>N</em> samples,
+            applies a window to each block, computes the fast Fourier transform (FFT) and <strong>averages the power</strong> of the blocks
+            (Welch's method <Cite ids={['welch1967']} />). The frequency resolution is Δf = fs / N, and averaging <em>K</em> blocks reduces the scatter of
+            broadband noise by about 1/√K, so the result no longer depends on the duration of the segment. The default is N = 8192 at 48 kHz (Δf = 5.86 Hz),
+            50 % overlap and a Hann window; a file shorter than one block uses a single FFT. In the controls row you choose the <strong>block</strong> (or
+            <em> Whole file</em>, a single FFT with the finest resolution), the <strong>overlap</strong>, the <strong>window</strong> (Hann, Hamming, Blackman, flat top,
+            rectangular) and the <strong>scale</strong>; the caption below shows the Δf, the number of averages and the equivalent noise bandwidth (ENBW) actually used
+            <Cite ids={['harris1978']} />.
+          </P>
+          <P>
+            <strong>Scales.</strong> With <em>X</em><sub>k</sub> the FFT of a block, <em>w</em> the window, <em>S</em><sub>w</sub> = Σ<em>w</em> and
+            <em> S</em><sub>2</sub> = Σ<em>w</em>²: in the <strong>Spectrum</strong> scale each line is 2·⟨|<em>X</em><sub>k</sub>|²⟩ / <em>S</em><sub>w</sub>² (the mean square
+            of a tone that falls on the line; the level is 10·log<sub>10</sub> of it over (20 µPa)², in <strong>dB SPL</strong>, or in peak dBFS if the file is not calibrated: a
+            94 dB SPL tone reads 94 dB). In the <strong>PSD</strong> (power spectral density) scale each line is 2·⟨|<em>X</em><sub>k</sub>|²⟩ / (fs·<em>S</em><sub>2</sub>), in
+            Pa²/Hz, and the level is given in <strong>dB re (20 µPa)²/Hz</strong> (or <strong>dBFS/Hz</strong>, relative to 1 FS²/Hz). The integral of the PSD over frequency is the
+            mean square of the signal (Parseval), and the PSD of white noise does not change with N, whereas the level per line of noise rises by 10·log<sub>10</sub>(N) with the block.
+            The two scales are related by <em>S</em> = PSD · ENBW, with ENBW = fs·<em>S</em><sub>2</sub> / <em>S</em><sub>w</sub>² (1.5 bins for Hann)
+            <Cite ids={['bendat2010']} />. Use <em>Spectrum</em> to read tones and <em>PSD</em> to compare broadband noises measured with different resolutions.
           </P>
           <Figure n={1} title="Spectrum of two tones (1 kHz at 94 dB and 3 kHz at 74 dB) in weak noise. The peaks read the true levels."
-            note="4 s synthetic signal, calibrated. For a tone between two FFT lines, the Hanning window can underestimate the peak by up to about 1.4 dB.">
+            note="4 s synthetic signal, calibrated, one FFT of the whole segment. For a tone between two FFT lines, the Hann window can underestimate the peak by up to about 1.4 dB (the flat-top window, by less than 0.1 dB).">
             <SpectrumChart />
           </Figure>
           <P>

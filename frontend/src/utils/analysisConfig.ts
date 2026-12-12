@@ -25,6 +25,7 @@ export interface AnalysisConfig {
     precision: TonalityPrecision
     octaveWeighting: string
     spectrogram: SpectrogramParams
+    spectrum: SpectrumParams
     envelope: EnvelopeParams
   }
   batch: {
@@ -55,7 +56,7 @@ const oneOf = <T extends string>(v: unknown, list: readonly T[], fallback: T): T
 
 export function buildConfig(s: {
   viewMode: ViewMode; metricKey: MetricKey; fieldType: FieldType; precision: TonalityPrecision; octaveWeighting: string
-  spectrogramParams: SpectrogramParams; envelopeParams: EnvelopeParams
+  spectrogramParams: SpectrogramParams; spectrumParams: SpectrumParams; envelopeParams: EnvelopeParams
   batchMetrics: MetricKey[]; batchAnnoyance: string[]; batchLimits: Record<string, BatchLimit>; batchModels: BatchModel[]
   files: { audio_id: string; name: string }[]
   calibrations: Record<string, number | null>; sections: Record<string, Section | undefined>
@@ -78,7 +79,7 @@ export function buildConfig(s: {
 }
 
 /** Reads and cleans a setup file: anything that is not valid is dropped, never trusted. Throws a ConfigError if it is not ours. */
-export function parseConfig(text: string, current: { spectrogram: SpectrogramParams; envelope: EnvelopeParams }): AnalysisConfig {
+export function parseConfig(text: string, current: { spectrogram: SpectrogramParams; spectrum: SpectrumParams; envelope: EnvelopeParams }): AnalysisConfig {
   let raw: unknown
   try { raw = JSON.parse(text) } catch { throw new ConfigError('notJson') }
   if (!isObj(raw) || raw.app !== CONFIG_APP) throw new ConfigError('notPysqa')
@@ -87,6 +88,7 @@ export function parseConfig(text: string, current: { spectrogram: SpectrogramPar
   const v = isObj(raw.view) ? raw.view : {}
   const sp = isObj(v.spectrogram) ? v.spectrogram : {}
   const en = isObj(v.envelope) ? v.envelope : {}
+  const su = isObj(v.spectrum) ? v.spectrum : {}
   const b = isObj(raw.batch) ? raw.batch : {}
 
   const spectrogram: SpectrogramParams = {
@@ -100,6 +102,13 @@ export function parseConfig(text: string, current: { spectrogram: SpectrogramPar
     ...('fmax' in sp && { fmax: num(sp.fmax) }),
     ...(num(sp.dyn_range) != null && { dyn_range: num(sp.dyn_range)! }),
     ...(num(sp.channel) != null && { channel: num(sp.channel)! }),
+  }
+  const spectrum: SpectrumParams = {
+    ...current.spectrum,
+    ...(su.scaling === 'spectrum' || su.scaling === 'psd' ? { scaling: su.scaling as SpectrumParams['scaling'] } : {}),
+    ...('nperseg' in su && (su.nperseg === null || (num(su.nperseg) != null && num(su.nperseg)! >= 0)) && { nperseg: num(su.nperseg) }),
+    ...(num(su.overlap) != null && num(su.overlap)! >= 0 && num(su.overlap)! < 96 && { overlap: num(su.overlap)! }),
+    ...(typeof su.window === 'string' && ['hann', 'hamming', 'blackman', 'flattop', 'rect'].includes(su.window) && { window: su.window }),
   }
   const envelope: EnvelopeParams = {
     ...current.envelope,
@@ -151,6 +160,7 @@ export function parseConfig(text: string, current: { spectrogram: SpectrogramPar
       precision: oneOf(v.precision, ['exact', 'fast'] as const, 'exact'),
       octaveWeighting: oneOf(v.octaveWeighting, ['Z', 'A'] as const, 'Z'),
       spectrogram,
+      spectrum,
       envelope,
     },
     batch: {

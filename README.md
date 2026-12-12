@@ -44,7 +44,7 @@ The main workbench. Load WAV files, look at them in four ways, compute psychoaco
 
 ![Post-Processing, start screen](docs/img/post-start.png)
 
-**Normal view: waveform and spectrum.** The top plot is the pressure over time; the bottom plot is how the energy is spread over frequency (log scale, in dBFS, or in dB SPL once the microphone is calibrated). Drag on the waveform to select a section and analyse only that part.
+**Normal view: waveform and spectrum.** The top plot is the pressure over time; the bottom plot is how the energy is spread over frequency (log scale; a Welch average of blocks, in dBFS or dB SPL once the microphone is calibrated, or as a power spectral density in dBFS/Hz or dB re (20 µPa)²/Hz; block size, overlap and window are chosen above the plot and the Δf and number of averages are shown below the controls). Drag on the waveform to select a section and analyse only that part.
 
 ![Waveform and spectrum](docs/img/post-normal.png)
 
@@ -408,7 +408,7 @@ PySQA web/
 |---------|--------|
 | WAV upload (drag-and-drop or click) | Done |
 | File list with metadata | Done |
-| Waveform + Spectrum | Done |
+| Waveform + averaged Spectrum (Welch; level per line or PSD; block, overlap and window chosen) | Done |
 | Spectrogram (STFT heatmap) | Done |
 | 1/3-Octave bands (Z / A / C weighting), IEC 61260-1 class 1 filters | Done |
 | Signal envelope | Done |

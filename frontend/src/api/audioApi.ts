@@ -1,4 +1,4 @@
-import { AudioFile, WaveformData, SpectrumData, SpectrogramData, OctaveData, EnvelopeData, MetricResult, MetricKey, Section, ServerLoad, SpectrogramParams, EnvelopeParams, FieldType, TonalityPrecision } from '../types'
+import { AudioFile, WaveformData, SpectrumData, SpectrumParams, SpectrogramData, OctaveData, EnvelopeData, MetricResult, MetricKey, Section, ServerLoad, SpectrogramParams, EnvelopeParams, FieldType, TonalityPrecision } from '../types'
 import { apiFetch, checkResponse, newClientId, SessionExpiredError, watched } from './http'
 import * as recovery from './recovery'
 import { cachedFetch, invalidateAudio } from './viewCache'
@@ -65,8 +65,19 @@ export function fetchWaveform(sessionId: string, audioId: string, signal?: Abort
     (s) => getJson<WaveformData>(sessionId, `${BASE}/${sessionId}/${audioId}/waveform`, s), signal)
 }
 
-export function fetchSpectrum(sessionId: string, audioId: string, section?: Section | null, signal?: AbortSignal): Promise<SpectrumData> {
-  const qs = withSection(new URLSearchParams(), section).toString()
+export function fetchSpectrum(
+  sessionId: string,
+  audioId: string,
+  section?: Section | null,
+  params?: Partial<SpectrumParams>,
+  signal?: AbortSignal,
+): Promise<SpectrumData> {
+  const q = new URLSearchParams()
+  if (params?.scaling) q.set('scaling', params.scaling)
+  if (params?.nperseg != null) q.set('nperseg', String(params.nperseg))
+  if (params?.overlap != null) q.set('overlap', String(params.overlap))
+  if (params?.window) q.set('window', params.window)
+  const qs = withSection(q, section).toString()      // the cache key carries every parameter
   return cachedFetch(audioId, cacheKey(sessionId, audioId, 'spectrum', qs),
     (s) => getJson<SpectrumData>(sessionId, `${BASE}/${sessionId}/${audioId}/spectrum${qs ? '?' + qs : ''}`, s), signal)
 }

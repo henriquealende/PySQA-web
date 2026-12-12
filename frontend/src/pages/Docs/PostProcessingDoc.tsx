@@ -46,7 +46,7 @@ export default function PostProcessingDoc() {
           widths={['22%', '48%', '30%']}
           rows={[
             ['Forma de onda', 'Forma de onda no tempo, com pico do arquivo e aviso de saturação', 'Seleção de trecho; calibração'],
-            ['Espectro', 'Espectro de frequência do trecho (FFT)', 'Janela de Hanning; eixo logarítmico'],
+            ['Espectro', 'Espectro de frequência do trecho (média de blocos, método de Welch)', 'Bloco, sobreposição, janela; escala Espectro ou DEP; eixo logarítmico'],
             ['Espectrograma', 'Como o espectro muda no tempo', 'NFFT, sobreposição, janela, mapa de cores, escala, fmáx., faixa dinâmica'],
             ['1/3 de oitava', 'Nível por banda de 1/3 de oitava (31 bandas)', 'Ponderação Z (nenhuma) ou A'],
             ['Envelope', 'Contorno de amplitude do sinal e seu espectro', 'Suavização (ms), filtro passa-baixa (Hz)'],
@@ -128,12 +128,28 @@ export default function PostProcessingDoc() {
 
         <Section id="v-espectro" title="Espectro" level={3}>
           <P>
-            O espectro mostra <em>quanta energia há em cada frequência</em>. O PySQA aplica a janela de Hanning ao trecho inteiro,
-            calcula a transformada rápida de Fourier (FFT) e corrige o ganho da janela, de forma que um tom de 94 dB SPL apareça com 94 dB
-            no pico (nível eficaz por linha). A resolução em frequência é Δf = fs / N: quanto mais longo o trecho, mais fino o espectro.
+            O espectro mostra <em>quanta energia há em cada frequência</em>. O PySQA divide o trecho em blocos de <em>N</em> amostras
+            com sobreposição, aplica uma janela a cada bloco, calcula a transformada rápida de Fourier (FFT) e <strong>promedia a potência</strong>
+            dos blocos (método de Welch <Cite ids={['welch1967']} />). A resolução em frequência é Δf = fs / N, e a média de <em>K</em> blocos
+            reduz a dispersão do ruído de banda larga em cerca de 1/√K, de modo que o resultado deixa de depender da duração do trecho.
+            O padrão é N = 8192 a 48 kHz (Δf = 5,86 Hz), 50 % de sobreposição e janela de Hanning; um arquivo mais curto que um bloco usa uma única FFT.
+            Na faixa de controles você escolhe o <strong>bloco</strong> (ou <em>Arquivo inteiro</em>, uma única FFT com a máxima resolução), a
+            <strong>sobreposição</strong>, a <strong>janela</strong> (Hanning, Hamming, Blackman, flat top, retangular) e a <strong>escala</strong>;
+            a legenda abaixo dela informa Δf, o número de médias e a largura de banda equivalente de ruído (ENBW) realmente usados
+            <Cite ids={['harris1978']} />.
+          </P>
+          <P>
+            <strong>Escalas.</strong> Com <em>X</em><sub>k</sub> a FFT do bloco, <em>w</em> a janela, <em>S</em><sub>w</sub> = Σ<em>w</em> e
+            <em> S</em><sub>2</sub> = Σ<em>w</em>²: na escala <strong>Espectro</strong>, cada linha vale 2·⟨|<em>X</em><sub>k</sub>|²⟩ / <em>S</em><sub>w</sub>² (mean square
+            de um tom que cai na linha; o nível é 10·log<sub>10</sub> disso sobre (20 µPa)², em <strong>dB SPL</strong>, ou em dBFS de pico se o arquivo não está calibrado: um tom
+            de 94 dB SPL aparece com 94 dB). Na escala <strong>DEP</strong> (densidade espectral de potência), cada linha vale 2·⟨|<em>X</em><sub>k</sub>|²⟩ / (fs·<em>S</em><sub>2</sub>), em
+            Pa²/Hz, e o nível é dado em <strong>dB re (20 µPa)²/Hz</strong> (ou <strong>dBFS/Hz</strong>, em relação a 1 FS²/Hz). A integral da DEP em frequência é o valor
+            quadrático médio do sinal (Parseval), e a DEP de um ruído branco não muda com N; já o nível por linha de um ruído sobe 10·log<sub>10</sub>(N) com o bloco.
+            As duas escalas se relacionam por <em>S</em> = DEP · ENBW, com ENBW = fs·<em>S</em><sub>2</sub> / <em>S</em><sub>w</sub>² (1,5 linha para Hanning)
+            <Cite ids={['bendat2010']} />. Use <em>Espectro</em> para ler tons e <em>DEP</em> para comparar ruídos de banda larga medidos com resoluções diferentes.
           </P>
           <Figure n={1} title="Espectro de dois tons (1 kHz a 94 dB e 3 kHz a 74 dB) em ruído fraco. Os picos leem os níveis verdadeiros."
-            note="Sinal sintético de 4 s, calibrado. Para um tom entre duas linhas da FFT, a janela de Hanning pode subestimar o pico em até cerca de 1,4 dB.">
+            note="Sinal sintético de 4 s, calibrado, uma FFT do trecho inteiro. Para um tom entre duas linhas da FFT, a janela de Hanning pode subestimar o pico em até cerca de 1,4 dB (a janela flat top, em menos de 0,1 dB).">
             <SpectrumChart />
           </Figure>
           <P>

@@ -151,8 +151,14 @@ def spectrum(
     session_id: str, audio_id: str,
     t0: Optional[float] = Query(None, ge=0),    # analyse only [t0, t1] seconds (the waveform stays whole)
     t1: Optional[float] = Query(None, ge=0),
+    scaling: str = Query("spectrum"),                       # "spectrum" (RMS per line) | "psd" (per hertz)
+    nperseg: Optional[int] = Query(None, ge=0, le=1 << 22),   # block size; 0 = the whole file; absent = default (8192 at 48 kHz)
+    df: Optional[float] = Query(None, gt=0),                # frequency resolution in Hz (sets nperseg = fs / df)
+    overlap: float = Query(50.0, ge=0, le=95),              # percent
+    window: str = Query("hann"),                            # hann | hamming | blackman | flattop | rect
 ):
-    return svc.compute_spectrum(_get(session_id, audio_id), t0=t0, t1=t1)
+    params = dict(scaling=scaling, nperseg=nperseg, df=df, overlap=overlap, window=window)
+    return svc.compute_spectrum(_get(session_id, audio_id), t0=t0, t1=t1, params=params)
 
 
 @router.get("/{session_id}/{audio_id}/spectrogram")

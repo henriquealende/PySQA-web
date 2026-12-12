@@ -14,6 +14,13 @@ const DEFAULT_SPECTROGRAM: SpectrogramParams = {
   dyn_range: 90,
 }
 
+export const DEFAULT_SPECTRUM: SpectrumParams = {
+  scaling: 'spectrum',
+  nperseg: null,
+  overlap: 50,
+  window: 'hann',
+}
+
 const DEFAULT_ENVELOPE: EnvelopeParams = {
   smoothing_ms: 0,
   lpf_hz: null,
@@ -30,6 +37,7 @@ interface AppState {
   precision: TonalityPrecision
   octaveWeighting: string
   spectrogramParams: SpectrogramParams
+  spectrumParams: SpectrumParams
   envelopeParams: EnvelopeParams
   calibrations: Record<string, number | null>  // audio_id → sensitivity_mv_pa
   sections: Record<string, Section | undefined> // audio_id → the part of the file every analysis looks at
@@ -57,6 +65,7 @@ interface AppState {
   setPrecision: (p: TonalityPrecision) => void
   setOctaveWeighting: (w: string) => void
   setSpectrogramParams: (p: Partial<SpectrogramParams>) => void
+  setSpectrumParams: (p: Partial<SpectrumParams>) => void
   setEnvelopeParams: (p: Partial<EnvelopeParams>) => void
   setCalibration: (audioId: string, mVPa: number | null) => void
   setSection: (audioId: string, section: Section | null) => void
@@ -94,6 +103,7 @@ export const useStore = create<AppState>((set, get) => ({
   precision: 'exact',
   octaveWeighting: 'Z',
   spectrogramParams: DEFAULT_SPECTROGRAM,
+  spectrumParams: DEFAULT_SPECTRUM,
   envelopeParams: DEFAULT_ENVELOPE,
   calibrations: {},
   sections: {},
@@ -134,6 +144,7 @@ export const useStore = create<AppState>((set, get) => ({
   setPrecision: (precision) => set({ precision }),
   setOctaveWeighting: (octaveWeighting) => set({ octaveWeighting }),
   setSpectrogramParams: (p) => set((s) => ({ spectrogramParams: { ...s.spectrogramParams, ...p } })),
+  setSpectrumParams: (p) => set((s) => ({ spectrumParams: { ...s.spectrumParams, ...p } })),
   setEnvelopeParams: (p) => set((s) => ({ envelopeParams: { ...s.envelopeParams, ...p } })),
   setCalibration: (audioId, mVPa) => set((s) => ({
     calibrations: { ...s.calibrations, [audioId]: mVPa },
