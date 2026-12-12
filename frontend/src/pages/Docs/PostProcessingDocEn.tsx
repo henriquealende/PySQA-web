@@ -107,7 +107,7 @@ export default function PostProcessingDocEn() {
             ['Windowing', 'Multiplies a section by a window (Rectangular, Hanning, Hamming, Blackman, Bartlett, Kaiser)', 'Start, end, type'],
             ['Weighting', 'A or C frequency weighting', 'Curve'],
             ['Loudness adjustment', 'Adjusts the level of one file to match the loudness of another', 'Reference file'],
-            ['Metrics', 'Loudness (ISO 532-1 and ECMA-418-2), sharpness, roughness (D&W and ECMA), fluctuation strength, tonality, TNR/PR, IPM, SII, LAF/LAS levels (IEC 61672-1), modulation spectrum', 'Free field or diffuse field'],
+            ['Metrics', 'Loudness (ISO 532-1 and ECMA-418-2), sharpness, roughness (D&W and ECMA), fluctuation strength, tonality (ECMA-418-2 and Aures), ISO/TS 20065 tonal audibility, TNR/PR, IPM, SII, LAF/LAS levels (IEC 61672-1), modulation spectrum, binaural loudness and roughness', 'Free field or diffuse field'],
             ['Mic Calibration', 'Converts the digital signal to pascals (dB SPL); for one file or all; can be measured on a calibrator recording', 'Sensitivity in mV/Pa, full scale (V), calibrator level'],
             ['Result card', 'Main value, standard, secondary values, calibration, field and section; with Compare with, a row per file and the difference from A', 'Method (ISO 532-1 loudness)'],
             ['Batch', 'A page of its own: several metrics on several files, annoyance models (SIL and ZWK), limits, charts (bars, scatter, correlation) and ranking', 'Files, metrics, sections'],
@@ -679,6 +679,47 @@ export default function PostProcessingDocEn() {
           </P>
         </Section>
 
+        <Section id="m-tonality-aures" title="Tonality – Aures (1985)" level={3}>
+          <P>
+            <strong>What it is:</strong> Aures tonality <Cite ids={['aures1985']} />, the classic model of how tone-like a sound is, older than the ECMA-418-2 one and used by the annoyance models
+            of More and of Di et al. (see Batch). Unit: <strong>t.u.</strong>; a pure 1 kHz tone at <strong>60 dB</strong> is 1 t.u. (ECMA-418-2 uses another reference, 1 kHz at 40 dB:
+            the two numbers do not compare).
+          </P>
+          <P>
+            <em>K = C · w<sub>T</sub><sup>0.29</sup> · w<sub>Gr</sub><sup>0.79</sup></em>, with <em>w<sub>T</sub> = √Σ(w₁′·w₂′·w₃′)²</em> summed over the tonal components and
+            <em> w<sub>Gr</sub> = 1 − N<sub>noise</sub>/N</em>.
+          </P>
+          <UL>
+            <li>The signal is cut into 250 ms frames (Hann window, 50 % overlap, 4 Hz resolution). In each frame the tonal components are found by Terhardt's criterion <Cite ids={['terhardt1982']} /> (a peak 7 dB above the lines 25 and 37.5 Hz away on each side, from 20 Hz to 5 kHz) and the regions narrower than a critical band whose neighbouring bands are 7 dB lower, as Aures asks (geometry of Hastings, 2004).</li>
+            <li>w₁ weights the bandwidth of each component (a pure tone has w₁ = 1), w₂ its frequency (largest near 700 Hz) and w₃ its level excess over the masking by the noise, the other tones and the threshold of hearing (Terhardt).</li>
+            <li>w<sub>Gr</sub> compares the ISO 532-1 stationary loudness of the frame with and without its tonal components: a noise without tones gives w<sub>Gr</sub> ≈ 0, so K ≈ 0. The <K>Field Type</K> applies to that loudness.</li>
+            <li>The <strong>global value</strong> is the mean of K(t); the card also gives K5, K10, K50 and the maximum. The bar chart shows the components of the most tonal frame and the level excess of each.</li>
+          </UL>
+          <P>
+            The code is a NumPy port of <code>Tonality_Aures1985.m</code> of SQAT <Cite ids={['sqat']} /> (GPL-3.0, compatible with the PySQA licence; the file header says what changed).
+            The constant C = 1.1055 comes from SQAT and gives 1.000 t.u. for the reference tone (Documentation &gt; Validation). It needs at least 0.5 s and takes about 0.2 s per second of audio.
+          </P>
+        </Section>
+
+        <Section id="m-audibility" title="Tonal audibility – ISO/TS 20065" level={3}>
+          <P>
+            <strong>What it is:</strong> the engineering method of ISO/TS 20065 <Cite ids={['iso20065']} /> (from DIN 45681) to say how far a tone stands out of the noise that masks it, in dB.
+            ΔL &gt; 0 means the tone is audible. It underlies the tonal penalties of environmental noise standards.
+          </P>
+          <UL>
+            <li>Narrow-band spectra with a Hann window and a line spacing of 2.93 Hz (the standard asks for 1.9 to 4 Hz), averaged over 3 s blocks.</li>
+            <li>Critical band around the tone: <em>Δf<sub>c</sub> = 25 + 75·(1 + 1.4·(f<sub>T</sub>/1000)²)<sup>0.69</sup></em> Hz, placed geometrically.</li>
+            <li>Masking noise level L<sub>S</sub>: energy mean of the lines of the critical band, repeated without the lines more than 6 dB above the mean until it changes by less than 0.005 dB; critical band level <em>L<sub>G</sub> = L<sub>S</sub> + 10·lg(Δf<sub>c</sub>/Δf)</em>.</li>
+            <li>A line 6 dB above L<sub>S</sub> is a tone; its neighbours belong to it while they are within 10 dB of its maximum and more than 6 dB above L<sub>S</sub>. Tones in the same critical band add up in L<sub>T</sub>.</li>
+            <li><em>ΔL = L<sub>T</sub> − L<sub>G</sub> − a<sub>v</sub></em>, with the masking index <em>a<sub>v</sub> = −2 − lg(1 + (f<sub>T</sub>/502)<sup>2.5</sup>)</em> dB. Each spectrum gives its decisive audibility (the largest); the <strong>global value</strong> is their energy mean.</li>
+          </UL>
+          <Callout kind="warn" title="What is not implemented yet">
+            The distinctness criterion of the tone (edge steepness and limiting bandwidth Δf<sub>R</sub>) and the uncertainty of clause 6 are not applied; the result says how many spectra went into the mean
+            (the standard asks for about 12 for ±1.5 dB) and how many had a tone. A spectrum without a tone does not enter the mean. The formula of a<sub>v</sub> is the one of DIN 45681 and ISO 1996-2; it was not checked
+            in the full text of ISO/TS 20065, so the validation cases are marked as source not checked. Tones below 50 Hz are not searched for (the standard did not validate them).
+          </Callout>
+        </Section>
+
         <Section id="m-tnr-pr" title="Tone-to-noise ratio and prominence ratio – ECMA-74" level={3}>
           <P>
             <strong>What they are:</strong> two classic ways of saying how much a tone stands out. The <strong>TNR</strong> compares the level of the tone with the noise in its
@@ -753,6 +794,18 @@ export default function PostProcessingDocEn() {
           </P>
         </Section>
 
+        <Section id="m-binaural" title="Binaural loudness and roughness – ECMA-418-2" level={3}>
+          <P>
+            For a binaural recording (artificial head), ECMA-418-2 <Cite ids={['ecma418']} /> computes each ear and combines the two <em>band by band and instant by instant</em>:
+            <em> X′<sub>B</sub>(l, z) = √((X′<sub>L</sub>(l, z)² + X′<sub>R</sub>(l, z)²)/2)</em> (loudness: 8.1.5, Formula 118; roughness: 7.1.11, Formula 112), then integrates and averages as for one channel.
+            Equal ears give the value of one ear; a silent ear gives 1/√2 of the other. The tonality of the standard has no binaural form.
+          </P>
+          <P>
+            With ECMA-418-2 loudness or roughness selected and a file of two channels or more, the left column (and the Batch bar) shows <K>Binaural (L+R)</K>: channels 1 and 2 are
+            the left and the right ear. The card gives the binaural value and that of each ear; the export says the calculation was binaural. It takes twice the time and memory, and the limits of the site count both ears.
+          </P>
+        </Section>
+
         <Section id="m-ipm" title="IPM – Impulsive Prominence Metric" level={3}>
           <P>
             <strong>What it is:</strong> a measure of how much <em>impulsive</em> sounds (clicks, bangs, compressor start-ups) stand out from the rest.
@@ -787,7 +840,7 @@ export default function PostProcessingDocEn() {
           A microphone measures the pressure at a point; the ear, however, receives sound differently depending on the environment. In a <strong>free field</strong>,
           the sound comes from one direction (anechoic room, open air); in a <strong>diffuse field</strong>, it arrives equally from all directions (reverberant room).
           The models correct the response of the ear according to this choice. In the sidebar, <K>Field Type</K> applies to: ISO 532-1 loudness,
-          sharpness (DIN, Aures, Bismarck and Fastl), ECMA-418-2 loudness, ECMA-418-2 roughness, ECMA-418-2 fluctuation strength and tonality. The other metrics (D&amp;W roughness, IPM, TNR, PR, SII, LAF/LAS levels and modulation spectrum)
+          sharpness (DIN, Aures, Bismarck and Fastl), ECMA-418-2 loudness, ECMA-418-2 roughness, ECMA-418-2 fluctuation strength, ECMA-418-2 tonality and Aures tonality (in the loudness of w<sub>Gr</sub>). The other metrics (D&amp;W roughness, IPM, TNR, PR, SII, ISO/TS 20065 tonal audibility, LAF/LAS levels and modulation spectrum)
           do not depend on the field. The default is free field.
         </P>
       </Section>
@@ -809,7 +862,7 @@ export default function PostProcessingDocEn() {
           does not need a new computation. The SIL annoyance column always uses the global values (stationary ISO 532-1 loudness, DIN sharpness, D&W roughness global, IPM global), because the thesis regression was fitted on those values (confirmed by the author), whatever statistic the columns show; the Zwicker and Fastl annoyance always uses N5.
         </P>
         <P>
-          Two optional columns combine metrics into a single <strong>annoyance</strong> number, and the necessary data are added automatically:
+          Optional columns combine metrics into a single <strong>annoyance</strong> number, and the necessary data are added automatically:
         </P>
         <Eq n={4} where={<>N in sone (ISO 532-1, the statistic of the loudness column: N5 by default), S in acum, R in asper (Daniel and Weber) and IPM in dB. It is a multiple linear regression, fitted to subjective annoyance judgments, developed in Silveira's thesis <Cite ids={['silveira2024tese']} />.</>}>
           Annoyance SIL = −25.95 + 10.24·N + 13.29·S + 7.75·R + 0.13·IPM
@@ -825,6 +878,18 @@ export default function PostProcessingDocEn() {
           (adjusted R² of 0.933) and another for stationary signals (adjusted R² of 0.890). The coefficients of equation (4) are the ones implemented in PySQA; to
           exactly reproduce one of the published fits, see Table 54 and Table 57 of the thesis. The model was calibrated with refrigerator sounds: outside that kind
           of source, treat it as a comparison index.
+        </Callout>
+        <P>
+          Two more models extend the Zwicker and Fastl one with a <strong>tonality</strong> term K (Aures tonality), both with the values exceeded in 5 % of the time N<sub>5</sub>, R<sub>5</sub>, F<sub>5</sub> and K<sub>5</sub>
+          (DIN sharpness enters with its global value, as it has no time curve here), with w<sub>S</sub> and w<sub>FR</sub> as above:
+        </P>
+        <UL>
+          <li><strong>More (2010)</strong> <Cite ids={['more2010']} />: <em>PA = N<sub>5</sub>·[1 + √(γ₀ + γ₁·w<sub>S</sub>² + γ₂·w<sub>FR</sub>² + γ₃·w<sub>T</sub>²)]</em>, <em>w<sub>T</sub> = (1 − e<sup>−γ₄·N₅</sup>)·(1 − e<sup>−γ₅·K₅</sup>)</em>, with γ₀ = −0.16, γ₁ = 11.48, γ₂ = 0.84, γ₃ = 1.25, γ₄ = 0.29 and γ₅ = 5.49. When the term under the root is negative (a sound with almost no sharpness, roughness or tonality), the model is not defined and the Batch uses the Zwicker and Fastl one, as More did. Fitted on <strong>aircraft noise</strong> <Cite ids={['boucher2024']} />.</li>
+          <li><strong>Di et al. (2016)</strong> <Cite ids={['di2016']} />: <em>PA = N<sub>5</sub>·[1 + √(w<sub>S</sub>² + w<sub>FR</sub>² + w<sub>T</sub>²)]</em>, <em>w<sub>T</sub> = 6.41·K<sub>5</sub>/N<sub>5</sub><sup>0.52</sup></em>. Fitted on <strong>transformer noise</strong> (tonal).</li>
+        </UL>
+        <Callout kind="warn" title="Domain of validity">
+          Each annoyance model was fitted to listeners' judgements for one kind of sound (refrigerators for SIL, aircraft for More, transformers for Di). Outside that kind, use them to compare sounds with each other, not
+          as an absolute annoyance value. The More and Di columns stay empty when a value is missing (fluctuation strength needs at least 1 s, Aures tonality 0.5 s).
         </Callout>
         <Section id="l-limites" title="Pass/fail limits" level={3}>
           <P>

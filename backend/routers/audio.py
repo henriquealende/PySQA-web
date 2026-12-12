@@ -20,6 +20,7 @@ from services.session_store import (
 from utils import audio_io, limits
 from utils.lang import msg
 from utils.series_stats import default_batch_statistic, pick_statistic
+from psychoacoustics.binaural import BINAURAL_METRICS
 
 router = APIRouter()
 
@@ -42,6 +43,7 @@ class MetricRequest(BaseModel):
     t1: Optional[float] = None
     job: Optional[str] = None   # the browser's name for this request: lets /api/health say where it is in the queue
     channel: int = 0            # the channel of the file the metric is computed on (from 0); 400 when the file has no such channel
+    binaural: bool = False      # ECMA-418-2 loudness / roughness: channels 0 and 1 as the left and right ear, combined (400 for another metric or a mono file)
 
 
 class BatchRequest(BaseModel):
@@ -52,6 +54,7 @@ class BatchRequest(BaseModel):
     sections: Optional[Dict[str, List[float]]] = None   # audio_id → [t0, t1]: files that use only a section
     statistics: Optional[Dict[str, str]] = None         # metric key → "global" | "n5" | "n10" | "max" (default: global; N5 for loudness_zwk)
     channels: Optional[Dict[str, int]] = None           # audio_id → the channel its metrics use (default 0)
+    binaural: bool = False                              # ECMA-418-2 loudness / roughness of files with 2+ channels: the two ears combined
 
 
 class CalibrateRequest(BaseModel):
@@ -258,7 +261,8 @@ def compute_metric(session_id: str, audio_id: str, body: MetricRequest, backgrou
     gone = lambda: anyio.from_thread.run(request.is_disconnected)
     try:
         result = svc.compute_metric(entry, body.metric_key, field_type=body.field_type, t0=body.t0, t1=body.t1,
-                                    cancelled=gone, job=job, precision=body.precision, channel=body.channel)
+                                    cancelled=gone, job=job, precision=body.precision, channel=body.channel,
+                                    binaural=body.binaural)
         background_tasks.add_task(persist_session, session_id)
         return result
     except (limits.ResourceLimitError, limits.ServerBusyError, limits.RequestCancelled, svc.SectionError, svc.ChannelError):
@@ -346,7 +350,8 @@ def batch_metrics(session_id: str, body: BatchRequest, background_tasks: Backgro
             continue
         for mk in body.metric_keys:
             try:
-                res = svc.compute_metric(entry, mk, field_type=body.field_type, t0=t0, t1=t1, precision=body.precision, channel=ch)
+                bin_ = body.binaural and mk in BINAURAL_METRICS and entry.channels > 1
+                res = svc.compute_metric(entry, mk, field_type=body.field_type, t0=t0, t1=t1, precision=body.precision, channel=ch, binaural=bin_)
                 want = (body.statistics or {}).get(mk) or default_batch_statistic(mk)
                 value, used = pick_statistic(res, want)
                 row[mk] = value

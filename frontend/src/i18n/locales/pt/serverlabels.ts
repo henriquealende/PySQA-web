@@ -20,4 +20,8 @@ export default {
   'srv.percentExceeded': 'Porcentagem do tempo excedida (%)',
   'srv.modFrequency': 'Frequência de modulação (Hz)',
   'srv.modDepth': 'Profundidade de modulação m',
+  'srv.tTonalityK': 'Tonalidade K(t)',
+  'srv.tAudibility': 'Audibilidade tonal ΔL(t)',
+  'srv.audibilityTone': 'Audibilidade de cada tom, espectro decisivo (dB)',
+  'srv.auresExcess': 'Excesso de nível de cada componente, quadro mais tonal (dB)',
 } as Record<string, string>

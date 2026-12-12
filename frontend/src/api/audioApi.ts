@@ -3,7 +3,7 @@ import { apiFetch, checkResponse, newClientId, SessionExpiredError, watched } fr
 import * as recovery from './recovery'
 import { useStore } from '../store/useStore'
 import { cachedFetch, invalidateAudio } from './viewCache'
-import { metricChannel, selOf, viewParams } from '../utils/channelState'
+import { binauralFor, metricChannel, selOf, viewParams } from '../utils/channelState'
 
 export { SessionExpiredError }
 export { isAbort } from './viewCache'
@@ -165,11 +165,12 @@ export function fetchMetric(
 ): Promise<MetricResult> {
   // only Tonality ECMA-418-2 has a fast mode; the others ignore it, so it must not split their cached results
   const precision = metricKey === 'tonality_ecma' && opts?.precision === 'fast' ? 'fast' : 'exact'
-  const channel = metricChannel(audioId)
-  const detail = `${metricKey}|${fieldType}|${section ? section.join('-') : ''}${precision === 'fast' ? '|fast' : ''}${channel ? `|c${channel}` : ''}`
+  const binaural = binauralFor(audioId, metricKey)
+  const channel = binaural ? 0 : metricChannel(audioId)
+  const detail = `${metricKey}|${fieldType}|${section ? section.join('-') : ''}${precision === 'fast' ? '|fast' : ''}${channel ? `|c${channel}` : ''}${binaural ? '|bin' : ''}`
   return cachedFetch(audioId, cacheKey(sessionId, audioId, 'metric', detail),
     (s) => postJson<MetricResult>(sessionId, `${BASE}/${sessionId}/${audioId}/metrics`, {
-      metric_key: metricKey, field_type: fieldType, precision, ...(channel ? { channel } : {}),
+      metric_key: metricKey, field_type: fieldType, precision, ...(channel ? { channel } : {}), ...(binaural ? { binaural } : {}),
       ...(section ? { t0: section[0], t1: section[1] } : {}),
       ...(opts?.job ? { job: opts.job } : {}),
     }, s), opts?.signal)
@@ -203,6 +204,7 @@ export async function fetchBatch(
     body: JSON.stringify({
       audio_ids: audioIds, metric_keys: metricKeys, field_type: fieldType, precision, ...(sections && Object.keys(sections).length ? { sections } : {}),
       channels: Object.fromEntries(audioIds.map((id) => [id, metricChannel(id)])),
+      ...(useStore.getState().binaural ? { binaural: true } : {}),
     }),
   })
   await checkResponse(res)

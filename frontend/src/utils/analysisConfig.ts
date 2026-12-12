@@ -66,9 +66,9 @@ const VIEW_MODES: ViewMode[] = ['normal', 'spectrogram', 'octave', 'envelope']
 const METRICS: MetricKey[] = [
   'none', 'loudness_zwk', 'loudness_ecma', 'sharpness_din', 'roughness_dw', 'roughness_ecma', 'tonality_ecma', 'ipm',
   'sharpness_aures', 'sharpness_bismarck', 'sharpness_fastl', 'tnr_ecma', 'pr_ecma', 'sii_ansi', 'fluctuation_ecma',
-  'level_laf', 'level_las', 'modulation_spectrum',
+  'level_laf', 'level_las', 'modulation_spectrum', 'tonality_aures', 'tonal_audibility',
 ]
-const ANNOYANCE = ['sil', 'zwk']
+const ANNOYANCE = ['sil', 'zwk', 'more', 'di']
 
 /** Metrics that were removed, and the one that replaces each. The in-house fluctuation strength (0.2.x) gave way to ECMA-418-2 clause 9 in 0.3.0. */
 export const REMOVED_METRICS: Record<string, MetricKey> = { fluctuation_strength: 'fluctuation_ecma' }

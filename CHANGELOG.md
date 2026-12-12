@@ -22,6 +22,22 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ### Changed
 - Render deploys `main` only after the GitHub checks pass (`autoDeployTrigger: checksPass` in `render.yaml`).
 
+## [0.5.0] - 2026-12-12
+
+Phase 3B (research metrics). Pull request #62.
+
+### Added
+- Aures (1985) tonality (`tonality_aures`), a NumPy port of SQAT's `Tonality_Aures1985` (GPL-3.0): 1 kHz at 60 dB = 1 t.u.;
+  new reference sound "1 t.u." in Documentation > Validation.
+- Annoyance of More (2010) and Di et al. (2016) in Batch: Zwicker–Fastl with a tonality term (Aures K5), with their domain of validity.
+- Tonal audibility ISO/TS 20065 (`tonal_audibility`): 3 s spectra, iterated masking noise level, decisive and mean audibility. The
+  distinctness criterion (Δf_R) and the uncertainty of clause 6 are not applied yet.
+- Binaural ECMA-418-2 loudness and roughness: channels 1 and 2 as the ears, combined by Formulas 118 / 112 (sidebar and Batch option).
+- Validation: 102 cases (groups Aures tonality, Tonal audibility, Binaural ECMA-418-2).
+
+### Changed
+- The letter of the exceeded values of Aures tonality is K (K5, K10 ...).
+
 ## [0.4.0] - 2026-12-12
 
 Phase 2D (formats and channels) and Phase 3A (teaching and verification). Pull request #19.

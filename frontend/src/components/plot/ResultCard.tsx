@@ -13,7 +13,7 @@ import { BarkBadge, UncalibratedBadge } from './parts'
 
 /** Metrics that take the free / diffuse field option (CLAUDE.md, "Field type"): the others ignore it, so the card does not show it. */
 const FIELD_METRICS = new Set(['loudness_zwk', 'loudness_ecma', 'sharpness_din', 'sharpness_aures', 'sharpness_bismarck', 'sharpness_fastl',
-  'roughness_ecma', 'fluctuation_ecma', 'tonality_ecma'])
+  'roughness_ecma', 'fluctuation_ecma', 'tonality_ecma', 'tonality_aures'])
 
 /** What the card shows for a metric: the headline and the secondary values, as getters so the same ones are read from every file. */
 interface Def { key: string; label: string; get: (d: MetricResult) => number | undefined; headline?: boolean }
@@ -41,6 +41,16 @@ function buildDefs(metricKey: string, A: MetricResult, method: 'stationary' | 't
       { key: 'lcpeak', label: 'LCpeak', get: lv('lcpeak') }, { key: 'sel', label: 'LAE (SEL)', get: lv('sel') }, { key: 'lceq', label: 'LCeq', get: lv('lceq') },
     ]
   }
+  if (metricKey === 'tonal_audibility') {
+    // ISO/TS 20065: the mean audibility large, then the decisive tone of the most audible spectrum and how many spectra had a tone
+    return [
+      { key: 'dl', label: 'ΔL', get: d => d.global ?? undefined, headline: true },
+      { key: 'fhz', label: t('plot.card.toneHz'), get: d => d.decisive?.f },
+      { key: 'lt', label: t('plot.card.toneLt'), get: d => d.decisive?.lt },
+      { key: 'lg', label: t('plot.card.toneLg'), get: d => d.decisive?.lg },
+      { key: 'av', label: t('plot.card.toneAv'), get: d => d.decisive?.av },
+    ]
+  }
   if (metricKey === 'modulation_spectrum') {
     return [
       { key: 'm', label: t('plot.card.modDepth'), get: d => d.global, headline: true },
@@ -50,6 +60,7 @@ function buildDefs(metricKey: string, A: MetricResult, method: 'stationary' | 't
     ]
   }
   const defs: Def[] = [{ key: 'global', label: t('plot.card.global'), get: d => d.global, headline: true }]
+  if (A.ears) defs.push({ key: 'earL', label: t('plot.card.earL'), get: d => d.ears?.L }, { key: 'earR', label: t('plot.card.earR'), get: d => d.ears?.R })
   if (A.stats) {
     defs.push({ key: 'mean', label: t('plot.stats.mean'), get: d => d.stats?.mean })
     for (const p of ['5', '10', '50'] as const) if (exc(p)(A) !== undefined) defs.push({ key: 'p' + p, label: `${L}${p}`, get: exc(p) })

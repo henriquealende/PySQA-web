@@ -4,4 +4,4 @@ The backend, `GET /api/version`, the exports and the frontend (footer and Docume
 `/api/version`) all take it from here. `frontend/package.json` carries the same number; `dev-tests/test_provenance.py`
 fails when the two differ. Bump both together.
 """
-__version__ = "0.4.0"
+__version__ = "0.5.0"

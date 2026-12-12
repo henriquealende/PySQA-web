@@ -439,6 +439,63 @@ r = lv_metric("modulation_spectrum", tone(1000, 60, 6.0))
 case(G, ("Tom sem modulação", "Unmodulated tone"), "An unmodulated tone has a constant envelope: m = 0",
      ("Senoide de 1 kHz, 60 dB, 6 s", "1 kHz sine, 60 dB, 6 s"), 0.0, r["global"], 0.01, "")
 
+# ── Aures tonality ────────────────────────────────────────────────────────────
+G = "Aures tonality"
+SRC_A = "Aures (1985), Acustica 59, 130-141: a 1 kHz tone of 60 dB SPL has a tonality of 1 t.u."
+for f_, spl_ in ((1000, 60), (1002, 60)):
+    tol_, tt_ = rel(0.02, 1.0)
+    case(G, (f"Tom de {f_} Hz, {spl_} dB", f"{f_} Hz tone, {spl_} dB"), SRC_A,
+         (f"Senoide de {f_} Hz, {spl_} dB SPL, 3 s", f"{f_} Hz sine, {spl_} dB SPL, 3 s"), 1.0, metric("tonality_aures", tone(f_, spl_, 3.0)), tol_, "tu", tol_text=tt_,
+         note=None if f_ == 1000 else ("Fora de uma raia do espectro (resolução de 4 Hz): o valor não deve depender de onde o tom cai entre duas raias.",
+                                       "Off a spectral line (4 Hz resolution): the value must not depend on where the tone falls between two lines."))
+_wn = np.random.default_rng(21).standard_normal(3 * FS)
+case(G, ("Ruído branco, 60 dB", "White noise, 60 dB"), "Aures (1985): with no tonal component the loudness weighting w_Gr = 1 − N_noise/N is 0, so K = 0",
+     ("Ruído branco gaussiano, 60 dB SPL, 3 s", "Gaussian white noise, 60 dB SPL, 3 s"), 0.0, metric("tonality_aures", _wn / np.sqrt(np.mean(_wn ** 2)) * P0 * 1e3), 0.05, "tu")
+
+# ── Tonal audibility (ISO/TS 20065) ──────────────────────────────────────────
+G = "Tonal audibility"
+from psychoacoustics import tonal_audibility as tamod                     # noqa: E402
+SRC_TA = ("ISO/TS 20065:2022, 5.2-5.3: delta_L = L_T - L_G - a_v, with L_G the level of the masking noise in the critical band "
+          "delta_fc = 25 + 75 (1 + 1.4 (fT/1 kHz)^2)^0.69 and a_v = -2 - lg(1 + (fT/502 Hz)^2.5)")
+_rng_ta = np.random.default_rng(31)
+for f_, lt_ in ((250, 50), (1000, 50), (1000, 40), (4000, 45)):
+    _t = np.arange(12 * FS) / FS
+    _w = _rng_ta.standard_normal(_t.size)
+    _x = _w / np.sqrt(np.mean(_w ** 2)) * P0 * 1e3 + np.sqrt(2) * P0 * 10 ** (lt_ / 20) * np.sin(2 * np.pi * f_ * _t)
+    _dfc = float(tamod.critical_band(f_)[0])
+    _exp = lt_ - (60 - 10 * np.log10((FS / 2) / _dfc)) - float(tamod.masking_index(f_))
+    case(G, (f"Tom de {f_} Hz, {lt_} dB, em ruído branco de 60 dB", f"{f_} Hz tone, {lt_} dB, in 60 dB white noise"), SRC_TA,
+         (f"Senoide de {f_} Hz ({lt_} dB SPL) + ruído branco gaussiano (60 dB SPL até 24 kHz), 12 s: quatro espectros de 3 s",
+          f"{f_} Hz sine ({lt_} dB SPL) + Gaussian white noise (60 dB SPL up to 24 kHz), 12 s: four 3 s spectra"),
+         _exp, metric("tonal_audibility", _x), 1.0, "dB", source_checked=False,
+         note=("O esperado sai da definição: L_G = 60 − 10·lg(24 000 Hz / Δfc). A iteração de 5.3.2 tira as raias do ruído mais de 6 dB acima da média, "
+               "o que baixa L_S alguns décimos de dB: daí a tolerância de 1 dB. A fórmula de a_v é a da DIN 45681 e da ISO 1996-2 anexo C; ela não foi "
+               "lida no texto completo da ISO/TS 20065 (só num extrato), por isso a fonte está marcada como não verificada.",
+               "The expectation follows from the definition: L_G = 60 − 10·lg(24 000 Hz / Δfc). The iteration of 5.3.2 drops the noise lines more than 6 dB "
+               "above the mean, which lowers L_S by a few tenths of a dB: hence the 1 dB tolerance. The formula of a_v is the one of DIN 45681 and "
+               "ISO 1996-2 annex C; it was not read in the full text of ISO/TS 20065 (only an extract), so the source is marked as not checked."))
+
+# ── Binaural combination (ECMA-418-2) ───────────────────────────────────────
+G = "Binaural ECMA-418-2"
+from psychoacoustics.binaural import binaural_metric as _binm             # noqa: E402
+SRC_B = ("ECMA-418-2:2025, 8.1.5 Formula (118) and 7.1.11 Formula (112): X'_B(l, z) = sqrt((X'_L(l, z)^2 + X'_R(l, z)^2) / 2), "
+         "so equal ears give the value of one ear and a silent ear gives 1/sqrt(2) of the other")
+_tb = np.arange(int(1.5 * FS)) / FS
+_x40 = tone(1000, 40, 1.5)
+_am = am_ref(1000, 70, 60, 1.5)
+for key_, sig_, name_, unit_ in (("loudness_ecma", _x40, ("Tom de 1 kHz, 40 dB", "1 kHz tone, 40 dB"), "sone"),
+                                 ("roughness_ecma", _am, ("Tom de 1 kHz, 60 dB, AM 70 Hz", "1 kHz tone, 60 dB, AM 70 Hz"), "asper")):
+    t0_ = time.time()
+    same = _binm(np.stack([sig_, sig_], 1), FS, key_)
+    one = _binm(np.stack([sig_, np.zeros_like(sig_)], 1), FS, key_)
+    print(f"     ({key_} binaural: {time.time() - t0_:.1f} s)")
+    case(G, (f"{name_[0]} nos dois ouvidos: binaural / um ouvido", f"{name_[1]} at both ears: binaural / one ear"), SRC_B,
+         (f"{name_[0]}, 1,5 s, o mesmo sinal nos canais L e R", f"{name_[1]}, 1.5 s, the same signal in channels L and R"),
+         1.0, same["global"] / same["ears"]["L"], 0.01, "")
+    case(G, (f"{name_[0]} só no ouvido esquerdo: binaural / esquerdo", f"{name_[1]} at the left ear only: binaural / left"), SRC_B,
+         (f"{name_[0]}, 1,5 s, canal R em silêncio", f"{name_[1]}, 1.5 s, channel R silent"),
+         1 / np.sqrt(2), one["global"] / one["ears"]["L"], 0.01, "")
+
 # ── Reference sounds (the library of Documentation > Validation) ──────────────
 G = "Reference sounds"
 import io as _io                                     # noqa: E402

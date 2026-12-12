@@ -48,7 +48,7 @@ export const REPO = 'henriquealende/PySQA-web'
 
 const l = (pt: string, en: string): L => ({ pt, en })
 
-/** What each module does today (version 0.4.0). */
+/** What each module does today (version 0.5.0). */
 export const MODULES: Module[] = [
   {
     id: 'pp', label: 'nav.postProc', to: '/post-processing', features: [
@@ -56,8 +56,8 @@ export const MODULES: Module[] = [
         'WAV, FLAC and AIFF with any number of channels; choice of the metric channel and of the channels shown'),
       l('Vistas: forma de onda, espectro médio (Welch, nível por linha ou PSD), espectrograma calibrado, 1/3 de oitava IEC 61260-1 classe 1 (Z/A/C), envelope',
         'Views: waveform, averaged spectrum (Welch, level per line or PSD), calibrated spectrogram, 1/3 octave IEC 61260-1 class 1 (Z/A/C), envelope'),
-      l('17 métricas: loudness ISO 532-1 e ECMA-418-2; sharpness DIN 45692, Aures, von Bismarck, Fastl; roughness Daniel & Weber e ECMA-418-2; flutuação e tonalidade ECMA-418-2; IPM; TNR/PR ECMA-74; SII ANSI S3.5; LAF/LAS IEC 61672-1; espectro de modulação',
-        '17 metrics: loudness ISO 532-1 and ECMA-418-2; sharpness DIN 45692, Aures, von Bismarck, Fastl; roughness Daniel & Weber and ECMA-418-2; fluctuation strength and tonality ECMA-418-2; IPM; TNR/PR ECMA-74; SII ANSI S3.5; LAF/LAS IEC 61672-1; modulation spectrum'),
+      l('19 métricas: loudness ISO 532-1 e ECMA-418-2; sharpness DIN 45692, Aures, von Bismarck, Fastl; roughness Daniel & Weber e ECMA-418-2; flutuação e tonalidade ECMA-418-2; tonalidade de Aures; audibilidade tonal ISO/TS 20065; IPM; TNR/PR ECMA-74; SII ANSI S3.5; LAF/LAS IEC 61672-1; espectro de modulação; loudness e roughness ECMA binaurais',
+        '19 metrics: loudness ISO 532-1 and ECMA-418-2; sharpness DIN 45692, Aures, von Bismarck, Fastl; roughness Daniel & Weber and ECMA-418-2; fluctuation strength and tonality ECMA-418-2; Aures tonality; tonal audibility ISO/TS 20065; IPM; TNR/PR ECMA-74; SII ANSI S3.5; LAF/LAS IEC 61672-1; modulation spectrum; binaural ECMA loudness and roughness'),
       l('Processamento: filtros PA/PB/PF/notch com prévia ao vivo, janelamento, ponderação, ajuste de loudness, análise de um trecho',
         'Processing: HP/LP/BP/notch filters with live preview, windowing, weighting, loudness adjustment, analysis of a section'),
       l('Calibração em mV/Pa digitada, para todos os arquivos ou medida de uma gravação de calibrador; selo cal/uncal em cada arquivo',
@@ -74,8 +74,8 @@ export const MODULES: Module[] = [
     id: 'batch', label: 'nav.batch', to: '/batch', features: [
       l('Qualquer métrica em vários arquivos; cada coluna mostra o global, N5, N10 ou o máximo; limites de passa/falha',
         'Any metric on many files; each column shows the global value, N5, N10 or the maximum; pass/fail limits'),
-      l('Incômodo: SIL (regressão da tese) e Zwicker–Fastl; modelos ponderados do próprio usuário',
-        'Annoyance: SIL (thesis regression) and Zwicker–Fastl; user-defined weighted models'),
+      l('Incômodo: SIL (regressão da tese), Zwicker–Fastl, More (2010) e Di et al. (2016); modelos ponderados do próprio usuário',
+        'Annoyance: SIL (thesis regression), Zwicker–Fastl, More (2010) and Di et al. (2016); user-defined weighted models'),
       l('Gráficos: barras, dispersão com ajuste, matriz de correlação Pearson/Spearman com p-valor e intervalo de 95 %; ranking',
         'Charts: bars, scatter with fit, Pearson/Spearman correlation matrix with p-values and 95 % interval; ranking'),
       l('XLSX com aba de correlação; plano do que cabe e tempo estimado antes de calcular',
@@ -174,9 +174,10 @@ export const PHASES: Phase[] = [
   },
   // ── open ──
   {
-    id: 'f3b', status: 'next', milestone: 1,
+    id: 'f3b', status: 'done', version: '0.5.0', pr: 62, date: '2026-12', milestone: 1,
     title: l('Fase 3B · Métricas de pesquisa', 'Phase 3B · Research metrics'),
-    summary: l('A próxima fase.', 'The next phase.'),
+    summary: l('Tonalidade de Aures, incômodo More/Di, audibilidade tonal ISO/TS 20065 (sem o critério de nitidez e a incerteza) e ECMA-418-2 binaural.',
+      'Aures tonality, More/Di annoyance, tonal audibility ISO/TS 20065 (without the distinctness criterion and the uncertainty) and binaural ECMA-418-2.'),
     items: [
       it('f3b-binaural', 'pp', 'Psicoacústica binaural ECMA-418-2 (L, R e binaural)', 'Binaural psychoacoustics ECMA-418-2 (L, R and binaural)', 20),
       it('f3b-tonal', 'pp', 'Audibilidade tonal ISO/TS 20065', 'Tonal audibility ISO/TS 20065', 21),

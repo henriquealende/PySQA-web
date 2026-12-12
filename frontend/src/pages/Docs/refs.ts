@@ -30,6 +30,35 @@ export const REFS: Record<string, Ref> = {
     id: 'butterworth1930', cite: 'BUTTERWORTH, 1930', sort: 'BUTTERWORTH',
     entry: 'BUTTERWORTH, S. On the theory of filter amplifiers. **Experimental Wireless and the Wireless Engineer**, London, v. 7, p. 536-541, 1930.',
   },
+  aures1985: {
+    id: 'aures1985', cite: 'AURES, 1985', sort: 'AURES 1985b',
+    entry: 'AURES, W. Berechnungsverfahren für den sensorischen Wohlklang beliebiger Schallsignale. **Acustica**, Stuttgart, v. 59, n. 2, p. 130-141, 1985.',
+  },
+  terhardt1982: {
+    id: 'terhardt1982', cite: 'TERHARDT; STOLL; SEEWANN, 1982', sort: 'TERHARDT',
+    entry: 'TERHARDT, E.; STOLL, G.; SEEWANN, M. Algorithm for extraction of pitch and pitch salience from complex tonal signals. **The Journal of the Acoustical Society of America**, [s. l.], v. 71, n. 3, p. 679-688, 1982. DOI: 10.1121/1.387544.',
+  },
+  sqat: {
+    id: 'sqat', cite: 'GRECO et al., 2023', sort: 'GRECO',
+    entry: 'GRECO, G. F. et al. SQAT: a MATLAB-based toolbox for quantitative sound quality analysis. In: INTERNOISE, 52., 2023, Chiba. **Proceedings** [...]. Chiba: I-INCE, 2023. Código: https://github.com/ggrecow/SQAT (GPL-3.0). ' + ACCESS,
+    url: 'https://github.com/ggrecow/SQAT',
+  },
+  more2010: {
+    id: 'more2010', cite: 'MORE, 2010', sort: 'MORE',
+    entry: 'MORE, S. R. **Aircraft noise characteristics and metrics**. 2010. Tese (Doutorado) – Purdue University, West Lafayette, 2010.',
+  },
+  di2016: {
+    id: 'di2016', cite: 'DI et al., 2016', sort: 'DI',
+    entry: 'DI, G. et al. Improvement of Zwicker’s psychoacoustic annoyance model aiming at tonal noises. **Applied Acoustics**, [s. l.], v. 105, p. 164-170, 2016..',
+  },
+  boucher2024: {
+    id: 'boucher2024', cite: 'BOUCHER et al., 2024', sort: 'BOUCHER',
+    entry: 'BOUCHER, M. A. et al. **Toward a psychoacoustic annoyance model for urban air mobility vehicle noise**. Hampton: NASA Langley Research Center, 2024. (NASA/TM-20240003202).',
+  },
+  iso20065: {
+    id: 'iso20065', cite: 'ISO, 2022', sort: 'INTERNATIONAL 20065',
+    entry: 'INTERNATIONAL ORGANIZATION FOR STANDARDIZATION. **ISO/TS 20065:2022**: Acoustics – Objective method for assessing the audibility of tones in noise – Engineering method. Geneva: ISO, 2022.',
+  },
   daniel1997: {
     id: 'daniel1997', cite: 'DANIEL; WEBER, 1997', sort: 'DANIEL',
     entry: 'DANIEL, P.; WEBER, R. Psychoacoustical roughness: implementation of an optimized model. **Acustica**, Stuttgart, v. 83, n. 1, p. 113-123, 1997.',

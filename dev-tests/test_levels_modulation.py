@@ -90,7 +90,7 @@ for key in ("level_laf", "level_las", "modulation_spectrum"):
     check(f"time label of {key}", key == "modulation_spectrum" or key in svc._T_LABELS)
 
 # ── Reference sounds ──
-check("library: 7 sounds, unique ids", len(rs.SOUNDS) == 7 and len(set(rs.ids())) == 7)
+check("library: 8 sounds, unique ids", len(rs.SOUNDS) == 8 and len(set(rs.ids())) == 8)
 check("library: calibration 100 mV/Pa for 10 Pa full scale", abs(rs.SENSITIVITY_MV_PA - 100.0) < 1e-12)
 for snd in rs.SOUNDS:
     x = rs.pressure(snd["id"])
@@ -100,7 +100,7 @@ for snd in rs.SOUNDS:
         check(f"library {snd['id']}: expectation names a metric of the app ({ex.get('metric') or ex.get('analysis')})", known)
 client = TestClient(main.app, raise_server_exceptions=False)
 cat = client.get("/api/reference-sounds", headers={"Accept-Language": "pt-BR"}).json()
-check("GET /api/reference-sounds: catalogue", len(cat["sounds"]) == 7 and cat["sensitivity_mv_pa"] == 100.0 and cat["fs_voltage"] == 1.0)
+check("GET /api/reference-sounds: catalogue", len(cat["sounds"]) == 8 and cat["sensitivity_mv_pa"] == 100.0 and cat["fs_voltage"] == 1.0)
 cat_en = client.get("/api/reference-sounds", headers={"Accept-Language": "en"}).json()
 check("catalogue follows the language", cat["sounds"][0]["title"] != cat_en["sounds"][0]["title"], (cat["sounds"][0]["title"], cat_en["sounds"][0]["title"]))
 w = client.get("/api/reference-sounds/calibrator.wav")

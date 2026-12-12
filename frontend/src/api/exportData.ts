@@ -140,6 +140,7 @@ async function buildSheetsFor(req: ExportRequest, one: ExportFile | null = null)
     const extra: MetaRow[] = [[tr('pp.meta.view'), label], sectionRow(section), [tr('pp.meta.fieldType'), tr(req.fieldType === 'diffuse' ? 'pp.meta.diffuse' : 'pp.meta.free')]]
     if (req.metricKey === 'loudness_zwk') extra.push([tr('pp.meta.loudnessStat'), tr(req.loudnessMethod === 'stationary' ? 'pp.meta.stationary' : 'pp.meta.timevarying')])
     if (req.metricKey === 'tonality_ecma') extra.push([tr('pp.meta.precision'), tr(req.precision === 'fast' ? 'pp.meta.fast' : 'pp.meta.exact')])
+    if (r.binaural && r.ears) extra.push([tr('pp.meta.binaural'), tr('pp.meta.binauralValue', { l: r.ears.L, r: r.ears.R })])
     return { label, sheets, meta: { metric_key: req.metricKey, view: 'normal', extra } }
   }
 

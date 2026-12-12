@@ -15,6 +15,8 @@ import ChannelNotice from '../../components/ChannelNotice'
 import ChannelSection from '../../components/ChannelSection'
 import FitHint from '../../components/FitHint'
 import TonalityPrecisionSelect from '../../components/TonalityPrecision'
+import BinauralToggle from '../../components/BinauralToggle'
+import { BINAURAL_METRICS } from '../../utils/channelState'
 import BugReportButton from '../../components/BugReportButton'
 import ConfigMenu from '../../components/ConfigMenu'
 import SideSection from '../../components/SideSection'
@@ -170,6 +172,7 @@ export default function PostProcessingPage() {
           </div>
 
           {metricKey === 'tonality_ecma' && <TonalityPrecisionSelect />}
+          {BINAURAL_METRICS.includes(metricKey) && cmpSet.list.some(c => (files.find(f => f.audio_id === c.id)?.channels ?? 1) > 1) && <BinauralToggle />}
 
           <CompareSelect />
         </SideSection>

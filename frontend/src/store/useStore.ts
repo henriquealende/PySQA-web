@@ -40,6 +40,7 @@ interface AppState {
   metricKey: MetricKey
   fieldType: FieldType
   precision: TonalityPrecision
+  binaural: boolean                              // ECMA-418-2 loudness / roughness of a file with 2+ channels: channels 1 and 2 as the two ears, combined
   octaveWeighting: string
   loudnessMethod: LoudnessMethod                  // headline of the ISO 532-1 loudness: stationary N or N5 (time-varying)
   spectrogramParams: SpectrogramParams
@@ -79,6 +80,7 @@ interface AppState {
   setMetricKey: (k: MetricKey) => void
   setFieldType: (t: FieldType) => void
   setPrecision: (p: TonalityPrecision) => void
+  setBinaural: (v: boolean) => void
   setOctaveWeighting: (w: string) => void
   setLoudnessMethod: (m: LoudnessMethod) => void
   setBatchStats: (s: Record<string, BatchStat>) => void
@@ -127,6 +129,7 @@ export const useStore = create<AppState>((set, get) => ({
   metricKey: 'none',
   fieldType: 'free',
   precision: 'exact',
+  binaural: false,
   octaveWeighting: 'Z',
   loudnessMethod: 'timevarying',
   batchStats: {},
@@ -186,6 +189,7 @@ export const useStore = create<AppState>((set, get) => ({
   setMetricKey: (metricKey) => set({ metricKey }),
   setFieldType: (fieldType) => set({ fieldType }),
   setPrecision: (precision) => set({ precision }),
+  setBinaural: (binaural) => set({ binaural }),
   setOctaveWeighting: (octaveWeighting) => set({ octaveWeighting }),
   setLoudnessMethod: (loudnessMethod) => set({ loudnessMethod }),
   setBatchStats: (batchStats) => set({ batchStats }),

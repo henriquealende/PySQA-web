@@ -724,7 +724,8 @@ def _calibrated_mono(entry: AudioEntry, channel: int = 0) -> np.ndarray:
 
 def compute_metric(entry: AudioEntry, metric_key: str, field_type: str = "free",
                    t0: Optional[float] = None, t1: Optional[float] = None,
-                   cancelled: Optional[Any] = None, job: str = "", precision: str = "exact", channel: int = 0) -> Dict[str, Any]:
+                   cancelled: Optional[Any] = None, job: str = "", precision: str = "exact", channel: int = 0,
+                   binaural: bool = False) -> Dict[str, Any]:
     """Dispatch to the correct psychoacoustic computation (on the whole file, or on one section of it), on one channel (default: the first).
 
     precision="fast" only matters for Tonality ECMA-418-2 (an approximate, faster calculation); every other
@@ -732,10 +733,23 @@ def compute_metric(entry: AudioEntry, metric_key: str, field_type: str = "free",
     """
     check_metric_not_removed(metric_key)        # before the cache: a result restored from an old session is never served
     channel = check_channel(entry, channel)
+    if binaural:
+        # ECMA-418-2 combines the two ears (loudness 8.1.5, roughness 7.1.11): channels 0 and 1 are the left and the right ear
+        from psychoacoustics.binaural import BINAURAL_METRICS
+        if metric_key not in BINAURAL_METRICS:
+            raise ChannelError(msg("A combinação binaural só existe para loudness e roughness da ECMA-418-2.",
+                                   "The binaural combination exists only for ECMA-418-2 loudness and roughness."))
+        if n_channels(entry) < 2:
+            raise ChannelError(msg("A combinação binaural precisa de um arquivo com dois canais (ouvido esquerdo e direito).",
+                                   "The binaural combination needs a file with two channels (left and right ear)."))
+        channel = 0
     sec = _section(entry, t0, t1)
     cal_tag = f"cal{entry.calibration_pa:.6f}" if entry.calibration_pa else "raw"
     fast = metric_key == "tonality_ecma" and str(precision).lower() == "fast"
     cache_key = f"metric_{metric_key}_{field_type}_{cal_tag}" + ("_fast" if fast else "") + (f"_ch{channel}" if channel else "")   # channel 0 keeps the keys of older sessions
+    if binaural:
+        cache_key += "_bin"
+    ears = 2 if binaural else 1                # two ears cost twice the time and the memory of one
     if not sec.whole:
         cache_key += f"|s{sec.start}-{sec.end}"            # sample indices: the same section always hits the same entry
     # Without a calibration full scale is taken as 1 Pa (about 94 dB SPL): the result says so, the UI shows a warning.
@@ -749,7 +763,7 @@ def compute_metric(entry: AudioEntry, metric_key: str, field_type: str = "free",
         return entry._cache[cache_key]
 
     # A calculation expected to take too long is refused at once, before it waits for the slot.
-    limits.check_time(metric_key, sec.entry.duration_s, sec.entry.sample_rate,
+    limits.check_time(metric_key, sec.entry.duration_s * ears, sec.entry.sample_rate,
                       time_kind="tonality_ecma_fast" if fast else None)
     # One memory-hungry computation at a time; the others wait for the slot.
     with limits.heavy_slot(cancelled, job, metric_key):
@@ -759,21 +773,27 @@ def compute_metric(entry: AudioEntry, metric_key: str, field_type: str = "free",
                 entry._cache[cache_key].setdefault("t_label", _T_LABELS[metric_key])
             return entry._cache[cache_key]
         part = sec.entry
-        limits.check_budget(metric_key, part.duration_s, part.sample_rate, audio_ram_mb(),
+        limits.check_budget(metric_key, part.duration_s * ears, part.sample_rate, audio_ram_mb(),
                             time_kind="tonality_ecma_fast" if fast else None)
-        mono = _calibrated_mono(part, channel)
         sr   = part.sample_rate
         started = time.monotonic()
-        result = _dispatch_metric(mono, sr, metric_key, field_type=field_type, fast=fast)
+        if binaural:
+            result = _metric_binaural(np.stack([_calibrated_mono(part, 0), _calibrated_mono(part, 1)], axis=1), sr, metric_key, field_type)
+        else:
+            mono = _calibrated_mono(part, channel)
+            result = _dispatch_metric(mono, sr, metric_key, field_type=field_type, fast=fast)
         # Exact and Fast have different speeds: each keeps its own average (it feeds the progress bar)
-        limits.record_timing(metric_key + ("_fast" if fast else ""), part.duration_s, time.monotonic() - started)
+        limits.record_timing(metric_key + ("_fast" if fast else ""), part.duration_s * ears, time.monotonic() - started)
         if not sec.whole:
             result = _shift_time(result, sec.offset_s)
             result["section"] = sec.span
             _remember_section(entry, cache_key)
         _add_statistics(result)
         result["calibrated"] = calibrated
-        _label_channel(result, entry, channel)
+        if binaural:
+            result["channel_name"] = "L+R"
+        else:
+            _label_channel(result, entry, channel)
         if metric_key in _T_LABELS:
             result.setdefault("t_label", _T_LABELS[metric_key])
         entry._cache[cache_key] = result
@@ -788,7 +808,7 @@ _T_LABELS = {
     "sharpness_din": "Sharpness S(t)", "sharpness_aures": "Sharpness S(t)", "sharpness_bismarck": "Sharpness S(t)", "sharpness_fastl": "Sharpness S(t)",
     "roughness_dw": "Roughness R(t)", "roughness_ecma": "Roughness R(t)",
     "fluctuation_ecma": "Fluctuation strength F(t)",
-    "tonality_ecma": "Tonality T(t)",
+    "tonality_ecma": "Tonality T(t)", "tonality_aures": "Tonality K(t)", "tonal_audibility": "Tonal audibility ΔL(t)",
     "ipm": "IPM(t)",
     "level_laf": "Sound level LAF(t)", "level_las": "Sound level LAS(t)",
 }
@@ -841,6 +861,10 @@ def _dispatch_metric(mono: np.ndarray, sr: int, key: str, field_type: str = "fre
         return _metric_levels(mono, sr, "F" if key == "level_laf" else "S")
     if key == "modulation_spectrum":
         return _metric_modulation(mono, sr)
+    if key == "tonality_aures":
+        return _metric_tonality_aures(mono, sr, diffuse=is_diffuse)
+    if key == "tonal_audibility":
+        return _metric_tonal_audibility(mono, sr)
     raise ValueError(msg(f"Métrica desconhecida: {key}", f"Unknown metric: {key}"))
 
 
@@ -1089,6 +1113,43 @@ def _metric_modulation(mono, sr):
                                  f"The modulation spectrum needs at least {modulation.MIN_S:g} s of audio.")}
         if reason == "silent":
             return {"error": msg("O sinal é silêncio: não há envelope para analisar.", "The signal is silent: there is no envelope to analyse.")}
+        return {"error": msg("O sinal tem valores inválidos (NaN ou infinito).", "The signal has invalid values (NaN or infinity).")}
+    except Exception as e:
+        return {"error": str(e)}
+
+
+def _metric_binaural(stereo, sr, key, field_type):
+    """Binaural loudness / roughness of ECMA-418-2 (the two ears combined band by band)."""
+    from psychoacoustics.binaural import binaural_metric
+    try:
+        return binaural_metric(stereo, sr, key, field_type=field_type)
+    except Exception as e:
+        return {"error": str(e)}
+
+
+def _metric_tonality_aures(mono, sr, diffuse=False):
+    """Tonality of Aures (1985), port of SQAT's Tonality_Aures1985 (GPL-3.0); global = mean of K(t)."""
+    from psychoacoustics import tonality_aures as ta
+    try:
+        return ta.tonality_aures(mono, sr, field_type="diffuse" if diffuse else "free")
+    except ta.AuresInputError as e:
+        if str(e).startswith("too_short:"):
+            return {"error": msg(f"A tonalidade de Aures precisa de pelo menos {ta.MIN_S:g} s de áudio (dois quadros de 250 ms).",
+                                 f"Aures tonality needs at least {ta.MIN_S:g} s of audio (two 250 ms frames).")}
+        return {"error": msg("O sinal tem valores inválidos (NaN ou infinito).", "The signal has invalid values (NaN or infinity).")}
+    except Exception as e:
+        return {"error": str(e)}
+
+
+def _metric_tonal_audibility(mono, sr):
+    """Audibility of tones in noise, ISO/TS 20065 (written from the standard); global = mean audibility over the 3 s spectra (dB)."""
+    from psychoacoustics import tonal_audibility as tam
+    try:
+        return tam.tonal_audibility(mono, sr)
+    except tam.AudibilityInputError as e:
+        if str(e).startswith("too_short:"):
+            return {"error": msg(f"A audibilidade tonal precisa de pelo menos {tam.MIN_S:g} s de áudio (a norma pede espectros de cerca de 3 s).",
+                                 f"Tonal audibility needs at least {tam.MIN_S:g} s of audio (the standard asks for spectra of about 3 s).")}
         return {"error": msg("O sinal tem valores inválidos (NaN ou infinito).", "The signal has invalid values (NaN or infinity).")}
     except Exception as e:
         return {"error": str(e)}

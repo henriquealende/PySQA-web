@@ -4,7 +4,7 @@ import { useT } from '../../i18n'
 import { defaultBatchStat, type BatchRow, type BatchStat } from '../../types'
 import { judgeRow, hasLimit, type Verdict } from '../../utils/batchLimits'
 import { computeModel, isModelKey, modelKey } from '../../utils/batchModels'
-import { ANNOYANCE_MODELS, ANNOYANCE_UNIT, BATCH_METRICS, computeSIL, computeZWK, isAnnoyanceColumn, isMetricColumn, pickStat } from './config'
+import { ANNOYANCE_MODELS, ANNOYANCE_UNIT, BATCH_METRICS, computeDi, computeMore, computeSIL, computeZWK, isAnnoyanceColumn, isMetricColumn, pickStat } from './config'
 
 export type ColumnKind = 'metric' | 'annoyance' | 'model'
 export interface Column { key: string; label: string; short: string; unit: string; kind: ColumnKind }
@@ -30,6 +30,8 @@ export function useBatchTable() {
     keys.forEach(k => { if (row.raw?.[k]) r[k] = pickStat(row.raw[k], statOf(k)) })
     if (annoyance.includes('sil')) r['annoyance_sil'] = computeSIL(row)
     if (annoyance.includes('zwk')) r['annoyance_zwk'] = computeZWK(row)
+    if (annoyance.includes('more')) r['annoyance_more'] = computeMore(row)
+    if (annoyance.includes('di')) r['annoyance_di'] = computeDi(row)
     models.filter(m => m.on).forEach(m => { r[modelKey(m.id)] = computeModel(m, row) })
     return r
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -39,6 +41,8 @@ export function useBatchTable() {
     ...keys,
     ...(annoyance.includes('sil') ? ['annoyance_sil'] : []),
     ...(annoyance.includes('zwk') ? ['annoyance_zwk'] : []),
+    ...(annoyance.includes('more') ? ['annoyance_more'] : []),
+    ...(annoyance.includes('di') ? ['annoyance_di'] : []),
     ...models.filter(m => m.on).map(m => modelKey(m.id)),
   ], [keys, annoyance, models])
 

@@ -43,6 +43,9 @@ const GROUPS: Record<string, { pt: string; en: string }> = {
   'Sound pressure levels': { pt: 'Níveis de pressão sonora', en: 'Sound pressure levels' },
   'Time-weighted levels': { pt: 'Níveis com ponderação temporal (IEC 61672-1)', en: 'Time-weighted levels (IEC 61672-1)' },
   'Modulation spectrum': { pt: 'Espectro de modulação', en: 'Modulation spectrum' },
+  'Aures tonality': { pt: 'Tonalidade de Aures', en: 'Aures tonality' },
+  'Tonal audibility': { pt: 'Audibilidade tonal (ISO/TS 20065)', en: 'Tonal audibility (ISO/TS 20065)' },
+  'Binaural ECMA-418-2': { pt: 'Binaural ECMA-418-2', en: 'Binaural ECMA-418-2' },
   'Reference sounds': { pt: 'Biblioteca de sons de referência', en: 'Library of reference sounds' },
 }
 

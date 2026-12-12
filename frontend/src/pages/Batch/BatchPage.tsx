@@ -10,7 +10,7 @@ import { rankColumn } from '../../utils/stats'
 import { loadLimits, useLimits } from '../../api/limitsApi'
 import ChannelNotice from '../../components/ChannelNotice'
 import type { MetricKey, Section } from '../../types'
-import { SIL_NEEDS, ZWK_NEEDS } from './config'
+import { ANNOYANCE_NEEDS } from './config'
 import BatchProgress from './BatchProgress'
 import FileColumn from './FileColumn'
 import Controls from './Controls'
@@ -49,8 +49,7 @@ export default function BatchPage() {
   // Metrics to calculate: the ticked ones plus what the annoyance models and the own models need
   const metricsToCompute = (): MetricKey[] => {
     const extra: MetricKey[] = []
-    if (annoyance.includes('sil')) SIL_NEEDS.forEach(k => { if (!selected.includes(k)) extra.push(k) })
-    if (annoyance.includes('zwk')) ZWK_NEEDS.forEach(k => { if (!selected.includes(k)) extra.push(k) })
+    annoyance.forEach(a => (ANNOYANCE_NEEDS[a] ?? []).forEach(k => { if (!selected.includes(k)) extra.push(k) }))
     models.filter(m => m.on).forEach(m => modelNeeds(m).forEach(k => { if (!selected.includes(k)) extra.push(k) }))
     return [...new Set([...selected, ...extra])]
   }
@@ -195,7 +194,7 @@ export default function BatchPage() {
             )
           })}
 
-          {rows && !run.busy && annoyance.includes('zwk') && rows.some(r => r.annoyance_zwk == null) && (
+          {rows && !run.busy && (['zwk', 'more', 'di'] as const).some(a => annoyance.includes(a) && rows.some(r => r[`annoyance_${a}`] == null)) && (
             <p className="text-[11px] text-amber-400 bg-amber-400/10 border border-amber-400/30 rounded px-3 py-2">{t('pp.batch.zwkEmpty')}</p>
           )}
           {unexplainedFailures.length > 0 && !run.busy && (
