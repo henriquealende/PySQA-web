@@ -107,7 +107,7 @@ export default function PostProcessingDoc() {
             ['Janelamento', 'Multiplica um trecho por uma janela (Retangular, Hanning, Hamming, Blackman, Bartlett, Kaiser)', 'Início, fim, tipo'],
             ['Ponderação', 'Ponderação em frequência A ou C', 'Curva'],
             ['Ajuste de loudness', 'Ajusta o nível de um arquivo para igualar a loudness de outro', 'Arquivo de referência'],
-            ['Métricas', 'Loudness (ISO 532-1 e ECMA-418-2), sharpness, roughness (D&W e ECMA), fluctuation strength, tonalidade, TNR/PR, IPM, SII, níveis LAF/LAS (IEC 61672-1), espectro de modulação', 'Campo livre ou difuso'],
+            ['Métricas', 'Loudness (ISO 532-1 e ECMA-418-2), sharpness, roughness (D&W e ECMA), fluctuation strength, tonalidade (ECMA-418-2 e Aures), audibilidade tonal ISO/TS 20065, TNR/PR, IPM, SII, níveis LAF/LAS (IEC 61672-1), espectro de modulação, loudness e roughness binaurais', 'Campo livre ou difuso'],
             ['Calibração do microfone', 'Converte o sinal digital em pascais (dB SPL); vale para um arquivo ou todos; pode ser medida numa gravação de calibrador', 'Sensibilidade em mV/Pa, fundo de escala (V), nível do calibrador'],
             ['Cartão de resultado', 'Valor principal, norma, valores secundários, calibração, campo e trecho; com Comparar com, uma linha por arquivo e a diferença em relação ao A', 'Método (loudness ISO 532-1)'],
             ['Lote', 'Página própria: várias métricas em vários arquivos, modelos de incômodo (SIL e ZWK), limites, gráficos (barras, dispersão, correlação) e ranking', 'Arquivos, métricas, trechos'],
@@ -681,6 +681,47 @@ export default function PostProcessingDoc() {
           </P>
         </Section>
 
+        <Section id="m-tonality-aures" title="Tonalidade – Aures (1985)" level={3}>
+          <P>
+            <strong>O que é:</strong> a tonalidade de Aures <Cite ids={['aures1985']} />, o modelo clássico de quanto um som soa como tom, anterior ao da ECMA-418-2 e usado nos modelos de incômodo
+            de More e de Di et al. (veja o Lote). Unidade: <strong>t.u.</strong>; um tom puro de 1 kHz a <strong>60 dB</strong> vale 1 t.u. (a ECMA-418-2 usa outra referência, 1 kHz a 40 dB:
+            os dois números não se comparam).
+          </P>
+          <P>
+            <em>K = C · w<sub>T</sub><sup>0,29</sup> · w<sub>Gr</sub><sup>0,79</sup></em>, com <em>w<sub>T</sub> = √Σ(w₁′·w₂′·w₃′)²</em> somado sobre os componentes tonais e
+            <em> w<sub>Gr</sub> = 1 − N<sub>ruído</sub>/N</em>.
+          </P>
+          <UL>
+            <li>O sinal é dividido em quadros de 250 ms (janela de Hann, 50 % de sobreposição, resolução de 4 Hz). Em cada quadro os componentes tonais são achados pelo critério de Terhardt <Cite ids={['terhardt1982']} /> (um pico 7 dB acima das raias a 25 e 37,5 Hz de cada lado, de 20 Hz a 5 kHz) e as regiões mais estreitas que uma banda crítica com as bandas vizinhas 7 dB abaixo, como pede Aures (geometria de Hastings, 2004).</li>
+            <li>w₁ pesa a largura de banda de cada componente (um tom puro tem w₁ = 1), w₂ a frequência (máximo perto de 700 Hz) e w₃ o excesso de nível sobre o mascaramento pelo ruído, pelos outros tons e pelo limiar de audição (Terhardt).</li>
+            <li>w<sub>Gr</sub> compara a loudness estacionária ISO 532-1 do quadro com e sem os componentes tonais: um ruído sem tons dá w<sub>Gr</sub> ≈ 0, logo K ≈ 0. O <K>Tipo de campo</K> vale para essa loudness.</li>
+            <li>O <strong>valor global</strong> é a média de K(t); o cartão traz também K5, K10, K50 e o máximo. O gráfico de barras mostra os componentes do quadro mais tonal e o excesso de nível de cada um.</li>
+          </UL>
+          <P>
+            O código é um porte para NumPy do <code>Tonality_Aures1985.m</code> do SQAT <Cite ids={['sqat']} /> (GPL-3.0, compatível com a licença do PySQA; o cabeçalho do arquivo diz o que mudou).
+            A constante C = 1,1055 vem do SQAT e dá 1,000 t.u. para o tom de referência (Documentação &gt; Validação). Precisa de pelo menos 0,5 s; leva cerca de 0,2 s por segundo de áudio.
+          </P>
+        </Section>
+
+        <Section id="m-audibility" title="Audibilidade tonal – ISO/TS 20065" level={3}>
+          <P>
+            <strong>O que é:</strong> o método de engenharia da ISO/TS 20065 <Cite ids={['iso20065']} /> (vindo da DIN 45681) para dizer quanto um tom se destaca do ruído que o mascara, em dB.
+            ΔL &gt; 0 quer dizer que o tom é audível. É a base de penalidades tonais de normas de ruído ambiental.
+          </P>
+          <UL>
+            <li>Espectros de banda estreita com janela de Hann e espaçamento de 2,93 Hz (a norma pede de 1,9 a 4 Hz), médios em blocos de 3 s.</li>
+            <li>Banda crítica em torno do tom: <em>Δf<sub>c</sub> = 25 + 75·(1 + 1,4·(f<sub>T</sub>/1000)²)<sup>0,69</sup></em> Hz, posicionada geometricamente.</li>
+            <li>Nível do ruído mascarante L<sub>S</sub>: média energética das raias da banda crítica, repetida tirando as raias mais de 6 dB acima da média até ela mudar menos de 0,005 dB; nível da banda crítica <em>L<sub>G</sub> = L<sub>S</sub> + 10·lg(Δf<sub>c</sub>/Δf)</em>.</li>
+            <li>Uma raia 6 dB acima de L<sub>S</sub> é tom; as vizinhas entram enquanto estão a menos de 10 dB do máximo e mais de 6 dB acima de L<sub>S</sub>. Tons da mesma banda crítica se somam em L<sub>T</sub>.</li>
+            <li><em>ΔL = L<sub>T</sub> − L<sub>G</sub> − a<sub>v</sub></em>, com o índice de mascaramento <em>a<sub>v</sub> = −2 − lg(1 + (f<sub>T</sub>/502)<sup>2,5</sup>)</em> dB. Cada espectro dá a sua audibilidade decisiva (a maior); o <strong>valor global</strong> é a média energética delas.</li>
+          </UL>
+          <Callout kind="warn" title="O que ainda não está implementado">
+            O critério de nitidez do tom (inclinação das bordas e largura limite Δf<sub>R</sub>) e a incerteza da cláusula 6 não são aplicados; o resultado diz quantos espectros entraram na média
+            (a norma pede uns 12 para ±1,5 dB) e quantos tinham tom. Um espectro sem tom não entra na média. A fórmula de a<sub>v</sub> é a da DIN 45681 e da ISO 1996-2; ela não foi conferida no texto integral
+            da ISO/TS 20065, por isso os casos de validação estão marcados como fonte não verificada. Tons abaixo de 50 Hz não são procurados (a norma não os validou).
+          </Callout>
+        </Section>
+
         <Section id="m-tnr-pr" title="Razão tom-ruído e razão de proeminência – ECMA-74" level={3}>
           <P>
             <strong>O que são:</strong> duas formas clássicas de dizer o quanto um tom se destaca. A <strong>TNR</strong> compara o nível do tom com o ruído da sua própria banda crítica; a
@@ -755,6 +796,18 @@ export default function PostProcessingDoc() {
           </P>
         </Section>
 
+        <Section id="m-binaural" title="Loudness e roughness binaurais – ECMA-418-2" level={3}>
+          <P>
+            Para uma gravação binaural (cabeça artificial), a ECMA-418-2 <Cite ids={['ecma418']} /> calcula cada ouvido e combina os dois <em>banda a banda e instante a instante</em>:
+            <em> X′<sub>B</sub>(l, z) = √((X′<sub>L</sub>(l, z)² + X′<sub>R</sub>(l, z)²)/2)</em> (loudness: 8.1.5, fórmula 118; roughness: 7.1.11, fórmula 112), e depois integra e faz a média como num canal só.
+            Ouvidos iguais dão o valor de um ouvido; um ouvido em silêncio dá 1/√2 do outro. A tonalidade da norma não tem forma binaural.
+          </P>
+          <P>
+            Com a loudness ou a roughness ECMA-418-2 escolhida e um arquivo de dois canais ou mais, a coluna da esquerda (e a barra do Lote) mostra <K>Binaural (L+R)</K>: os canais 1 e 2 são
+            o ouvido esquerdo e o direito. O cartão traz o valor binaural e o de cada ouvido; a exportação diz que o cálculo foi binaural. Custa o dobro de tempo e de memória, e os limites do site contam os dois ouvidos.
+          </P>
+        </Section>
+
         <Section id="m-ipm" title="IPM – Impulsive Prominence Metric" level={3}>
           <P>
             <strong>O que é:</strong> uma medida de quanto sons <em>impulsivos</em> (estalos, batidas, partidas de compressor) se destacam do restante.
@@ -789,7 +842,7 @@ export default function PostProcessingDoc() {
           Um microfone mede a pressão num ponto; o ouvido, porém, recebe o som de forma diferente conforme o ambiente. Em <strong>campo livre</strong>,
           o som vem de uma direção (sala anecoica, ar livre); em <strong>campo difuso</strong>, chega igualmente de todas as direções (sala reverberante).
           Os modelos corrigem a resposta do ouvido de acordo com essa escolha. Na barra lateral, <K>Tipo de campo</K> aplica-se a: loudness ISO 532-1,
-          sharpness (DIN, Aures, Bismarck e Fastl), loudness ECMA-418-2, roughness ECMA-418-2, fluctuation strength ECMA-418-2 e tonalidade. As demais métricas (roughness D&amp;W, IPM, TNR, PR, SII, níveis LAF/LAS e espectro de modulação)
+          sharpness (DIN, Aures, Bismarck e Fastl), loudness ECMA-418-2, roughness ECMA-418-2, fluctuation strength ECMA-418-2, tonalidade ECMA-418-2 e tonalidade de Aures (na loudness do w<sub>Gr</sub>). As demais métricas (roughness D&amp;W, IPM, TNR, PR, SII, audibilidade tonal ISO/TS 20065, níveis LAF/LAS e espectro de modulação)
           não dependem do campo. O padrão é campo livre.
         </P>
       </Section>
@@ -811,7 +864,7 @@ export default function PostProcessingDoc() {
           exige calcular de novo. A coluna de incômodo SIL usa sempre os valores globais (loudness estacionária ISO 532-1, sharpness DIN, roughness D&W global e IPM global), porque a regressão da tese foi ajustada com esses valores (confirmado pelo autor), qualquer que seja a estatística mostrada nas colunas; o incômodo de Zwicker e Fastl usa sempre o N5.
         </P>
         <P>
-          Duas colunas opcionais combinam métricas num único número de <strong>incômodo</strong>, e os dados necessários são adicionados automaticamente:
+          Colunas opcionais combinam métricas num único número de <strong>incômodo</strong>, e os dados necessários são adicionados automaticamente:
         </P>
         <Eq n={4} where={<>N em sone (ISO 532-1, a estatística da coluna de loudness: N5 por padrão), S em acum, R em asper (Daniel e Weber) e IPM em dB. É uma regressão linear múltipla, ajustada a julgamentos subjetivos de incômodo, desenvolvida na tese de Silveira <Cite ids={['silveira2024tese']} />.</>}>
           Incômodo SIL = −25,95 + 10,24·N + 13,29·S + 7,75·R + 0,13·IPM
@@ -827,6 +880,18 @@ export default function PostProcessingDoc() {
           (R² ajustado de 0,933) e outro para sinais estacionários (R² ajustado de 0,890). Os coeficientes da equação (4) são os implementados no PySQA; para
           reproduzir exatamente um dos ajustes publicados, consulte a Tabela 54 e a Tabela 57 da tese. O modelo foi calibrado com sons de refrigeradores: fora desse tipo
           de fonte, trate-o como índice de comparação.
+        </Callout>
+        <P>
+          Mais dois modelos estendem o de Zwicker e Fastl com um termo de <strong>tonalidade</strong> K (a tonalidade de Aures), ambos usando os valores excedidos em 5 % do tempo N<sub>5</sub>, R<sub>5</sub>, F<sub>5</sub> e K<sub>5</sub>
+          (a sharpness DIN entra com o valor global, porque aqui ela não tem curva no tempo), com w<sub>S</sub> e w<sub>FR</sub> como acima:
+        </P>
+        <UL>
+          <li><strong>More (2010)</strong> <Cite ids={['more2010']} />: <em>PA = N<sub>5</sub>·[1 + √(γ₀ + γ₁·w<sub>S</sub>² + γ₂·w<sub>FR</sub>² + γ₃·w<sub>T</sub>²)]</em>, <em>w<sub>T</sub> = (1 − e<sup>−γ₄·N₅</sup>)·(1 − e<sup>−γ₅·K₅</sup>)</em>, com γ₀ = −0,16, γ₁ = 11,48, γ₂ = 0,84, γ₃ = 1,25, γ₄ = 0,29 e γ₅ = 5,49. Quando o termo sob a raiz fica negativo (som quase sem sharpness, roughness ou tonalidade), o modelo não é definido e o Lote usa o de Zwicker e Fastl, como More fez. Ajustado em <strong>ruído de aeronaves</strong> <Cite ids={['boucher2024']} />.</li>
+          <li><strong>Di et al. (2016)</strong> <Cite ids={['di2016']} />: <em>PA = N<sub>5</sub>·[1 + √(w<sub>S</sub>² + w<sub>FR</sub>² + w<sub>T</sub>²)]</em>, <em>w<sub>T</sub> = 6,41·K<sub>5</sub>/N<sub>5</sub><sup>0,52</sup></em>. Ajustado em <strong>ruído de transformadores</strong> (tonal).</li>
+        </UL>
+        <Callout kind="warn" title="Domínio de validade">
+          Cada modelo de incômodo foi ajustado a julgamentos de ouvintes para um tipo de som (refrigeradores no SIL, aeronaves no More, transformadores no Di). Fora desse tipo, use-os para comparar sons entre si, não
+          como um valor absoluto de incômodo. As colunas More e Di ficam vazias quando falta um valor (a fluctuation strength precisa de pelo menos 1 s, a tonalidade de Aures de 0,5 s).
         </Callout>
         <Section id="l-limites" title="Limites de aprovação" level={3}>
           <P>

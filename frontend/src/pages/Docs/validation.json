@@ -1,6 +1,6 @@
 {
- "generated": "2026-12-12 18:32:51 UTC",
- "app_version": "0.4.0",
+ "generated": "2026-12-12 18:40:40 UTC",
+ "app_version": "0.5.0",
  "libraries": {
   "python": "3.12.3",
   "numpy": "2.5.3",
