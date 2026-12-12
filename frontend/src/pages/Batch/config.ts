@@ -32,6 +32,13 @@ export const ANNOYANCE_MODELS = [
 
 export const ANNOYANCE_UNIT = 'AU'
 
+/** The kind of sound each annoyance model was fitted on (its domain of validity: outside it, compare sounds with each other, not as an absolute
+ *  annoyance). Zwicker-Fastl is the general model and has none. Text keys `pp.batch.domain.<model>`. */
+export const ANNOYANCE_DOMAIN: readonly string[] = ['sil', 'more', 'di']
+
+/** Annoyance models of the list that have a domain of validity, in the table order. */
+export const modelsWithDomain = (annoyance: string[]) => ANNOYANCE_DOMAIN.filter(k => annoyance.includes(k))
+
 /** Metrics each annoyance model needs. */
 export const SIL_NEEDS: MetricKey[] = ['loudness_zwk', 'sharpness_din', 'roughness_dw', 'ipm']
 export const ZWK_NEEDS: MetricKey[] = ['loudness_zwk', 'sharpness_din', 'roughness_dw', 'fluctuation_ecma']

@@ -15,6 +15,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 - Project registry: issue forms (bug, result that differs from a reference, feature, new metric), pull request template, labels
   (type, area, priority, status), milestones per phase, `CONTRIBUTING.md`, this changelog, grouped Dependabot updates, and a release
   workflow that tags every new version after CI passes.
+- Batch: the domain of validity of the annoyance models (SIL fitted on refrigerator sounds, More on aircraft, Di on transformers) is
+  shown under the table, on the column names and in the XLSX (notes and Metadata), not only in the Documentation (#24).
+- `dev-tests/measure_cost.py`: measures the memory and time of each metric where it runs (the Render Shell), to fill `COST` and `TIME` (#37).
 
 ### Removed
 - Plans, audits and work notes are no longer kept on `main` (their tasks are GitHub issues); also the obsolete ngrok script and one-off diagnostics.

@@ -6,7 +6,7 @@ import NumberInput from '../../components/NumberInput'
 import { useT } from '../../i18n'
 import { judge, type Verdict } from '../../utils/batchLimits'
 import { isModelKey } from '../../utils/batchModels'
-import { isAnnoyanceColumn, isMetricColumn } from './config'
+import { ANNOYANCE_DOMAIN, isAnnoyanceColumn, isMetricColumn } from './config'
 import type { Column } from './useBatchTable'
 import { AUDIO_EXT_RE } from '../../utils/audioFormats'
 
@@ -48,7 +48,7 @@ export default function ResultsTable({ rows, columns, failedKeys, verdicts, sort
                 className="inline-flex items-center gap-1 hover:text-white">{t('pp.batch.colFile')} {sortIcon('name')}</button>
             </th>
             {columns.map(c => (
-              <th key={c.key} className={clsx(
+              <th key={c.key} title={ANNOYANCE_DOMAIN.includes(c.key.replace('annoyance_', '')) ? t('pp.batch.domain.' + c.key.replace('annoyance_', '')) : undefined} className={clsx(
                 'text-right px-3 py-2.5 font-semibold border-b border-l border-border whitespace-nowrap align-top',
                 isAnnoyanceColumn(c.key) || isModelKey(c.key) ? 'text-amber-400/80' : failedKeys.includes(c.key) ? 'text-muted/70' : 'text-muted'
               )}>
