@@ -142,3 +142,45 @@ input[type=range]:disabled { opacity: 0.4; cursor: default; }
 }
 .animate-in { animation-fill-mode: both; }
 .slide-in-from-bottom-2 { animation: slide-in-from-bottom 0.2s ease-out; }
+
+/* ── Home page (pages/Home) ────────────────────────────────────────────────
+   Decorative motion only: everything is readable without it. It runs when the system does not ask for reduced
+   motion and the user has not chosen "Reduced" in Settings (html[data-motion=reduce], store/usePrefs.ts). */
+@keyframes home-rise   { from { opacity: 0; transform: translateY(14px); } }
+@keyframes home-draw   { from { stroke-dashoffset: 1600; } to { stroke-dashoffset: 0; } }
+@keyframes home-pulse  { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+@keyframes home-eq     { 0%, 100% { transform: scaleY(0.35); } 50% { transform: scaleY(1); } }
+@keyframes home-sweep  { from { transform: translateX(0); } to { transform: translateX(290px); } }
+@keyframes home-grow   { from { transform: scaleX(0); } }
+@keyframes home-ripple { 0% { transform: scale(0.85); opacity: 0.9; } 100% { transform: scale(1.25); opacity: 0; } }
+@keyframes home-pick   { 0%, 100% { stroke-opacity: 1; } 50% { stroke-opacity: 0.35; } }
+@keyframes home-drift  { from { transform: translateX(0); } to { transform: translateX(-1200px); } }
+
+.home-reveal { opacity: 1; }
+.home-card { transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease; }
+.home-card:hover, .home-card:focus-within { border-color: var(--accent, #50b89e); }
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion=reduce]) .home-reveal { opacity: 0; transform: translateY(18px); transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+  html:not([data-motion=reduce]) .home-reveal.is-in { opacity: 1; transform: none; }
+  html:not([data-motion=reduce]) .home-rise { animation: home-rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+  html:not([data-motion=reduce]) .home-card:hover { transform: translateY(-4px); box-shadow: 0 14px 30px -18px var(--accent, #50b89e); }
+  html:not([data-motion=reduce]) .home-reveal.is-in .home-draw { stroke-dasharray: 1600; animation: home-draw 2.4s ease-out both; }
+  html:not([data-motion=reduce]) .home-pulse  { animation: home-pulse 1.4s ease-in-out infinite; }
+  html:not([data-motion=reduce]) .home-eq     { transform-box: fill-box; transform-origin: bottom; animation: home-eq 0.9s ease-in-out infinite; }
+  html:not([data-motion=reduce]) .home-sweep  { animation: home-sweep 4s linear infinite; }
+  html:not([data-motion=reduce]) .home-reveal.is-in .home-grow { transform-box: fill-box; transform-origin: left; animation: home-grow 1s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+  html:not([data-motion=reduce]) .home-reveal.is-in .home-grow-x { transform-box: fill-box; transform-origin: left; animation: home-grow 1.6s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+  html:not([data-motion=reduce]) .home-ripple { transform-box: fill-box; transform-origin: center; animation: home-ripple 2.4s ease-out infinite; }
+  html:not([data-motion=reduce]) .home-pick   { animation: home-pick 1.6s ease-in-out infinite; }
+  html:not([data-motion=reduce]) .home-drift  { animation: home-drift 40s linear infinite; }
+  html:not([data-motion=reduce]) .home-drift-slow   { animation-duration: 60s; animation-direction: reverse; }
+  html:not([data-motion=reduce]) .home-drift-slower { animation-duration: 85s; }
+}
+
+/* "Reduced" in Settings also stops the other decorative animations of the app (logo, pulsing dots, equalizer bars). */
+html[data-motion=reduce] .animate-pulse,
+html[data-motion=reduce] .animate-eq,
+html[data-motion=reduce] .animate-bob-up,
+html[data-motion=reduce] .animate-glow-ring,
+html[data-motion=reduce] .pysqa-logo * { animation: none !important; }

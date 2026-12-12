@@ -99,6 +99,12 @@ function AboutPt() {
           <li><Link to="/system-analysis" className="text-teal underline"><strong>Análise de sistemas</strong></Link>: funções de resposta em frequência, Bode, coerência, modos e amortecimento.</li>
         </UL>
         <P>
+          A <Link to="/" className="text-teal underline">página inicial</Link> mostra esses módulos em cartões, os passos de um estudo de qualidade sonora e as grandezas
+          com os sons de referência para ouvir. No alto de cada página, o cabeçalho diz onde você está, quantos arquivos estão abertos e calibrados, o estado do
+          microfone e do servidor, e leva à documentação da página. Em <strong>Configurações</strong> (a engrenagem) ficam o idioma, as animações (reduzidas para quem
+          prefere menos movimento), a página que o site abre e a largura do menu; essas escolhas ficam neste navegador.
+        </P>
+        <P>
           Cada recurso está explicado nas páginas desta Documentação, com demonstrações gráficas e referências em ABNT:{' '}
           <Link to="/docs/data-acquisition" className="text-teal underline">Aquisição de dados</Link>,{' '}
           <Link to="/docs/post-processing" className="text-teal underline">Pós-processamento</Link> e{' '}
@@ -200,6 +206,12 @@ function AboutEn() {
           <li><Link to="/post-processing" className="text-teal underline"><strong>Post-Processing</strong></Link>: spectrum, spectrogram, 1/3-octave bands, envelope and sound quality metrics (loudness, sharpness, roughness, fluctuation strength (ECMA-418-2), tonality and impulsiveness), with batch analysis.</li>
           <li><Link to="/system-analysis" className="text-teal underline"><strong>System Analysis</strong></Link>: frequency response functions, Bode plots, coherence, modes and damping.</li>
         </UL>
+        <P>
+          The <Link to="/" className="text-teal underline">home page</Link> shows these modules as cards, the steps of a sound quality study and the quantities with
+          their reference sounds to play. At the top of every page, the header says where you are, how many files are open and calibrated, the state of the
+          microphone and the server, and links to the page's documentation. <strong>Settings</strong> (the gear) hold the language, the animations (reduced for
+          those who prefer less motion), the page the site opens on and the width of the menu; these choices are kept in this browser.
+        </P>
         <P>
           Every feature is explained in the pages of this Documentation, with graphical demonstrations and references (currently in Portuguese; the English version is in preparation):{' '}
           <Link to="/docs/data-acquisition" className="text-teal underline">Data Acquisition</Link>,{' '}

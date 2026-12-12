@@ -34,6 +34,7 @@ export default {
   'rm.area.sa': 'Systems',
   'rm.area.daq': 'Acquisition',
   'rm.area.ap': 'Audio prep.',
+  'rm.area.jury': 'Jury',
   'rm.area.docs': 'Docs',
   'rm.area.infra': 'Server',
 }

@@ -13,7 +13,7 @@ check('an issue is named by one item only', new Set(issues).size === issues.leng
 check('open phases have a milestone; finished ones a version and a PR',
   R.PHASES.every((p) => (p.status === 'done' ? p.version && p.pr : p.milestone)))
 check('items of open phases name their issue', R.PHASES.filter((p) => p.status !== 'done').every((p) => p.items.every((i) => Number.isInteger(i.issue))))
-const AREAS = ['pp', 'batch', 'sa', 'daq', 'ap', 'docs', 'infra']
+const AREAS = ['pp', 'batch', 'sa', 'daq', 'ap', 'jury', 'docs', 'infra']
 check('areas are known', R.PHASES.every((p) => p.items.every((i) => AREAS.includes(i.area))))
 
 // i18n: every key the page builds exists in both languages

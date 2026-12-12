@@ -11,7 +11,7 @@ export type L = { pt: string; en: string }
 /** Where a phase stands. `continuous` = no date, done between phases. */
 export type PhaseStatus = 'done' | 'next' | 'planned' | 'later' | 'continuous'
 
-export type Area = 'pp' | 'batch' | 'sa' | 'daq' | 'ap' | 'docs' | 'infra'
+export type Area = 'pp' | 'batch' | 'sa' | 'daq' | 'ap' | 'jury' | 'docs' | 'infra'
 
 export interface RoadmapItem {
   id: string
@@ -111,6 +111,16 @@ export const MODULES: Module[] = [
     ],
   },
   {
+    id: 'jury', label: 'nav.jury', to: '/listening-test', features: [
+      l('Comparação pareada, escala de incômodo de 0 a 10 (ISO/TS 15666) e diferencial semântico, com estímulos do Pós-processamento ou do computador',
+        'Paired comparison, 0–10 annoyance scale (ISO/TS 15666) and semantic differential, with stimuli from Post-Processing or the computer'),
+      l('Avaliador em tela cheia: termo de consentimento, checagem do fone, som de referência, treino, ordem sorteada e pausas',
+        'Listener full screen: consent form, headphone check, reference sound, practice, randomised order and breaks'),
+      l('Escala de Bradley–Terry com intervalo por bootstrap, ζ, u e W de Kendall; XLSX e CSV com metadados, tudo no navegador',
+        'Bradley–Terry scale with bootstrap interval, Kendall\'s ζ, u and W; XLSX and CSV with metadata, all in the browser'),
+    ],
+  },
+  {
     id: 'docs', label: 'nav.docs', to: '/docs/sobre', features: [
       l('Uma página por módulo, em PT e EN, com teoria, exemplos e referências', 'One page per module, in PT and EN, with theory, examples and references'),
       l('Validação: 90 casos de referência das normas, com tolerâncias, gerados no CI', 'Validation: 90 reference cases from the standards, with tolerances, produced in CI'),
@@ -187,12 +197,12 @@ export const PHASES: Phase[] = [
     ],
   },
   {
-    id: 'f3c', status: 'planned', milestone: 2,
+    id: 'f3c', status: 'next', milestone: 2,
     title: l('Fase 3C · Teste de júri', 'Phase 3C · Listening test'),
-    summary: l('Fecha o ciclo métrica ↔ percepção. Começa por um rascunho revisado com o Henrique.', 'Closes the metric ↔ perception loop. Starts with a draft reviewed with Henrique.'),
+    summary: l('Fecha o ciclo métrica ↔ percepção: o teste de escuta no navegador do laboratório e, depois, um modelo próprio ajustado às respostas.', 'Closes the metric ↔ perception loop: the listening test in the lab browser and, then, an own model fitted to the answers.'),
     items: [
-      it('f3c-draft', 'ap', 'Rascunho de fluxo e telas', 'Draft of the workflow and screens', 25),
-      it('f3c-app', 'ap', 'Aplicação do teste no navegador', 'Running the test in the browser', 26),
+      it('f3c-draft', 'jury', 'Rascunho de fluxo e telas', 'Draft of the workflow and screens', 25),
+      it('f3c-app', 'jury', 'Aplicação do teste no navegador', 'Running the test in the browser', 26),
       it('f3c-reg', 'batch', 'Regressão própria métricas × respostas', 'Own regression metrics × answers', 27),
     ],
   },
@@ -233,6 +243,7 @@ export const PHASES: Phase[] = [
       it('q-demo', 'docs', 'Dados de demonstração fora do bundle', 'Demo data out of the bundle', 42),
       it('q-docs', 'docs', 'Documentação PT/EN de fonte única', 'PT/EN documentation from one source', 43),
       it('q-pytest', 'infra', 'Testes em pytest', 'Tests in pytest', 44),
+      it('q-home', 'docs', 'Página inicial e cabeçalho comum a todas as páginas', 'Home page and a header shared by every page', 65),
     ],
   },
   {

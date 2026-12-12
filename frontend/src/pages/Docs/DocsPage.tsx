@@ -1,9 +1,9 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
-import { Link, Navigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
 import { BookOpen, Hammer } from 'lucide-react'
 import clsx from 'clsx'
 import { CiteContext } from './ui'
-import { AURALIZATION_TOC, DATA_ACQUISITION_TOC, POST_PROCESSING_TOC, SYSTEM_ANALYSIS_TOC, VALIDATION_TOC } from './tocs'
+import { AURALIZATION_TOC, DATA_ACQUISITION_TOC, JURY_TOC, POST_PROCESSING_TOC, SYSTEM_ANALYSIS_TOC, VALIDATION_TOC } from './tocs'
 import { ABOUT_TOC } from './AboutDoc'
 import { useLang, useT } from '../../i18n'
 import BugReportButton from '../../components/BugReportButton'
@@ -17,6 +17,8 @@ const DataAcquisitionDocEn = lazy(() => import('./DataAcquisitionDocEn'))
 const SystemAnalysisDocEn = lazy(() => import('./SystemAnalysisDocEn'))
 const AuralizationDoc = lazy(() => import('./AuralizationDoc'))
 const AuralizationDocEn = lazy(() => import('./AuralizationDocEn'))
+const JuryDoc = lazy(() => import('./JuryDoc'))
+const JuryDocEn = lazy(() => import('./JuryDocEn'))
 const ValidationDoc = lazy(() => import('./ValidationDoc'))     // loads validation.json (a separate chunk) when opened
 
 const PAGES = [
@@ -25,6 +27,7 @@ const PAGES = [
   { key: 'post-processing',  label: 'nav.postProc',     ready: true },
   { key: 'system-analysis',  label: 'nav.sysAnalysis',  ready: true },
   { key: 'audio-preparation', label: 'nav.audioPrep',   ready: true },
+  { key: 'listening-test',   label: 'nav.jury',         ready: true },
   { key: 'validacao',        label: 'docs.validation',  ready: true },
 ] as const
 
@@ -33,6 +36,7 @@ const TOCS: Record<string, Record<'pt' | 'en', { id: string; title: string }[]>>
   'data-acquisition': DATA_ACQUISITION_TOC,
   'system-analysis': SYSTEM_ANALYSIS_TOC,
   'audio-preparation': AURALIZATION_TOC,
+  'listening-test': JURY_TOC,
   'validacao': VALIDATION_TOC,
 }
 
@@ -48,6 +52,22 @@ export default function DocsPage() {
   const toc = page === 'sobre' ? ABOUT_TOC[lang] : (TOCS[page]?.[lang] ?? [])
 
   useEffect(() => { scroller.current?.scrollTo({ top: 0 }) }, [page])
+
+  // A link with #section (home page, header, footer) opens the page at that section, once the lazy content is there
+  const hash = useLocation().hash
+  useEffect(() => {
+    const id = decodeURIComponent(hash.slice(1))
+    if (!id) return
+    let tries = 0
+    const timer = window.setInterval(() => {
+      const el = document.getElementById(id)
+      if (el || ++tries > 40) {
+        window.clearInterval(timer)
+        if (el) { el.scrollIntoView({ block: 'start' }); setActive(id) }
+      }
+    }, 100)
+    return () => window.clearInterval(timer)
+  }, [page, hash])
 
   // Highlight, in the table of contents, the section being read
   useEffect(() => {
@@ -101,6 +121,7 @@ export default function DocsPage() {
     : page === 'data-acquisition' ? (en ? <DataAcquisitionDocEn /> : <DataAcquisitionDoc />)
     : page === 'system-analysis' ? (en ? <SystemAnalysisDocEn /> : <SystemAnalysisDoc />)
     : page === 'audio-preparation' ? (en ? <AuralizationDocEn /> : <AuralizationDoc />)
+    : page === 'listening-test' ? (en ? <JuryDocEn /> : <JuryDoc />)
     : page === 'validacao' ? <ValidationDoc />
     : (en ? <PostProcessingDocEn /> : <PostProcessingDoc />)
 
