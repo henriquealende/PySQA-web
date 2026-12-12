@@ -102,7 +102,8 @@ async function buildSheets(req: ExportRequest): Promise<ExportData> {
   if (req.viewMode === 'spectrogram') {
     const d = await fetchSpectrogram(sid, aid, req.spectrogramParams, section)
     const columns: Record<string, Column> = { [tr('pp.export.colFrequency')]: d.f }
-    d.t.forEach((time, j) => { columns[`${time.toFixed(3)} s`] = d.power_db.map((row) => row[j]) })
+    const unit = d.unit ?? (d.calibrated ? 'dB SPL' : 'dBFS')      // every column is a level: say which one
+    d.t.forEach((time, j) => { columns[`${time.toFixed(3)} s (${unit})`] = d.power_db.map((row) => row[j]) })
     return { label: tr('pp.export.labelSpectrogram'), sheets: [{ id: 'spectrogram', name: tr('pp.export.sheetSpectrogram'), columns }] }
   }
 

@@ -108,7 +108,7 @@ export default {
   'pp.batch.exportFailed': 'Falha na exportação',
   'pp.batch.xlsxExported': 'XLSX exportado',
   'pp.batch.stat.label': 'Estatística da coluna',
-  'pp.batch.stat.title': 'Qual valor da métrica a coluna mostra: o valor global, N5 ou N10 (excedido em 5 % ou 10 % do tempo) ou o máximo. A coluna SIL usa este valor; o incômodo de Zwicker-Fastl usa sempre o N5.',
+  'pp.batch.stat.title': 'Qual valor da métrica a coluna mostra: o valor global, N5 ou N10 (excedido em 5 % ou 10 % do tempo) ou o máximo. A coluna SIL usa sempre os valores globais; o incômodo de Zwicker-Fastl usa sempre o N5.',
   'pp.batch.stat.global': 'global',
   'pp.batch.stat.n5': 'N5',
   'pp.batch.stat.n10': 'N10',

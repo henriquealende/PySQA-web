@@ -653,7 +653,7 @@ export default function PostProcessingDocEn() {
           <strong>Statistic of each column.</strong> Under the name of every metric that varies in time there is a selector with <em>global</em> (the value of the metric for the whole segment),
           <em> N5</em> and <em>N10</em> (the values exceeded in 5 % and 10 % of the time) and <em>max</em> (the largest value of the curve). The default is the global value for every metric, except
           ISO 532-1 loudness, whose default is <strong>N5</strong>, which the standard recommends for time-varying sounds. The column name and the workbook say which statistic was used, and switching the selector
-          does not need a new computation. The SIL annoyance column uses the value of the loudness column; the Zwicker and Fastl annoyance always uses N5.
+          does not need a new computation. The SIL annoyance column always uses the global values (stationary ISO 532-1 loudness, DIN sharpness, D&W roughness global, IPM global), whatever statistic the columns show; the Zwicker and Fastl annoyance always uses N5.
         </P>
         <P>
           Two optional columns combine metrics into a single <strong>annoyance</strong> number, and the necessary data are added automatically:

@@ -47,8 +47,12 @@ function pickStat(raw: Raw | undefined, stat: BatchStat): number | null {
 }
 
 function computeSIL(row: any) {
-  const N = row['loudness_zwk'], S = row['sharpness_din']
-  const R = row['roughness_dw'], I = row['ipm']
+  // The SIL regression was fitted on the global value of each metric (stationary ISO 532-1 loudness, DIN 45692 sharpness, Daniel & Weber roughness
+  // = 90th percentile, IPM global). It uses those whatever statistic a column shows, so the result does not change when a column is switched to N5.
+  // TODO(author): confirm which loudness statistic the thesis regression used.
+  const g = (m: string) => row.raw?.[m] ? (row.raw[m].global ?? null) : row[m]
+  const N = g('loudness_zwk'), S = g('sharpness_din')
+  const R = g('roughness_dw'), I = g('ipm')
   if ([N,S,R,I].some(v => v == null)) return null
   return -25.95 + 10.24*Number(N) + 13.29*Number(S) + 7.75*Number(R) + 0.13*Number(I)
 }
