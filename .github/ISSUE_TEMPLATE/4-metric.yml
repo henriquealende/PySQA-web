@@ -1,0 +1,36 @@
+name: "🎚️ Nova métrica / New metric"
+description: Pedir uma métrica psicoacústica ou de nível / Ask for a psychoacoustic or level metric
+title: "[Métrica] "
+labels: ["type: feature", "area: post-processing", "status: triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Uma métrica só entra com uma **definição publicada** e um **valor de referência** para a página de Validação. O código de terceiros só pode ser aproveitado com licença compatível com a AGPL-3.0 (MIT, BSD, Apache-2.0, GPL-3.0); escrever o modelo de novo a partir do artigo é sempre possível.
+  - type: input
+    id: name
+    attributes:
+      label: Métrica / Metric
+      placeholder: Audibilidade tonal ISO/TS 20065
+    validations: { required: true }
+  - type: textarea
+    id: definition
+    attributes:
+      label: Norma ou artigo / Standard or paper
+      description: Referência completa (norma e ano, ou autores, título, revista, DOI).
+    validations: { required: true }
+  - type: textarea
+    id: reference
+    attributes:
+      label: Valores de referência / Reference values
+      description: Sinais e resultados esperados publicados na norma ou no artigo (por exemplo, o sinal que vale 1 unidade).
+  - type: textarea
+    id: code
+    attributes:
+      label: Implementação existente / Existing implementation
+      description: Link e licença, se houver (MATLAB, Python...). Não copiamos código sem licença ou só para pesquisa.
+  - type: textarea
+    id: why
+    attributes:
+      label: Para que serve / What it is for
+      description: Onde é usada (produto, norma de ensaio, linha de pesquisa).

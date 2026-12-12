@@ -2,7 +2,7 @@
 
 Web version of PySQA (Python Sound Quality Analyser, desktop, PySide6): same layout and features, in the browser. Four modules: Post-Processing
 (the main workbench), System Analysis (FRF), Data Acquisition (recording) and Audio Preparation (auralization), plus a Documentation page.
-Deployed on Render as one FastAPI service that also serves the built frontend. `PROJECT_MAP.md` says what every folder is and what is obsolete;
+Deployed on Render as one FastAPI service that also serves the built frontend. `PROJECT_MAP.md` says what every folder is;
 `README.md` is the user-facing description (keep its metric table and feature checklist in step with the code).
 
 ## Working rules (read first)
@@ -13,9 +13,7 @@ Deployed on Render as one FastAPI service that also serves the built frontend. `
   replaces an exact, unique string and aborts when it does not match exactly once (`dev-tests/edits.py` is the helper); write whole new files with a
   heredoc or a file commit. Keep each file's line endings (most are LF; `frontend/src/i18n/locales/*/plot.ts` and part of `refs.ts` have CRLF).
   Afterwards check `git diff --stat`: a file that lost lines was truncated.
-- **Paths.** Windows: `C:\Users\alend\OneDrive\Documentos\UFSC\PÓS-DOUTORADO\PSYCHOBOX\PySQA-Web\PySQA-Web\PySQA web\` (this repository; note the space in
-  `PySQA web`). From a Linux shell on the device: `$HOME/mnt/PSYCHOBOX/PySQA-Web/PySQA-Web/PySQA web`. The folders above the repository
-  (`PySQA-Web/CLAUDE.md`, `PySQA_Web_Plan.md`, `zinOxI1C`) are old; ignore them.
+- **Paths.** On the maintainer's computer the checkout is a folder named `PySQA web` (note the space) inside OneDrive; folders above it are old, ignore them.
 - **Running things.** `backend/.venv` is a Windows virtualenv: use `.venv\Scripts\python.exe` on Windows. In a Linux shell install the requirements
   (`pip install -r backend/requirements.txt`) and run from `backend/`. `requirements.txt` pins the **direct** dependencies with `==` (what Render installs); `requirements-lock.txt` is the full
   transitive environment the tests and `validation.json` were produced with (reproduce a result: `pip install -r requirements-lock.txt`). Bump a pin on purpose, run all tests, regenerate `validation.json`, update the lock (Python 3.12 like Render and CI: `uv pip compile requirements.txt --python-version 3.12 --python-platform x86_64-manylinux_2_28 --no-annotate`; a pin that needs Python 3.13 breaks CI). Tests also need `requirements-dev.txt` (`httpx2`). Start locally with `start_backend.ps1` and `start_frontend.ps1`; the Vite dev server
@@ -103,7 +101,7 @@ the code's own output; a doubtful reference is left out or marked `source_checke
 Run from `backend/` with the virtualenv's Python. Server tests start their own server on a port 83xx (they need the whole backend, including `auralization/catalog.json`):
 `test_jobs`, `test_fidelity`, `test_section`, `test_limits`, `test_ids`, `test_export` (149 checks, all must end `FAILS: 0 []`), plus `test_lang` and `test_aural` (needs `h5py`).
 No server: `test_frf`, `test_extra_metrics`, `test_batch_limits`, `test_static_paths`, `test_channels`, `test_octave_iec`, `test_spectrum_welch`, `test_spectrogram_cal`, `test_loudness_n5`, `test_calibrator` (TestClient), `test_removed_metric` (TestClient), `test_levels_modulation` (TestClient: levels, modulation, reference sounds router and an upload round trip). `test_aweight.js` and `test_worklet.js` run under Node. `bench_ecma.py` benchmarks the ECMA-418-2 code against the
-package. `archive/` holds one-off diagnostics. When a new metric touches `limits.py`, run at least `test_limits`, `test_section` and `test_extra_metrics`.
+package. When a new metric touches `limits.py`, run at least `test_limits`, `test_section` and `test_extra_metrics`.
 
 ## Hosting limits (Render Standard: 2 GB, 1 CPU, ephemeral disk)
 
@@ -117,7 +115,16 @@ Code can be brought in from MIT, BSD, Apache-2.0 and GPL-3.0(-or-later) projects
 research (Moore et al. `tv2018.m`, ISO 532-3: commercial use needs their permission) or CC-BY-NC (SQAT up to v1.3 at repository level). Read the `LICENSE` file at the exact
 tag before porting: the LISQM page and SQAT's GitHub page disagreed about v2.0 (GPL-3.0-or-later, with BSD/MIT exceptions, according to LISQM). Writing a model again from its paper is not copying code.
 
+## Registry, roadmap and deploys (read `CONTRIBUTING.md`)
+
+- **Every task is a GitHub issue** with labels `type:`, `area:`, `priority:`, `status:` and a milestone (the phase). Before starting, check open PRs and issues labelled `status: in-progress` (the Roadmap page shows them): another agent may be on it. Label the issue `status: in-progress` when you start; a decision only Henrique can take gets `status: needs-decision` and a comment.
+- **Roadmap page** (`/roadmap`, side navigation above Documentation): content in `frontend/src/pages/Roadmap/roadmap.ts` (features per module, phases, one issue per item), live state from the GitHub API (`live.ts`). When a phase ends or starts, update it there; `dev-tests/test_roadmap.js` requires the newest `done` phase to carry the current version.
+- **Every PR** fills `.github/pull_request_template.md`, says `Closes #n` and adds a line to `CHANGELOG.md` under *Unreleased*. A new version needs a `## [X.Y.Z] - date` section (checked by `dev-tests/changelog_section.py` in `run_all.sh`); after CI passes on `main`, `.github/workflows/release.yml` tags `vX.Y.Z` and publishes the release.
+- **Merge into `main` = deploy**: `render.yaml` has `autoDeployTrigger: checksPass` (Render deploys only after the GitHub checks pass). Roll back in the Render dashboard.
+
 ## Roadmap (from the LISQM review, https://zhenxianli.github.io/LISQM/index.html)
+
+The open items below are GitHub issues now (milestones "Fase 3B", "Contínuo", "Fase 4"); the Roadmap page is the current view.
 
 - **Done:** sharpness Aures / von Bismarck / Fastl, TNR, PR, SII, fluctuation strength ECMA-418-2. **Removed in 0.3.0:** the in-house `fluctuation_strength` (an evaluation showed it level-independent, 4-30x too large for noise/FM/clicks, nonzero for stationary noise, Pearson 0.41 with ECMA over 36 cases). A request for the old key gets HTTP 410 with a message naming `fluctuation_ecma` (`REMOVED_METRICS` in `audio_service.py`, `test_removed_metric.py`); saved configurations and user batch models are migrated to `fluctuation_ecma` on load (`REMOVED_METRICS` in `utils/analysisConfig.ts`, with a notice), and cached results of the old key are dropped when a session is restored.
 - **Next:** Aures tonality; psychoacoustic

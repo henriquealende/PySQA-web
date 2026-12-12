@@ -31,9 +31,6 @@ desktop.ini
 backend/uploads/
 backend/tmp_sessions/
 
-# ── Binaries / tools ─────────────────────────────────────────────────────────
-ngrok.exe
-ngrok
 
 # ── Secrets / env ────────────────────────────────────────────────────────────
 .env

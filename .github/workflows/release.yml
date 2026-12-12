@@ -1,0 +1,52 @@
+name: Release
+
+# Registers every deploy. Automatic: when CI passes on main and backend/version.py names a version with no tag yet, this tags
+# vX.Y.Z on the commit of main that brought that version (the merge of its pull request) and publishes a GitHub release whose notes
+# are the CHANGELOG.md section of that version. Manual (Actions → Release → Run workflow): give a version and a commit to register an
+# older one (0.2.0 = 7df3954, 0.3.0 = 11855d5). Render deploys main itself (render.yaml); this only records what was deployed.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version without the v (e.g. 0.3.0); it must have a section in CHANGELOG.md"
+        required: true
+      sha:
+        description: "Commit of main to tag"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Tag and release the version if it is new
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IN_VERSION: ${{ inputs.version }}
+          IN_SHA: ${{ inputs.sha }}
+        run: |
+          if [ -n "$IN_VERSION" ]; then
+            VERSION="$IN_VERSION"; SHA="$IN_SHA"; LATEST=false
+          else
+            VERSION=$(python3 -c "import re;print(re.search(r'__version__\s*=\s*\"([^\"]+)\"', open('backend/version.py').read()).group(1))")
+            # the commit of main (first parent) that last changed the version: the merge that brought it
+            SHA=$(git log --first-parent -1 --format=%H main -- backend/version.py); LATEST=true
+          fi
+          TAG="v$VERSION"
+          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            echo "$TAG already exists: nothing to do"; exit 0
+          fi
+          python3 dev-tests/changelog_section.py "$VERSION" > notes.md
+          gh release create "$TAG" --target "$SHA" --title "PySQA Web $VERSION" --notes-file notes.md --latest=$LATEST

@@ -11,7 +11,7 @@ services:
     buildCommand: pip install -r backend/requirements.txt && npm ci --prefix frontend && npm run build --prefix frontend
     startCommand: cd backend && uvicorn main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /api/health
-    autoDeploy: true
+    autoDeployTrigger: checksPass   # deploy main only after the GitHub checks (CI) pass; see CONTRIBUTING.md, "Deploy"
     envVars:
       - key: PYSQA_MEMORY_MB    # explicit, so the limits never fall back to the 512 MB assumed when the cgroup cannot be read
         value: "2048"
