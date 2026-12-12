@@ -33,8 +33,8 @@ export default function PostProcessingDoc() {
           <li><strong>Comparar e analisar em lote:</strong> sobreponha até oito arquivos (<K>Comparar com</K>, com o modo Δ) ou use <K>Lote</K> para calcular várias métricas em vários arquivos.</li>
           <li><strong>Exportar:</strong> WAV, planilha (XLSX) ou tabela (CSV).</li>
         </ol>
-        <Callout kind="info" title="Um canal por vez">
-          Em arquivos estéreo, a forma de onda, o espectro, o 1/3 de oitava e o envelope mostram os <strong>dois canais</strong> (nos gráficos de tempo, esquerdo em verde e direito em violeta; nos de frequência, esquerdo em laranja e direito em azul), e o espectrograma tem uma chave <strong>L / R</strong>. As <strong>métricas</strong> usam só o <strong>canal esquerdo</strong>: calcular os dois dobraria o tempo de processamento, e a tela avisa quando isso vale. Para obter métricas do canal direito, separe-o antes em um arquivo mono.
+        <Callout kind="info" title="Um canal para as métricas, até dois nos gráficos">
+          Em arquivos com mais de um canal, a forma de onda, o espectro, o 1/3 de oitava e o envelope mostram <strong>dois canais</strong> (nos gráficos de tempo, o primeiro em verde e o segundo em violeta; nos de frequência, em laranja e azul), e o espectrograma tem uma chave entre os canais mostrados. As <strong>métricas</strong> são calculadas em <strong>um canal</strong>: calcular todos multiplicaria o tempo de processamento. Qual canal, e quais mostrar, você escolhe em <K>Canais</K> (veja <em>Formatos de arquivo e canais</em>).
         </Callout>
       </Section>
 
@@ -51,6 +51,19 @@ export default function PostProcessingDoc() {
           <li><strong>MP3, Ogg Vorbis e Opus não são aceitos</strong>: são formatos com perdas, e uma medição de qualidade sonora sobre eles mediria o codec. O conteúdo é conferido, não só o nome: um MP3 renomeado para <K>.wav</K> também é recusado.</li>
           <li>Os limites de duração e de memória são conferidos pelo cabeçalho, antes de decodificar, para qualquer formato. A cópia guardada no navegador (para restaurar a sessão depois de um reinício do servidor) é o arquivo original e é reenviada tal qual.</li>
         </UL>
+        <Section id="canais" title="Vários canais e escolha do canal" level={3}>
+          <P>
+            Um arquivo pode ter quantos canais quiser (uma gravação binaural, uma medição de 16 microfones). A lista mostra a contagem de canais e, quando o arquivo tem mais de um, a seção <K>Canais</K> do painel lateral
+            oferece duas escolhas por arquivo: os <strong>canais mostrados nos gráficos</strong> (um ou dois; por padrão os dois primeiros) e o <strong>canal das métricas</strong> (por padrão o primeiro). Os canais são numerados de 1; um arquivo estéreo é L e R.
+          </P>
+          <UL>
+            <li>As métricas usam um canal só, então o tempo e a memória não crescem com o número de canais. Para analisar o ouvido direito de uma gravação binaural, escolha R em <K>Métricas usam</K>. O cartão de resultado e a exportação dizem qual canal foi usado.</li>
+            <li>Cada arquivo guarda a sua escolha, também na comparação (cada arquivo comparado tem a sua linha) e no Lote (o canal aparece ao lado do nome e vira uma coluna da planilha). A escolha entra no arquivo de configuração e na cópia do navegador.</li>
+            <li>O player toca os canais mostrados. Um arquivo com mais de dois canais é tocado como um WAV de ponto flutuante com os dois canais escolhidos, porque os navegadores tocam dois canais com segurança, não dezesseis.</li>
+            <li>Filtros, janelas, ponderações e ajuste de loudness continuam valendo para <strong>todos</strong> os canais, cada um por si; o ajuste de loudness calcula um único ganho, pelo canal mais alto, e o aplica a todos.</li>
+            <li>A memória conta todos os canais (64 bits por amostra): um arquivo de 16 canais pesa 16 vezes o de um canal, e o servidor recusa, antes de decodificar, o que não cabe.</li>
+          </UL>
+        </Section>
       </Section>
 
       {/* ── 2 ── */}
@@ -855,7 +868,7 @@ export default function PostProcessingDoc() {
       <Section id="limites" title="Limites e boas práticas">
         <UL>
           <li><strong>Calibre sempre que possível.</strong> Sem calibração, as métricas servem apenas para comparar arquivos gravados da mesma forma.</li>
-          <li><strong>Um canal por vez nas métricas.</strong> Estéreo e multicanal usam o canal esquerdo; os gráficos mostram os dois.</li>
+          <li><strong>Um canal por vez nas métricas.</strong> Estéreo e multicanal usam o canal escolhido em <K>Canais</K> (o primeiro, se você não escolher); os gráficos mostram até dois.</li>
           <li><strong>Trechos estacionários ou curtos.</strong> As métricas lentas (as três ECMA-418-2, a loudness ISO 532-1 e a roughness de Daniel e Weber) consomem muito tempo; o site hospedado recusa na hora um cálculo que levaria mais de 75 s ou que não cabe na memória e diz qual trecho cabe. Selecione um trecho e calcule de novo.</li>
           <li><strong>Taxa de amostragem.</strong> Frequências acima da metade da taxa de amostragem não existem no arquivo; para as métricas, 44,1 e 48 kHz são adequados.</li>
           <li><strong>Filtros de fase zero</strong> preservam a forma de onda, mas aplicam a resposta duas vezes; planeje as frequências de corte considerando os −6 dB.</li>

@@ -413,6 +413,7 @@ PySQA web/
 | Feature | Status |
 |---------|--------|
 | WAV upload (drag-and-drop or click); FLAC (16/24-bit) and AIFF too, MP3/Ogg refused (lossy) | Done |
+| Files with any number of channels: choose the channel the metrics use and the one or two the charts show (per file, saved in the setup and the browser copy; shown in the result card, Batch and export metadata) | Done |
 | File list with metadata | Done |
 | Waveform + averaged Spectrum (Welch; level per line or PSD; block, overlap and window chosen) | Done |
 | Spectrogram (STFT heatmap) | Done |

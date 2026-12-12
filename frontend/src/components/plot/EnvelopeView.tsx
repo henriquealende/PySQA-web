@@ -2,6 +2,7 @@ import { useState } from 'react'
 import Plot from '../Plot'
 import { useStore } from '../../store/useStore'
 import { fetchEnvelope } from '../../api/audioApi'
+import { channelStamp } from '../../utils/channelState'
 import { useT } from '../../i18n'
 import { LEGEND_INSIDE } from '../plotLegend'
 import type { Section } from '../../types'
@@ -23,7 +24,7 @@ export default function EnvelopeView({ sessionId, audioId }: { sessionId: string
   const [pending, setPending]         = useState(envelopeParams)
   const [applied, setApplied]         = useState(envelopeParams)
 
-  const slots = useMultiFetch(cmp.ids, id => `${sessionId}|${JSON.stringify(applied)}|${calibrations[id] ?? ''}|${fsVoltages[id] ?? ''}|${sectionKey(cmp.byId[id]?.section ?? null)}`,
+  const slots = useMultiFetch(cmp.ids, id => `${sessionId}|${JSON.stringify(applied)}|${calibrations[id] ?? ''}|${fsVoltages[id] ?? ''}|${channelStamp(id)}|${sectionKey(cmp.byId[id]?.section ?? null)}`,
     (id, signal) => fetchEnvelope(sessionId, id, applied, cmp.byId[id]?.section ?? null, signal))
   const data = slotData(slots[audioId])
   const mainErr = slots[audioId]?.status === 'error' ? slots[audioId] : null
@@ -41,7 +42,7 @@ export default function EnvelopeView({ sessionId, audioId }: { sessionId: string
   const curvesOf = (d: NonNullable<typeof data>, f: typeof cmp.list[number] | null): Curve[] => {
     const chans = d.channels && d.channels.length > 1 ? d.channels : null
     const mk = (c: { signal: number[]; envelope: number[]; f_env: number[]; env_spec_db: number[] }, i: number): Curve => {
-      const tag = chans ? (i === 0 ? 'L' : 'R') : ''
+      const tag = chans ? chans[i].name : (d.channel_name ?? '')
       return f && cmp.multi
         ? { ...c, t: d.t, tag, dot: i === 1, sigColor: f.color, envColor: f.color, specColor: f.color, dash: f.dash === 'dash' ? 'dash' : undefined, fid: f.id }
         : { ...c, t: d.t, tag, dot: false, sigColor: i === 0 ? C_TEAL : C_VIOLET, envColor: i === 0 ? C_AMBER : C_PINK, specColor: i === 0 ? C_ORANGE : C_RIGHT }

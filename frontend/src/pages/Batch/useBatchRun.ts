@@ -6,6 +6,8 @@ import { toast } from '../../store/useToast'
 import { useT } from '../../i18n'
 import type { AudioFile, BatchRow, BatchSkip, MetricKey, Section } from '../../types'
 import { AUDIO_EXT_RE } from '../../utils/audioFormats'
+import { channelName } from '../../utils/channels'
+import { metricChannel } from '../../utils/channelState'
 
 export interface BatchProgressState { step: number; total: number; label: string; startedAt: number; etaTotal: number | null }
 
@@ -60,7 +62,8 @@ export function useBatchRun() {
       for (const f of files) {
         const sec = sectionOf(f)
         // Calibration at the time of the calculation (mV/Pa); without it full scale was taken as 1 Pa
-        const row: BatchRow = { audio_id: f.audio_id, name: f.name, section: sec, calSens: calibrations[f.audio_id] ?? null, uncalibrated: !calibrations[f.audio_id] }
+        const row: BatchRow = { audio_id: f.audio_id, name: f.name, section: sec, calSens: calibrations[f.audio_id] ?? null, uncalibrated: !calibrations[f.audio_id],
+          ...(f.channels > 1 ? { channelIndex: metricChannel(f.audio_id), channel: channelName(metricChannel(f.audio_id), f.channels) } : {}) }
         for (const m of metrics) {
           if (ctrl.signal.aborted) throw new DOMException('cancelled', 'AbortError')
           setProgress(p => ({ ...p, label: `${f.name.replace(AUDIO_EXT_RE, '')} · ${keyLabel(m)}` }))

@@ -3,6 +3,8 @@ import { CheckSquare, Square } from 'lucide-react'
 import { useT } from '../../i18n'
 import type { AudioFile, Section } from '../../types'
 import { AUDIO_EXT_RE } from '../../utils/audioFormats'
+import { channelName } from '../../utils/channels'
+import { metricChannel } from '../../utils/channelState'
 
 /** The files of the session, with a tick for the ones the batch uses, the calibration mark and the section chosen in Post-Processing. */
 export default function FileColumn({ files, checked, onToggle, onToggleAll, calibrations, sections }: {
@@ -33,6 +35,7 @@ export default function FileColumn({ files, checked, onToggle, onToggleAll, cali
             <span className="flex flex-col min-w-0">
               <span className="text-xs truncate" title={f.name}>
                 {f.name.replace(AUDIO_EXT_RE, '')}
+                {f.channels > 1 && <span className="ml-1 rounded border border-border px-1 text-[10px] text-muted" data-testid="file-channel">{t('pp.ch.chip', { name: channelName(metricChannel(f.audio_id), f.channels) })}</span>}
                 {!calibrations[f.audio_id] && <span className="ml-1 text-amber-400" title={t('pp.batch.uncalibratedTip')} aria-label={t('pp.batch.notCalibrated')}>*</span>}
               </span>
               {sections[f.audio_id] && (

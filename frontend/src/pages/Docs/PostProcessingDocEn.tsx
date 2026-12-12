@@ -33,8 +33,8 @@ export default function PostProcessingDocEn() {
           <li><strong>Compare and analyze in batch:</strong> overlay up to eight files (<K>Compare with</K>, with the Δ mode) or use <K>Batch</K> to compute several metrics on several files.</li>
           <li><strong>Export:</strong> WAV, spreadsheet (XLSX) or table (CSV).</li>
         </ol>
-        <Callout kind="info" title="One channel at a time">
-          In stereo files the waveform, spectrum, 1/3-octave and envelope show <strong>both channels</strong> (time charts: left in green, right in violet; frequency charts: left in orange, right in blue), and the spectrogram has an <strong>L / R</strong> switch. The <strong>metrics</strong> use only the <strong>left channel</strong>: computing both would double the processing time, and the screen warns you when this applies. To get metrics for the right channel, first split it into a mono file.
+        <Callout kind="info" title="One channel for the metrics, up to two in the charts">
+          In files with more than one channel the waveform, spectrum, 1/3-octave and envelope show <strong>two channels</strong> (time charts: the first in green, the second in violet; frequency charts: orange and blue), and the spectrogram has a switch between the channels shown. The <strong>metrics</strong> are computed on <strong>one channel</strong>: computing all of them would multiply the processing time. You choose which channel, and which ones to show, under <K>Channels</K> (see <em>File formats and channels</em>).
         </Callout>
       </Section>
 
@@ -51,6 +51,19 @@ export default function PostProcessingDocEn() {
           <li><strong>MP3, Ogg Vorbis and Opus are not accepted</strong>: they are lossy, and a sound-quality measurement on them would measure the codec. The content is checked, not only the name: an MP3 renamed to <K>.wav</K> is refused too.</li>
           <li>Duration and memory limits are checked from the header, before decoding, for every format. The copy kept in the browser (to restore the session after a server restart) is the original file and is uploaded again as it is.</li>
         </UL>
+        <Section id="canais" title="Several channels and choosing the channel" level={3}>
+          <P>
+            A file can have as many channels as you like (a binaural recording, a 16-microphone measurement). The list shows the channel count and, when the file has more than one, the <K>Channels</K> section of the side panel
+            offers two choices per file: the <strong>channels shown in the charts</strong> (one or two; by default the first two) and the <strong>channel the metrics use</strong> (by default the first). Channels are numbered from 1; a stereo file is L and R.
+          </P>
+          <UL>
+            <li>The metrics use a single channel, so time and memory do not grow with the number of channels. To analyse the right ear of a binaural recording, choose R under <K>Metrics use</K>. The result card and the export say which channel was used.</li>
+            <li>Each file keeps its own choice, in the comparison too (each compared file has its row) and in the Batch (the channel appears beside the name and becomes a column of the spreadsheet). The choice goes into the setup file and into the browser's copy.</li>
+            <li>The player plays the channels shown. A file with more than two channels is played as a 32-bit float WAV with the two chosen channels, because browsers play two channels reliably, not sixteen.</li>
+            <li>Filters, windows, weightings and loudness adjustment still apply to <strong>every</strong> channel, each on its own; the loudness adjustment computes a single gain, from the loudest channel, and applies it to all of them.</li>
+            <li>Memory counts every channel (64 bits per sample): a 16-channel file weighs 16 times a one-channel file, and the server refuses, before decoding, what does not fit.</li>
+          </UL>
+        </Section>
       </Section>
 
       {/* ── 2 ── */}
@@ -853,7 +866,7 @@ export default function PostProcessingDocEn() {
       <Section id="limites" title="Limits and good practices">
         <UL>
           <li><strong>Calibrate whenever possible.</strong> Without calibration, the metrics are only useful to compare files recorded in the same way.</li>
-          <li><strong>One channel at a time for metrics.</strong> Stereo and multichannel files use the left channel; the charts show both.</li>
+          <li><strong>One channel at a time for metrics.</strong> Stereo and multichannel files use the channel chosen under <K>Channels</K> (the first, if you do not choose); the charts show up to two.</li>
           <li><strong>Stationary or short segments.</strong> The slow metrics (the three ECMA-418-2 ones, ISO 532-1 loudness and Daniel and Weber roughness) take a lot of time; the hosted site immediately refuses a computation that would take more than 75 s or does not fit in memory, and says which segment does fit. Select a segment and calculate again.</li>
           <li><strong>Sampling rate.</strong> Frequencies above half the sampling rate do not exist in the file; for the metrics, 44.1 and 48 kHz are adequate.</li>
           <li><strong>Zero-phase filters</strong> preserve the waveform, but apply the response twice; plan the cutoff frequencies taking the −6 dB into account.</li>

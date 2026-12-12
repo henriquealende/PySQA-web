@@ -7,6 +7,7 @@ import { clearCalibration as apiClearCalibration, deleteAudio, measureCalibrator
 import { analysisFiles, calibratorFiles } from '../utils/fileRoles'
 import { applyCalibration } from '../utils/applyCalibration'
 import type { AudioFile } from '../types'
+import { metricChannel } from '../utils/channelState'
 import { AUDIO_ACCEPT, AUDIO_EXT_RE, isAudioName } from '../utils/audioFormats'
 
 const inputCls = 'w-full min-w-0 bg-panel border border-field rounded px-2 py-0.5 text-xs text-white placeholder:text-muted/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal'
@@ -87,7 +88,7 @@ export default function CalibrationSection({ onUpload }: { onUpload: (files: Fil
     const f = num(freq), v = num(fsv)
     if (!(levelDb > 0) || !(f > 0) || !(v > 0)) { setMeasErr(t('pp.cal.fromCalBad')); return }
     setBusy(true); setMeasErr(''); setMeas(null)
-    try { setMeas(await measureCalibrator(sessionId, srcId, { levelDb, freqHz: f, fsVoltage: v })) }
+    try { setMeas(await measureCalibrator(sessionId, srcId, { levelDb, freqHz: f, fsVoltage: v, channel: metricChannel(srcId) })) }
     catch (e: any) { setMeasErr(e.message) }
     finally { setBusy(false) }
   }

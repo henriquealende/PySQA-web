@@ -7,8 +7,9 @@ from pathlib import Path
 from typing import Dict, List, Optional
 
 import anyio
+import soundfile as sf
 from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, Request, UploadFile, Query
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 
 import services.audio_service as svc
@@ -40,6 +41,7 @@ class MetricRequest(BaseModel):
     t0: Optional[float] = None  # analyse only [t0, t1] seconds of the file
     t1: Optional[float] = None
     job: Optional[str] = None   # the browser's name for this request: lets /api/health say where it is in the queue
+    channel: int = 0            # the channel of the file the metric is computed on (from 0); 400 when the file has no such channel
 
 
 class BatchRequest(BaseModel):
@@ -49,6 +51,7 @@ class BatchRequest(BaseModel):
     precision: str = "exact"
     sections: Optional[Dict[str, List[float]]] = None   # audio_id → [t0, t1]: files that use only a section
     statistics: Optional[Dict[str, str]] = None         # metric key → "global" | "n5" | "n10" | "max" (default: global; N5 for loudness_zwk)
+    channels: Optional[Dict[str, int]] = None           # audio_id → the channel its metrics use (default 0)
 
 
 class CalibrateRequest(BaseModel):
@@ -60,7 +63,7 @@ class CalibratorRequest(BaseModel):
     level_db: float = 94.0     # sound pressure level the calibrator produces (dB SPL re 20 uPa): 94 or 114 for the usual ones
     freq_hz: float = 1000.0    # its frequency (Hz)
     fs_voltage: float = 1.0    # full-scale voltage of the recording chain (V)
-    channel: int = 0           # channel of the recording that holds the calibrator tone
+    channel: int = 0           # channel of the recording that holds the calibrator tone (from 0)
 
 
 # ── Upload ────────────────────────────────────────────────────────────────────
@@ -141,10 +144,18 @@ def list_audio(session_id: str):
 # ── Stream (playback) ─────────────────────────────────────────────────────────
 
 @router.get("/{session_id}/{audio_id}/stream")
-def stream_audio(session_id: str, audio_id: str):
+def stream_audio(session_id: str, audio_id: str,
+                 channel: Optional[int] = Query(None, ge=0), channel2: Optional[int] = Query(None, ge=0)):
+    """The audio as stored. A file with more than two channels is played as the one or two channels chosen (a float WAV made on the
+    fly: browsers play two channels reliably, not sixteen); without a choice, the first two."""
     entry = get_entry(session_id, audio_id)
     if not entry:
         raise HTTPException(404, msg("Áudio não encontrado", "Audio not found"))
+    if entry.channels > 2:
+        picks = svc.chosen_channels(entry, channel, channel2)
+        buf = io.BytesIO()
+        sf.write(buf, entry.data[:, picks], entry.sample_rate, format="WAV", subtype="FLOAT")
+        return Response(buf.getvalue(), media_type="audio/wav")
     return FileResponse(
         path=str(entry.raw_path),
         media_type=audio_io.media_type(entry.raw_path),
@@ -162,8 +173,8 @@ def _get(session_id, audio_id):
 
 
 @router.get("/{session_id}/{audio_id}/waveform")
-def waveform(session_id: str, audio_id: str):
-    return svc.compute_waveform(_get(session_id, audio_id))
+def waveform(session_id: str, audio_id: str, channel: Optional[int] = Query(None, ge=0), channel2: Optional[int] = Query(None, ge=0)):
+    return svc.compute_waveform(_get(session_id, audio_id), channel=channel, channel2=channel2)
 
 
 @router.get("/{session_id}/{audio_id}/spectrum")
@@ -176,9 +187,11 @@ def spectrum(
     df: Optional[float] = Query(None, gt=0),                # frequency resolution in Hz (sets nperseg = fs / df)
     overlap: float = Query(50.0, ge=0, le=95),              # percent
     window: str = Query("hann"),                            # hann | hamming | blackman | flattop | rect
+    channel: Optional[int] = Query(None, ge=0),             # the channels shown (from 0): one or two; none: the first two
+    channel2: Optional[int] = Query(None, ge=0),
 ):
     params = dict(scaling=scaling, nperseg=nperseg, df=df, overlap=overlap, window=window)
-    return svc.compute_spectrum(_get(session_id, audio_id), t0=t0, t1=t1, params=params)
+    return svc.compute_spectrum(_get(session_id, audio_id), t0=t0, t1=t1, params=params, channel=channel, channel2=channel2)
 
 
 @router.get("/{session_id}/{audio_id}/spectrogram")
@@ -192,7 +205,7 @@ def spectrogram(
     freq_scale: str   = Query("log"),
     fmax:       Optional[float] = Query(None),
     dyn_range:  float = Query(90.0, ge=20, le=160),
-    channel:    int   = Query(0, ge=0, le=1),            # 0 = left (or mono), 1 = right
+    channel:    int   = Query(0, ge=0),                  # the channel of the file (from 0)
     t0:         Optional[float] = Query(None, ge=0),
     t1:         Optional[float] = Query(None, ge=0),
 ):
@@ -207,8 +220,10 @@ def octave(
     weighting: str = Query("Z"),   # "Z" | "A" | "C"
     t0: Optional[float] = Query(None, ge=0),
     t1: Optional[float] = Query(None, ge=0),
+    channel: Optional[int] = Query(None, ge=0),
+    channel2: Optional[int] = Query(None, ge=0),
 ):
-    return svc.compute_octave_bands(_get(session_id, audio_id), weighting=weighting, t0=t0, t1=t1)
+    return svc.compute_octave_bands(_get(session_id, audio_id), weighting=weighting, t0=t0, t1=t1, channel=channel, channel2=channel2)
 
 
 @router.get("/{session_id}/{audio_id}/envelope")
@@ -218,12 +233,15 @@ def envelope(
     lpf_hz:       Optional[float] = Query(None),
     t0:           Optional[float] = Query(None, ge=0),
     t1:           Optional[float] = Query(None, ge=0),
+    channel:      Optional[int] = Query(None, ge=0),
+    channel2:     Optional[int] = Query(None, ge=0),
 ):
     return svc.compute_envelope(
         _get(session_id, audio_id),
         smoothing_ms=smoothing_ms,
         lpf_hz=lpf_hz,
         t0=t0, t1=t1,
+        channel=channel, channel2=channel2,
     )
 
 
@@ -240,10 +258,10 @@ def compute_metric(session_id: str, audio_id: str, body: MetricRequest, backgrou
     gone = lambda: anyio.from_thread.run(request.is_disconnected)
     try:
         result = svc.compute_metric(entry, body.metric_key, field_type=body.field_type, t0=body.t0, t1=body.t1,
-                                    cancelled=gone, job=job, precision=body.precision)
+                                    cancelled=gone, job=job, precision=body.precision, channel=body.channel)
         background_tasks.add_task(persist_session, session_id)
         return result
-    except (limits.ResourceLimitError, limits.ServerBusyError, limits.RequestCancelled, svc.SectionError):
+    except (limits.ResourceLimitError, limits.ServerBusyError, limits.RequestCancelled, svc.SectionError, svc.ChannelError):
         raise                                  # answered as 413 / 503 / 499 / 400 with a readable message
     except svc.MetricRemovedError as e:
         raise HTTPException(410, str(e))       # Gone: the metric was removed, the message names its replacement
@@ -283,7 +301,7 @@ def measure_calibrator(session_id: str, audio_id: str, body: CalibratorRequest):
     the number with /calibrate to the files it chooses. sensitivity = V_rms * 1000 / p_rms, V_rms = rms(samples) * fs_voltage."""
     entry = _get(session_id, audio_id)
     data = entry.data
-    ch = body.channel if 0 <= body.channel < (1 if data.ndim == 1 else data.shape[1]) else 0
+    ch = svc.check_channel(entry, body.channel)         # ChannelError: 400
     x = data if data.ndim == 1 else data[:, ch]
     try:
         out = calibrator_service.measure_calibrator(x, entry.sample_rate, body.level_db, body.freq_hz, body.fs_voltage)
@@ -303,6 +321,18 @@ def batch_metrics(session_id: str, body: BatchRequest, background_tasks: Backgro
         if not entry:
             continue
         row = {"audio_id": aid, "name": entry.name}
+        try:
+            ch = svc.check_channel(entry, (body.channels or {}).get(aid, 0))
+        except svc.ChannelError as exc:
+            for mk in body.metric_keys:
+                row[mk] = None
+            row["section"] = None
+            skipped.append({"audio_id": aid, "name": entry.name, "metric": "channel", "reason": str(exc)})
+            rows.append(row)
+            continue
+        if entry.channels > 1:
+            row["channel"] = ch
+            row["channel_name"] = svc.channel_name(ch, entry.channels)
         span = (body.sections or {}).get(aid)
         t0, t1 = (span[0], span[1]) if span and len(span) == 2 else (None, None)
         try:
@@ -316,7 +346,7 @@ def batch_metrics(session_id: str, body: BatchRequest, background_tasks: Backgro
             continue
         for mk in body.metric_keys:
             try:
-                res = svc.compute_metric(entry, mk, field_type=body.field_type, t0=t0, t1=t1, precision=body.precision)
+                res = svc.compute_metric(entry, mk, field_type=body.field_type, t0=t0, t1=t1, precision=body.precision, channel=ch)
                 want = (body.statistics or {}).get(mk) or default_batch_statistic(mk)
                 value, used = pick_statistic(res, want)
                 row[mk] = value

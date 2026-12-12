@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from routers import audio, processing, export, frf, feedback, auralization, limits_info
-from services.audio_service import SectionError
+from services.audio_service import ChannelError, SectionError
 from services.session_store import InvalidIdError, audio_ram_mb, load_all_sessions, start_janitor
 from utils import limits, provenance
 from version import __version__
@@ -79,6 +79,11 @@ async def invalid_id_handler(request: Request, exc: InvalidIdError):
 
 @app.exception_handler(SectionError)
 async def section_handler(request: Request, exc: SectionError):
+    return JSONResponse(status_code=400, content={"detail": str(exc)})
+
+
+@app.exception_handler(ChannelError)
+async def channel_handler(request: Request, exc: ChannelError):
     return JSONResponse(status_code=400, content={"detail": str(exc)})
 
 

@@ -146,7 +146,7 @@ export default function BatchPage() {
             <Link to="/post-processing" className="text-[11px] text-muted hover:text-teal underline">{t('batch.backToPostProcessing')}</Link>
           </div>
 
-          {selectedFiles.some(f => f.channels > 1) && <ChannelNotice />}
+          {selectedFiles.some(f => f.channels > 1) && <ChannelNotice batch />}
 
           <Controls busy={run.busy} actions={actions} />
 

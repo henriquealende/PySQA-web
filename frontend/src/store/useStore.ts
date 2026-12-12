@@ -1,10 +1,11 @@
 import { create } from 'zustand'
 import { AudioFile, ViewMode, MetricKey, FieldType, TonalityPrecision, Section, SpectrogramParams, SpectrumParams, EnvelopeParams, BatchLimit, BatchModel, BatchResult } from '../types'
 import type { LoudnessMethod, BatchStat } from '../types'
-import { forgetSession } from '../api/recovery'
+import { forgetSession, recordChannels } from '../api/recovery'
 import { clearViewCache } from '../api/viewCache'
 import { isAnalysis } from '../utils/fileRoles'
 import { MAX_COMPARED_FILES } from '../utils/compare'
+import type { ChannelSel } from '../utils/channels'
 
 const DEFAULT_SPECTROGRAM: SpectrogramParams = {
   nfft: 2048,
@@ -48,6 +49,7 @@ interface AppState {
   fsVoltages: Record<string, number>            // audio_id → full-scale voltage of its calibration (absent: 1 V)
   calibrateNew: { sensitivityMvPa: number; fsVoltage: number } | null   // applied to the files uploaded from now on (this session only)
   sections: Record<string, Section | undefined> // audio_id → the part of the file every analysis looks at
+  channelSel: Record<string, ChannelSel>        // audio_id → the channel the metrics use and the channels the charts show (absent: channel 0, first two)
   resultCardOpen: boolean | null                  // the user's choice for the result card (null: not chosen, so open on a desktop and folded on a phone)
   batchEnabled: boolean
   batchMetrics: MetricKey[]                       // metrics ticked in the batch
@@ -87,6 +89,7 @@ interface AppState {
   setCalibration: (audioId: string, mVPa: number | null, fsVoltage?: number) => void
   setCalibrateNew: (c: { sensitivityMvPa: number; fsVoltage: number } | null) => void
   setSection: (audioId: string, section: Section | null) => void
+  setChannelSel: (audioId: string, sel: ChannelSel | null) => void
   setResultCardOpen: (v: boolean) => void
   setFileRole: (audioId: string, role: AudioFile['role']) => void
   setBatchEnabled: (v: boolean) => void
@@ -100,7 +103,7 @@ interface AppState {
   setLoading: (v: boolean, msg?: string) => void
   setAudioPlayback: (isPlaying: boolean, duration: number) => void
   clearSession: () => void
-  hydrate: (files: AudioFile[], calibrations: Record<string, number | null>, fsVoltages?: Record<string, number>, roles?: Record<string, AudioFile['role']>) => void
+  hydrate: (files: AudioFile[], calibrations: Record<string, number | null>, fsVoltages?: Record<string, number>, roles?: Record<string, AudioFile['role']>, channelSel?: Record<string, ChannelSel>) => void
   setRestore: (r: { done: number; total: number } | null) => void
   setServerWaking: (v: boolean) => void
   setDaqState: (s: 'idle' | 'monitoring' | 'recording') => void
@@ -134,6 +137,7 @@ export const useStore = create<AppState>((set, get) => ({
   fsVoltages: {},
   calibrateNew: null,
   sections: {},
+  channelSel: {},
   resultCardOpen: null,
   batchEnabled: false,
   batchMetrics: ['loudness_zwk', 'sharpness_din'],
@@ -163,7 +167,9 @@ export const useStore = create<AppState>((set, get) => ({
     const compareIds = s.compareIds.filter((c) => c !== id)
     const sections = { ...s.sections }
     delete sections[id]
-    return { files, selectedId, compareIds: compareIds.filter((c) => c !== selectedId), sections }
+    const channelSel = { ...s.channelSel }
+    delete channelSel[id]
+    return { files, selectedId, compareIds: compareIds.filter((c) => c !== selectedId), sections, channelSel }
   }),
   // The new reference leaves the compared files (it cannot be compared with itself)
   selectFile: (id) => set((s) => ({ selectedId: id, compareIds: s.compareIds.filter((c) => c !== id) })),
@@ -201,6 +207,14 @@ export const useStore = create<AppState>((set, get) => ({
     else delete sections[audioId]
     return { sections }
   }),
+  setChannelSel: (audioId, sel) => set((s) => {
+    const channelSel = { ...s.channelSel }
+    if (sel) channelSel[audioId] = sel
+    else if (audioId in channelSel) delete channelSel[audioId]
+    else return s
+    void recordChannels(s.sessionId, audioId, sel)       // this browser's copy keeps the choice through a reload
+    return { channelSel }
+  }),
   setResultCardOpen: (resultCardOpen) => set({ resultCardOpen }),
   setFileRole: (audioId, role) => set((s) => ({ files: s.files.map((f) => (f.audio_id === audioId ? { ...f, role } : f)) })),
   setBatchEnabled: (batchEnabled) => set({ batchEnabled }),
@@ -223,10 +237,10 @@ export const useStore = create<AppState>((set, get) => ({
   clearSession: () => {
     void forgetSession(get().sessionId)     // also drop this browser's copy, or it would be restored again
     clearViewCache()
-    set({ files: [], selectedId: null, compareIds: [], calibrations: {}, fsVoltages: {}, calibrateNew: null, sections: {} })
+    set({ files: [], selectedId: null, compareIds: [], calibrations: {}, fsVoltages: {}, calibrateNew: null, sections: {}, channelSel: {} })
   },
   // After a reload: the files the server (or this browser's copy) still has, with their calibrations
-  hydrate: (incoming, calibrations, fsVoltages = {}, roles = {}) => set((s) => {
+  hydrate: (incoming, calibrations, fsVoltages = {}, roles = {}, channelSel = {}) => set((s) => {
     const ids = new Set(incoming.map((f) => f.audio_id))
     const files = [...incoming.map((f) => (roles[f.audio_id] ? { ...f, role: roles[f.audio_id] } : f)), ...s.files.filter((f) => !ids.has(f.audio_id))]
     return {
@@ -234,6 +248,7 @@ export const useStore = create<AppState>((set, get) => ({
       selectedId: s.selectedId ?? files.find(isAnalysis)?.audio_id ?? null,
       calibrations: { ...calibrations, ...s.calibrations },
       fsVoltages: { ...fsVoltages, ...s.fsVoltages },
+      channelSel: { ...channelSel, ...s.channelSel },
     }
   }),
   setRestore: (restore) => set({ restore }),

@@ -50,7 +50,7 @@ export default function AudioList({ files, selectedId, onSelect, onRemove, onEdi
             </span>
             {/* Meta */}
             <span className="text-xs text-muted mt-0.5">
-              {fmt(f.duration_s)} · {f.sample_rate / 1000} kHz · {f.channels === 1 ? 'Mono' : t('pp.list.stereo')}
+              {fmt(f.duration_s)} · {f.sample_rate / 1000} kHz · {f.channels === 1 ? 'Mono' : f.channels === 2 ? t('pp.list.stereo') : t('pp.list.channels', { n: f.channels })}
             </span>
             {/* Calibration state: the number a result depends on */}
             {calibrations[f.audio_id] != null ? (

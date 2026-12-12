@@ -143,15 +143,15 @@ export function UncalibratedBadge() {
 }
 
 
-/** Left / right switch for the charts that show one channel at a time (the spectrogram). */
-export function ChannelToggle({ channel, onChange }: { channel: number; onChange: (c: number) => void }) {
+/** Switch between the channels shown, for the charts that draw one channel at a time (the spectrogram): "L" / "R", or "1" / "3" ... */
+export function ChannelToggle({ channel, names, onChange }: { channel: number; names: string[]; onChange: (c: number) => void }) {
   const t = useT()
   return (
     <div className="absolute top-1 left-14 z-10 flex rounded border border-border overflow-hidden text-[11px]" role="group" aria-label={t('plot.channel.aria')}>
-      {[0, 1].map(c => (
+      {names.map((nm, c) => (
         <button key={c} onClick={() => onChange(c)} aria-pressed={channel === c}
           className={`px-2 py-0.5 transition-colors ${channel === c ? 'bg-teal/20 text-teal' : 'bg-panel/80 text-muted hover:text-white'}`}>
-          {c === 0 ? 'L' : 'R'}
+          {nm}
         </button>
       ))}
     </div>

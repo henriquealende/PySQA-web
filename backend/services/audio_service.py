@@ -94,11 +94,11 @@ def load_audio(file_bytes: bytes, filename: str, audio_id: Optional[str] = None)
     )
 
 
-def _mono(data: np.ndarray) -> np.ndarray:
-    """Return mono channel (first channel if stereo)."""
+def _mono(data: np.ndarray, channel: int = 0) -> np.ndarray:
+    """One channel of the signal (channel 0 by default; a mono signal is returned as it is)."""
     if data.ndim == 1:
         return data
-    return data[:, 0]
+    return data[:, channel]
 
 
 # ── Sections ──────────────────────────────────────────────────────────────────
@@ -186,29 +186,81 @@ def _shift_time(result: Dict[str, Any], offset_s: float) -> Dict[str, Any]:
     return result
 
 
-# ── Two channels ──────────────────────────────────────────────────────────────
-# The charts show the left and the right channel of a stereo file. Each calculation below is written for
-# one channel; `_both_channels` runs it on the first two channels and lists the per-channel arrays in
-# `channels` (the top-level arrays stay the left channel, which is what a mono file returns).
-# Psychoacoustic metrics are not doubled: they use the left channel only (see compute_metric).
+# ── Channels ──────────────────────────────────────────────────────────────────
+# A file can have any number of channels (a binaural recording, a 16-channel measurement). The user chooses
+#   * the channel the metrics use (`channel`, default 0), and
+#   * the channels the charts show: one or two (`channel` and `channel2`; none given: the first two, as for any stereo file).
+# Each calculation below is written for one channel; `_both_channels` runs it on the chosen ones and lists the per-channel
+# arrays in `channels` (the top-level arrays are the first chosen channel, which is what a mono file returns).
+# Channels are numbered from 0 here and in the API; the names shown are "L"/"R" for a stereo file and "1".."N" otherwise.
+# Psychoacoustic metrics are not doubled: they use one channel (see compute_metric).
+
+class ChannelError(ValueError):
+    """The requested channel does not exist in the file (HTTP 400)."""
+
+
+def n_channels(entry: AudioEntry) -> int:
+    return 1 if entry.data.ndim == 1 else int(entry.data.shape[1])
+
+
+def channel_name(index: int, n: int) -> str:
+    """Name of channel *index* (from 0) of a file with *n* channels: "L"/"R" for stereo, the 1-based number otherwise."""
+    return ("L", "R")[index] if n == 2 else str(index + 1)
+
+
+def check_channel(entry: AudioEntry, ch) -> int:
+    """*ch* as an int, or ChannelError (translated) when the file has no such channel."""
+    n = n_channels(entry)
+    try:
+        c = int(ch)
+    except (TypeError, ValueError):
+        c = -1
+    if not 0 <= c < n:
+        raise ChannelError(msg(
+            f"O canal {ch} não existe: este arquivo tem {n} canal(is), numerados de 0 a {n - 1}.",
+            f"Channel {ch} does not exist: this file has {n} channel(s), numbered 0 to {n - 1}."))
+    return c
+
 
 def _channel_view(entry: AudioEntry, ch: int) -> AudioEntry:
-    """The entry seen as a mono file made of channel *ch* (the entry itself when it is mono)."""
-    if entry.data.ndim == 1 or entry.data.shape[1] < 2:
+    """The entry seen as a mono file made of channel *ch* (the entry itself when it is mono and ch is 0)."""
+    ch = check_channel(entry, ch)
+    if entry.data.ndim == 1:
         return entry
     view = copy.copy(entry)
-    view.data = entry.data[:, min(max(ch, 0), entry.data.shape[1] - 1)]
+    view.data = entry.data[:, ch]
     view._cache = {}
     return view
 
 
-def _both_channels(entry: AudioEntry, fn, keys: Tuple[str, ...], *args, **kwargs) -> Dict[str, Any]:
-    left = fn(_channel_view(entry, 0), *args, **kwargs)
-    if entry.data.ndim == 1 or entry.data.shape[1] < 2:
-        return left
-    right = fn(_channel_view(entry, 1), *args, **kwargs)
-    left["channels"] = [{"name": nm, **{k: r[k] for k in keys}} for nm, r in (("L", left), ("R", right))]
-    return left
+def chosen_channels(entry: AudioEntry, channel: Optional[int] = None, channel2: Optional[int] = None) -> List[int]:
+    """The channels a chart shows: the two given (or one), validated; with none given, the first two (the only one of a mono file)."""
+    n = n_channels(entry)
+    if channel is None and channel2 is None:
+        return list(range(min(n, 2)))
+    picks = [check_channel(entry, 0 if channel is None else channel)]
+    if channel2 is not None and int(channel2) != picks[0]:
+        picks.append(check_channel(entry, channel2))
+    return picks
+
+
+def _label_channel(out: Dict[str, Any], entry: AudioEntry, ch: int) -> None:
+    n = n_channels(entry)
+    if n > 1:
+        out["channel"] = ch
+        out["channel_name"] = channel_name(ch, n)
+
+
+def _both_channels(entry: AudioEntry, fn, keys: Tuple[str, ...], *args, channel: Optional[int] = None,
+                   channel2: Optional[int] = None, **kwargs) -> Dict[str, Any]:
+    picks = chosen_channels(entry, channel, channel2)
+    n = n_channels(entry)
+    results = [fn(_channel_view(entry, c), *args, **kwargs) for c in picks]
+    first = results[0]
+    _label_channel(first, entry, picks[0])
+    if len(picks) > 1:
+        first["channels"] = [{"name": channel_name(c, n), "index": c, **{k: r[k] for k in keys}} for c, r in zip(picks, results)]
+    return first
 
 
 # ── Waveform ──────────────────────────────────────────────────────────────────
@@ -322,8 +374,8 @@ def _compute_waveform(entry: AudioEntry) -> Dict[str, Any]:
     }
 
 
-def compute_waveform(entry: AudioEntry) -> Dict[str, Any]:
-    out = _both_channels(entry, _compute_waveform, ("amplitude", "peak", "stats"))
+def compute_waveform(entry: AudioEntry, channel: Optional[int] = None, channel2: Optional[int] = None) -> Dict[str, Any]:
+    out = _both_channels(entry, _compute_waveform, ("amplitude", "peak", "stats"), channel=channel, channel2=channel2)
     if "channels" in out:
         out["peak"] = max(c["peak"] for c in out["channels"])      # the clipping warning looks at both
     return out
@@ -363,8 +415,8 @@ def _welch_power(x: np.ndarray, fs: int, nperseg: int, overlap_pct: float, windo
 
 
 def compute_spectrum(entry: AudioEntry, t0: Optional[float] = None, t1: Optional[float] = None,
-                     params: Optional[dict] = None) -> Dict[str, Any]:
-    """Averaged spectrum of the file, one curve per channel (at most two: left and right).
+                     params: Optional[dict] = None, channel: Optional[int] = None, channel2: Optional[int] = None) -> Dict[str, Any]:
+    """Averaged spectrum of the file, one curve per chosen channel (at most two; the first two when none is chosen).
 
     The signal is cut into overlapping blocks of `nperseg` samples (frequency resolution df = fs / nperseg), each block is
     windowed, and the power of the blocks is averaged (Welch). `params`:
@@ -382,11 +434,12 @@ def compute_spectrum(entry: AudioEntry, t0: Optional[float] = None, t1: Optional
     in `params` (fs, nperseg, df_hz, n_averages, overlap_pct, window, scaling, enbw_hz) with the `unit` of the level.
     """
     p = params or {}
+    picks = chosen_channels(entry, channel, channel2)
+    n_total = n_channels(entry)
     sec = _section(entry, t0, t1)
     entry = sec.entry
     limits.check_budget("spectrum", entry.duration_s, entry.sample_rate, audio_ram_mb())
     calibrated = entry.calibration_pa is not None
-    n_ch = 1 if entry.data.ndim == 1 else min(entry.data.shape[1], 2)
     fs = int(entry.sample_rate)
     n = entry.data.shape[0]
 
@@ -413,7 +466,7 @@ def compute_spectrum(entry: AudioEntry, t0: Optional[float] = None, t1: Optional
     curves: List[np.ndarray] = []
     out_freqs = np.fft.rfftfreq(nperseg, d=1.0 / fs)
     n_avg, sw, sw2 = 1, 1.0, 1.0
-    for ch in range(n_ch):
+    for ch in picks:
         x = entry.data if entry.data.ndim == 1 else entry.data[:, ch]
         x = np.asarray(x, dtype=np.float64)
         if calibrated:
@@ -454,8 +507,9 @@ def compute_spectrum(entry: AudioEntry, t0: Optional[float] = None, t1: Optional
                                       "overlap_pct": 0.0 if nperseg >= n else overlap,
                                       "window": win_name, "scaling": scaling,
                                       "enbw_hz": fs * sw2 / (sw * sw)}}
-    if n_ch > 1:
-        out["channels"] = [{"name": nm, "magnitude_db": c.tolist()} for nm, c in zip(("L", "R"), curves_db)]
+    _label_channel(out, entry, picks[0])
+    if len(picks) > 1:
+        out["channels"] = [{"name": channel_name(c, n_total), "index": c, "magnitude_db": cd.tolist()} for c, cd in zip(picks, curves_db)]
     return out
 
 
@@ -463,8 +517,10 @@ def compute_spectrum(entry: AudioEntry, t0: Optional[float] = None, t1: Optional
 
 def compute_spectrogram(entry: AudioEntry, params: dict | None = None,
                         t0: Optional[float] = None, t1: Optional[float] = None) -> Dict[str, Any]:
-    """Spectrogram of one channel: params["channel"] is 0 (left, the default) or 1 (right)."""
-    entry = _channel_view(entry, int((params or {}).get("channel", 0)))
+    """Spectrogram of one channel: params["channel"] is the channel number, from 0 (the default)."""
+    ch = check_channel(entry, (params or {}).get("channel", 0))
+    n_orig = n_channels(entry)
+    entry = _channel_view(entry, ch)
     sec = _section(entry, t0, t1)
     entry = sec.entry
     limits.check_budget("spectrogram", entry.duration_s, entry.sample_rate, audio_ram_mb())
@@ -538,6 +594,7 @@ def compute_spectrogram(entry: AudioEntry, params: dict | None = None,
         "cmap": str(p.get("cmap", "magma")),
         "freq_scale": str(p.get("freq_scale", "log")),
         "section": sec.span,
+        **({"channel": ch, "channel_name": channel_name(ch, n_orig)} if n_orig > 1 else {}),
     }
 
 
@@ -580,8 +637,9 @@ def _compute_octave_bands(entry: AudioEntry, weighting: str = "Z",
 
 
 def compute_octave_bands(entry: AudioEntry, weighting: str = "Z",
-                        t0: Optional[float] = None, t1: Optional[float] = None) -> Dict[str, Any]:
-    return _both_channels(entry, _compute_octave_bands, ("levels_db",), weighting, t0, t1)
+                        t0: Optional[float] = None, t1: Optional[float] = None,
+                        channel: Optional[int] = None, channel2: Optional[int] = None) -> Dict[str, Any]:
+    return _both_channels(entry, _compute_octave_bands, ("levels_db",), weighting, t0, t1, channel=channel, channel2=channel2)
 
 
 # ── Envelope ──────────────────────────────────────────────────────────────────
@@ -648,16 +706,17 @@ def _compute_envelope(
 
 
 def compute_envelope(entry: AudioEntry, smoothing_ms: float = 0.0, lpf_hz: float | None = None,
-                     t0: Optional[float] = None, t1: Optional[float] = None) -> Dict[str, Any]:
+                     t0: Optional[float] = None, t1: Optional[float] = None,
+                     channel: Optional[int] = None, channel2: Optional[int] = None) -> Dict[str, Any]:
     return _both_channels(entry, _compute_envelope, ("signal", "envelope", "f_env", "env_spec_db"),
-                          smoothing_ms, lpf_hz, t0, t1)
+                          smoothing_ms, lpf_hz, t0, t1, channel=channel, channel2=channel2)
 
 
 # ── Psychoacoustic metrics ────────────────────────────────────────────────────
 
-def _calibrated_mono(entry: AudioEntry) -> np.ndarray:
-    """Return mono signal scaled to Pa if calibration is set, else normalised float."""
-    mono = _mono(entry.data)
+def _calibrated_mono(entry: AudioEntry, channel: int = 0) -> np.ndarray:
+    """One channel of the signal (the first by default), scaled to Pa if calibration is set, else normalised float."""
+    mono = _mono(entry.data, channel)
     if entry.calibration_pa is not None:
         mono = mono * entry.calibration_pa
     return mono
@@ -665,17 +724,18 @@ def _calibrated_mono(entry: AudioEntry) -> np.ndarray:
 
 def compute_metric(entry: AudioEntry, metric_key: str, field_type: str = "free",
                    t0: Optional[float] = None, t1: Optional[float] = None,
-                   cancelled: Optional[Any] = None, job: str = "", precision: str = "exact") -> Dict[str, Any]:
-    """Dispatch to the correct psychoacoustic computation (on the whole file, or on one section of it).
+                   cancelled: Optional[Any] = None, job: str = "", precision: str = "exact", channel: int = 0) -> Dict[str, Any]:
+    """Dispatch to the correct psychoacoustic computation (on the whole file, or on one section of it), on one channel (default: the first).
 
     precision="fast" only matters for Tonality ECMA-418-2 (an approximate, faster calculation); every other
     metric ignores it, so it never splits their cache.
     """
     check_metric_not_removed(metric_key)        # before the cache: a result restored from an old session is never served
+    channel = check_channel(entry, channel)
     sec = _section(entry, t0, t1)
     cal_tag = f"cal{entry.calibration_pa:.6f}" if entry.calibration_pa else "raw"
     fast = metric_key == "tonality_ecma" and str(precision).lower() == "fast"
-    cache_key = f"metric_{metric_key}_{field_type}_{cal_tag}" + ("_fast" if fast else "")
+    cache_key = f"metric_{metric_key}_{field_type}_{cal_tag}" + ("_fast" if fast else "") + (f"_ch{channel}" if channel else "")   # channel 0 keeps the keys of older sessions
     if not sec.whole:
         cache_key += f"|s{sec.start}-{sec.end}"            # sample indices: the same section always hits the same entry
     # Without a calibration full scale is taken as 1 Pa (about 94 dB SPL): the result says so, the UI shows a warning.
@@ -701,7 +761,7 @@ def compute_metric(entry: AudioEntry, metric_key: str, field_type: str = "free",
         part = sec.entry
         limits.check_budget(metric_key, part.duration_s, part.sample_rate, audio_ram_mb(),
                             time_kind="tonality_ecma_fast" if fast else None)
-        mono = _calibrated_mono(part)
+        mono = _calibrated_mono(part, channel)
         sr   = part.sample_rate
         started = time.monotonic()
         result = _dispatch_metric(mono, sr, metric_key, field_type=field_type, fast=fast)
@@ -713,6 +773,7 @@ def compute_metric(entry: AudioEntry, metric_key: str, field_type: str = "free",
             _remember_section(entry, cache_key)
         _add_statistics(result)
         result["calibrated"] = calibrated
+        _label_channel(result, entry, channel)
         if metric_key in _T_LABELS:
             result.setdefault("t_label", _T_LABELS[metric_key])
         entry._cache[cache_key] = result

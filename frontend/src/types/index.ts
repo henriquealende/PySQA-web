@@ -43,7 +43,7 @@ export interface SpectrogramParams {
   freq_scale: string
   fmax: number | null
   dyn_range: number
-  channel?: number        // 0 = left (default), 1 = right
+  channel?: number        // which of the channels shown: 0 = the first (default), 1 = the second
 }
 
 export interface EnvelopeParams {
@@ -82,12 +82,16 @@ export interface BatchRow {
   section: Section | null
   calSens: number | null
   uncalibrated: boolean
+  channelIndex?: number           // the same channel as a number from 0 (the API's)
+  channel?: string                // the channel the metrics were computed on ("L", "R", "3"); only for a file with more than one channel
   raw?: Record<string, Partial<Record<BatchStat, number | null>>>
   [metric: string]: any
 }
 export interface BatchResult { rows: BatchRow[]; keys: string[]; skipped: BatchSkip[] }
 
 export interface MetricResult {
+  channel?: number                   // which channel of the file the metric was computed on (from 0); absent for a mono file
+  channel_name?: string              // "L" / "R" for a stereo file, "3" ... for more channels
   global?: number
   calibrated?: boolean               // false: no microphone calibration, so full scale was taken as 1 Pa
   stats?: MetricStats
@@ -125,7 +129,8 @@ export interface WaveformData {
   reduced?: boolean      // true: min and max of each bucket, interleaved (long signals)
   calibrated?: boolean   // amplitude is in Pa instead of full scale
   stats?: WaveStats | null
-  channels?: { name: string; amplitude: number[]; peak: number; stats?: WaveStats | null }[]   // left and right of a file with two channels
+  channels?: { name: string; index?: number; amplitude: number[]; peak: number; stats?: WaveStats | null }[]   // the two channels shown
+  channel?: number; channel_name?: string   // the (first) channel shown, for a file with more than one channel
   duration_s: number
   sample_rate: number
 }
@@ -147,7 +152,8 @@ export interface SpectrumUsed {
 export interface SpectrumData {
   freqs: number[]
   magnitude_db: number[]  // first channel; per-bucket peak when the spectrum was reduced for plotting
-  channels?: { name: string; magnitude_db: number[] }[]   // left and right, only for a file with two or more channels
+  channels?: { name: string; index?: number; magnitude_db: number[] }[]   // the two channels shown, only when two are shown
+  channel?: number; channel_name?: string
   calibrated?: boolean
   scaling?: 'spectrum' | 'psd'
   unit?: string                                            // dB SPL | dB re (20 µPa)²/Hz | dBFS | dBFS/Hz
@@ -158,7 +164,8 @@ export interface SpectrumData {
 export interface OctaveData {
   centres_hz: number[]
   levels_db: (number | null)[]
-  channels?: { name: string; levels_db: (number | null)[] }[]
+  channels?: { name: string; index?: number; levels_db: (number | null)[] }[]
+  channel?: number; channel_name?: string
   calibrated?: boolean
   section?: Section | null
 }
@@ -175,6 +182,7 @@ export interface SpectrogramData {
   cmap?: string
   freq_scale?: string
   section?: Section | null
+  channel?: number; channel_name?: string
 }
 
 export interface EnvelopeData {
@@ -184,7 +192,8 @@ export interface EnvelopeData {
   envelope: number[]
   f_env: number[]
   env_spec_db: number[]
-  channels?: { name: string; signal: number[]; envelope: number[]; f_env: number[]; env_spec_db: number[] }[]
+  channels?: { name: string; index?: number; signal: number[]; envelope: number[]; f_env: number[]; env_spec_db: number[] }[]
+  channel?: number; channel_name?: string
   section?: Section | null
 }
 

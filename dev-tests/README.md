@@ -25,6 +25,8 @@ dist folder (encoded `..` segments), normal files, `/assets` and SPA routes stil
 
 `test_formats` (no server, `TestClient`): the upload reads WAV, FLAC and AIFF with one reader (`utils/audio_io.py`): bit-for-bit the numbers of the previous scipy reader for 8/16/24/32-bit integer and 32/64-bit float WAV (extreme samples included); FLAC 16/24-bit equals the WAV of the same samples (waveform, spectrum, metric), is stored and streamed as it came; AIFF is rewritten as float WAV; MP3/Ogg (also renamed to .wav) and damaged files are refused with a readable 400; the limits act from the header; a FLAC session survives a restart and the re-upload of the stored original; 64-bit PCM WAV still loads through the scipy fallback.
 
+`test_multichannel` (no server, `TestClient`): a 4-channel file with a tone per channel: spectrum, spectrogram, 1/3 octave, envelope and waveform of channel k show tone k, pairs of channels, names L/R for stereo and 1..N otherwise; a metric (TNR, loudness) on channel k sees tone k, the cache keeps one result per channel (channel 0 keeps the old key); an invalid channel is a translated 400 on every endpoint that takes one (and a skipped Batch item); the memory budget counts every channel; filter/window/weighting/loudness adjustment keep four independent channels; playback of >2 channels, the export metadata and a restart.
+
 `test_channels` (no server): filter, window, weighting and loudness adjustment keep both channels of a stereo file independent (the loudness gain comes from
 the louder channel and is the same on both, so the interaural level difference stays), and metric results carry the `calibrated` flag.
 

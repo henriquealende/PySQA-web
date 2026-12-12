@@ -63,6 +63,7 @@ export default {
   'plot.trace.waveform': 'Waveform',
   'plot.channel.aria': 'Spectrogram channel',
   'plot.trace.left': 'Left (L)',
+  'plot.trace.channel': 'Channel {n}',
   'plot.trace.right': 'Right (R)',
   'plot.trace.spectrum': 'Spectrum',
   'plot.trace.timeVarying': 'Time-varying',

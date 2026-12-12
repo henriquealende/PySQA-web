@@ -12,6 +12,7 @@ import { AudioFile, ViewMode, MetricKey, FieldType } from '../../types'
 import FileDropzone from '../../components/FileDropzone'
 import ImportCallout from '../../components/ImportCallout'
 import ChannelNotice from '../../components/ChannelNotice'
+import ChannelSection from '../../components/ChannelSection'
 import FitHint from '../../components/FitHint'
 import TonalityPrecisionSelect from '../../components/TonalityPrecision'
 import BugReportButton from '../../components/BugReportButton'
@@ -25,6 +26,8 @@ import MetricSelector, { fieldTypeMetricList } from '../../components/MetricSele
 import AudioPlayer from '../../components/AudioPlayer'
 import ExportModal from '../../components/ExportModal'
 import { useT } from '../../i18n'
+import { channelName, normalizeSel } from '../../utils/channels'
+import { getStreamUrl } from '../../api/audioApi'
 
 // Plotly is the heaviest part of the app: load it only when a chart is first needed
 const PlotPanel = lazy(() => import('../../components/PlotPanel'))
@@ -46,7 +49,7 @@ export default function PostProcessingPage() {
   const t = useT()
   const {
     sessionId, files: allFiles, selectedId,
-    viewMode, metricKey, fieldType, calibrations, fsVoltages, compareIds,
+    viewMode, metricKey, fieldType, calibrations, fsVoltages, compareIds, channelSel,
     addFiles, removeFile, selectFile,
     setViewMode, setMetricKey, setFieldType, setCalibration,
   } = useStore()
@@ -62,9 +65,7 @@ export default function PostProcessingPage() {
   // The files heard with A/B and the keys 1-8: the selected file first, then the ones compared with it
   const cmpSet       = useCompare()
   const listenFiles  = useMemo(() => (selectedFile ? [selectedFile, ...compareIds.map(id => files.find(f => f.audio_id === id)).filter((f): f is AudioFile => !!f && f.audio_id !== selectedFile.audio_id)] : []), [selectedFile, compareIds, files])
-  const streamUrl    = selectedFile
-    ? `/api/audio/${sessionId}/${selectedFile.audio_id}/stream`
-    : null
+  const streamUrl    = selectedFile ? getStreamUrl(sessionId, selectedFile.audio_id) : null      // a file with more than two channels is played as the channels shown (channelSel)
 
   const handleFiles = useCallback(async (rawFiles: File[], opts?: { role?: 'calibrator' }): Promise<AudioFile[]> => {
     setUploading(true); setUploadError('')
@@ -144,7 +145,7 @@ export default function PostProcessingPage() {
               onChange={(k) => { setMetricKey(k); if (k !== 'none') setViewMode('normal') }}
               disabled={!selectedId}
             />
-            {(selectedFile?.channels ?? 1) > 1 && metricKey !== 'none' && <ChannelNotice />}
+            {(selectedFile?.channels ?? 1) > 1 && metricKey !== 'none' && <ChannelNotice audioId={selectedFile!.audio_id} />}
             <FitHint />
           </div>
 
@@ -168,6 +169,13 @@ export default function PostProcessingPage() {
 
           <CompareSelect />
         </SideSection>
+
+        {cmpSet.list.some(c => (files.find(f => f.audio_id === c.id)?.channels ?? 1) > 1) && (
+          <SideSection id="channels" title={t('pp.ch.title')}
+            summary={selectedFile && selectedFile.channels > 1 ? t('pp.ch.summary', { ch: channelName(normalizeSel(channelSel[selectedFile.audio_id], selectedFile.channels).metric, selectedFile.channels) }) : undefined}>
+            <ChannelSection />
+          </SideSection>
+        )}
 
         {selectedId && (
           <SideSection
@@ -245,7 +253,7 @@ export default function PostProcessingPage() {
             </div>
             {selectedFile && (
               <AudioPlayer src={streamUrl} fileName={selectedFile.name} refColor={cmpSet.ref?.color}
-                alts={listenFiles.slice(1).map(f => ({ src: `/api/audio/${sessionId}/${f.audio_id}/stream`, name: f.name, letter: cmpSet.byId[f.audio_id]?.letter ?? '?', color: cmpSet.byId[f.audio_id]?.color ?? '' }))}
+                alts={listenFiles.slice(1).map(f => ({ src: getStreamUrl(sessionId, f.audio_id), name: f.name, letter: cmpSet.byId[f.audio_id]?.letter ?? '?', color: cmpSet.byId[f.audio_id]?.color ?? '' }))}
                 onError={() => { void restoreSession(sessionId) }} />
             )}
           </div>

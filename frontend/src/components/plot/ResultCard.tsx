@@ -254,6 +254,8 @@ export default function ResultCard({ metricKey, rows, isBark, isHMS }: { metricK
           if (r.d?.calibrated === false) return <span key={r.f.id} className={clsx(chip, 'border-amber-700/50 bg-amber-900/40 text-amber-300')}>{r.f.letter}: {t('plot.card.uncalibrated')}</span>
           return !uncal && c && c !== calA ? <span key={r.f.id} className={clsx(chip, 'border-blue-500/40 bg-blue-500/10 text-blue-300')}>{r.f.letter}: {c}</span> : null
         })}
+        {A.channel_name && <span className={clsx(chip, 'border-border text-muted')} data-testid="channel-chip">{others.length ? 'A: ' : ''}{t('pp.ch.chip', { name: A.channel_name })}</span>}
+        {others.filter(r => r.d?.channel_name).map(r => <span key={r.f.id} className={clsx(chip, 'border-border text-muted')}>{r.f.letter}: {t('pp.ch.chip', { name: r.d!.channel_name! })}</span>)}
         {FIELD_METRICS.has(metricKey) && <span className={clsx(chip, 'border-border text-muted')}>{fieldType === 'free' ? t('pp.page.freeField') : t('pp.page.diffuse')}</span>}
         <span className={clsx(chip, 'border-border text-muted')}>{sectionText}</span>
         {others.filter(r => r.f.section && sectionOf(r.f) !== sectionText).map(r => <span key={r.f.id} className={clsx(chip, 'border-border text-muted')}>{r.f.letter}: {sectionOf(r.f)}</span>)}

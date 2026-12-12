@@ -147,11 +147,13 @@ async function doRehydrate() {
   const calibrations: Record<string, number | null> = {}
   const fsVoltages: Record<string, number> = {}
   const roles: Record<string, AudioFile['role']> = {}
+  const channelSel: Record<string, { metric: number; view: number[] }> = {}
   live.forEach((r) => {
+    if (r.channels) channelSel[r.audioId] = r.channels
     if (r.calibration) { calibrations[r.audioId] = r.calibration.sensitivityMvPa; fsVoltages[r.audioId] = r.calibration.fsVoltage }
     if (r.role) roles[r.audioId] = r.role
   })
-  useStore.getState().hydrate(shown, calibrations, fsVoltages, roles)
+  useStore.getState().hydrate(shown, calibrations, fsVoltages, roles, channelSel)
 }
 
 /** Bring the file list back after a page reload (or after the server lost it). Runs once. */

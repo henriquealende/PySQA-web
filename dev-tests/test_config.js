@@ -56,6 +56,22 @@ const l = handoffCalibration(null, { sensitivityMvPa: 10, fsVoltage: 4 })
 check('handoff: an uncalibrated recording gets the "files added later" calibration with its voltage', l.sensitivityMvPa === 10 && l.fsVoltage === 4)
 check('handoff: nothing to apply', handoffCalibration(undefined, null) === null && handoffCalibration(0, null) === null)
 
+// Channels: the choice of a file with several channels is saved by file name, read back, and a damaged one is dropped
+const { normalizeSel, toggleViewChannel, defaultSel, channelName, sameSel } = loadTs('utils/channels.ts')
+const chCfg = buildConfig({ ...state, channelSel: { a: { metric: 2, view: [2, 3] } } })
+check('config: a channel choice is written for its file only', chCfg.files[0].channels && chCfg.files[0].channels.metric === 2 && !chCfg.files[1].channels, JSON.stringify(chCfg.files.map(f => f.channels)))
+const chBack = parseConfig(JSON.stringify(chCfg), cur)
+check('config: the channel choice round trips', JSON.stringify(chBack.files[0].channels) === '{"metric":2,"view":[2,3]}' && !chBack.files[1].channels)
+const chBad = JSON.parse(JSON.stringify(chCfg)); chBad.files[0].channels = { metric: -1, view: [1.5, 'x'] }; chBad.files[1].channels = { metric: 1, view: [7, 7, 8, 9] }
+const chBadBack = parseConfig(JSON.stringify(chBad), cur)
+check('config: an invalid channel choice is dropped, a long view list is cut to two', !chBadBack.files[0].channels && JSON.stringify(chBadBack.files[1].channels) === '{"metric":1,"view":[7,8]}', JSON.stringify(chBadBack.files.map(f => f.channels)))
+check('config: a file saved before channels existed has none', !parseConfig(JSON.stringify(cfg), cur).files[0].channels)
+check('channels: a choice that refers to channels the file does not have is corrected', JSON.stringify(normalizeSel({ metric: 9, view: [8, 1, 2] }, 4)) === '{"metric":0,"view":[1,2]}' && JSON.stringify(normalizeSel({ metric: 3, view: [9] }, 4)) === '{"metric":3,"view":[0,1]}')
+check('channels: mono and no choice use channel 0; stereo and more show the first two', JSON.stringify(defaultSel(1)) === '{"metric":0,"view":[0]}' && JSON.stringify(defaultSel(8)) === '{"metric":0,"view":[0,1]}' && JSON.stringify(normalizeSel(null, 4)) === '{"metric":0,"view":[0,1]}')
+check('channels: toggling shows at most two, keeps at least one', JSON.stringify(toggleViewChannel({ metric: 0, view: [0, 1] }, 2).view) === '[1,2]' && JSON.stringify(toggleViewChannel({ metric: 0, view: [0, 1] }, 0).view) === '[1]' && JSON.stringify(toggleViewChannel({ metric: 0, view: [1] }, 1).view) === '[1]' && JSON.stringify(toggleViewChannel({ metric: 0, view: [1] }, 3).view) === '[1,3]')
+check('channels: L and R for two channels, numbers from 1 otherwise', channelName(0, 2) === 'L' && channelName(1, 2) === 'R' && channelName(0, 4) === '1' && channelName(3, 4) === '4')
+check('channels: sameSel compares metric and order of the view', sameSel({ metric: 1, view: [0, 1] }, { metric: 1, view: [0, 1] }) && !sameSel({ metric: 1, view: [0, 1] }, { metric: 1, view: [1, 0] }))
+
 // Roles
 const fs = state.files
 check('roles: calibrator recordings are not analysis files', analysisFiles(fs).length === 3 && calibratorFiles(fs).length === 1 && !isAnalysis(fs[2]))
