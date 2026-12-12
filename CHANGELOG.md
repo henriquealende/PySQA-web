@@ -9,6 +9,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-12
+
+Phase 3C (listening test), the home page and the project registry. Pull requests #59, #63, #64, #66 and #67.
+
 ### Added
 - **Roadmap page** (`/roadmap`, side navigation above Documentation): what each module does today and the phases ahead, with the
   live state of each task read from the GitHub issues (open, in progress, awaiting decision, done) and what is being worked on now.
