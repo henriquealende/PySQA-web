@@ -27,7 +27,6 @@ A `main` guarda só o que faz o app funcionar e a sua documentação: planos, au
 | O que mudou em cada versão | `CHANGELOG.md` | cada PR escreve em *Unreleased* |
 | O que foi publicado | Tags `vX.Y.Z` e *Releases* no GitHub | automático (`.github/workflows/release.yml`) |
 | O site no ar | Render, a partir da `main` | automático |
-| Auditorias e planos antigos | fora da `main` desde 12/12/2026 (estão no histórico do git, links nas issues) | cada tarefa que saiu deles é uma issue |
 
 ## Rótulos (labels)
 
@@ -43,7 +42,7 @@ Cada issue leva **um tipo**, **uma área** e, depois da triagem, **uma prioridad
 
 ## Fases (milestones)
 
-As fases seguem a [auditoria de dezembro de 2026](https://github.com/henriquealende/PySQA-web/blob/ba0887e/AUDITORIA_2026-12.md#7-decisões-12122026-e-mapa-de-desenvolvimento). Concluídas: 0, 1, 2 e 2D + 3A
+Concluídas: 0, 1, 2 e 2D + 3A
 (versões 0.2.0 a 0.4.0). Abertas:
 
 | Milestone | O que é |

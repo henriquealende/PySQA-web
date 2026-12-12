@@ -10,7 +10,7 @@ Repositório = esta pasta (`PySQA web`). Deploy: Render (`render.yaml`), um úni
 | `backend/routers/` | `audio`, `processing`, `export`, `frf`, `feedback`, `auralization`, `limits_info` (`/api/limits/table` e `/estimate`: o que cabe neste servidor, dito antes de calcular) | em uso |
 | `backend/services/` | `audio_service`, `session_store`, `frf_service` | em uso |
 | `backend/processing/` | filtros e janelamento | em uso |
-| `backend/auralization/` | HRTF (SOFA e modelo esférico), respostas de sala (RIR/BRIR) com parâmetros ISO 3382, sala sintética e ruído de fundo (cenários rápidos), fone (compensar/simular a partir de CSV), nível em dB SPL, cadeia de renderização, catálogo de bases abertas com licença | em uso (fases 1 e 2; plano em `PLANO_PREPARACAO_AUDIOS.md`) |
+| `backend/auralization/` | HRTF (SOFA e modelo esférico), respostas de sala (RIR/BRIR) com parâmetros ISO 3382, sala sintética e ruído de fundo (cenários rápidos), fone (compensar/simular a partir de CSV), nível em dB SPL, cadeia de renderização, catálogo de bases abertas com licença | em uso |
 | `backend/psychoacoustics/` | loudness, sharpness, roughness, tonalidade, IPM (`mpi.py`), `fluctuation_ecma.py` (FS ECMA-418-2), `levels.py` (LAF/LAS IEC 61672-1, LN, LCpeak, SEL), `modulation.py` (espectro de modulação por banda crítica), `extra_metrics.py` (sharpness Aures/Bismarck/Fastl, TNR/PR ECMA-74, SII ANSI S3.5, via MoSQITo) | em uso |
 | `backend/utils/` | `lang`, `limits`, `samples`, `audio_io` (leitor único dos formatos aceitos: WAV, FLAC, AIFF, via libsndfile; teste em `dev-tests/test_formats.py`), `reference_sounds` (biblioteca de sons de referência gerados em código; servida por `routers/reference_sounds.py` em `/api/reference-sounds`, mostrada em Documentação > Validação por `components/ReferenceSounds.tsx`) | em uso |
 | `backend/services/calibrator_service.py` | sensibilidade (mV/Pa) a partir de uma gravação de calibrador acústico (`POST /api/audio/{sessão}/{áudio}/calibrator`; teste em `dev-tests/test_calibrator.py`) | em uso |
@@ -25,9 +25,7 @@ Repositório = esta pasta (`PySQA web`). Deploy: Render (`render.yaml`), um úni
 
 ## Fora da `main`
 
-Planos, auditorias e notas de trabalho não ficam no repositório: cada tarefa é uma issue (ver `CONTRIBUTING.md`). Removidos em 12/12/2026,
-e ainda no histórico do git (commit `ba0887e`): `AUDITORIA_2026-12.md`, `PLANO_PREPARACAO_AUDIOS.md`, `docs/IPM_AUDITORIA.md`,
-`docs/IPM_PROPOSTAS_TESE.md`, `start_share.bat` (túnel ngrok, anterior ao Render) e `dev-tests/archive/` (diagnósticos de uso único).
+Planos, auditorias e notas de trabalho não ficam no repositório: cada tarefa é uma issue (ver `CONTRIBUTING.md`).
 Arquivos locais ignorados pelo git: `backend/tmp_sessions/` (sessões; apagar com o servidor parado), `backend/feedback/` (relatos de bug).
 
 ## Dependências

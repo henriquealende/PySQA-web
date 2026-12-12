@@ -17,8 +17,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   workflow that tags every new version after CI passes.
 
 ### Removed
-- Plans, audits and work notes are no longer kept on `main` (their tasks are GitHub issues): `AUDITORIA_2026-12.md`,
-  `PLANO_PREPARACAO_AUDIOS.md`, `docs/IPM_*.md`; also the obsolete ngrok script `start_share.bat` and `dev-tests/archive/`.
+- Plans, audits and work notes are no longer kept on `main` (their tasks are GitHub issues); also the obsolete ngrok script and one-off diagnostics.
 
 ### Changed
 - Render deploys `main` only after the GitHub checks pass (`autoDeployTrigger: checksPass` in `render.yaml`).
