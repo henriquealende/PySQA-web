@@ -194,8 +194,10 @@ export default function PostProcessingDocEn() {
           />
           <Callout kind="info">
             There is an unavoidable trade-off: long blocks resolve frequency well and time poorly; short blocks do the opposite. The
-            image shows the relative level (in full scale), not calibrated values in pascals. With more than 400 blocks, PySQA
-            shows one every <em>k</em> to limit the size of the data.
+            colour is the level of the RMS value of each line, on the same scale as the spectrum: <strong>dB SPL</strong> if the file is calibrated (a 1 Pa RMS tone reads 94 dB,
+            whatever the NFFT or the window), or <strong>dBFS</strong> if it is not (0 dBFS is a maximum-amplitude tone); the colour bar title says which. With more than 400 time columns, PySQA
+            groups the columns and shows, for each frequency, the <em>largest</em> value of the group, so a click of a few milliseconds does not disappear from the image
+            (before, one column in every <em>k</em> was dropped).
           </Callout>
         </Section>
 

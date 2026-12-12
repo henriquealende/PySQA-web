@@ -195,8 +195,10 @@ export default function PostProcessingDoc() {
           />
           <Callout kind="info">
             Há um compromisso inevitável: blocos longos resolvem bem a frequência e mal o tempo; blocos curtos fazem o contrário. A
-            imagem mostra o nível relativo (em fundo de escala), não valores calibrados em pascais. Com mais de 400 blocos, o PySQA
-            mostra um a cada <em>k</em> para limitar o tamanho dos dados.
+            cor é o nível do valor eficaz de cada linha, na mesma escala do espectro: <strong>dB SPL</strong> se o arquivo está calibrado (um tom de 1 Pa eficaz aparece com 94 dB,
+            qualquer que seja a NFFT ou a janela), ou <strong>dBFS</strong> se não está (0 dBFS é um tom de amplitude máxima); o título da barra de cores diz qual. Com mais de 400 colunas de tempo, o PySQA
+            agrupa as colunas e mostra, para cada frequência, o <em>maior</em> valor do grupo, de modo que um estalo de poucos milissegundos não desaparece da imagem
+            (antes, uma coluna a cada <em>k</em> era descartada).
           </Callout>
         </Section>
 

@@ -203,6 +203,7 @@ def _both_channels(entry: AudioEntry, fn, keys: Tuple[str, ...], *args, **kwargs
 # ── Waveform ──────────────────────────────────────────────────────────────────
 
 _SPECTRUM_MAX_POINTS = 2_400
+_SPECTROGRAM_MAX_COLUMNS = 400   # time columns sent to the plot
 
 # Peak-preserving reduction for plotting. Plain decimation (x[::step]) drops whatever
 # falls between the kept samples: a clipped burst or a narrow tone can vanish from the
@@ -469,9 +470,12 @@ def compute_spectrogram(entry: AudioEntry, params: dict | None = None,
                 "kaiser": "kaiser", "flattop": "flattop", "boxcar": "boxcar"}
     win_scipy = _WIN_MAP.get(win_name, "hann")
 
-    mono = _mono(entry.data)
+    mono = np.asarray(_mono(entry.data), dtype=np.float64)
     sr   = entry.sample_rate
     n    = len(mono)
+    calibrated = entry.calibration_pa is not None
+    if calibrated:
+        mono = mono * entry.calibration_pa          # Pa: the levels below are dB SPL re 20 uPa
 
     nperseg  = min(nfft, n // 2) if n > nfft else max(64, n // 4)
     noverlap = int(nperseg * overlap / 100.0)
@@ -481,10 +485,15 @@ def compute_spectrogram(entry: AudioEntry, params: dict | None = None,
         win_array = _sp.get_window(("kaiser", kaiser_beta), nperseg)
     else:
         win_array = _sp.get_window(win_scipy, nperseg)
+    # scaling="spectrum": mean square of a stationary sine in each line (2|X|^2 / sum(w)^2), as in the spectrum view, so the
+    # level of a tone does not depend on NFFT or on the window: 1 Pa RMS reads 94 dB SPL. Uncalibrated, 0 dBFS is a full-scale sine.
     f, t, Sxx = scipy_spectrogram(mono, fs=sr, window=win_array,
                                    nperseg=nperseg, noverlap=noverlap,
-                                   scaling="spectrum", mode="magnitude")
-    Sxx_db = 20.0 * np.log10(np.maximum(Sxx, 1e-12))
+                                   scaling="spectrum", mode="psd")
+    ref = 20e-6 if calibrated else 1.0
+    if not calibrated:
+        Sxx = 2.0 * Sxx
+    Sxx_db = 10.0 * np.log10(np.maximum(Sxx / (ref * ref), 1e-24))
     vmax   = float(np.max(Sxx_db))
     vmin   = vmax - dyn_range
 
@@ -494,10 +503,15 @@ def compute_spectrogram(entry: AudioEntry, params: dict | None = None,
     f         = f[:f_idx]
     Sxx_db    = Sxx_db[:f_idx, :]
 
-    if Sxx_db.shape[1] > 400:
-        step   = Sxx_db.shape[1] // 400
-        t      = t[::step]
-        Sxx_db = Sxx_db[:, ::step]
+    # Too many columns for the plot: each group of columns keeps, per frequency, its loudest frame (max pooling), so a short
+    # click survives. Plain decimation (the old [::step]) dropped the frames between the kept ones.
+    max_cols = _SPECTROGRAM_MAX_COLUMNS
+    reduced = Sxx_db.shape[1] > max_cols
+    if reduced:
+        idx  = _bucket_edges(Sxx_db.shape[1], max_cols)
+        ends = np.append(idx[1:], Sxx_db.shape[1])
+        Sxx_db = np.maximum.reduceat(Sxx_db, idx, axis=1)
+        t = (t[idx] + t[ends - 1]) / 2.0
 
     return {
         "t": np.round(t + sec.offset_s, 6).tolist(),
@@ -506,6 +520,10 @@ def compute_spectrogram(entry: AudioEntry, params: dict | None = None,
         "power_db": np.round(np.maximum(Sxx_db, vmin), 1).tolist(),
         "z_min": vmin,
         "z_max": vmax,
+        "calibrated": calibrated,
+        "unit": "dB SPL" if calibrated else "dBFS",
+        "scaling": "spectrum",          # RMS level of each line (as the spectrum view)
+        "reduced": reduced,             # True: each column is the per-frequency maximum of a group of frames
         "cmap": str(p.get("cmap", "magma")),
         "freq_scale": str(p.get("freq_scale", "log")),
         "section": sec.span,

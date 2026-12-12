@@ -970,8 +970,8 @@ function SpectrogramView({ sessionId, audioId, section }: { sessionId: string; a
       {!data ? <Spinner /> : (
         <Plot data={[{ x: data.t, y: data.f, z: data.power_db, type: 'heatmap', colorscale,
           zmin: data.z_min, zmax: data.z_max,
-          colorbar: { title: 'dB', thickness: 12, len: 0.8, tickfont: { size: 9, color: '#8ab4c9' } },
-          hovertemplate: '%{x:.3f} s — %{y:.0f} Hz — %{z:.1f} dB<extra></extra>' } as any]}
+          colorbar: { title: data.unit ?? 'dB', thickness: 12, len: 0.8, tickfont: { size: 9, color: '#8ab4c9' } },
+          hovertemplate: `%{x:.3f} s — %{y:.0f} Hz — %{z:.1f} ${data.unit ?? 'dB'}<extra></extra>` } as any]}
           layout={{ ...BASE_LAYOUT, margin: { l: 58, r: 64, t: 32, b: 48 },
             xaxis: { ...BASE_LAYOUT.xaxis, title: t('plot.axis.time') },
             yaxis: { ...BASE_LAYOUT.yaxis, title: t('plot.axis.frequency'), type: yAxisType as any } }}

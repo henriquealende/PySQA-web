@@ -144,6 +144,9 @@ export interface SpectrogramData {
   power_db: number[][]
   z_min: number
   z_max: number
+  calibrated?: boolean
+  unit?: string          // dB SPL (calibrated) or dBFS: the level of the RMS value of each line, as in the spectrum
+  reduced?: boolean      // the time axis was reduced: each column is the per-frequency maximum of a group of frames
   cmap?: string
   freq_scale?: string
   section?: Section | null
