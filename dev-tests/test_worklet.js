@@ -26,8 +26,10 @@ function run(path, clipBlock) {
   return messages.filter(m => m.type === 'level').map(m => m.peak)
 }
 
-const file = process.argv[2]
+const file = process.argv[2]      // path of frontend/public/recorder-processor.js
+if (!file) { console.error('usage: node test_worklet.js <recorder-processor.js>'); process.exit(2) }
 const peaks = run(file, 7)           // block 7 is NOT the one that lands on a report boundary
 const seenClip = peaks.some(p => p >= 0.999)
 console.log(file.split(/[\\/]/).slice(-2).join('/'), '-> level reports:', peaks.map(p => p.toFixed(2)).join(' '), '| clip seen:', seenClip)
-process.exit(0)
+if (!seenClip) console.log('FAIL: a clipped sample between report boundaries was not reported')
+process.exit(seenClip ? 0 : 1)

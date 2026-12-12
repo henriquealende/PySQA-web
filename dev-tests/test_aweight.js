@@ -1,6 +1,8 @@
 // The A-weighting filter of the recorder worklet against the values of IEC 61672 (nominal, dB)
 const fs = require('fs'), vm = require('vm')
-const file = process.argv[2]
+const file = process.argv[2]      // path of frontend/public/recorder-processor.js
+if (!file) { console.error('usage: node test_aweight.js <recorder-processor.js>'); process.exit(2) }
+let unstable = false
 const NOMINAL = { 31.5: -39.4, 63: -26.2, 125: -16.1, 250: -8.6, 500: -3.2, 1000: 0, 2000: 1.2, 4000: 1.0, 8000: -1.1, 12500: -4.3, 16000: -6.6 }
 
 let worst = 0
@@ -19,6 +21,8 @@ for (const rate of [44100, 48000, 96000]) {
   }
   // stability: every pole inside the unit circle
   const stable = stages.every(s => Math.abs(s.a2) < 1 && Math.abs(s.a1) < 1 + s.a2)
+  if (!stable) unstable = true
   console.log(`fs=${rate} stable=${stable}\n  ` + row.join('\n  '))
 }
 console.log('worst deviation up to 10 kHz: ' + worst.toFixed(2) + ' dB')
+if (unstable || worst > 1.0) { console.log('FAIL: filter unstable or more than 1 dB from the nominal values'); process.exit(1) }

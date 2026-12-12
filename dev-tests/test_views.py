@@ -100,3 +100,4 @@ sz = lambda o: len(json.dumps(o)) / 1e3
 print(f"payload: waveform {sz(wfc):.0f} KB, spectrum {sz(sp):.0f} KB, envelope {sz(env):.0f} KB")
 t0 = time.time(); svc.compute_spectrum(entry(0.3 * rng.standard_normal(60 * SR))); print(f"spectrum of 60 s: {time.time()-t0:.2f} s")
 print("FAILS:", fails)
+sys.exit(1 if fails else 0)

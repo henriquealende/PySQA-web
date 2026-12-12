@@ -868,8 +868,8 @@ function MetricView({ sessionId, audioId, metricKey, compareId, compareName, sec
         <div className={pickCls(mv === 'time')}>
         <Plot data={timeTraces}
           layout={{ ...BASE_LAYOUT, margin: { ...BASE_LAYOUT.margin, t: 8 },
-            xaxis: { ...BASE_LAYOUT.xaxis, title: t('plot.axis.time') },
-            yaxis: { ...BASE_LAYOUT.yaxis, title: timeYLabel },
+            xaxis: { ...BASE_LAYOUT.xaxis, title: { text: t('plot.axis.time') } },
+            yaxis: { ...BASE_LAYOUT.yaxis, title: { text: timeYLabel } },
             showlegend: showLegend, legend: LEGEND_INSIDE }}
           config={PLOT_CONFIG} className="w-full h-full" useResizeHandler style={{ width:'100%', height:'100%' }} />
         </div>
@@ -884,8 +884,8 @@ function MetricView({ sessionId, audioId, metricKey, compareId, compareName, sec
         }] : [])]}
         layout={{
           ...BASE_LAYOUT, margin: { ...BASE_LAYOUT.margin, t: isBark ? 52 : 8 },
-          xaxis: { ...BASE_LAYOUT.xaxis, title: data.x_label, ...(data.x_scale === 'log' ? { type: 'log' as const } : {}) },
-          yaxis: { ...BASE_LAYOUT.yaxis, title: data.y_label },
+          xaxis: { ...BASE_LAYOUT.xaxis, title: { text: data.x_label }, ...(data.x_scale === 'log' ? { type: 'log' as const } : {}) },
+          yaxis: { ...BASE_LAYOUT.yaxis, title: { text: data.y_label } },
           shapes: [],
           annotations: noTonesNote.concat(freqPins.map(p => ({
             x: p.x, y: p.y, xref: 'x' as const, yref: 'y' as const,
@@ -992,11 +992,11 @@ function SpectrogramView({ sessionId, audioId, section }: { sessionId: string; a
       {!data ? <Spinner /> : (
         <Plot data={[{ x: data.t, y: data.f, z: data.power_db, type: 'heatmap', colorscale,
           zmin: data.z_min, zmax: data.z_max,
-          colorbar: { title: data.unit ?? 'dB', thickness: 12, len: 0.8, tickfont: { size: 9, color: '#8ab4c9' } },
+          colorbar: { title: { text: data.unit ?? 'dB' }, thickness: 12, len: 0.8, tickfont: { size: 9, color: '#8ab4c9' } },
           hovertemplate: `%{x:.3f} s — %{y:.0f} Hz — %{z:.1f} ${data.unit ?? 'dB'}<extra></extra>` } as any]}
           layout={{ ...BASE_LAYOUT, margin: { l: 58, r: 64, t: 32, b: 48 },
-            xaxis: { ...BASE_LAYOUT.xaxis, title: t('plot.axis.time') },
-            yaxis: { ...BASE_LAYOUT.yaxis, title: t('plot.axis.frequency'), type: yAxisType as any } }}
+            xaxis: { ...BASE_LAYOUT.xaxis, title: { text: t('plot.axis.time') } },
+            yaxis: { ...BASE_LAYOUT.yaxis, title: { text: t('plot.axis.frequency') }, type: yAxisType as any } }}
           config={PLOT_CONFIG} className="w-full h-full" useResizeHandler style={{ width:'100%', height:'100%' }} />
       )}
     </div>
@@ -1059,8 +1059,8 @@ function OctaveView({ sessionId, audioId, section }: { sessionId: string; audioI
           hovertemplate: `%{x} Hz — %{customdata:.1f} ${octUnit}<extra></extra>` }) as any)}
           layout={{ ...BASE_LAYOUT, barmode: 'group', showlegend: octCurves.length > 1,
             legend: LEGEND_INSIDE,
-            xaxis: { ...BASE_LAYOUT.xaxis, title: t('plot.axis.octCentre'), type: 'category', tickangle: -45, tickfont: { size: 9 } },
-            yaxis: { ...BASE_LAYOUT.yaxis, title: yLabel, range: [floorDb, topDb] }, bargap: 0.15 }}
+            xaxis: { ...BASE_LAYOUT.xaxis, title: { text: t('plot.axis.octCentre') }, type: 'category', tickangle: -45, tickfont: { size: 9 } },
+            yaxis: { ...BASE_LAYOUT.yaxis, title: { text: yLabel }, range: [floorDb, topDb] }, bargap: 0.15 }}
           config={PLOT_CONFIG} className="w-full h-full" useResizeHandler style={{ width:'100%', height:'100%' }} />
       )}
     </div>
@@ -1120,8 +1120,8 @@ function EnvelopeView({ sessionId, audioId, section }: { sessionId: string; audi
             { x: data.t, y: c.envelope, type: 'scatter' as const, mode: 'lines' as const, line: { color: c.envColor, width: 1.5 }, name: `${t('plot.trace.envelope')}${c.tag}`, hovertemplate: '%{x:.3f} s — %{y:.4f}<extra></extra>' },
           ])}
             layout={{ ...BASE_LAYOUT,
-              xaxis: { ...BASE_LAYOUT.xaxis, title: t('plot.axis.time') },
-              yaxis: { ...BASE_LAYOUT.yaxis, title: t('plot.axis.amplitude') },
+              xaxis: { ...BASE_LAYOUT.xaxis, title: { text: t('plot.axis.time') } },
+              yaxis: { ...BASE_LAYOUT.yaxis, title: { text: t('plot.axis.amplitude') } },
               legend: LEGEND_INSIDE }}
             config={PLOT_CONFIG} className="w-full h-full" useResizeHandler style={{ width:'100%', height:'100%' }} />
           </div>
@@ -1131,8 +1131,8 @@ function EnvelopeView({ sessionId, audioId, section }: { sessionId: string; audi
             hovertemplate: '%{x:.1f} Hz — %{y:.1f} dB<extra></extra>' }))}
             layout={{ ...BASE_LAYOUT, showlegend: envCurves.length > 1,
               legend: LEGEND_INSIDE,
-              xaxis: { ...BASE_LAYOUT.xaxis, title: t('plot.axis.frequency'), type: 'log' },
-              yaxis: { ...BASE_LAYOUT.yaxis, title: t('plot.axis.magnitudeDb') } }}
+              xaxis: { ...BASE_LAYOUT.xaxis, title: { text: t('plot.axis.frequency') }, type: 'log' },
+              yaxis: { ...BASE_LAYOUT.yaxis, title: { text: t('plot.axis.magnitudeDb') } } }}
             config={PLOT_CONFIG} className="w-full h-full" useResizeHandler style={{ width:'100%', height:'100%' }} />
           </div>
         </>

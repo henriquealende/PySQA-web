@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Runs every backend check of dev-tests (no-server first, then the ones that start their own server) from backend/.
+# Every script exits non-zero when it has a FAIL. Usage: bash dev-tests/run_all.sh [python]
+PY="${1:-python}"
+cd "$(dirname "$0")/../backend" || exit 2
+NOSERVER="test_static_paths test_channels test_extra_metrics test_frf test_filter_sos test_series_stats test_weighting_metrics test_views test_batch_limits
+test_octave_iec test_spectrum_welch test_spectrogram_cal test_loudness_n5 test_t_labels test_fluctuation_ecma test_provenance test_wave_stats test_ipm"
+SERVER="test_section test_ids test_export test_fidelity test_limits test_jobs test_lang test_aural"
+failed=""
+for t in $NOSERVER $SERVER; do
+  f="../dev-tests/$t.py"
+  echo "::group::$t"
+  if "$PY" "$f"; then echo "OK   $t"; else echo "FAIL $t"; failed="$failed $t"; fi
+  echo "::endgroup::"
+done
+if [ -n "$failed" ]; then echo "FAILED:$failed"; exit 1; fi
+echo "ALL BACKEND CHECKS PASSED"
