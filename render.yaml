@@ -13,6 +13,8 @@ services:
     healthCheckPath: /api/health
     autoDeployTrigger: checksPass   # deploy main only after the GitHub checks (CI) pass; see CONTRIBUTING.md, "Deploy"
     envVars:
+      - key: NODE_VERSION      # Vite 8 needs Node ^20.19 or >= 22.12 to build the frontend (issue #39)
+        value: "22"
       - key: PYSQA_MEMORY_MB    # explicit, so the limits never fall back to the 512 MB assumed when the cgroup cannot be read
         value: "2048"
       # Bug reports from the "Report a bug" button (see backend/routers/feedback.py). Set the values in the Render dashboard.
