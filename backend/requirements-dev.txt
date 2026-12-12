@@ -1,0 +1,2 @@
+# Only for the tests (fastapi.testclient / starlette.testclient need it). Render does not install this file.
+httpx2==2.13.1

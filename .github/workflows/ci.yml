@@ -14,9 +14,11 @@ jobs:
         with:
           python-version-file: .python-version
           cache: pip
-          cache-dependency-path: backend/requirements.txt
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-dev.txt
       - name: Install the backend (what Render installs)
-        run: pip install -r backend/requirements.txt
+        run: pip install -r backend/requirements.txt -r backend/requirements-dev.txt
       - name: Backend checks (no-server and server tests) and the validation suite
         run: bash dev-tests/run_all.sh python
 

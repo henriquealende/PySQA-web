@@ -18,7 +18,7 @@ Deployed on Render as one FastAPI service that also serves the built frontend. `
   (`PySQA-Web/CLAUDE.md`, `PySQA_Web_Plan.md`, `zinOxI1C`) are old; ignore them.
 - **Running things.** `backend/.venv` is a Windows virtualenv: use `.venv\Scripts\python.exe` on Windows. In a Linux shell install the requirements
   (`pip install -r backend/requirements.txt`) and run from `backend/`. `requirements.txt` pins the **direct** dependencies with `==` (what Render installs); `requirements-lock.txt` is the full
-  transitive environment the tests and `validation.json` were produced with (reproduce a result: `pip install -r requirements-lock.txt`). Bump a pin on purpose, run all tests, regenerate `validation.json`, update the lock. Start locally with `start_backend.ps1` and `start_frontend.ps1`; the Vite dev server
+  transitive environment the tests and `validation.json` were produced with (reproduce a result: `pip install -r requirements-lock.txt`). Bump a pin on purpose, run all tests, regenerate `validation.json`, update the lock (Python 3.12 like Render and CI: `uv pip compile requirements.txt --python-version 3.12 --python-platform x86_64-manylinux_2_28 --no-annotate`; a pin that needs Python 3.13 breaks CI). Tests also need `requirements-dev.txt` (`httpx2`). Start locally with `start_backend.ps1` and `start_frontend.ps1`; the Vite dev server
   proxies `/api` to `localhost:8000`.
 - **Checks before saying "done".** Backend: the `dev-tests` below. Frontend: `npm run typecheck` (`tsc --noEmit -p tsconfig.json`), which must exit **0** (no known errors
   any more; Plotly `title` is always given as `{ text: ... }`). `vite build` does not type-check. All of this runs in CI (`.github/workflows/ci.yml`; `dev-tests/run_all.sh` runs every backend check).

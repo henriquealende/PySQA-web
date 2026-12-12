@@ -260,7 +260,7 @@ uvicorn main:app --reload --port 8000
 
 **Reproducible versions.** `backend/requirements.txt` pins every direct dependency to an exact version (`==`), so a new deploy cannot bring a SciPy or MoSQITo that changes the numbers.
 `backend/requirements-lock.txt` is the full environment, transitive dependencies included, that the tests and the validation page were run with: to reproduce a result exactly, run
-`pip install -r requirements-lock.txt` instead. `GET /api/version` and every export say which versions produced a number. The frontend is pinned by `frontend/package-lock.json` (`npm ci`).
+`pip install -r requirements-lock.txt` instead. Both are resolved for Python 3.12 (the version in `.python-version`, used by Render and CI); regenerate the lock with `uv pip compile requirements.txt --python-version 3.12 --python-platform x86_64-manylinux_2_28 --no-annotate`. `backend/requirements-dev.txt` adds what only the tests need (`httpx2`, for the FastAPI test client); CI installs it, Render does not. `GET /api/version` and every export say which versions produced a number. The frontend is pinned by `frontend/package-lock.json` (`npm ci`).
 
 ### Frontend
 ```bash

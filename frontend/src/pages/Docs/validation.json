@@ -1,8 +1,8 @@
 {
- "generated": "2026-12-12 02:10:18 UTC",
+ "generated": "2026-12-12 02:24:16 UTC",
  "app_version": "0.2.0",
  "libraries": {
-  "python": "3.13.18",
+  "python": "3.12.13",
   "numpy": "2.5.3",
   "scipy": "1.18.1",
   "mosqito": "1.2.1",
