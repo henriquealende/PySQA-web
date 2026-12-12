@@ -4,6 +4,8 @@ import { judge, describeLimit, hasLimit, type Verdict } from '../../utils/batchL
 import { correlationMatrix, correlationTest, MIN_FILES_CORRELATION } from '../../utils/stats'
 import type { BatchLimit, BatchRow, FieldType, TonalityPrecision } from '../../types'
 import { isMetricColumn } from './config'
+import { useStore } from '../../store/useStore'
+import { BINAURAL_METRICS } from '../../utils/channelState'
 import type { Column } from './useBatchTable'
 
 const num = (r: BatchRow, k: string): number | null => (typeof r[k] === 'number' && Number.isFinite(r[k]) ? r[k] : null)
@@ -96,6 +98,7 @@ export async function exportBatchXlsx(c: ExportContext): Promise<void> {
     [t('pp.meta.fieldType'), t(c.fieldType === 'diffuse' ? 'pp.meta.diffuse' : 'pp.meta.free')],
     [t('pp.meta.batchStats'), metricKeys.map(k => `${c.keyLabel(k)}: ${t('pp.batch.stat.' + c.statOf(k))}`).join('; ')],
   ]
+  if (useStore.getState().binaural && metricKeys.some(k => BINAURAL_METRICS.includes(k))) extra.push([t('pp.meta.binaural'), t('pp.meta.binauralBatch')])
   if (metricKeys.includes('tonality_ecma')) extra.push([t('pp.meta.precision'), t(c.precision === 'fast' ? 'pp.meta.fast' : 'pp.meta.exact')])
   if (c.annoyance.length) extra.push([t('pp.meta.batchModels'), t('pp.meta.silGlobal')])
   const withSection = rows.filter(r => r.section)

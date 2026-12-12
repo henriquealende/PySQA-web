@@ -114,6 +114,9 @@ export interface MetricResult {
   top_frame_s?: number              // Aures tonality: time of the most tonal frame, whose components the stem plot shows
   /** Tonal audibility ISO/TS 20065: the spectra averaged, how many had a tone, and the decisive tone of the most audible one */
   n_spectra?: number
+  /** Binaural ECMA-418-2 loudness / roughness: the global value of each ear (the result itself is the combination) */
+  ears?: { L: number; R: number }
+  binaural?: boolean
   n_spectra_tonal?: number
   block_s?: number
   decisive?: { f: number; lt: number; lg: number; ls: number; av: number; dl: number; dfc: number; n_tones_band: number } | null

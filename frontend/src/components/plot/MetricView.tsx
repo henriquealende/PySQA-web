@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import Plot from '../Plot'
 import { useStore } from '../../store/useStore'
 import { fetchMetric } from '../../api/audioApi'
-import { channelStamp } from '../../utils/channelState'
+import { BINAURAL_METRICS, channelStamp } from '../../utils/channelState'
 import { newClientId } from '../../api/http'
 import { useT } from '../../i18n'
 import { serverLabel } from '../../i18n/serverLabels'
@@ -28,7 +28,7 @@ export default function MetricView({ sessionId, audioId, metricKey, section }: {
 }) {
   const t = useT()
   const [mv, setMv] = useChartPick()
-  const { fieldType, precision, files, setMetricKey, calibrations, fsVoltages, deltaMode, setDeltaMode } = useStore()
+  const { fieldType, precision, binaural, files, setMetricKey, calibrations, fsVoltages, deltaMode, setDeltaMode } = useStore()
   const cmp = useCompare()
   const [hidden, toggleHidden] = useHiddenFiles()
   const workSeconds = (f: CmpFile) => (f.section ? f.section[1] - f.section[0] : (files.find(x => x.audio_id === f.id)?.duration_s ?? 0))
@@ -59,7 +59,7 @@ export default function MetricView({ sessionId, audioId, metricKey, section }: {
   // One request per file, A first. The server runs one calculation at a time and queues the others, so the browser keeps two on their way (the one
   // being calculated and the next in the queue) instead of all of them: the queue wait of the last file would otherwise grow with the number of files.
   // Leaving the view, a new section or a cancel aborts what is still on its way (and takes it out of the server's queue).
-  const stamp = (id: string) => `${sessionId}|${metricKey}|${fieldType}|${metricKey === 'tonality_ecma' ? precision : ''}|${calibrations[id] ?? ''}|${fsVoltages[id] ?? ''}|${channelStamp(id)}|${sectionKey(cmp.byId[id]?.section ?? null)}|${retry}`
+  const stamp = (id: string) => `${sessionId}|${metricKey}|${fieldType}|${metricKey === 'tonality_ecma' ? precision : ''}|${calibrations[id] ?? ''}|${fsVoltages[id] ?? ''}|${channelStamp(id)}|${binaural && BINAURAL_METRICS.includes(metricKey) ? 'bin' : ''}|${sectionKey(cmp.byId[id]?.section ?? null)}|${retry}`
   const slots = useMultiFetch(cancelled || blocked ? [] : cmp.ids, stamp, (id, signal) => {
     const job = newClientId()
     setJobs(j => ({ ...j, [id]: job }))

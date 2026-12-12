@@ -4,6 +4,8 @@ import clsx from 'clsx'
 import { useStore } from '../../store/useStore'
 import type { MetricKey, FieldType } from '../../types'
 import TonalityPrecisionSelect from '../../components/TonalityPrecision'
+import BinauralToggle from '../../components/BinauralToggle'
+import { BINAURAL_METRICS } from '../../utils/channelState'
 import { useT } from '../../i18n'
 import { newModelId } from '../../utils/batchModels'
 import ModelEditor from './ModelEditor'
@@ -58,6 +60,7 @@ export default function Controls({ busy, actions }: { busy: boolean; actions: Re
         </div>
 
         {selected.includes('tonality_ecma') && <TonalityPrecisionSelect compact disabled={busy} />}
+        {selected.some(k => BINAURAL_METRICS.includes(k)) && <BinauralToggle compact disabled={busy} />}
 
         {actions}
       </div>

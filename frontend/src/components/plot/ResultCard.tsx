@@ -61,6 +61,7 @@ function buildDefs(metricKey: string, A: MetricResult, method: 'stationary' | 't
     ]
   }
   const defs: Def[] = [{ key: 'global', label: t('plot.card.global'), get: d => d.global, headline: true }]
+  if (A.ears) defs.push({ key: 'earL', label: t('plot.card.earL'), get: d => d.ears?.L }, { key: 'earR', label: t('plot.card.earR'), get: d => d.ears?.R })
   if (A.stats) {
     defs.push({ key: 'mean', label: t('plot.stats.mean'), get: d => d.stats?.mean })
     for (const p of ['5', '10', '50'] as const) if (exc(p)(A) !== undefined) defs.push({ key: 'p' + p, label: `${L}${p}`, get: exc(p) })

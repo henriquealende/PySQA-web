@@ -17,6 +17,16 @@ export function viewParams(audioId: string): { channel?: number; channel2?: numb
   return { channel: sel.view[0], ...(sel.view[1] != null ? { channel2: sel.view[1] } : {}) }
 }
 
+/** The ECMA-418-2 metrics the standard combines over the two ears (loudness 8.1.5, roughness 7.1.11). */
+export const BINAURAL_METRICS: string[] = ['loudness_ecma', 'roughness_ecma']
+
+/** Whether a metric of a file is computed binaurally: the option is on, the metric has a binaural form and the file has two channels or more. */
+export function binauralFor(audioId: string, metricKey: string): boolean {
+  const s = useStore.getState()
+  const f = s.files.find((x) => x.audio_id === audioId)
+  return !!s.binaural && BINAURAL_METRICS.includes(metricKey) && !!f && f.channels > 1
+}
+
 /** The channel the metrics of a file use (0 for a mono file). */
 export const metricChannel = (audioId: string): number => selOf(audioId)?.metric ?? 0
 

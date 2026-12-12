@@ -137,6 +137,8 @@ export default {
   'plot.card.modFreq': 'at fm (Hz)',
   'plot.card.bandPeakM': 'deepest band, m',
   'plot.card.bandPeakHz': 'that band (Hz)',
+  'plot.card.earL': 'left ear (L)',
+  'plot.card.earR': 'right ear (R)',
   'plot.card.toneHz': 'decisive tone (Hz)',
   'plot.card.toneLt': 'tone level L_T (dB)',
   'plot.card.toneLg': 'critical band level L_G (dB)',

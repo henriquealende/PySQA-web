@@ -475,6 +475,27 @@ for f_, lt_ in ((250, 50), (1000, 50), (1000, 40), (4000, 45)):
                "above the mean, which lowers L_S by a few tenths of a dB: hence the 1 dB tolerance. The formula of a_v is the one of DIN 45681 and "
                "ISO 1996-2 annex C; it was not read in the full text of ISO/TS 20065 (only an extract), so the source is marked as not checked."))
 
+# ── Binaural combination (ECMA-418-2) ───────────────────────────────────────
+G = "Binaural ECMA-418-2"
+from psychoacoustics.binaural import binaural_metric as _binm             # noqa: E402
+SRC_B = ("ECMA-418-2:2025, 8.1.5 Formula (118) and 7.1.11 Formula (112): X'_B(l, z) = sqrt((X'_L(l, z)^2 + X'_R(l, z)^2) / 2), "
+         "so equal ears give the value of one ear and a silent ear gives 1/sqrt(2) of the other")
+_tb = np.arange(int(1.5 * FS)) / FS
+_x40 = tone(1000, 40, 1.5)
+_am = am_ref(1000, 70, 60, 1.5)
+for key_, sig_, name_, unit_ in (("loudness_ecma", _x40, ("Tom de 1 kHz, 40 dB", "1 kHz tone, 40 dB"), "sone"),
+                                 ("roughness_ecma", _am, ("Tom de 1 kHz, 60 dB, AM 70 Hz", "1 kHz tone, 60 dB, AM 70 Hz"), "asper")):
+    t0_ = time.time()
+    same = _binm(np.stack([sig_, sig_], 1), FS, key_)
+    one = _binm(np.stack([sig_, np.zeros_like(sig_)], 1), FS, key_)
+    print(f"     ({key_} binaural: {time.time() - t0_:.1f} s)")
+    case(G, (f"{name_[0]} nos dois ouvidos: binaural / um ouvido", f"{name_[1]} at both ears: binaural / one ear"), SRC_B,
+         (f"{name_[0]}, 1,5 s, o mesmo sinal nos canais L e R", f"{name_[1]}, 1.5 s, the same signal in channels L and R"),
+         1.0, same["global"] / same["ears"]["L"], 0.01, "")
+    case(G, (f"{name_[0]} só no ouvido esquerdo: binaural / esquerdo", f"{name_[1]} at the left ear only: binaural / left"), SRC_B,
+         (f"{name_[0]}, 1,5 s, canal R em silêncio", f"{name_[1]}, 1.5 s, channel R silent"),
+         1 / np.sqrt(2), one["global"] / one["ears"]["L"], 0.01, "")
+
 # ── Reference sounds (the library of Documentation > Validation) ──────────────
 G = "Reference sounds"
 import io as _io                                     # noqa: E402

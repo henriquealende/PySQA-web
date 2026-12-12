@@ -137,6 +137,8 @@ export default {
   'plot.card.modFreq': 'em fm (Hz)',
   'plot.card.bandPeakM': 'banda mais modulada, m',
   'plot.card.bandPeakHz': 'essa banda (Hz)',
+  'plot.card.earL': 'ouvido esquerdo (L)',
+  'plot.card.earR': 'ouvido direito (R)',
   'plot.card.toneHz': 'tom decisivo (Hz)',
   'plot.card.toneLt': 'L_T do tom (dB)',
   'plot.card.toneLg': 'L_G da banda crítica (dB)',
