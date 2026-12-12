@@ -4,12 +4,25 @@ import Layout from './components/Layout'
 import { rehydrateSession } from './api/http'
 import PostProcessingPage from './pages/PostProcessing/PostProcessingPage'
 import SystemAnalysisPage from './pages/SystemAnalysis/SystemAnalysisPage'
+import { usePrefs } from './store/usePrefs'
 
 const DocsPage = lazy(() => import('./pages/Docs/DocsPage'))
 const BatchPage = lazy(() => import('./pages/Batch/BatchPage'))
 const AuralizationPage = lazy(() => import('./pages/Auralization/AuralizationPage'))
 const RoadmapPage = lazy(() => import('./pages/Roadmap/RoadmapPage'))
 const JuryPage = lazy(() => import('./pages/Jury/JuryPage'))
+const HomePage = lazy(() => import('./pages/Home/HomePage'))
+
+/**
+ * `/`: the home page. When the user chose "open in Post-Processing" in Settings, only the first page of a visit
+ * (history index 0) is sent there, so the Home links keep working.
+ */
+function Start() {
+  const startPage = usePrefs((s) => s.startPage)
+  const firstPage = ((window.history.state as { idx?: number } | null)?.idx ?? 0) === 0
+  if (startPage === 'post-processing' && firstPage) return <Navigate to="/post-processing" replace />
+  return <Suspense fallback={null}><HomePage /></Suspense>
+}
 
 export default function App() {
   // After a reload (or a server restart) bring the file list back
@@ -18,7 +31,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Layout />}>
-        <Route index element={<Navigate to="/post-processing" replace />} />
+        <Route index element={<Start />} />
         <Route path="post-processing" element={<PostProcessingPage />} />
         <Route path="batch" element={<Suspense fallback={null}><BatchPage /></Suspense>} />
         <Route path="data-acquisition" element={null} />

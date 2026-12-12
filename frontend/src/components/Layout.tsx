@@ -6,9 +6,11 @@ import { useStore } from '../store/useStore'
 import { useFrfStore } from '../store/useFrfStore'
 import Logo from './Logo'
 import LanguageSwitch from './LanguageSwitch'
+import AppHeader from './AppHeader'
+import { pageFor } from './pageInfo'
 import { useT } from '../i18n'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { Activity, Mic, BarChart2, Table2, BookOpen, Headphones, ListChecks, Menu, Milestone, X, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { Activity, Mic, BarChart2, Table2, BookOpen, Headphones, Home, ListChecks, Menu, Milestone, X, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import clsx from 'clsx'
 import { useVersionInfo, librariesText } from '../api/provenance'
 
@@ -18,6 +20,7 @@ const REPO = 'https://github.com/henriquealende/PySQA-web'
 type DaqState = 'idle' | 'monitoring' | 'recording'
 
 const NAV = [
+  { to: '/',                 label: 'nav.homePage',     Icon: Home },
   { to: '/data-acquisition', label: 'nav.dataAcq',      Icon: Mic },
   { to: '/post-processing',  label: 'nav.postProc',     Icon: Activity },
   { to: '/batch',            label: 'nav.batch',        Icon: Table2 },
@@ -51,6 +54,7 @@ function SideItem({ to, label, Icon, daqState, wide }: { to: string; label: stri
   return (
     <NavLink
       to={to}
+      end={to === '/'}
       title={t(label)}
       aria-label={t(label)}
       className={({ isActive }) =>
@@ -74,7 +78,8 @@ export default function Layout() {
   const ver = useVersionInfo()
   const [menuOpen, setMenuOpen] = useState(false)
   const [wide, setWide] = useState(initialWide)
-  const toggleWide = () => setWide((w) => { try { localStorage.setItem(NAV_KEY, w ? '0' : '1') } catch { /* storage blocked */ } return !w })
+  const saveWide = (w: boolean) => { try { localStorage.setItem(NAV_KEY, w ? '1' : '0') } catch { /* storage blocked */ } setWide(w) }
+  const toggleWide = () => saveWide(!wide)
   const daqState = useStore((s) => s.daqState)
   const serverWaking = useStore((s) => s.serverWaking)
   const frfBusy = useFrfStore((s) => s.busy)
@@ -84,11 +89,11 @@ export default function Layout() {
   // Data Acquisition stays mounted once opened (it is only hidden on other pages), so a recording,
   // a take under review and the open microphone survive a visit to Post-Processing.
   const pathname = useLocation().pathname
-  const pageKey = pathname.startsWith('/docs') ? 'nav.docs' : pathname.startsWith('/roadmap') ? 'nav.roadmap' : NAV.find((n) => pathname.startsWith(n.to))?.label
+  const pageKey = pageFor(pathname)?.label
   const isDaq = pathname.startsWith('/data-acquisition')
   useEffect(() => {
-    document.title = pageKey ? `${t(pageKey)} · PySQA` : 'PySQA'
-  }, [pageKey, t])
+    document.title = pathname === '/' ? `PySQA · ${t('nav.tagline')}` : pageKey ? `${t(pageKey)} · PySQA` : 'PySQA'
+  }, [pageKey, pathname, t])
   const [daqVisited, setDaqVisited] = useState(isDaq)
   useEffect(() => { if (isDaq) setDaqVisited(true) }, [isDaq])
 
@@ -122,7 +127,6 @@ export default function Layout() {
         <div className="flex flex-col gap-3 px-3 py-4 border-t border-border">
           <SideItem to="/roadmap" label="nav.roadmap" Icon={Milestone} wide={wide} />
           <SideItem to="/docs" label="nav.docs" Icon={BookOpen} wide={wide} />
-          <LanguageSwitch className={clsx('[&>button]:flex-1 [&>button]:px-2', wide ? 'self-stretch' : 'self-center')} />
           <button
             type="button"
             onClick={toggleWide}
@@ -173,6 +177,7 @@ export default function Layout() {
           </div>
         )}
 
+        <AppHeader wide={wide} setWide={saveWide} />
         <StatusBanner />
 
         {/* ── Page content ─────────────────────────────────────────────── */}

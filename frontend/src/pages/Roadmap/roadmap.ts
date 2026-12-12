@@ -243,6 +243,7 @@ export const PHASES: Phase[] = [
       it('q-demo', 'docs', 'Dados de demonstração fora do bundle', 'Demo data out of the bundle', 42),
       it('q-docs', 'docs', 'Documentação PT/EN de fonte única', 'PT/EN documentation from one source', 43),
       it('q-pytest', 'infra', 'Testes em pytest', 'Tests in pytest', 44),
+      it('q-home', 'docs', 'Página inicial e cabeçalho comum a todas as páginas', 'Home page and a header shared by every page', 65),
     ],
   },
   {

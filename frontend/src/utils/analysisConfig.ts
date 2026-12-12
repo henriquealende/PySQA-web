@@ -68,6 +68,8 @@ const METRICS: MetricKey[] = [
   'sharpness_aures', 'sharpness_bismarck', 'sharpness_fastl', 'tnr_ecma', 'pr_ecma', 'sii_ansi', 'fluctuation_ecma',
   'level_laf', 'level_las', 'modulation_spectrum', 'tonality_aures', 'tonal_audibility',
 ]
+/** How many metrics the app computes (the home page says it). */
+export const METRIC_COUNT = METRICS.length - 1   // without 'none'
 const ANNOYANCE = ['sil', 'zwk', 'more', 'di']
 
 /** Metrics that were removed, and the one that replaces each. The in-house fluctuation strength (0.2.x) gave way to ECMA-418-2 clause 9 in 0.3.0. */

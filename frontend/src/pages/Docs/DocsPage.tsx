@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
-import { Link, Navigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
 import { BookOpen, Hammer } from 'lucide-react'
 import clsx from 'clsx'
 import { CiteContext } from './ui'
@@ -52,6 +52,22 @@ export default function DocsPage() {
   const toc = page === 'sobre' ? ABOUT_TOC[lang] : (TOCS[page]?.[lang] ?? [])
 
   useEffect(() => { scroller.current?.scrollTo({ top: 0 }) }, [page])
+
+  // A link with #section (home page, header, footer) opens the page at that section, once the lazy content is there
+  const hash = useLocation().hash
+  useEffect(() => {
+    const id = decodeURIComponent(hash.slice(1))
+    if (!id) return
+    let tries = 0
+    const timer = window.setInterval(() => {
+      const el = document.getElementById(id)
+      if (el || ++tries > 40) {
+        window.clearInterval(timer)
+        if (el) { el.scrollIntoView({ block: 'start' }); setActive(id) }
+      }
+    }, 100)
+    return () => window.clearInterval(timer)
+  }, [page, hash])
 
   // Highlight, in the table of contents, the section being read
   useEffect(() => {
