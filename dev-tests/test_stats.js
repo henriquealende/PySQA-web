@@ -93,4 +93,42 @@ check('rank descending: 1 = highest, ties share, 1 2 2 4 pattern', JSON.stringif
 check('rank ascending', JSON.stringify(S.rankColumn(col, false)) === JSON.stringify([1, 3, null, 3, 2]), JSON.stringify(S.rankColumn(col, false)))
 check('rank competition after a tie (1 1 3)', JSON.stringify(S.rankColumn([5, 5, 1], true)) === JSON.stringify([1, 1, 3]))
 
+// ── Multiple linear regression (utils/regression.ts) ──
+// Reference: statsmodels 0.14 OLS on the data below (params, bse, tvalues, pvalues, conf_int, rsquared(_adj), fvalue, f_pvalue, sqrt(scale)),
+// PRESS from get_influence().hat_matrix_diag, VIF from variance_inflation_factor with the constant: dev-tests/ref_regression.py.
+{
+  const G = loadTs('utils/regression.ts')
+  const N = [4.1, 6.3, 8.0, 5.2, 9.7, 7.4, 3.3, 11.2, 6.8, 10.1, 5.9, 8.8]
+  const Sh = [1.2, 1.9, 1.5, 2.4, 1.7, 2.1, 1.1, 2.6, 1.4, 2.2, 2.0, 1.6]
+  const R = [0.10, 0.35, 0.22, 0.18, 0.40, 0.12, 0.30, 0.25, 0.15, 0.33, 0.28, 0.20]
+  const Y = [2.1, 4.0, 4.4, 4.6, 6.3, 4.9, 1.9, 7.6, 3.6, 6.9, 4.8, 5.2]
+  const ref = {"params": [-1.859530757988809, 0.4782758000280883, 1.451535234049988, 1.9450399564385004], "bse": [0.39902926205150574, 0.04539613748791255, 0.22463279662235358, 0.9935695253987787], "t": [-4.660136322906527, 10.535605593216756, 6.461813483497108, 1.9576284363772527], "p": [0.0016231621938319343, 5.742104465168513e-06, 0.00019584521694681703, 0.08597265678420261], "ci": [[-2.779693886347048, -0.93936762963057], [0.3735921192586651, 0.5829594807975115], [0.9335310761363643, 1.969539391963612], [-0.34613547774392384, 4.236215390620925]], "r2": 0.9784270162226415, "r2adj": 0.9703371473061321, "F": 120.94473054141967, "pF": 5.283971036989486e-07, "s": 0.2960827006757243, "press": 1.4687576400504678, "q2": 0.9548202002496587, "rmsecv": 0.3498520687436415, "vif": [1.5366256464833359, 1.409738631818327, 1.112570146882996], "beta": [0.6781935542522182, 0.3984133054237139, 0.10722698164955173], "single": {"params": [-0.0337914329423743, 0.6532891381947982], "p": [0.9588287260865079, 1.5055745149972303e-05], "r2": 0.858146384293001}}
+  const m = G.ols(Y, [N, Sh, R], ['N', 'S', 'R'])
+  const rel = (a, b, tol) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(b))
+  check('OLS: coefficients (statsmodels)', m.terms.every((t, i) => rel(t.coef, ref.params[i], 1e-9)), JSON.stringify(m.terms.map(t => t.coef)))
+  check('OLS: standard errors', m.terms.every((t, i) => rel(t.se, ref.bse[i], 1e-9)))
+  check('OLS: t values', m.terms.every((t, i) => rel(t.t, ref.t[i], 1e-9)))
+  check('OLS: p values', m.terms.every((t, i) => Math.abs(t.p - ref.p[i]) <= 1e-9 + 1e-6 * ref.p[i]), JSON.stringify(m.terms.map(t => t.p)))
+  check('OLS: 95 % intervals', m.terms.every((t, i) => rel(t.ci[0], ref.ci[i][0], 1e-8) && rel(t.ci[1], ref.ci[i][1], 1e-8)))
+  check('OLS: R² and adjusted R²', rel(m.r2, ref.r2, 1e-12) && rel(m.r2adj, ref.r2adj, 1e-12))
+  check('OLS: F and its p', rel(m.F, ref.F, 1e-9) && Math.abs(m.pF - ref.pF) <= 1e-6 * ref.pF, `${m.F} ${m.pF}`)
+  check('OLS: residual standard error', rel(m.s, ref.s, 1e-10))
+  check('OLS: PRESS, Q² and cross-validated RMSE', rel(m.press, ref.press, 1e-9) && rel(m.q2, ref.q2, 1e-9) && rel(m.rmseCv, ref.rmsecv, 1e-9))
+  check('OLS: VIF', m.terms.slice(1).every((t, i) => rel(t.vif, ref.vif[i], 1e-9)), JSON.stringify(m.terms.map(t => t.vif)))
+  check('OLS: standardised coefficients', m.terms.slice(1).every((t, i) => rel(t.beta, ref.beta[i], 1e-9)))
+  const loo0 = G.ols(Y.slice(1), [N.slice(1), Sh.slice(1), R.slice(1)], ['N', 'S', 'R'])
+  const pred0 = loo0.terms[0].coef + loo0.terms[1].coef * N[0] + loo0.terms[2].coef * Sh[0] + loo0.terms[3].coef * R[0]
+  check('OLS: leave-one-out prediction equals a refit without that row', rel(m.loo[0], pred0, 1e-9), `${m.loo[0]} ${pred0}`)
+  const one = G.ols(Y, [N], ['N'])
+  check('OLS: one predictor (statsmodels)', rel(one.terms[1].coef, ref.single.params[1], 1e-10) && rel(one.r2, ref.single.r2, 1e-12) && Math.abs(one.terms[1].p - ref.single.p[1]) <= 1e-6 * ref.single.p[1] && one.terms[1].vif === null)
+  check('OLS: one predictor = linearFit', rel(one.terms[1].coef, S.linearFit(N, Y).slope, 1e-12))
+  const gap = G.ols([...Y, null], [[...N, 5], [...Sh, 1], [...R, 0.2]], ['N', 'S', 'R'])
+  check('OLS: a row with a missing value is left out', gap.n === 12 && rel(gap.terms[1].coef, ref.params[1], 1e-12) && gap.used.length === 12)
+  check('OLS: too few rows (n < k + 2)', G.ols([1, 2, 3, 4], [[1, 2, 3, 5], [2, 1, 4, 3], [0, 1, 0, 1]], ['a', 'b', 'c']).error === 'few')
+  check('OLS: collinear predictors', G.ols(Y, [N, N.map(v => 2 * v + 1)], ['a', 'b']).error === 'collinear')
+  check('OLS: constant predictor', G.ols(Y, [N.map(() => 3)], ['a']).error === 'constant')
+  check('F upper tail: F(1, 10) = t² gives the t p-value', rel(G.fUpperP(2.5 ** 2, 1, 10), S.tTwoSidedP(2.5, 10), 1e-12))
+  check('tQuantile now in utils/stats (scipy t.ppf(0.975, 8) = 2.306004135204166)', rel(S.tQuantile(0.95, 8), 2.306004135204166, 1e-9))
+}
+
 done()

@@ -4,10 +4,15 @@ import { useT } from '../../i18n'
 import { defaultBatchStat, type BatchRow, type BatchStat } from '../../types'
 import { judgeRow, hasLimit, type Verdict } from '../../utils/batchLimits'
 import { computeModel, isModelKey, modelKey } from '../../utils/batchModels'
+import { JURY_KEY, isJuryKey, juryValue, type BatchJury } from './jury'
 import { ANNOYANCE_MODELS, ANNOYANCE_UNIT, BATCH_METRICS, computeDi, computeMore, computeSIL, computeZWK, isAnnoyanceColumn, isMetricColumn, pickStat } from './config'
 
-export type ColumnKind = 'metric' | 'annoyance' | 'model'
+export type ColumnKind = 'metric' | 'annoyance' | 'model' | 'jury'
 export interface Column { key: string; label: string; short: string; unit: string; kind: ColumnKind }
+
+/** Unit of the jury column: what the number is. */
+export const juryUnit = (j: BatchJury | null): string =>
+  !j ? '' : j.kind === 'logbt' ? 'ln π' : j.kind === 'bt' ? 'π' : j.kind === 'scale' ? '0–10' : j.kind === 'semantic' ? '1–7' : ''
 
 /**
  * The table the Batch page shows, derived from the stored run and the options: one value per file and column (a metric with the statistic the column
@@ -16,7 +21,7 @@ export interface Column { key: string; label: string; short: string; unit: strin
  */
 export function useBatchTable() {
   const t = useT()
-  const { batchResult, batchStats, batchAnnoyance: annoyance, batchModels: models, batchLimits: limits, files } = useStore()
+  const { batchResult, batchStats, batchAnnoyance: annoyance, batchModels: models, batchLimits: limits, files, batchJury: jury } = useStore()
 
   const statOf = (k: string): BatchStat => batchStats[k] ?? defaultBatchStat(k)
 
@@ -33,9 +38,10 @@ export function useBatchTable() {
     if (annoyance.includes('more')) r['annoyance_more'] = computeMore(row)
     if (annoyance.includes('di')) r['annoyance_di'] = computeDi(row)
     models.filter(m => m.on).forEach(m => { r[modelKey(m.id)] = computeModel(m, row) })
+    if (jury) r[JURY_KEY] = juryValue(jury, row.audio_id)
     return r
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }) : null, [baseRows, keys, batchStats, annoyance, models])
+  }) : null, [baseRows, keys, batchStats, annoyance, models, jury])
 
   const displayKeys = useMemo(() => [
     ...keys,
@@ -44,15 +50,17 @@ export function useBatchTable() {
     ...(annoyance.includes('more') ? ['annoyance_more'] : []),
     ...(annoyance.includes('di') ? ['annoyance_di'] : []),
     ...models.filter(m => m.on).map(m => modelKey(m.id)),
-  ], [keys, annoyance, models])
+    ...(jury ? [JURY_KEY] : []),
+  ], [keys, annoyance, models, jury])
 
   const keyLabel = (k: string) => {
+    if (isJuryKey(k)) return t('bj.column')
     if (isModelKey(k)) return models.find(m => modelKey(m.id) === k)?.name || t('pp.batch.modelUnnamed')
     const ann = ANNOYANCE_MODELS.find(m => `annoyance_${m.key}` === k)
     if (ann) return t(ann.fullKey)
     return BATCH_METRICS.find(m => m.key === k)?.label ?? k
   }
-  const unitOf = (k: string) => isModelKey(k) ? (models.find(m => modelKey(m.id) === k)?.unit ?? '') : isAnnoyanceColumn(k) ? ANNOYANCE_UNIT : (BATCH_METRICS.find(m => m.key === k)?.unit ?? '')
+  const unitOf = (k: string) => isJuryKey(k) ? juryUnit(jury) : isModelKey(k) ? (models.find(m => modelKey(m.id) === k)?.unit ?? '') : isAnnoyanceColumn(k) ? ANNOYANCE_UNIT : (BATCH_METRICS.find(m => m.key === k)?.unit ?? '')
   // The statistic is part of the name of the column when it is not the global value ("Loudness ZWK · N5")
   const statTag = (k: string) => (isMetricColumn(k) && statOf(k) !== 'global' && rows?.some(r => r.raw?.[k]?.[statOf(k)] != null) ? ` · ${t('pp.batch.stat.' + statOf(k))}` : '')
   const colHeader = (k: string) => {
@@ -61,6 +69,7 @@ export function useBatchTable() {
     return unit ? `${label}\n(${unit})` : label
   }
   const shortOf = (k: string) => {
+    if (isJuryKey(k)) return t('bj.short')
     if (isModelKey(k)) return keyLabel(k)
     const ann = ANNOYANCE_MODELS.find(m => `annoyance_${m.key}` === k)
     if (ann) return ann.short
@@ -68,11 +77,11 @@ export function useBatchTable() {
   }
   const columns: Column[] = displayKeys.map(k => ({
     key: k, label: keyLabel(k) + statTag(k), short: shortOf(k), unit: unitOf(k),
-    kind: isModelKey(k) ? 'model' : isAnnoyanceColumn(k) ? 'annoyance' : 'metric',
+    kind: isJuryKey(k) ? 'jury' : isModelKey(k) ? 'model' : isAnnoyanceColumn(k) ? 'annoyance' : 'metric',
   }))
 
   const limited = displayKeys.filter(k => hasLimit(limits[k]))
   const verdictsOf = (list: BatchRow[]): Verdict[] => list.map(r => judgeRow(r, displayKeys, limits))
 
-  return { rows, keys, displayKeys, columns, keyLabel, colHeader, statOf, statTag, unitOf, limited, verdictsOf, limits, models, annoyance }
+  return { rows, keys, displayKeys, columns, jury, keyLabel, colHeader, statOf, statTag, unitOf, limited, verdictsOf, limits, models, annoyance }
 }

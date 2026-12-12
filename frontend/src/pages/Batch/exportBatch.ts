@@ -7,6 +7,9 @@ import { isMetricColumn, modelsWithDomain } from './config'
 import { useStore } from '../../store/useStore'
 import { BINAURAL_METRICS } from '../../utils/channelState'
 import type { Column } from './useBatchTable'
+import { juryUnit } from './useBatchTable'
+import type { JuryRegression } from './useJuryRegression'
+import { isRegression } from '../../utils/regression'
 
 const num = (r: BatchRow, k: string): number | null => (typeof r[k] === 'number' && Number.isFinite(r[k]) ? r[k] : null)
 
@@ -57,6 +60,27 @@ export interface ExportContext {
   keyLabel: (k: string) => string
   colHeader: (k: string) => string
   locale: string
+  reg?: JuryRegression
+}
+
+/** The jury regression as a sheet: the coefficients with their statistics and the fit summary (issue #27). */
+export function regressionSheet(reg: JuryRegression | undefined): Record<string, any> | null {
+  const r = reg?.result
+  if (!reg?.jury || !isRegression(r)) return null
+  const cols: Record<string, any[]> = {
+    [t('bj.term')]: r.terms.map((_, i) => (i === 0 ? t('bj.intercept') : reg.predictors[i - 1].label)),
+    // every header has a space: the server title-cases one-word headers ("t" would become "T")
+    [t('bj.coef')]: r.terms.map(x => x.coef), [t('bj.se')]: r.terms.map(x => x.se), [t('bj.xlsx.t')]: r.terms.map(x => x.t), [t('bj.xlsx.p')]: r.terms.map(x => x.p),
+    [t('bj.ciLow')]: r.terms.map(x => x.ci[0]), [t('bj.ciHigh')]: r.terms.map(x => x.ci[1]),
+    [t('bj.xlsx.beta')]: r.terms.map(x => x.beta ?? ''), [t('bj.xlsx.vif')]: r.terms.map(x => x.vif ?? ''),
+  }
+  const notes = [
+    t('bj.xlsx.target', { label: reg.jury.label, unit: juryUnit(reg.jury) || '—' }),
+    `n = ${r.n}; R² = ${r.r2}; ${t('bj.r2adj')} = ${r.r2adj}; F(${r.k}, ${r.df}) = ${r.F ?? ''}; p = ${r.pF ?? ''}; s = ${r.s}`,
+    `${t('bj.q2')} = ${r.q2}; ${t('bj.rmsecv')} = ${r.rmseCv}; PRESS = ${r.press}`,
+    t('bj.note'),
+  ]
+  return { sheet_name: t('bj.xlsx.sheet'), columns: cols, notes }
 }
 
 /** The Excel file of the batch: the table, the Correlation sheet (when there are enough files and columns) and the Metadata sheet. */
@@ -92,6 +116,8 @@ export async function exportBatchXlsx(c: ExportContext): Promise<void> {
   const sheets = [sheet]
   const corr = correlationSheet(rows, columns)
   if (corr) sheets.push(corr)
+  const regSheet = regressionSheet(c.reg)
+  if (regSheet) sheets.push(regSheet)
 
   // Provenance sheet: versions, date, the files with their calibration, the standard of each metric and what each column shows
   const metricKeys = c.keys.filter(isMetricColumn)
@@ -107,5 +133,9 @@ export async function exportBatchXlsx(c: ExportContext): Promise<void> {
   const withSection = rows.filter(r => r.section)
   if (withSection.length) extra.push([t('pp.meta.section'), withSection.map(r => `${r.name}: ${t('pp.meta.sectionValue', { a: r.section![0], b: r.section![1] })}`).join('; ')])
   if (corr) extra.push([t('batch.xlsx.sheet'), t('batch.xlsx.metaCorr', { n: rows.length })])
+  if (c.reg?.jury) {
+    const j = c.reg.jury
+    extra.push([t('bj.column'), t('bj.xlsx.meta', { label: j.label, kind: t('bj.kind.' + j.kind), n: j.listeners ?? '—' })])
+  }
   await exportXlsx(c.sessionId, rows.map(r => r.audio_id), sheets, 'pysqa_export.xlsx', { metric_keys: metricKeys, view: 'batch', extra, channels: Object.fromEntries(rows.filter(r => r.channel).map(r => [r.audio_id, [r.channelIndex ?? 0]])) })
 }

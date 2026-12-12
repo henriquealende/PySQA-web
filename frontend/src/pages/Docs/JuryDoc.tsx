@@ -130,6 +130,10 @@ export default function JuryDoc() {
           W = 12 S / [ m²(n³ − n) − m Σ T<sub>j</sub> ]
         </Eq>
         <P>Com repetições, cada avaliador tem a diferença média entre as notas dadas ao mesmo som. As fórmulas são conferidas contra o scipy em <K>dev-tests/test_jury.js</K>.</P>
+        <P>
+          Para relacionar as notas com as métricas, leve-as ao <K>Lote</K>: o painel <K>Júri e regressão</K> lê este teste, casa cada som com o seu arquivo, ajusta a regressão
+          das notas sobre as métricas escolhidas e salva a equação como modelo próprio (veja Pós-processamento, seção “Júri e regressão”).
+        </P>
       </Section>
 
       <Section id="dados" title="Dados, ética e arquivos">

@@ -119,5 +119,61 @@ const key = (t) => t.kind === 'pair' ? `${Math.min(t.a, t.b)}-${Math.max(t.a, t.
     .concat(Object.values(M.QUESTION_PRESETS).flat().map((q) => `jury.q.${q}`), M.QUESTION_PRESETS.paired.map((q) => `jury.qName.${q}`))
   const missing = [...used, ...dynamic].filter((k) => !(k in pt))
   check('jury texts: every key the page uses exists', missing.length === 0, missing.join(', '))
+  // Batch > Jury and regression panel (bj.*)
+  const bpt = loadTs('i18n/locales/pt/batchjury.ts').default, ben = loadTs('i18n/locales/en/batchjury.ts').default
+  const bdiff = [...Object.keys(bpt).filter((k) => !(k in ben)), ...Object.keys(ben).filter((k) => !(k in bpt))]
+  check('batch jury texts: the same keys in PT and EN', bdiff.length === 0, bdiff.join(', '))
+  const bdir = path.join(__dirname, '..', 'frontend', 'src', 'pages', 'Batch')
+  const bsrc = ['JuryPanel.tsx', 'exportBatch.ts', 'useBatchTable.ts'].map((f) => fs.readFileSync(path.join(bdir, f), 'utf8')).join('\n')
+  const bused = [...new Set([...bsrc.matchAll(/'(bj\.[A-Za-z0-9_.]+)'/g)].map((m) => m[1]))].filter((k) => !k.endsWith('.'))   // 'bj.kind.' + kind: listed below
+    .concat(['logbt', 'bt', 'scale', 'semantic', 'csv'].map((k) => `bj.kind.${k}`), ['few', 'collinear', 'constant'].map((k) => `bj.err.${k}`))
+  const bmissing = bused.filter((k) => !(k in bpt) || !(k in ben)).concat(['jury.method.paired', 'nav.jury'].filter((k) => !(k in pt) && !(k in loadTs('i18n/locales/pt/jury.ts').default)))
+  check('batch jury texts: every key the panel uses exists', bmissing.length === 0, bmissing.join(', '))
 }
+
+// ── Scores of a test as a Batch column (pages/Batch/jury.ts, issue #27) ──
+{
+  const J = loadTs('pages/Batch/jury.ts')
+  check('baseName: extension, case and separators', J.baseName('C:\\audio\\Sound_01.WAV') === 'sound 01' && J.baseName('sound-01.flac') === J.baseName('Sound 01'))
+  const items = [{ name: 'fan_A.wav' }, { name: 'fan_B.wav' }, { name: 'pump.wav' }]
+  const files = [{ audio_id: 'f1', name: 'Fan B.wav' }, { audio_id: 'f2', name: 'fan-a.flac' }, { audio_id: 'f3', name: 'other.wav' }]
+  check('autoMatch: by name, unknown file left out', JSON.stringify(J.autoMatch(items, files)) === JSON.stringify({ f1: 1, f2: 0, f3: null }))
+  const csv1 = J.parseScoresCsv('\uFEFFsom;nota\n# comment\nfan_A.wav;3,5\n"fan_B.wav";-1,25\npump.wav;\n', 'x.csv')
+  check('CSV: semicolon, decimal comma, header and comment skipped, empty score skipped', csv1.items.length === 2 && csv1.items[0].value === 3.5 && csv1.items[1].value === -1.25 && csv1.items[1].name === 'fan_B.wav' && csv1.kind === 'csv')
+  const csv2 = J.parseScoresCsv('name,score\r\nA,1.5\r\nB,2e1\r\n', 'y.csv')
+  check('CSV: comma separated, CRLF', csv2.items.length === 2 && csv2.items[1].value === 20)
+  check('CSV: tab separated with decimal comma', J.parseScoresCsv('A\t0,5', 'z').items[0].value === 0.5)
+  check('CSV: nothing usable gives null', J.parseScoresCsv('name;score\nA;x', 'w') === null)
+
+  // Paired test with the two fictional listeners above (finished), plus one unfinished session that must not count
+  const stim4 = ['s0.wav', 's1.wav', 's2.wav', 's3.wav'].map((name) => ({ name }))
+  const test = { id: 't', title: 'T', method: 'paired', question: 'Q', adjectives: [], stimuli: stim4 }
+  const fin = (s) => ({ ...s, testId: 't', finished: 'x' })
+  const ans = (pairs) => pairs.map(([a, b, v], i) => ({ trial: i, stimuli: [a, b], training: false, value: v, rtMs: 900, at: '' }))
+  const p1 = fin({ id: 'x1', participant: 'P01', answers: ans([[0, 1, 0], [2, 0, 0], [1, 2, 1], [3, 0, 0], [1, 3, 1], [2, 3, 2], [1, 0, 0], [0, 2, 0]]) })
+  const p2 = fin({ id: 'x2', participant: 'P02', answers: ans([[0, 1, 0], [1, 2, 1], [2, 0, 2], [0, 3, 0], [1, 3, 1], [2, 3, 2]]) })
+  const open = { ...p2, id: 'x9', finished: null, answers: ans([[3, 0, 3], [3, 1, 3], [3, 2, 3]]) }
+  const bt = S.analyzePaired(4, [p1, p2], () => true, 0).scale
+  const sc = J.scoresFromTest(test, [p1, p2, open])
+  check('scores: paired = ln of the Bradley–Terry scale (a sound that never wins has none), unfinished session left out', sc.kind === 'logbt' && sc.listeners === 2 && sc.items.every((it, i) => (bt[i] > 1e-300 ? close(it.value, Math.log(bt[i]), 1e-12) : it.value === null)) && bt.some((v) => v < 1e-9) && sc.items.filter((it) => it.value === null).length === 1, JSON.stringify(bt))
+  const sc2 = J.scoresFromTest(test, [p1, p2], { kind: 'bt' })
+  check('scores: paired π option', sc2.items.every((it, i) => close(it.value, bt[i], 1e-12)))
+  const single = (rows) => rows.map(([s, v], i) => ({ trial: i, stimuli: [s], training: false, value: v, rtMs: 1, at: '' }))
+  const tScale = { ...test, method: 'scale', stimuli: stim4.slice(0, 3) }
+  const q1 = fin({ id: 'y1', participant: 'P01', answers: single([[0, 6], [1, 2], [0, 8], [2, 5]]) })
+  const q2 = fin({ id: 'y2', participant: 'P02', answers: single([[0, 9], [1, 3], [2, 4]]) })
+  const ss = J.scoresFromTest(tScale, [q1, q2])
+  check('scores: scale = mean of the listeners\' means', ss.kind === 'scale' && close(ss.items[0].value, 8) && close(ss.items[1].value, 2.5))
+  const tSem = { ...test, method: 'semantic', adjectives: [['calm', 'agitated'], ['soft', 'harsh']], stimuli: stim4.slice(0, 1) }
+  const sm = J.scoresFromTest(tSem, [fin({ id: 'z', participant: 'P01', answers: [{ trial: 0, stimuli: [0], training: false, value: [2, 6], rtMs: 1, at: '' }] })], { adjective: 1 })
+  check('scores: semantic picks the adjective pair', sm.items[0].value === 6 && sm.adjective[1] === 'harsh')
+  const bj = { ...sc, map: { f1: 2, f2: null } }
+  check('juryValue: matched file, unmatched file, no jury', close(J.juryValue(bj, 'f1'), Math.log(bt[2]), 1e-12) && J.juryValue(bj, 'f2') === null && J.juryValue(null, 'f1') === null)
+
+  // A model saved from the regression reads the statistic it was fitted on
+  const B = loadTs('utils/batchModels.ts')
+  const row = { loudness_zwk: 10, raw: { loudness_zwk: { global: 10, n5: 12, n10: 11, max: 14 } } }
+  check('user model: global by default, N5 when saved with it', B.computeModel({ intercept: 1, weights: { loudness_zwk: 2 } }, row) === 21 && B.computeModel({ intercept: 1, weights: { loudness_zwk: 2 }, stats: { loudness_zwk: 'n5' } }, row) === 25)
+}
+
 done()

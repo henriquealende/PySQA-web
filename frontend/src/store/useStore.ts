@@ -6,6 +6,7 @@ import { clearViewCache } from '../api/viewCache'
 import { isAnalysis } from '../utils/fileRoles'
 import { MAX_COMPARED_FILES } from '../utils/compare'
 import type { ChannelSel } from '../utils/channels'
+import type { BatchJury } from '../pages/Batch/jury'
 
 const DEFAULT_SPECTROGRAM: SpectrogramParams = {
   nfft: 2048,
@@ -60,6 +61,8 @@ interface AppState {
   batchModels: BatchModel[]                       // user-defined indices (weights on the metrics)
   batchResult: BatchResult | null                 // the last batch run: kept while the user visits other pages
   batchChecked: string[] | null                   // files ticked on the Batch page (null: all of them)
+  batchJury: BatchJury | null                     // listening test scores as a Batch column (issue #27), this session only
+  batchPredictors: string[]                       // metric columns the jury regression uses
   isLoading: boolean
   loadingMessage: string
   audioIsPlaying: boolean
@@ -101,6 +104,8 @@ interface AppState {
   setBatchModels: (m: BatchModel[]) => void
   setBatchResult: (r: BatchResult | null) => void
   setBatchChecked: (ids: string[] | null) => void
+  setBatchJury: (j: BatchJury | null) => void
+  setBatchPredictors: (keys: string[]) => void
   setBatchLimit: (key: string, patch: Partial<BatchLimit>) => void
   setLoading: (v: boolean, msg?: string) => void
   setAudioPlayback: (isPlaying: boolean, duration: number) => void
@@ -149,6 +154,8 @@ export const useStore = create<AppState>((set, get) => ({
   batchModels: [],
   batchResult: null,
   batchChecked: null,
+  batchJury: null,
+  batchPredictors: [],
   isLoading: false,
   loadingMessage: '',
   audioIsPlaying: false,
@@ -228,6 +235,8 @@ export const useStore = create<AppState>((set, get) => ({
   setBatchModels: (batchModels) => set({ batchModels }),
   setBatchResult: (batchResult) => set({ batchResult }),
   setBatchChecked: (batchChecked) => set({ batchChecked }),
+  setBatchJury: (batchJury) => set({ batchJury }),
+  setBatchPredictors: (batchPredictors) => set({ batchPredictors }),
   setBatchLimit: (key, patch) => set((s) => {
     const prev = s.batchLimits[key]
     const next: BatchLimit = { min: prev?.min ?? null, max: prev?.max ?? null, ...patch }

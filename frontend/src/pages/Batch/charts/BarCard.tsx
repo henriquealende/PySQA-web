@@ -19,7 +19,7 @@ export default function BarCard({ rows, columns }: ChartProps) {
   const lim = limits[col.key]
   const hasLim = !!lim && (lim.min != null || lim.max != null)
   const verdicts = rows.map(r => judge(valueOf(r, col.key), lim))
-  const base = col.kind === 'metric' ? C_TEAL : C_AMBER
+  const base = col.kind === 'metric' ? C_TEAL : col.kind === 'jury' ? '#ed693b' : C_AMBER
   const colours = verdicts.map(v => (v === 'fail' ? C_FAIL : v === 'missing' ? C_MISS : base))
   const names = rows.map(fileName)
   const many = rows.length > 8

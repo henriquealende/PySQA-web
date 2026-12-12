@@ -19,6 +19,8 @@ import { useBatchRun } from './useBatchRun'
 import { useBatchTable } from './useBatchTable'
 import { exportBatchXlsx } from './exportBatch'
 import FitPlan from './FitPlan'
+import JuryPanel from './JuryPanel'
+import { useJuryRegression } from './useJuryRegression'
 import { batchEstimate, buildPlan, shortenedSection } from './fitPlan'
 import { AUDIO_EXT_RE } from '../../utils/audioFormats'
 
@@ -87,6 +89,7 @@ export default function BatchPage() {
   }, [rows, sort])
   const sortedRows = useMemo(() => (rows ? order.map(i => rows[i]) : []), [rows, order])
   const verdicts = table.verdictsOf(sortedRows)
+  const reg = useJuryRegression(sortedRows, table.columns)
   const ranks = useMemo(() => (sort && sort.key !== 'name' ? rankColumn(sortedRows.map(r => r[sort.key]), sort.dir === 'desc') : null), [sortedRows, sort])
   const onSort = (key: string) => setSort(s => (s?.key !== key ? { key, dir: key === 'name' ? 'asc' : 'desc' } : s.dir === 'desc' && key !== 'name' ? { key, dir: 'asc' } : s.dir === 'asc' && key === 'name' ? { key, dir: 'desc' } : null))
 
@@ -102,7 +105,7 @@ export default function BatchPage() {
     try {
       await exportBatchXlsx({
         sessionId, rows: sortedRows, columns: table.columns, keys: table.keys, verdicts, limits: table.limits, limited: table.limited,
-        fieldType, precision, annoyance, statOf: table.statOf, keyLabel: table.keyLabel, colHeader: table.colHeader, locale,
+        fieldType, precision, annoyance, statOf: table.statOf, keyLabel: table.keyLabel, colHeader: table.colHeader, locale, reg,
       })
       toast.success(t('pp.batch.xlsxExported'))
     } catch { toast.error(t('pp.batch.exportFailed')) }
@@ -233,6 +236,8 @@ export default function BatchPage() {
               <BatchCharts rows={sortedRows} columns={table.columns} />
             </Suspense>
           )}
+
+          {hasRows && <JuryPanel reg={reg} statOf={table.statOf} />}
         </div>
       </div>
     </div>

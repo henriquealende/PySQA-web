@@ -893,6 +893,35 @@ export default function PostProcessingDoc() {
           Cada modelo de incômodo foi ajustado a julgamentos de ouvintes para um tipo de som (refrigeradores no SIL, aeronaves no More, transformadores no Di). Fora desse tipo, use-os para comparar sons entre si, não
           como um valor absoluto de incômodo. A tela do Lote repete este aviso sob a tabela (e no nome de cada coluna), e o XLSX o traz nas notas e na aba Metadata. As colunas More e Di ficam vazias quando falta um valor (a fluctuation strength precisa de pelo menos 1 s, a tonalidade de Aures de 0,5 s).
         </Callout>
+        <Section id="l-juri" title="Júri e regressão" level={3}>
+          <P>
+            Abaixo dos gráficos, o painel <K>Júri e regressão</K> traz as notas de um teste de júri como uma coluna <K>Júri</K> da tabela. A fonte é um teste da página
+            {' '}<K>Teste de júri</K> deste navegador (só as sessões concluídas contam) ou um CSV com o nome de cada som e a sua nota por linha (<K>nome;nota</K>), de um teste
+            feito em outro lugar. Os sons são casados com os arquivos do Lote pelo nome, sem extensão, maiúsculas nem separadores; <K>Conferir correspondência</K> mostra e
+            permite corrigir cada par. Na comparação pareada, a nota é <em>ln π</em> da escala de Bradley–Terry: é a escala intervalar do modelo, porque
+            {' '}<em>ln π<sub>i</sub> − ln π<sub>j</sub></em> é o logit da probabilidade de i ser escolhido contra j (também dá para usar π, a escala que a página do teste mostra,
+            e deixar de fora os avaliadores com ζ &lt; 0,5). Na escala de 0 a 10 a nota é a média entre avaliadores; no diferencial semântico, a média de um par de adjetivos.
+            A coluna entra nos gráficos e na correlação como as outras.
+          </P>
+          <P>
+            Escolhidas as métricas que explicam o júri, o PySQA ajusta por mínimos quadrados <em>y = b<sub>0</sub> + b<sub>1</sub>·x<sub>1</sub> + … + b<sub>k</sub>·x<sub>k</sub></em>
+            {' '}<Cite ids={['montgomery2012']} />, com os arquivos que têm a nota e todas as métricas. Para cada termo: coeficiente, erro padrão, t, p bilateral e intervalo
+            de 95 % de Student com n − k − 1 graus de liberdade, o coeficiente padronizado <em>β = b·s<sub>x</sub>/s<sub>y</sub></em> e o fator de inflação da variância
+            {' '}<em>VIF = 1/(1 − R<sub>j</sub>²)</em> (acima de 5 o painel avisa que as métricas se confundem). Para o modelo: R², R² ajustado, o teste F, o erro padrão
+            residual s e a validação cruzada deixa-um-fora, sem reajustar, pela matriz chapéu: <em>PRESS = Σ [e<sub>i</sub>/(1 − h<sub>ii</sub>)]²</em>
+            {' '}<Cite ids={['allen1974']} />, <em>Q² = 1 − PRESS/SQT</em> e o RMSE deixa-um-fora. O gráfico mostra a nota observada contra a prevista, no ajuste e deixando
+            cada som de fora. Os números são conferidos contra o statsmodels em <K>dev-tests/test_stats.js</K>.
+          </P>
+          <P>
+            Cada métrica entra com a estatística que a sua coluna mostra (global, N5, N10 ou máximo). <K>Salvar como modelo</K> cria um modelo próprio com a constante, os
+            pesos e essas estatísticas: ele vira uma coluna do Lote, entra na configuração salva e pode ser aplicado a sons novos. A planilha exportada ganha a aba
+            {' '}<K>Regressão júri</K> com os coeficientes e o resumo do ajuste.
+          </P>
+          <Callout kind="warn" title="Poucos sons, muitas métricas">
+            Com menos de cinco sons por métrica o modelo tende a se ajustar ao acaso: o R² fica alto e o Q² cai. Compare os dois antes de confiar na equação. Como o SIL,
+            ajustado em refrigeradores, o modelo vale para sons parecidos com os do teste e dentro da faixa de valores medida; uma correlação alta não diz qual métrica causa o incômodo.
+          </Callout>
+        </Section>
         <Section id="l-limites" title="Limites de aprovação" level={3}>
           <P>
             Sob o nome de cada coluna da tabela há dois campos, <K>mín</K> e <K>máx</K>. Digite um limite em uma das métricas (ou nas colunas de incômodo) e cada arquivo

@@ -118,6 +118,8 @@ export const MODULES: Module[] = [
         'Listener full screen: consent form, headphone check, reference sound, practice, randomised order and breaks'),
       l('Escala de Bradley–Terry com intervalo por bootstrap, ζ, u e W de Kendall; XLSX e CSV com metadados, tudo no navegador',
         'Bradley–Terry scale with bootstrap interval, Kendall\'s ζ, u and W; XLSX and CSV with metadata, all in the browser'),
+      l('No Lote: as notas viram coluna, regressão múltipla sobre as métricas (p, IC, VIF, Q² deixa-um-fora) e a equação vira modelo próprio',
+        'In Batch: the scores become a column, multiple regression on the metrics (p, CI, VIF, leave-one-out Q²) and the equation becomes a user model'),
     ],
   },
   {
