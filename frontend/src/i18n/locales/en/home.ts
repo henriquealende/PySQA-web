@@ -42,6 +42,7 @@ export default {
   // Home page
   'home.kicker': 'Sound quality in the browser',
   'home.title': 'Measure how a sound is perceived, not only how loud it is.',
+  'home.logo': 'PySQA: click to play the cube',
   'home.lead': 'PySQA records, calibrates and analyses sounds with the metrics of psychoacoustics (loudness, sharpness, roughness, tonality and more), compares files and runs listening tests. No installation, no sign-up, open source.',
   'home.ctaAnalyse': 'Analyse a file',
   'home.ctaDocs': 'Read the documentation',

@@ -36,6 +36,10 @@ the louder channel and is the same on both, so the interaural level difference s
 
 `test_calibrator` (no server, `TestClient`): sensitivity (mV/Pa) from a recording of an acoustic calibrator: synthetic 94 dB and 114 dB tones with known scaling, with noise, hum, a fade-in, a drop at the end, an off-nominal frequency and another full-scale voltage must give the sensitivity within 0.05 dB; the endpoint measures without storing and the result can be applied with `/calibrate`.
 
+`test_float32_storage` (no server, #41): audio is stored as float32 and read as float64; a 24-bit file gives exactly the metrics of the float64 calculation, a float64 file differs by less than 1e-4 relative; sections and channel views are float64, processed files are float32.
+
+`test_security` (no server, `TestClient`, #40): CORS refuses other origins (no `Access-Control-Allow-Origin`) and allows the dev servers and `PYSQA_CORS_ORIGINS`; the bug-report rate limit uses the X-Forwarded-For entry of the trusted proxy, so a forged header does not dodge it.
+
 `test_removed_metric` (no server, `TestClient`): the in-house `fluctuation_strength` (removed in 0.3.0) is gone from the limits, the provenance table and the dispatcher; a request for it gets HTTP 410 in PT and EN with a message that names `fluctuation_ecma` (also in the Batch, as a skipped item); a cached result under the old key is never served and is dropped when a session is restored; `fluctuation_ecma` answers on the same file.
 
 `test_aural` (Audio Preparation, phases 1 to 3, the headphone block, the level block, the noise spectrum, the headphone library and the Auralize Salas card): 199 checks on the spherical-head model, the SOFA reader and its azimuth sign, room responses (RT60, EDT, C50, C80, D50), synthetic rooms, background noise, the chain and the API (its own server on port 8350); needs `h5py`.

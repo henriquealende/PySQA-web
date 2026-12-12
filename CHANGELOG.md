@@ -9,6 +9,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 
 ## [Unreleased]
 
+### Changed
+- Home page: the big cube plays its animation on every click, like the one of the side menu (#70).
+
 ### Fixed
 - **SII (ANSI S3.5)** is now computed by `psychoacoustics/sii.py`, written from the standard (one-third octave procedure, Table 3), and checked
   against the two test cases of the ASA working group's reference program (0.445 and 0.438). MoSQITo 1.2.1 compared the noise *band* level
@@ -16,6 +19,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 - **TNR and PR (ECMA-74)**: MoSQITo's method with two corrections (`psychoacoustics/ecma74_tonal.py`). The tone level is always the sum of the
   lines of its peak (a 500 Hz tone gave a TNR of 2.8 dB instead of 19.3 dB), and the critical bands are summed over the whole spectrum, not
   the spectrum cut at 89.1 Hz (PR of a 125 Hz tone 3 dB high). Both now stay within 0.5 dB of the definition from 125 Hz to 3 kHz (#35).
+- Security (#40): CORS no longer allows every origin (only the local dev servers and `PYSQA_CORS_ORIGINS`; the site itself is
+  same-origin), and the bug-report rate limit reads the X-Forwarded-For entry written by Render's proxy instead of the first one, which
+  the client can forge (`PYSQA_TRUSTED_PROXY_HOPS`, test `dev-tests/test_security.py`).
+- Memory (#41): audio is kept in RAM as float32 instead of float64, so twice as much audio fits in the server's budget. Files up to
+  24 bits are held exactly; every calculation reads its channel as float64, so results do not change (checked by
+  `dev-tests/test_float32_storage.py`: identical metrics for 24-bit audio, differences below 1e-4 relative for float64 input).
 - Documentation > Validation: 11 new cases (TNR and PR of tones in white noise, SII reference program cases, noise spectrum level).
 
 ### Results that change

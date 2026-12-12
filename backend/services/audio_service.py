@@ -95,10 +95,15 @@ def load_audio(file_bytes: bytes, filename: str, audio_id: Optional[str] = None)
 
 
 def _mono(data: np.ndarray, channel: int = 0) -> np.ndarray:
-    """One channel of the signal (channel 0 by default; a mono signal is returned as it is)."""
+    """One channel of the signal (channel 0 by default) as float64: audio is stored in float32, calculations run in float64."""
     if data.ndim == 1:
-        return data
-    return data[:, channel]
+        return np.asarray(data, dtype=np.float64)
+    return np.asarray(data[:, channel], dtype=np.float64)
+
+
+def _as64(data: np.ndarray) -> np.ndarray:
+    """The whole signal (all channels) as float64, for the processing steps that change every channel."""
+    return np.asarray(data, dtype=np.float64)
 
 
 # ── Sections ──────────────────────────────────────────────────────────────────
@@ -147,11 +152,23 @@ class _Slice(NamedTuple):
         return [round(self.offset_s, 6), round(self.end / self.entry.sample_rate, 6)]
 
 
-def _section(entry: AudioEntry, t0: Optional[float] = None, t1: Optional[float] = None) -> _Slice:
+def _float64_mono(entry: AudioEntry) -> AudioEntry:
+    """A one-channel entry (a mono file or a channel view) whose samples are float64, for the calculations that read entry.data.
+    The audio is stored in float32 (issue #41); only the one channel being analysed is converted. The copy shares the cache dict
+    of *entry*, so results are still cached on the file. A multichannel entry is returned as it is: its readers take one channel
+    with _mono, which converts it."""
+    if entry.data.ndim != 1 or entry.data.dtype == np.float64:
+        return entry
+    view = copy.copy(entry)
+    view.data = np.asarray(entry.data, dtype=np.float64)
+    return view
+
+
+def _section(entry: AudioEntry, t0: Optional[float] = None, t1: Optional[float] = None, as_float64: bool = True) -> _Slice:
     n = entry.data.shape[0]
     sr = entry.sample_rate
     if t0 is None and t1 is None:
-        return _Slice(entry, 0.0, 0, n, True)
+        return _Slice(_float64_mono(entry) if as_float64 else entry, 0.0, 0, n, True)
     lo = 0.0 if t0 is None else float(t0)
     hi = n / sr if t1 is None else float(t1)
     if not (math.isfinite(lo) and math.isfinite(hi)):
@@ -165,9 +182,11 @@ def _section(entry: AudioEntry, t0: Optional[float] = None, t1: Optional[float] 
         raise SectionError(msg(f"O trecho precisa durar pelo menos {MIN_SECTION_S:g} s.",
                                f"The section must last at least {MIN_SECTION_S:g} s."))
     if start == 0 and end == n:
-        return _Slice(entry, 0.0, 0, n, True)
+        return _Slice(_float64_mono(entry) if as_float64 else entry, 0.0, 0, n, True)
     view = copy.copy(entry)
     view.data = entry.data[start:end]
+    if as_float64 and view.data.ndim == 1:
+        view.data = np.asarray(view.data, dtype=np.float64)
     view.duration_s = (end - start) / sr
     view._cache = {}                # results of a section are cached on the real entry, under a key of their own
     return _Slice(view, start / sr, start, end, False)
@@ -175,7 +194,7 @@ def _section(entry: AudioEntry, t0: Optional[float] = None, t1: Optional[float] 
 
 def section_span(entry: AudioEntry, t0: Optional[float], t1: Optional[float]) -> Optional[List[float]]:
     """The [t0, t1] that will really be analysed (clamped to the file), or None for the whole file."""
-    return _section(entry, t0, t1).span
+    return _section(entry, t0, t1, as_float64=False).span
 
 
 def _shift_time(result: Dict[str, Any], offset_s: float) -> Dict[str, Any]:
@@ -228,7 +247,7 @@ def _channel_view(entry: AudioEntry, ch: int) -> AudioEntry:
     if entry.data.ndim == 1:
         return entry
     view = copy.copy(entry)
-    view.data = entry.data[:, ch]
+    view.data = entry.data[:, ch]           # a float32 view; _section turns the part that is analysed into float64
     view._cache = {}
     return view
 
@@ -1211,6 +1230,7 @@ def _derive(entry: AudioEntry, new_data: np.ndarray, tag: str, audio_id: Optiona
     new_entry.name = f"{base}{tag}.wav"
     if new_data.ndim == 1 and entry.data.ndim == 2:
         new_data = np.stack([new_data] * entry.data.shape[1], axis=1)
+    new_data = np.ascontiguousarray(new_data, dtype=np.float32)
     new_entry.data = new_data
     new_entry.duration_s = new_data.shape[0] / entry.sample_rate
     new_entry._cache = {}
@@ -1234,7 +1254,7 @@ def apply_filter_to_entry(
 ) -> AudioEntry:
     from processing.filtering import apply_filter, FilterType
     ft = FilterType.from_label(filter_type)
-    data = entry.data      # every channel is filtered (apply_filter takes (N,) or (N, channels), time on axis 0)
+    data = _as64(entry.data)      # every channel is filtered (apply_filter takes (N,) or (N, channels), time on axis 0)
 
     if isinstance(cutoff, list) and len(cutoff) == 2:
         cutoff = (float(cutoff[0]), float(cutoff[1]))
@@ -1263,7 +1283,7 @@ def apply_window_to_entry(
     audio_id: Optional[str] = None,
 ) -> AudioEntry:
     from processing.windowing import apply_window
-    windowed, _ = apply_window(entry.data, entry.sample_rate,      # all channels get the same window
+    windowed, _ = apply_window(_as64(entry.data), entry.sample_rate,      # all channels get the same window
                                start_sample=start_sample,
                                end_sample=end_sample,
                                window_type=window_type)
@@ -1273,7 +1293,7 @@ def apply_window_to_entry(
 
 def apply_weighting_to_entry(entry: AudioEntry, curve: str, audio_id: Optional[str] = None) -> AudioEntry:
     from processing.filtering import apply_weighting
-    weighted = apply_weighting(entry.data, entry.sample_rate, curve)      # all channels
+    weighted = apply_weighting(_as64(entry.data), entry.sample_rate, curve)      # all channels
     tag = f"[{curve.upper()}-weight]"
     return _derive(entry, weighted, tag, audio_id)
 
@@ -1303,8 +1323,8 @@ def apply_loudness_adj_to_entry(entry: AudioEntry, ref: AudioEntry, audio_id: Op
         for e in (entry, ref):
             limits.check_budget("loudness_zwk", e.duration_s, e.sample_rate, audio_ram_mb(), can_select=False,
                                 time_kind="")      # the stationary loudness of the match is quick: only memory limits it
-        _, ref_global = loudest_channel(ref.data, ref.sample_rate)
-        mono, src_global = loudest_channel(entry.data, entry.sample_rate)
+        _, ref_global = loudest_channel(_as64(ref.data), ref.sample_rate)
+        mono, src_global = loudest_channel(_as64(entry.data), entry.sample_rate)
         if src_global < 1e-6 or ref_global < 1e-6:
             return _derive(entry, entry.data, "[loudness_adj]", audio_id)
         # Loudness grows with amplitude to the power of about 0.6, not linearly, so multiplying by the ratio of the two
@@ -1323,4 +1343,4 @@ def apply_loudness_adj_to_entry(entry: AudioEntry, ref: AudioEntry, audio_id: Op
                     exponent = slope
             last = (scale, got)
             scale *= (ref_global / got) ** (1.0 / exponent)
-    return _derive(entry, entry.data * scale, "[loudness_adj]", audio_id)
+    return _derive(entry, _as64(entry.data) * scale, "[loudness_adj]", audio_id)

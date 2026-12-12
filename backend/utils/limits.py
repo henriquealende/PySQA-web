@@ -1,6 +1,6 @@
 """Resource limits for small hosted instances (for example a 512 MiB Render instance).
 
-The server keeps every uploaded file in RAM as float64 and a few metrics need hundreds of
+The server keeps every uploaded file in RAM (float32 since issue #41) and a few metrics need hundreds of
 MB, so on a 512 MiB container one heavy request used to kill the process (OOM) and take
 every other user's session with it. This module decides what fits and what has to wait.
 
@@ -11,7 +11,7 @@ limit is detected, so local development stays unrestricted:
     PYSQA_MAX_UPLOAD_MB         largest accepted upload
     PYSQA_MAX_AUDIO_SECONDS     longest accepted file
     PYSQA_MAX_FILES_PER_SESSION files one session may hold (uploads and processed copies)
-    PYSQA_MAX_AUDIO_RAM_MB      float64 audio kept in RAM across all sessions
+    PYSQA_MAX_AUDIO_RAM_MB      audio (float32) kept in RAM across all sessions
     PYSQA_SESSION_IDLE_MIN      minutes without activity before a session is dropped
     PYSQA_HEAVY_WAIT_S          seconds a heavy job may wait for the single compute slot
     PYSQA_MAX_COMPUTE_S         longest a single calculation may be expected to take (see TIME)

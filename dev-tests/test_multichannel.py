@@ -160,15 +160,15 @@ check("batch: the channel of each file is used and reported", b["rows"][0]["chan
 
 # ── Memory counts every channel ─────────────────────────────────────────────────────────────
 mb = e.data.nbytes / 1048576
-check("an entry's memory is that of all four channels (float64)", abs(mb - len(t) * 4 * 8 / 1048576) < 1e-9, mb)
+check("an entry's memory is that of all four channels (float32, issue #41)", abs(mb - len(t) * 4 * 4 / 1048576) < 1e-9, mb)
 old = limits.MAX_AUDIO_RAM_MB
-limits.MAX_AUDIO_RAM_MB = session_store.audio_ram_mb() + 1.0     # 1 MB free: 2 s of mono at 48 kHz is 0.73 MB, the same in 4 channels is 2.9 MB
+limits.MAX_AUDIO_RAM_MB = session_store.audio_ram_mb() + 0.5     # 0.5 MB free: 2 s of mono at 48 kHz is 0.37 MB (float32), 4 channels 1.5 MB
 try:
     r4 = client.post("/api/audio/upload", data={"session_id": "sess-multichannel-2", "audio_ids": "big4-audio"},
                      files=[("files", ("big4.wav", wav_bytes(data4), "audio/wav"))])
     r1 = client.post("/api/audio/upload", data={"session_id": "sess-multichannel-3", "audio_ids": "big1-audio"},
                      files=[("files", ("big1.wav", wav_bytes(data4[:, 0]), "audio/wav"))])
-    check("the budget refuses the 4-channel file (2.9 MB) and takes the mono one (0.73 MB)", r4.status_code == 413 and r1.status_code == 200, (r4.status_code, r1.status_code))
+    check("the budget refuses the 4-channel file (1.5 MB) and takes the mono one (0.37 MB)", r4.status_code == 413 and r1.status_code == 200, (r4.status_code, r1.status_code))
 finally:
     limits.MAX_AUDIO_RAM_MB = old
 

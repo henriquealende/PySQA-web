@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-12 22:11:36 UTC",
+ "generated": "2026-12-12 22:55:09 UTC",
  "app_version": "0.6.0",
  "libraries": {
   "python": "3.12.3",
@@ -1092,7 +1092,7 @@
     "en": "Sine of amplitude 1 (full scale), no calibration"
    },
    "expected": 0.0,
-   "obtained": 0.0,
+   "obtained": -0.0,
    "mode": "abs",
    "tolerance": 0.2,
    "tolerance_text": "±0.2 dBFS",

@@ -118,6 +118,7 @@ function QuantityTile({ q, i, playing, onPlay }: { q: Quantity; i: number; playi
 export default function HomePage() {
   const t = useT()
   const { playing, play } = useReferencePlayer()
+  const [burst, setBurst] = useState(0)
 
   return (
     <div className="flex-1 overflow-y-auto" data-testid="home-page">
@@ -145,10 +146,14 @@ export default function HomePage() {
               <Stat value="AGPL" label={t('home.stat.free')} />
             </div>
           </div>
-          <div className="hidden lg:flex items-center justify-center w-72 h-72 relative" aria-hidden="true">
-            <span className="absolute inset-6 rounded-full border border-teal/30 home-ripple" />
-            <span className="absolute inset-0 rounded-full border border-teal/15 home-ripple" style={{ animationDelay: '1.2s' }} />
-            <Logo state="idle" burst={0} className="w-40 h-40" />
+          <div className="hidden lg:flex items-center justify-center w-72 h-72 relative">
+            <span className="absolute inset-6 rounded-full border border-teal/30 home-ripple" aria-hidden="true" />
+            <span className="absolute inset-0 rounded-full border border-teal/15 home-ripple" style={{ animationDelay: '1.2s' }} aria-hidden="true" />
+            {/* the same cube as the side menu: each click plays its burst (#70) */}
+            <button type="button" onClick={() => setBurst((b) => b + 1)} aria-label={t('home.logo')} title={t('home.logo')}
+              className="relative rounded-full p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal/60">
+              <Logo state="idle" burst={burst} className="w-40 h-40" />
+            </button>
           </div>
         </div>
       </section>

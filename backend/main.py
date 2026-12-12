@@ -28,11 +28,16 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="PySQA Web API", version=__version__, lifespan=lifespan)
 
+# The site and its API share one origin (FastAPI serves the built frontend; the Vite dev server proxies /api), so the browser
+# needs no CORS for them. Other origins are refused unless listed in PYSQA_CORS_ORIGINS (comma-separated, e.g.
+# "https://example.org,https://other.org"); the local dev servers are always allowed (issue #40).
+DEV_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:4173", "http://127.0.0.1:4173"]
+CORS_ORIGINS = DEV_ORIGINS + [o.strip().rstrip("/") for o in os.environ.get("PYSQA_CORS_ORIGINS", "").split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],          # any origin (to be restricted: issue #40)
-    allow_credentials=False,      # must be False when allow_origins=["*"]
-    allow_methods=["*"],
+    allow_origins=CORS_ORIGINS,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["*"],
 )
 
