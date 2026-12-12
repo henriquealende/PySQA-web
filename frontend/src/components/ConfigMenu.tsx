@@ -7,7 +7,7 @@ import { buildConfig, parseConfig, ConfigError } from '../utils/analysisConfig'
 import { toast } from '../store/useToast'
 import { useT } from '../i18n'
 
-/** Saves the analysis set-up to a .json file and loads it back (view, metric, options, batch limits, calibration and section per file). */
+/** Saves the analysis set-up to a .json file and loads it back (view, metric, options, batch limits, comparison, calibration and section per file). */
 export default function ConfigMenu() {
   const t = useT()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -45,7 +45,7 @@ export default function ConfigMenu() {
 
       // Per-file settings go to the files that have the same name; what the file does not mention stays as it is
       let calFailed = 0
-      const names = new Set(cfg.files.map(f => f.name))
+      const names = new Set([...cfg.files.map(f => f.name), ...(cfg.compare.reference ? [cfg.compare.reference] : []), ...cfg.compare.others])
       for (const f of useStore.getState().files) {
         const fs = cfg.files.find(x => x.name === f.name)
         if (!fs) continue
@@ -57,6 +57,13 @@ export default function ConfigMenu() {
         }
         if (fs.section) useStore.getState().setSection(f.audio_id, fs.section)
       }
+      // The comparison: the reference is selected and the other files are compared with it (those that are in the list)
+      const st = useStore.getState()
+      const idOf = (n: string) => st.files.find(f => f.name === n && f.role !== 'calibrator')?.audio_id
+      const ref = cfg.compare.reference ? idOf(cfg.compare.reference) : undefined
+      if (ref) st.selectFile(ref)
+      st.setCompareIds(cfg.compare.others.map(idOf).filter((x): x is string => !!x))
+      st.setDeltaMode(cfg.compare.delta)
       const missing = [...names].filter(n => !useStore.getState().files.some(f => f.name === n)).length
 
       toast.success(t('pp.cfg.loaded'))

@@ -8,8 +8,8 @@ export interface PlayerState {
   isMuted: boolean
 }
 
-/** Which of the two files is heard: A is the selected file, B the one it is compared with. */
-export type AbSide = 'a' | 'b'
+/** Which file is heard: 0 is A (the selected file), 1 is B, the first file compared with it, 2 is C ... */
+export type ListenIndex = number
 
 /**
  * Module-level ref updated on every timeupdate — lets NormalView read
@@ -23,14 +23,14 @@ export const audioTimeListeners = new Set<() => void>()
 const notifyTime = () => audioTimeListeners.forEach((f) => f())
 
 /**
- * The player of the selected file. With `altSrc` (the file chosen in "Compare with") a second element is kept ready, and
- * `switchTo` changes between the two at the same instant, keeping the time and the play state: an A/B listening test.
+ * The player of the selected file. With `altSrcs` (the files compared with it: B, C ...) one more element per file is kept ready, and
+ * `switchTo(i)` changes between them at the same instant, keeping the time and the play state: an A/B (or A/B/C...) listening test.
  */
-export function useAudioPlayer(src: string | null, onError?: () => void, altSrc: string | null = null) {
+export function useAudioPlayer(src: string | null, onError?: () => void, altSrcs: string[] = []) {
   const audioRef = useRef<HTMLAudioElement | null>(null)   // A
-  const altRef = useRef<HTMLAudioElement | null>(null)     // B
-  const sideRef = useRef<AbSide>('a')
-  const [side, setSide] = useState<AbSide>('a')
+  const altRefs = useRef<(HTMLAudioElement | null)[]>([])  // B, C ...
+  const sideRef = useRef<ListenIndex>(0)
+  const [side, setSide] = useState<ListenIndex>(0)
   const onErrorRef = useRef(onError)
   onErrorRef.current = onError
   const [state, setState] = useState<PlayerState>({
@@ -44,7 +44,7 @@ export function useAudioPlayer(src: string | null, onError?: () => void, altSrc:
   stateRef.current = state
 
   // The element being heard
-  const current = () => (sideRef.current === 'b' && altRef.current ? altRef.current : audioRef.current)
+  const current = () => (sideRef.current > 0 ? (altRefs.current[sideRef.current - 1] ?? audioRef.current) : audioRef.current)
 
   // The same wiring for both elements; only the one being heard drives the time, the progress and the end
   const wire = useCallback((audio: HTMLAudioElement) => {
@@ -83,9 +83,9 @@ export function useAudioPlayer(src: string | null, onError?: () => void, altSrc:
   useEffect(() => {
     const audio = new Audio()
     audioRef.current = audio
-    altRef.current?.pause()         // a new file: the compared one stops too
-    sideRef.current = 'a'
-    setSide('a')
+    altRefs.current.forEach(a => a?.pause())         // a new file: the compared ones stop too
+    sideRef.current = 0
+    setSide(0)
     audioElementRef.current = audio
     const unwire = wire(audio)
     if (src) audio.src = src
@@ -97,25 +97,26 @@ export function useAudioPlayer(src: string | null, onError?: () => void, altSrc:
     }
   }, [src, wire])
 
-  // The element of the compared file, ready (preloaded) so that switching is immediate
+  // The elements of the compared files, ready (preloaded) so that switching is immediate
+  const altKey = altSrcs.join('\n')
   useEffect(() => {
-    if (!altSrc) { altRef.current = null; return }
-    const audio = new Audio()
-    audio.preload = 'auto'
-    audio.src = altSrc
-    altRef.current = audio
-    const unwire = wire(audio)
+    if (!altSrcs.length) { altRefs.current = []; return }
+    const audios = altSrcs.map((u) => { const a = new Audio(); a.preload = 'auto'; a.src = u; return a })
+    altRefs.current = audios
+    const unwires = audios.map((a) => wire(a))
     return () => {
-      unwire()
-      if (altRef.current === audio) altRef.current = null
-      if (sideRef.current === 'b') {           // the compared file went away while it was being heard
-        sideRef.current = 'a'
-        setSide('a')
+      const heard = sideRef.current > 0 ? audios[sideRef.current - 1] : null
+      unwires.forEach((u) => u())
+      if (altRefs.current === audios) altRefs.current = []
+      if (heard) {           // the compared file went away while it was being heard: back to A, from the same point
+        sideRef.current = 0
+        setSide(0)
         const a = audioRef.current
-        if (a) { a.currentTime = audio.currentTime; audioElementRef.current = a }
+        if (a) { a.currentTime = heard.currentTime; audioElementRef.current = a }
       }
     }
-  }, [altSrc, wire])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [altKey, wire])
 
   const play = useCallback(() => {
     const a = current()
@@ -145,7 +146,7 @@ export function useAudioPlayer(src: string | null, onError?: () => void, altSrc:
 
   const setVolume = useCallback((v: number) => {
     if (audioRef.current) audioRef.current.volume = v
-    if (altRef.current) altRef.current.volume = v
+    altRefs.current.forEach(a => { if (a) a.volume = v })
     setState((s) => ({ ...s, volume: v, isMuted: v === 0 }))
   }, [])
 
@@ -154,14 +155,14 @@ export function useAudioPlayer(src: string | null, onError?: () => void, altSrc:
     if (!a) return
     const next = !a.muted
     if (audioRef.current) audioRef.current.muted = next
-    if (altRef.current) altRef.current.muted = next
+    altRefs.current.forEach(a => { if (a) a.muted = next })
     setState((s) => ({ ...s, isMuted: next }))
   }, [])
 
   /** Hears the other file from the same point, still playing if it was playing. */
-  const switchTo = useCallback((target: AbSide) => {
+  const switchTo = useCallback((target: ListenIndex) => {
     const from = current()
-    const to = target === 'b' ? altRef.current : audioRef.current
+    const to = target > 0 ? altRefs.current[target - 1] : audioRef.current
     if (!from || !to || from === to) return
     const wasPlaying = !from.paused
     to.currentTime = Math.min(from.currentTime, Number.isFinite(to.duration) && to.duration > 0 ? to.duration : from.currentTime)

@@ -13,13 +13,17 @@ import {
   fetchEnvelope, fetchMetric, fetchOctave, fetchSpectrogram, fetchSpectrum, fetchWaveform,
 } from './audioApi'
 
-export type Column = (number | string | null)[]
-export interface Sheet { id: string; name: string; columns: Record<string, Column> }
+import { mergeSheets as mergeSheetsPure, type Column, type Sheet } from '../utils/mergeSheets'
+export type { Column, Sheet }
 export interface ExportData { label: string; sheets: Sheet[]; meta: ExportMeta }
+
+/** A file of the export: A, the selected one, and the files compared with it. Each uses its own section. */
+export interface ExportFile { audioId: string; name: string; letter: string; section: Section | null }
 
 export interface ExportRequest {
   sessionId: string
   audioId: string
+  files?: ExportFile[]          // the compared files, A first; without it only `audioId` is exported
   viewMode: ViewMode
   metricKey: MetricKey
   fieldType: FieldType
@@ -91,9 +95,10 @@ function spectrumRows(sp: SpectrumData): MetaRow[] {
   ]
 }
 
-async function buildSheets(req: ExportRequest): Promise<ExportData> {
-  const { sessionId: sid, audioId: aid } = req
-  const section = req.section ?? null
+async function buildSheets(req: ExportRequest, one: ExportFile | null = null): Promise<ExportData> {
+  const sid = req.sessionId
+  const aid = one?.audioId ?? req.audioId
+  const section = one ? one.section : req.section ?? null
 
   // A metric is open: its summary, its values by band and its time series
   if (req.viewMode === 'normal' && req.metricKey !== 'none') {
@@ -182,9 +187,32 @@ async function buildSheets(req: ExportRequest): Promise<ExportData> {
   return { label: tr('pp.export.labelWaveSpec'), sheets: [waveformSheet(wf), spectrumSheet(sp)], meta: { view: 'spectrum', extra: [sectionRow(section), ...spectrumRows(sp)] } }
 }
 
-/** The tables of the view on screen. With a section, the analysis tables cover only that part. */
+/** The tables of the view on screen. With a section, the analysis tables cover only that part. Several files: every file in the same tables. */
 export async function buildExport(req: ExportRequest): Promise<ExportData> {
-  const data = await buildSheets(req)
-  if (!req.section) return data
-  return { ...data, label: tr('pp.export.labelSection', { label: data.label, a: req.section[0], b: req.section[1] }) }
+  const files = req.files && req.files.length > 1 ? req.files : null
+  let data: ExportData
+  if (!files) {
+    data = await buildSheets(req)
+  } else if (req.viewMode === 'spectrogram') {
+    data = await buildSheets(req, files[0])          // one spectrogram per time-frequency matrix: A's only (the view shows one file at a time)
+  } else {
+    // A must work; a compared file that cannot be calculated (a metric it refuses, for example) is left out and said so
+    const tried = await Promise.all(files.map(async (f, i) => {
+      try { return { file: f, built: await buildSheets(req, f) } } catch (e) { if (i === 0) throw e; return { file: f, built: null, error: (e as Error).message } }
+    }))
+    const parts = tried.filter((p): p is { file: ExportFile; built: ExportData } => !!p.built)
+    const skipped = tried.filter((p) => !p.built)
+    const sectionLabel = tr('pp.meta.section')
+    const base = parts[0].built
+    const extra: MetaRow[] = [
+      ...(base.meta.extra ?? []).filter((r) => r[0] !== sectionLabel),
+      [tr('pp.meta.comparison'), parts.map((p) => `${p.file.letter} = ${p.file.name}`).join('; ')],
+      ...skipped.map((p): MetaRow => [tr('pp.meta.notExported', { letter: p.file.letter }), `${p.file.name}: ${(p as { error?: string }).error ?? ''}`]),
+      ...parts.map((p): MetaRow => [`${sectionLabel} [${p.file.letter}]`, p.file.section ? tr('pp.meta.sectionValue', { a: p.file.section[0], b: p.file.section[1] }) : tr('pp.export.wholeFile')]),
+    ]
+    data = { label: base.label, sheets: mergeSheetsPure(tr('pp.export.colFile'), parts.map((p) => ({ file: p.file, sheets: p.built.sheets }))), meta: { ...base.meta, extra } }
+  }
+  const section = files ? null : req.section
+  if (!section) return data
+  return { ...data, label: tr('pp.export.labelSection', { label: data.label, a: section[0], b: section[1] }) }
 }

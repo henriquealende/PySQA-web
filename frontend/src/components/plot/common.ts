@@ -10,6 +10,11 @@ export const C_PINK   = '#f472b6'   // right-channel envelope (the left one is C
 export const C_BLUE   = '#60a5fa'   // compare time
 export const C_YELLOW = '#fbbf24'   // compare freq
 
+// Per-file colours when several files are compared (A, B, C ...): see FILE_COLORS / FILE_DASH in utils/compare.ts. They were picked by a search that
+// keeps every pair of colours distinguishable under normal vision, protanopia, deuteranopia and tritanopia (CIE76 distance) with contrast >= 4.5 on the
+// chart background; slots 0 and 1 are the app's teal and orange, slots 4-7 are also drawn dashed. The single-file views keep the colours above.
+export { FILE_COLORS, FILE_DASH } from '../../utils/compare'
+
 // ─── Layout base ────────────────────────────────────────────────────────────
 export const BASE_LAYOUT: Partial<Plotly.Layout> = {
   paper_bgcolor: 'transparent',

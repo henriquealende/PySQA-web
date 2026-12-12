@@ -6,68 +6,69 @@ import { useT, currentLocale } from '../../i18n'
 import { useMetricStandards } from '../../api/provenance'
 import { metricLabel } from '../MetricSelector'
 import { fmt, letter } from '../MetricStats'
-import type { MetricResult, Section } from '../../types'
-import { C_TEAL, C_BLUE } from './common'
+import type { MetricResult } from '../../types'
+import type { CmpFile } from '../../hooks/useCompare'
+import { deltaPercent } from '../../utils/compare'
 import { BarkBadge, UncalibratedBadge } from './parts'
 
 /** Metrics that take the free / diffuse field option (CLAUDE.md, "Field type"): the others ignore it, so the card does not show it. */
 const FIELD_METRICS = new Set(['loudness_zwk', 'loudness_ecma', 'sharpness_din', 'sharpness_aures', 'sharpness_bismarck', 'sharpness_fastl',
   'roughness_ecma', 'fluctuation_ecma', 'tonality_ecma'])
 
-interface Item { key: string; label: string; a?: number; b?: number; headline?: boolean }
+/** What the card shows for a metric: the headline and the secondary values, as getters so the same ones are read from every file. */
+interface Def { key: string; label: string; get: (d: MetricResult) => number | undefined; headline?: boolean }
+export interface CardRow { f: CmpFile; d: MetricResult | null; status: 'loading' | 'done' | 'error' }
 
-/** One number from a result: the headline of the ISO 532-1 loudness is N5 or the stationary N (the method decides), the others the global value. */
-function buildItems(metricKey: string, A: MetricResult, B: MetricResult | null, method: 'stationary' | 'timevarying', t: (k: string, p?: Record<string, string | number>) => string): Item[] {
+/** The headline of the ISO 532-1 loudness is N5 or the stationary N (the method decides), the others the global value. */
+function buildDefs(metricKey: string, A: MetricResult, method: 'stationary' | 'timevarying', t: (k: string, p?: Record<string, string | number>) => string): Def[] {
   const L = letter(metricKey)
   const isZwk = metricKey === 'loudness_zwk'
-  const exc = (d: MetricResult | null, p: '5' | '10' | '50') => d?.stats?.exceeded?.[p]
-  const pair = (key: string, label: string, get: (d: MetricResult) => number | undefined, headline = false): Item =>
-    ({ key, label, a: get(A), b: B ? get(B) : undefined, headline })
-  const items: Item[] = []
+  const exc = (p: '5' | '10' | '50'): Def['get'] => d => d.stats?.exceeded?.[p]
   if (isZwk && A.stats) {
-    const n5 = pair('n5', t('plot.metric.n5'), d => d.stats?.exceeded?.['5'])
-    const nst = pair('nst', t('plot.metric.nStationary'), d => d.global)
-    const useN5 = method === 'timevarying' && n5.a !== undefined
-    items.push(useN5 ? { ...n5, headline: true } : { ...nst, headline: true })
-    items.push(useN5 ? nst : n5)
-    items.push(pair('max', t('plot.metric.nMax'), d => d.stats?.max))
-    return items
+    const n5: Def = { key: 'n5', label: t('plot.metric.n5'), get: exc('5') }
+    const nst: Def = { key: 'nst', label: t('plot.metric.nStationary'), get: d => d.global }
+    const useN5 = method === 'timevarying' && n5.get(A) !== undefined
+    return [useN5 ? { ...n5, headline: true } : { ...nst, headline: true }, useN5 ? nst : n5, { key: 'max', label: t('plot.metric.nMax'), get: d => d.stats?.max }]
   }
-  items.push(pair('global', t('plot.card.global'), d => d.global, true))
+  const defs: Def[] = [{ key: 'global', label: t('plot.card.global'), get: d => d.global, headline: true }]
   if (A.stats) {
-    items.push(pair('mean', t('plot.stats.mean'), d => d.stats?.mean))
-    for (const p of ['5', '10', '50'] as const) if (exc(A, p) !== undefined) items.push(pair('p' + p, `${L}${p}`, d => d.stats?.exceeded?.[p]))
-    items.push(pair('max', t('plot.card.max'), d => d.stats?.max))
+    defs.push({ key: 'mean', label: t('plot.stats.mean'), get: d => d.stats?.mean })
+    for (const p of ['5', '10', '50'] as const) if (exc(p)(A) !== undefined) defs.push({ key: 'p' + p, label: `${L}${p}`, get: exc(p) })
+    defs.push({ key: 'max', label: t('plot.card.max'), get: d => d.stats?.max })
   }
-  return items
+  return defs
 }
 
 const num = (v: number | undefined, locale: string) => (v === undefined || !Number.isFinite(v) ? '—' : fmt(v, locale))
 const signed = (v: number, locale: string) => (v > 0 ? '+' : v < 0 ? '−' : '') + fmt(Math.abs(v), locale)
 
+
 /**
- * The result of a metric at the top of the metric view: the headline value large, the metric and the standard it implements, the
- * secondary values (N5, mean, maximum...), and what the number depends on (calibration, field type, section). When a file is
- * being compared, both values sit side by side with the difference A - B (absolute and relative to B).
+ * The result of a metric at the top of the metric view: the headline value large, the metric and the standard it implements, the secondary
+ * values (N5, mean, maximum...), and what the number depends on (calibration, field type, section). It folds to one line (the choice is kept;
+ * folded by default on a phone). With one compared file, A and B sit side by side with the difference A − B (absolute, and relative to B).
+ * With more, it is a table: a row per file (A first), the values in columns, and Δ and Δ % of the headline value against A (X − A, relative to A).
  */
-export default function ResultCard({ metricKey, data, dataCmp, name, compareName, audioId, compareId, section, isBark, isHMS }: {
-  metricKey: string; data: MetricResult; dataCmp: MetricResult | null; name: string; compareName: string
-  audioId: string; compareId: string | null; section: Section | null; isBark: boolean; isHMS: boolean
-}) {
+export default function ResultCard({ metricKey, rows, isBark, isHMS }: { metricKey: string; rows: CardRow[]; isBark: boolean; isHMS: boolean }) {
   const t = useT()
   const locale = currentLocale()
   const standards = useMetricStandards()
   const { calibrations, fsVoltages, fieldType, loudnessMethod, setLoudnessMethod, resultCardOpen, setResultCardOpen } = useStore()
+  const [copied, setCopied] = useState(false)
   // Open on a desktop, folded to one line on a phone (the card is ~400 px tall there and pushes the chart below the fold) until the user chooses
   const open = resultCardOpen ?? window.matchMedia('(min-width: 640px)').matches
-  const [copied, setCopied] = useState(false)
   const isZwk = metricKey === 'loudness_zwk'
-  const cmp = compareId && dataCmp ? dataCmp : null
-  const items = buildItems(metricKey, data, cmp, loudnessMethod, t)
-  const head = items.find(i => i.headline) ?? items[0]
-  const rest = items.filter(i => i !== head)
-  const unit = data.unit ?? ''
+  const A = rows[0].d as MetricResult
+  const fa = rows[0].f
+  const defs = buildDefs(metricKey, A, loudnessMethod, t)
+  const head = defs.find(i => i.headline) ?? defs[0]
+  const rest = defs.filter(i => i !== head)
+  const unit = A.unit ?? ''
   const standard = standards[metricKey]
+  const val = (r: CardRow, d: Def) => (r.d && !r.d.error ? d.get(r.d) : undefined)
+  const others = rows.slice(1)
+  const pair = others.length === 1 ? others[0] : null          // one compared file: the A − B layout
+  const several = others.length > 1                              // more: a row per file
 
   const calText = (id: string) => {
     const s = calibrations[id]
@@ -76,49 +77,64 @@ export default function ResultCard({ metricKey, data, dataCmp, name, compareName
     const short = (v: number) => Number(v.toPrecision(4)).toLocaleString(locale)
     return fs === 1 ? t('plot.card.calibrated', { s: short(s) }) : t('plot.card.calibratedFs', { s: short(s), v: short(fs) })
   }
-  const calA = data.calibrated === false ? null : calText(audioId)
-  const calB = cmp ? (cmp.calibrated === false ? null : calText(compareId!)) : null
-  const uncal = data.calibrated === false || cmp?.calibrated === false
-  const sectionText = section ? t('plot.card.section', { a: fmt(section[0], locale), b: fmt(section[1], locale) }) : t('plot.card.sectionWhole')
+  const calOf = (r: CardRow) => (r.d?.calibrated === false ? null : calText(r.f.id))
+  const sectionOf = (f: CmpFile) => (f.section ? t('plot.card.section', { a: fmt(f.section[0], locale), b: fmt(f.section[1], locale) }) : t('plot.card.sectionWhole'))
+  const calA = calOf(rows[0])
+  const uncal = rows.some(r => r.d && r.d.calibrated === false)
+  const sectionText = sectionOf(fa)
 
-  const diff = (i: Item) => (i.a !== undefined && i.b !== undefined ? i.a - i.b : undefined)
-  const pct = (i: Item) => (i.a !== undefined && i.b ? ((i.a - i.b) / Math.abs(i.b)) * 100 : undefined)
+  // A − B (the pair layout) and X − A (several files)
+  const dPair = (d: Def) => { const a = val(rows[0], d), b = pair ? val(pair, d) : undefined; return a !== undefined && b !== undefined ? a - b : undefined }
+  const pPair = (d: Def) => { const a = val(rows[0], d), b = pair ? val(pair, d) : undefined; return a !== undefined && b !== undefined ? deltaPercent(a, b) : undefined }
+  const dVs = (r: CardRow) => { const a = val(rows[0], head), x = val(r, head); return a !== undefined && x !== undefined ? x - a : undefined }
+  const pVs = (r: CardRow) => deltaPercent(val(r, head), val(rows[0], head))
 
   const copy = async () => {
     const raw = (v: number | undefined) => (v === undefined ? '' : String(Number(v.toPrecision(7))))
-    const cols = ['file', 'metric', 'unit', ...items.map(i => i.label), 'calibration', 'field', 'section']
-    const common = [FIELD_METRICS.has(metricKey) ? fieldType : '', sectionText]
-    const rows = [[name, metricLabel(metricKey as any), unit, ...items.map(i => raw(i.a)), calA ?? t('plot.card.uncalibrated'), ...common]]
-    if (cmp) {
-      rows.push([compareName, metricLabel(metricKey as any), unit, ...items.map(i => raw(i.b)), calB ?? t('plot.card.uncalibrated'), ...common])
-      rows.push(['A − B', '', unit, ...items.map(i => (i.a !== undefined && i.b !== undefined ? raw(i.a - i.b) : '')), '', '', ''])
-      rows.push(['(A − B) / B, %', '', '%', ...items.map(i => (i.a !== undefined && i.b ? raw(((i.a - i.b) / Math.abs(i.b)) * 100) : '')), '', '', ''])
+    const cols = ['file', 'metric', 'unit', ...defs.map(i => i.label), 'calibration', 'field', 'section']
+    const field = FIELD_METRICS.has(metricKey) ? fieldType : ''
+    const line = (r: CardRow) => [r.f.name, metricLabel(metricKey as any), unit, ...defs.map(d => raw(val(r, d))), calOf(r) ?? t('plot.card.uncalibrated'), field, sectionOf(r.f)]
+    const out = rows.map(line)
+    if (pair) {
+      out.push(['A − B', '', unit, ...defs.map(d => { const v = dPair(d); return v === undefined ? '' : raw(v) }), '', '', ''])
+      out.push(['(A − B) / B, %', '', '%', ...defs.map(d => { const v = pPair(d); return v === undefined ? '' : raw(v) }), '', '', ''])
+    } else if (several) {
+      cols.push('Δ (X − A)', 'Δ % (relative to A)')
+      out.forEach((r, i) => { r.push(i === 0 ? '' : raw(dVs(rows[i])), i === 0 ? '' : raw(pVs(rows[i]))) })
     }
     try {
-      await navigator.clipboard.writeText([cols, ...rows].map(r => r.join('\t')).join('\n'))
+      await navigator.clipboard.writeText([cols, ...out].map(r => r.join('\t')).join('\n'))
       setCopied(true); setTimeout(() => setCopied(false), 1500)
     } catch { /* clipboard blocked: nothing to do */ }
   }
 
-  const chip = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] border'
-
   if (!open) {
-    const d0 = head ? diff(head) : undefined, p0 = head ? pct(head) : undefined
+    const d0 = pair ? dPair(head) : undefined, p0 = pair ? pPair(head) : undefined
     return (
       <button onClick={() => setResultCardOpen(true)} aria-expanded={false} title={t('plot.card.expand')} data-testid="result-card-folded"
         className="mx-2 shrink-0 flex items-center gap-2 rounded-lg border border-border bg-panel/50 px-2.5 py-2 text-left">
         <ChevronRight size={14} className="shrink-0 text-muted" aria-hidden="true" />
         <span className="min-w-0 flex-1 truncate text-[12px] tabular-nums">
           <span className="font-semibold text-white">{metricLabel(metricKey as any)}</span>
-          <span className="text-muted">{head ? ` · ${head.label} ` : ''}</span>
-          <span className="font-semibold" style={{ color: C_TEAL }} data-testid="result-value">{num(head?.a, locale)}</span>
-          {cmp && <><span className="text-muted"> / </span><span className="font-semibold" style={{ color: C_BLUE }}>{num(head?.b, locale)}</span></>}
+          <span className="text-muted">{` · ${head.label} `}</span>
+          {rows.map((r, i) => (
+            <span key={r.f.id}>
+              {i > 0 && <span className="text-muted"> / </span>}
+              {rows.length > 1 && <span className="text-muted">{r.f.letter} </span>}
+              <span className="font-semibold" style={{ color: r.f.color }} data-testid={i === 0 ? 'result-value' : undefined}>{num(val(r, head), locale)}</span>
+              {several && i > 0 && dVs(r) !== undefined && <span className="text-muted"> ({signed(dVs(r)!, locale)})</span>}
+            </span>
+          ))}
           <span className="text-muted"> {unit}</span>
-          {cmp && d0 !== undefined && <span className="text-white"> · Δ {signed(d0, locale)}{p0 !== undefined ? ` (${signed(p0, locale)}%)` : ''}</span>}
+          {pair && d0 !== undefined && <span className="text-white"> · Δ {signed(d0, locale)}{p0 !== undefined ? ` (${signed(p0, locale)}%)` : ''}</span>}
         </span>
       </button>
     )
   }
+
+  const chip = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] border'
+  const th = 'py-0.5 px-1.5 sm:px-2 text-right font-medium whitespace-nowrap'
+  const td = 'py-0.5 px-1.5 sm:px-2 text-right tabular-nums whitespace-nowrap'
 
   return (
     <div className="mx-2 shrink-0 rounded-lg border border-border bg-panel/50 px-3 py-2" data-testid="result-card">
@@ -137,46 +153,84 @@ export default function ResultCard({ metricKey, data, dataCmp, name, compareName
         </button>
       </div>
 
-      {head && !cmp && (
+      {!pair && !several && (
         <div className="mt-1.5 flex flex-wrap items-end gap-x-4 gap-y-1">
           <div>
             <span className="text-[11px] text-muted mr-1.5">{head.label}</span>
-            <span className="text-2xl sm:text-3xl font-semibold tabular-nums text-teal leading-none" data-testid="result-value">{num(head.a, locale)}</span>
+            <span className="text-2xl sm:text-3xl font-semibold tabular-nums text-teal leading-none" data-testid="result-value">{num(val(rows[0], head), locale)}</span>
             <span className="ml-1.5 text-sm text-muted">{unit}</span>
           </div>
           {rest.length > 0 && (
             <dl className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-muted pb-0.5" data-testid="result-secondary">
               {rest.map(i => (
-                <div key={i.key} className="flex gap-1"><dt>{i.label}</dt><dd className="tabular-nums text-slate-200">{num(i.a, locale)}</dd></div>
+                <div key={i.key} className="flex gap-1"><dt>{i.label}</dt><dd className="tabular-nums text-slate-200">{num(val(rows[0], i), locale)}</dd></div>
               ))}
             </dl>
           )}
         </div>
       )}
 
-      {head && cmp && (
+      {pair && (
         <div className="mt-1.5 overflow-x-auto">
           <table className="text-[10px] sm:text-[11px] border-collapse w-full" data-testid="result-compare">
             <thead>
               <tr className="text-muted">
                 <th className="py-0.5 pr-3 text-left font-medium" />
-                <th className="py-0.5 px-1.5 sm:px-2 text-right font-medium" style={{ color: C_TEAL }} title={name}><div className="ml-auto max-w-[4.5rem] sm:max-w-[9rem] truncate">A · {name}</div></th>
-                <th className="py-0.5 px-1.5 sm:px-2 text-right font-medium" style={{ color: C_BLUE }} title={compareName}><div className="ml-auto max-w-[4.5rem] sm:max-w-[9rem] truncate">B · {compareName}</div></th>
-                <th className="py-0.5 px-1.5 sm:px-2 text-right font-medium whitespace-nowrap" title={t('plot.card.diffTip')}>Δ<span className="hidden sm:inline"> (A − B)</span></th>
-                <th className="py-0.5 pl-1.5 sm:pl-2 text-right font-medium whitespace-nowrap" title={t('plot.card.diffTip')}>Δ %</th>
+                <th className={th} style={{ color: fa.color }} title={fa.name}><div className="ml-auto max-w-[4.5rem] sm:max-w-[9rem] truncate">A · {fa.short}</div></th>
+                <th className={th} style={{ color: pair.f.color }} title={pair.f.name}><div className="ml-auto max-w-[4.5rem] sm:max-w-[9rem] truncate">B · {pair.f.short}</div></th>
+                <th className={th} title={t('plot.card.diffTip')}>Δ<span className="hidden sm:inline"> (A − B)</span></th>
+                <th className={th} title={t('plot.card.diffTip')}>Δ %</th>
               </tr>
             </thead>
             <tbody>
               {[head, ...rest].map(i => {
                 const big = i === head
-                const d = diff(i), p = pct(i)
+                const d = dPair(i), p = pPair(i)
                 return (
                   <tr key={i.key} className={clsx(big ? 'border-t border-border' : '')}>
                     <td className="py-0.5 pr-3 text-muted whitespace-nowrap">{i.label}{big && <span className="ml-1 text-[10px]">({unit})</span>}</td>
-                    <td className={clsx('py-0.5 px-1.5 sm:px-2 text-right tabular-nums whitespace-nowrap', big ? 'text-lg sm:text-2xl font-semibold text-teal' : 'text-slate-200')} data-testid={big ? 'result-value' : undefined}>{num(i.a, locale)}</td>
-                    <td className={clsx('py-0.5 px-1.5 sm:px-2 text-right tabular-nums whitespace-nowrap', big ? 'text-lg sm:text-2xl font-semibold text-blue-400' : 'text-slate-200')}>{num(i.b, locale)}</td>
-                    <td className={clsx('py-0.5 px-1.5 sm:px-2 text-right tabular-nums whitespace-nowrap', big ? 'text-xs sm:text-sm font-semibold text-white' : 'text-slate-200')}>{d === undefined ? '—' : signed(d, locale)}</td>
-                    <td className={clsx('py-0.5 pl-1.5 sm:pl-2 text-right tabular-nums whitespace-nowrap', big ? 'text-xs sm:text-sm font-semibold text-white' : 'text-slate-200')}>{p === undefined ? '—' : `${signed(p, locale)}%`}</td>
+                    <td className={clsx(td, big ? 'text-lg sm:text-2xl font-semibold' : 'text-slate-200')} style={big ? { color: fa.color } : undefined} data-testid={big ? 'result-value' : undefined}>{num(val(rows[0], i), locale)}</td>
+                    <td className={clsx(td, big ? 'text-lg sm:text-2xl font-semibold' : 'text-slate-200')} style={big ? { color: pair.f.color } : undefined}>{num(val(pair, i), locale)}</td>
+                    <td className={clsx(td, big ? 'text-xs sm:text-sm font-semibold text-white' : 'text-slate-200')}>{d === undefined ? '—' : signed(d, locale)}</td>
+                    <td className={clsx(td, big ? 'text-xs sm:text-sm font-semibold text-white' : 'text-slate-200')}>{p === undefined ? '—' : `${signed(p, locale)}%`}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {several && (
+        <div className="mt-1.5 overflow-x-auto">
+          <table className="text-[10px] sm:text-[11px] border-collapse w-full" data-testid="result-table">
+            <thead>
+              <tr className="text-muted">
+                <th className="py-0.5 pr-2 text-left font-medium">{t('plot.stats.file')}</th>
+                <th className={th}>{head.label} <span className="text-[10px]">({unit})</span></th>
+                {rest.map(i => <th key={i.key} className={th}>{i.label}</th>)}
+                <th className={th} title={t('cmp.card.deltaTip')}>Δ (X − A)</th>
+                <th className={th} title={t('cmp.card.deltaTip')}>Δ %</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r, ri) => {
+                const d = ri === 0 ? undefined : dVs(r), p = ri === 0 ? undefined : pVs(r)
+                return (
+                  <tr key={r.f.id} className="border-t border-border" data-testid="result-row">
+                    <td className="py-0.5 pr-2 text-left whitespace-nowrap" title={r.f.name}>
+                      <span className="inline-flex max-w-[7rem] sm:max-w-[14rem] items-center gap-1.5">
+                        <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: r.f.color }} aria-hidden="true" />
+                        <span className="font-semibold" style={{ color: r.f.color }}>{r.f.letter}</span>
+                        <span className="truncate text-slate-200">{r.f.short}</span>
+                      </span>
+                    </td>
+                    <td className={clsx(td, 'text-sm sm:text-lg font-semibold')} style={{ color: r.f.color }} data-testid={ri === 0 ? 'result-value' : undefined}>
+                      {r.status === 'loading' ? '…' : r.status === 'error' || r.d?.error ? '!' : num(val(r, head), locale)}
+                    </td>
+                    {rest.map(i => <td key={i.key} className={clsx(td, 'text-slate-200')}>{num(val(r, i), locale)}</td>)}
+                    <td className={clsx(td, 'font-semibold text-white')}>{d === undefined ? '—' : signed(d, locale)}</td>
+                    <td className={clsx(td, 'font-semibold text-white')}>{p === undefined ? '—' : `${signed(p, locale)}%`}</td>
                   </tr>
                 )
               })}
@@ -186,7 +240,7 @@ export default function ResultCard({ metricKey, data, dataCmp, name, compareName
       )}
 
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
-        {isZwk && data.stats && (
+        {isZwk && A.stats && (
           <div className="seg" role="group" aria-label={t('plot.metric.method')} title={t('plot.metric.methodTip')}>
             <button onClick={() => setLoudnessMethod('stationary')} aria-pressed={loudnessMethod === 'stationary'}>{t('plot.metric.methodStationary')}</button>
             <button onClick={() => setLoudnessMethod('timevarying')} aria-pressed={loudnessMethod === 'timevarying'}>{t('plot.metric.methodTimeVarying')}</button>
@@ -194,9 +248,14 @@ export default function ResultCard({ metricKey, data, dataCmp, name, compareName
         )}
         {uncal && <UncalibratedBadge />}
         {!uncal && calA && <span className={clsx(chip, 'border-teal/40 bg-teal/10 text-teal')} data-testid="cal-chip">{calA}</span>}
-        {!uncal && calB && calB !== calA && <span className={clsx(chip, 'border-blue-500/40 bg-blue-500/10 text-blue-300')}>B: {calB}</span>}
+        {others.map(r => {
+          const c = calOf(r)
+          if (r.d?.calibrated === false) return <span key={r.f.id} className={clsx(chip, 'border-amber-700/50 bg-amber-900/40 text-amber-300')}>{r.f.letter}: {t('plot.card.uncalibrated')}</span>
+          return !uncal && c && c !== calA ? <span key={r.f.id} className={clsx(chip, 'border-blue-500/40 bg-blue-500/10 text-blue-300')}>{r.f.letter}: {c}</span> : null
+        })}
         {FIELD_METRICS.has(metricKey) && <span className={clsx(chip, 'border-border text-muted')}>{fieldType === 'free' ? t('pp.page.freeField') : t('pp.page.diffuse')}</span>}
         <span className={clsx(chip, 'border-border text-muted')}>{sectionText}</span>
+        {others.filter(r => r.f.section && sectionOf(r.f) !== sectionText).map(r => <span key={r.f.id} className={clsx(chip, 'border-border text-muted')}>{r.f.letter}: {sectionOf(r.f)}</span>)}
         {isBark && <BarkBadge isHMS={isHMS} />}
       </div>
     </div>

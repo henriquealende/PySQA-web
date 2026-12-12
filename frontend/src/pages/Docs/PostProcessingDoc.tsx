@@ -30,7 +30,7 @@ export default function PostProcessingDoc() {
           <li><strong>Importar:</strong> arraste arquivos WAV para a área de importação ou clique para escolher. É possível enviar vários de uma vez.</li>
           <li><strong>Escolher a vista:</strong> Tempo e frequência (forma de onda + espectro), Espectrograma, 1/3 de oitava ou Envelope. Para uma métrica psicoacústica, escolha-a em <K>Métrica</K>.</li>
           <li><strong>Processar (opcional):</strong> o botão de edição de cada arquivo abre filtros, janelas, ponderações e ajuste de loudness. O resultado vira um <em>novo arquivo</em>; o original nunca é alterado.</li>
-          <li><strong>Comparar e analisar em lote:</strong> sobreponha um segundo arquivo (<K>Comparar com</K>) ou use <K>Lote</K> para calcular várias métricas em vários arquivos.</li>
+          <li><strong>Comparar e analisar em lote:</strong> sobreponha até oito arquivos (<K>Comparar com</K>, com o modo Δ) ou use <K>Lote</K> para calcular várias métricas em vários arquivos.</li>
           <li><strong>Exportar:</strong> WAV, planilha (XLSX) ou tabela (CSV).</li>
         </ol>
         <Callout kind="info" title="Um canal por vez">
@@ -50,14 +50,14 @@ export default function PostProcessingDoc() {
             ['Espectrograma', 'Como o espectro muda no tempo', 'NFFT, sobreposição, janela, mapa de cores, escala, fmáx., faixa dinâmica'],
             ['1/3 de oitava', 'Nível por banda de 1/3 de oitava (31 bandas)', 'Ponderação Z (nenhuma) ou A'],
             ['Envelope', 'Contorno de amplitude do sinal e seu espectro', 'Suavização (ms), filtro passa-baixa (Hz)'],
-            ['Comparar com', 'Sobrepõe um segundo arquivo ao primeiro', 'Qualquer arquivo carregado'],
+            ['Comparar com', 'Sobrepõe até 8 arquivos ao selecionado (A), com cores fixas, modo Δ e escuta A/B/1–8', 'Os arquivos de análise carregados'],
             ['Filtragem', 'Passa-baixa, passa-alta, passa-banda, rejeita-banda, equalizador de 1/3 de oitava, entalhe harmônico', 'Frequências de corte, ordem, Q, ganhos'],
             ['Janelamento', 'Multiplica um trecho por uma janela (Retangular, Hanning, Hamming, Blackman, Bartlett, Kaiser)', 'Início, fim, tipo'],
             ['Ponderação', 'Ponderação em frequência A ou C', 'Curva'],
             ['Ajuste de loudness', 'Ajusta o nível de um arquivo para igualar a loudness de outro', 'Arquivo de referência'],
             ['Métricas', 'Loudness (ISO 532-1 e ECMA-418-2), sharpness, roughness (D&W e ECMA), fluctuation strength, tonalidade, TNR/PR, IPM, SII', 'Campo livre ou difuso'],
             ['Calibração do microfone', 'Converte o sinal digital em pascais (dB SPL); vale para um arquivo ou todos; pode ser medida numa gravação de calibrador', 'Sensibilidade em mV/Pa, fundo de escala (V), nível do calibrador'],
-            ['Cartão de resultado', 'Valor principal, norma, valores secundários, calibração, campo e trecho; com Comparar com, A, B e a diferença', 'Método (loudness ISO 532-1)'],
+            ['Cartão de resultado', 'Valor principal, norma, valores secundários, calibração, campo e trecho; com Comparar com, uma linha por arquivo e a diferença em relação ao A', 'Método (loudness ISO 532-1)'],
             ['Lote', 'Várias métricas em vários arquivos, mais modelos de incômodo (SIL e ZWK)', 'Arquivos, métricas, trechos'],
             ['Exportar', 'WAV, XLSX e CSV', 'Tabela escolhida'],
           ]}
@@ -98,6 +98,7 @@ export default function PostProcessingDoc() {
           <UL>
             <li><strong>Digitar.</strong> Informe a sensibilidade em mV/Pa e, se não for 1 V, o <K>Fundo de escala (V)</K>: a tensão que uma amostra de valor ±1,0 representa na sua cadeia de gravação (a faixa de entrada da interface). <K>Definir</K> calibra o arquivo selecionado.</li>
             <li><strong>Todos os arquivos.</strong> O botão <K>Todos os arquivos</K> dá o mesmo valor a todos os arquivos da lista (o caso comum: várias gravações feitas com o mesmo microfone e o mesmo ganho). A opção <K>Usar também nos arquivos adicionados depois</K> estende o valor aos arquivos que você enviar nesta sessão; ela vale só até recarregar a página. Um arquivo processado herda sempre a calibração do original.</li>
+            <li><strong>Gravações do calibrador ficam à parte.</strong> Um WAV enviado pelo botão de envio de <K>Medir a partir de uma gravação do calibrador</K> não é um arquivo de análise: ele não aparece na lista de arquivos, no Lote, em <K>Comparar com</K>, em <K>Todos os arquivos</K> nem nas exportações, e vai para uma linha própria, <K>Gravações do calibrador</K>, com o botão de remover. Se você escolher como calibrador um arquivo que já era de análise, nada muda nele. A marca de calibrador fica guardada na cópia do navegador, então sobrevive a um reinício do servidor e a recarregar a página.</li>
             <li><strong>A partir de um calibrador.</strong> Grave o calibrador acústico <Cite ids={['iec60942']} /> (94 dB ou 114 dB SPL, em geral a 1 kHz; outros níveis e frequências, como um pistofone a 250 Hz, também servem) com o mesmo microfone, ganho de entrada e interface das suas medições, e envie o WAV (ou use um arquivo já carregado). Em <K>Medir a partir de uma gravação do calibrador</K> escolha o arquivo, o nível e a frequência e clique em <K>Medir a sensibilidade</K>. O servidor filtra o sinal numa banda de 1/3 de oitava em torno do tom (zumbido e ruído fora da banda não contam), acha o trecho mais estável de até 3 s (deixa de fora o começo, em que o calibrador é encaixado, e o fim, em que é retirado) e calcula:</li>
           </UL>
           <P>
@@ -143,7 +144,7 @@ export default function PostProcessingDoc() {
             Com a calibração informada, aparecem também os níveis em dB re 20 µPa: <strong>LZeq</strong> e <strong>LAeq</strong> (nível equivalente
             sem ponderação e com ponderação A), <strong>LZmax</strong> e <strong>LAmax</strong> (maior nível com resposta <em>Fast</em>, 125 ms) e
             <strong> Lpeak</strong> (maior valor instantâneo de pressão, sem ponderação). Um arquivo estéreo tem uma linha por canal, e o arquivo
-            de <K>Comparar com</K>, outra.
+            de cada arquivo de <K>Comparar com</K>, outra.
           </P>
         </Section>
 
@@ -274,16 +275,38 @@ export default function PostProcessingDoc() {
           </UL>
         </Section>
 
-        <Section id="v-comparar" title="Comparar com outro arquivo" level={3}>
+        <Section id="v-comparar" title="Comparar vários arquivos" level={3}>
           <P>
-            <K>Comparar com</K> sobrepõe a forma de onda (em azul), o espectro (em amarelo) ou a métrica de um segundo arquivo ao primeiro, usando
-            o mesmo trecho. É a maneira mais direta de ver o efeito de um processamento: compare o original com a versão filtrada.
+            Em <K>Comparar com</K>, na barra lateral, marque os arquivos a sobrepor ao selecionado. O arquivo selecionado é a <strong>referência (A)</strong>; os marcados são B, C, D&hellip;
+            na ordem em que foram marcados. No máximo <strong>8 arquivos ao mesmo tempo</strong>, A incluído; <K>Limpar</K> desmarca todos. Cada arquivo usa o <strong>seu próprio trecho</strong> e a <strong>sua própria calibração</strong>;
+            se um estiver calibrado e outro não, as vistas avisam que os níveis estão em unidades diferentes (dB SPL e dBFS).
           </P>
           <P>
-            <strong>Escuta A/B.</strong> Com um arquivo em <K>Comparar com</K>, o player ganha os botões <K>A</K> (o arquivo selecionado) e <K>B</K> (o comparado), e as teclas
-            <K>A</K> e <K>B</K> fazem o mesmo. A troca acontece <strong>no mesmo ponto da reprodução</strong>, sem parar, e continua tocando se já estava tocando: é a forma mais direta de ouvir
-            a diferença entre o original e o processado. Os dois arquivos ficam carregados juntos, então a troca é quase imediata. Se o comparado for mais curto, a troca cai no fim dele. As teclas
-            são ignoradas enquanto você digita em um campo. Ouça sempre no mesmo volume; o PySQA não iguala a loudness dos dois arquivos, e um som mais alto tende a parecer melhor.
+            <strong>Cores.</strong> Cada arquivo tem uma cor fixa, a mesma em todas as vistas e na lista. Com um só arquivo valem as cores de sempre (verde-azulado no tempo, laranja na frequência, âmbar no envelope);
+            com vários, cada arquivo usa a sua. A paleta tem 8 cores, escolhidas para o fundo escuro e para as deficiências comuns de visão de cores (protanopia, deuteranopia, tritanopia): as quatro últimas
+            também são tracejadas, de modo que duas cores parecidas continuam distinguíveis pela linha. A legenda fica <strong>acima</strong> do gráfico, não sobre ele, numa linha que rola de lado no celular; um clique em um arquivo da legenda oculta ou mostra as suas curvas.
+          </P>
+          <UL>
+            <li><strong>Forma de onda:</strong> os arquivos são sobrepostos com transparência, o mais alto desenhado primeiro para que os mais baixos continuem visíveis. Empilhar um gráfico por arquivo não deixaria lugar para o espectro, e o objetivo é ver os níveis na mesma escala. Um canal direito aparece pontilhado.</li>
+            <li><strong>Espectro, 1/3 de oitava, envelope:</strong> uma curva por arquivo. Na vista de 1/3 de oitava, com vários arquivos as barras agrupadas dão lugar a linhas com marcadores, que continuam legíveis com oito arquivos.</li>
+            <li><strong>Métricas:</strong> as curvas no tempo e as curvas específicas (por banda) de todos os arquivos. Os cálculos são pedidos ao servidor dois de cada vez, na ordem A, B, C&hellip;: o servidor calcula um por vez e enfileira os outros, e cada arquivo mostra a sua vez e o seu progresso.</li>
+            <li><strong>Espectrograma:</strong> continua mostrando um arquivo por vez, com um seletor de arquivo no alto.</li>
+          </UL>
+          <P>
+            <strong>Modo Δ.</strong> O botão <K>Δ vs A</K> aparece no espectro, no 1/3 de oitava e nas métricas e desenha, para cada arquivo comparado, <strong>o arquivo menos A</strong>, com o rótulo do eixo <em>Δ (X − A)</em> e a linha em zero, que é o A.
+            O que é subtraído em cada caso:
+          </P>
+          <UL>
+            <li><strong>Espectro:</strong> a diferença de nível em dB, ponto a ponto, no eixo de frequência do A; o outro espectro é interpolado linearmente nele (e fica sem valor onde o seu eixo não chega).</li>
+            <li><strong>1/3 de oitava:</strong> a diferença em dB, banda a banda, com as bandas casadas pela frequência central.</li>
+            <li><strong>Métricas, curva no tempo:</strong> a diferença absoluta dos valores, depois de reamostrar a curva do outro arquivo no eixo de tempo do A (interpolação linear; fora da duração do outro arquivo a linha tem uma lacuna).</li>
+            <li><strong>Métricas, curva específica:</strong> a diferença absoluta no eixo comum do A (por exemplo, a loudness específica no eixo Bark). Não existe para as listas de tons (TNR e PR), que não têm um eixo comum.</li>
+          </UL>
+          <P>
+            <strong>Escuta A/B e teclas 1&ndash;8.</strong> Com arquivos em <K>Comparar com</K>, o player ganha um botão por arquivo (<K>A</K>, <K>B</K>, <K>C</K>&hellip;). As teclas <K>A</K> e <K>B</K> escolhem o A e o B, e <K>1</K> a <K>8</K> escolhem o primeiro até o oitavo arquivo
+            (<K>1</K> é o A, <K>2</K> o B&hellip;). A troca acontece <strong>no mesmo ponto da reprodução</strong>, sem parar, e continua tocando se já estava tocando: é a forma mais direta de ouvir
+            a diferença entre o original e o processado. Todos ficam carregados juntos, então a troca é quase imediata. Se o arquivo escolhido for mais curto, a troca cai no fim dele. As teclas
+            são ignoradas enquanto você digita em um campo. Ouça sempre no mesmo volume; o PySQA não iguala a loudness dos arquivos, e um som mais alto tende a parecer melhor.
           </P>
         </Section>
 
@@ -295,7 +318,9 @@ export default function PostProcessingDoc() {
             (<em>calibrado, X mV/Pa</em>, com o fundo de escala se não for 1 V, ou o selo âmbar <em>Não calibrado: fundo de escala = 1 Pa</em>), o tipo de campo (nas métricas em que ele vale) e o trecho analisado.
           </P>
           <P>
-            Com <K>Comparar com</K>, o cartão vira uma tabela: o arquivo A (o selecionado), o arquivo B, a diferença <strong>Δ = A − B</strong> e a diferença relativa <strong>Δ % = (A − B) / |B|</strong>, para o valor principal e para cada valor secundário.
+            Com <K>Comparar com</K>, o cartão compara os arquivos. Com <strong>um</strong> arquivo comparado, é uma tabela com o A (o selecionado), o B, a diferença <strong>Δ = A − B</strong> e a diferença relativa <strong>Δ % = (A − B) / |B|</strong>, relativa ao B (o arquivo comparado), para o valor principal e para cada valor secundário.
+            Com <strong>mais</strong> de um, é uma tabela com uma linha por arquivo (o A primeiro), o valor principal e os secundários em colunas, e <strong>Δ = X − A</strong> e <strong>Δ % = (X − A) / |A|</strong>, relativas ao A, para o valor principal. Atenção ao sinal: o modo Δ dos gráficos e a tabela de vários arquivos subtraem o A; a tabela de dois arquivos subtrai o B.
+            O cartão pode ser <strong>dobrado em uma linha</strong> (valores e diferença) tocando no seu título ou na seta; no celular ele começa dobrado, para não empurrar o gráfico para baixo, e a escolha fica guardada.
             O botão <K>Copiar</K> leva os valores, como texto separado por tabulação, para uma planilha (inclui a calibração, o tipo de campo e o trecho).
           </P>
         </Section>
@@ -304,7 +329,7 @@ export default function PostProcessingDoc() {
           <P>
             Quando a métrica varia no tempo (loudness, roughness, tonality), uma tabela abaixo do valor global resume a curva: <strong>média</strong>,
             <strong> desvio</strong>, <strong>mínimo</strong>, <strong>máximo</strong> (com o instante em que ocorre) e os valores excedidos em 5, 10, 50, 90 e 95 % do tempo.
-            Com <K>Comparar com</K>, o segundo arquivo ganha uma linha na mesma tabela. O botão <K>Copiar</K> leva a tabela para uma planilha.
+            Com <K>Comparar com</K>, cada arquivo comparado ganha uma linha na mesma tabela. O botão <K>Copiar</K> leva a tabela para uma planilha.
           </P>
           <UL>
             <li><strong>N5</strong> é o valor que a métrica ultrapassa em 5 % do tempo, isto é, o percentil 95 da curva. <strong>N95</strong> é o valor excedido em 95 % do tempo (percentil 5). A regra é a mesma para todas as métricas. A letra segue a métrica: N na loudness (o N5 da ISO 532-1), S na sharpness, R na roughness e P (percentil) nas demais; R5 de uma roughness é apenas o valor excedido em 5 % do tempo.</li>
@@ -750,7 +775,7 @@ export default function PostProcessingDoc() {
         <P>
           Para repetir uma análise com os mesmos ajustes, use <K>Salvar</K> em <K>Configuração da análise</K>, na coluna da esquerda. O PySQA baixa um arquivo
           <K>.json</K> com a vista e a métrica escolhidas, o tipo de campo, a precisão da tonalidade, as opções do espectrograma, do envelope e da ponderação de 1/3 de oitava, as
-          métricas e os modelos de incômodo do lote, os limites de aprovação, os modelos próprios e, <strong>para cada arquivo, a calibração (mV/Pa) e o trecho selecionado</strong>.
+          métricas e os modelos de incômodo do lote, os limites de aprovação, os modelos próprios e, <strong>para cada arquivo, a calibração (sensibilidade em mV/Pa e tensão de fundo de escala) e o trecho selecionado</strong>, além da comparação em curso (o arquivo A, os arquivos comparados e o modo Δ; arquivos antigos, com um só arquivo comparado, continuam sendo lidos). Os arquivos de uma configuração antiga, sem a tensão de fundo de escala, são lidos como 1 V.
           <K>Carregar</K> lê esse arquivo de volta e aplica tudo.
         </P>
         <UL>
@@ -771,6 +796,7 @@ export default function PostProcessingDoc() {
           <li><strong>WAV:</strong> baixa o arquivo (o original ou o processado). Arquivos processados são salvos em ponto flutuante de 32 bits, sem perdas.</li>
           <li><strong>XLSX:</strong> planilha com as tabelas dos dados exibidos, uma aba por tabela (por exemplo, forma de onda, espectro e métricas).</li>
           <li><strong>CSV:</strong> uma tabela por vez, gerada no próprio navegador, sem limite de tamanho. Se o trecho foi selecionado, o nome do arquivo o indica.</li>
+          <li><strong>Vários arquivos comparados:</strong> a exportação inclui todos eles. Cada tabela tem o eixo (frequência, tempo, banda) e <strong>uma coluna por arquivo</strong>, com a letra e o nome no título; um arquivo que não divide o eixo (outra taxa de amostragem ou duração) traz o seu próprio eixo. O resumo de uma métrica tem uma linha por arquivo, e os metadados listam cada arquivo com a sua calibração e o seu trecho. O espectrograma é exportado só para o A. O modo Δ não é exportado: subtraia as colunas na planilha.</li>
         </UL>
         <P>
           <strong>Rastreabilidade.</strong> Todo XLSX (exportação de um arquivo e do Lote) tem uma aba <K>Metadata</K>, e todo CSV começa com linhas iniciadas por <code>#</code>, com: a versão do

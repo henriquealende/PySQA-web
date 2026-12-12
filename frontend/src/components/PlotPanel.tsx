@@ -9,9 +9,8 @@ import EnvelopeView from './plot/EnvelopeView'
 
 /** The dispatcher: picks the view for the current mode. Each view lives in `plot/`; shared colours, layout and helpers are in `plot/common.ts`. */
 export default function PlotPanel() {
-  const { sessionId, selectedId, viewMode, metricKey, compareId, files, sections } = useStore()
+  const { sessionId, selectedId, viewMode, metricKey, files, sections } = useStore()
   const t = useT()
-  const compareName = compareId ? (files.find(f => f.audio_id === compareId)?.name ?? '') : ''
 
   if (!selectedId) {
     return (
@@ -26,9 +25,9 @@ export default function PlotPanel() {
 
   let view: React.ReactNode = null
   if (viewMode === 'normal' && metricKey !== 'none') {
-    view = <MetricView sessionId={sessionId} audioId={selectedId} metricKey={metricKey} compareId={compareId} compareName={compareName} section={section} />
+    view = <MetricView sessionId={sessionId} audioId={selectedId} metricKey={metricKey} section={section} />
   } else if (viewMode === 'normal') {
-    view = <NormalView sessionId={sessionId} audioId={selectedId} compareId={compareId} compareName={compareName} section={section} />
+    view = <NormalView sessionId={sessionId} audioId={selectedId} section={section} />
   } else if (viewMode === 'spectrogram') {
     view = <SpectrogramView sessionId={sessionId} audioId={selectedId} section={section} />
   } else if (viewMode === 'octave') {

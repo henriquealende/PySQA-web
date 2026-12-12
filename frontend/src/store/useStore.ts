@@ -4,6 +4,7 @@ import type { LoudnessMethod, BatchStat } from '../types'
 import { forgetSession } from '../api/recovery'
 import { clearViewCache } from '../api/viewCache'
 import { isAnalysis } from '../utils/fileRoles'
+import { MAX_COMPARED_FILES } from '../utils/compare'
 
 const DEFAULT_SPECTROGRAM: SpectrogramParams = {
   nfft: 2048,
@@ -32,7 +33,8 @@ interface AppState {
   sessionId: string
   files: AudioFile[]
   selectedId: string | null
-  compareId: string | null
+  compareIds: string[]                          // the files compared with the selected one (A): B, C ... in the order they were ticked; never contains selectedId
+  deltaMode: boolean                            // plot every compared file minus A in the spectrum, 1/3-octave and metric views
   viewMode: ViewMode
   metricKey: MetricKey
   fieldType: FieldType
@@ -65,7 +67,10 @@ interface AppState {
   addFiles: (files: AudioFile[]) => void
   removeFile: (id: string) => void
   selectFile: (id: string | null) => void
-  setCompareId: (id: string | null) => void
+  setCompareIds: (ids: string[]) => void
+  toggleCompare: (id: string) => void
+  setCompareId: (id: string | null) => void       // one compared file (or none)
+  setDeltaMode: (v: boolean) => void
   setViewMode: (m: ViewMode) => void
   setMetricKey: (k: MetricKey) => void
   setFieldType: (t: FieldType) => void
@@ -109,7 +114,8 @@ export const useStore = create<AppState>((set, get) => ({
   sessionId: SESSION_ID,
   files: [],
   selectedId: null,
-  compareId: null,
+  compareIds: [],
+  deltaMode: false,
   viewMode: 'normal',
   metricKey: 'none',
   fieldType: 'free',
@@ -148,13 +154,21 @@ export const useStore = create<AppState>((set, get) => ({
   removeFile: (id) => set((s) => {
     const files = s.files.filter((f) => f.audio_id !== id)
     const selectedId = s.selectedId === id ? (files.find(isAnalysis)?.audio_id ?? null) : s.selectedId
-    const compareId = s.compareId === id ? null : s.compareId
+    const compareIds = s.compareIds.filter((c) => c !== id)
     const sections = { ...s.sections }
     delete sections[id]
-    return { files, selectedId, compareId, sections }
+    return { files, selectedId, compareIds: compareIds.filter((c) => c !== selectedId), sections }
   }),
-  selectFile: (id) => set({ selectedId: id }),
-  setCompareId: (compareId) => set({ compareId }),
+  // The new reference leaves the compared files (it cannot be compared with itself)
+  selectFile: (id) => set((s) => ({ selectedId: id, compareIds: s.compareIds.filter((c) => c !== id) })),
+  setCompareIds: (ids) => set((s) => ({ compareIds: [...new Set(ids)].filter((c) => c !== s.selectedId && s.files.some((f) => f.audio_id === c && isAnalysis(f))).slice(0, MAX_COMPARED_FILES - 1) })),
+  toggleCompare: (id) => set((s) => {
+    if (id === s.selectedId) return s
+    if (s.compareIds.includes(id)) return { compareIds: s.compareIds.filter((c) => c !== id) }
+    return s.compareIds.length >= MAX_COMPARED_FILES - 1 ? s : { compareIds: [...s.compareIds, id] }
+  }),
+  setCompareId: (id) => set((s) => ({ compareIds: id && id !== s.selectedId ? [id] : [] })),
+  setDeltaMode: (deltaMode) => set({ deltaMode }),
 
   setViewMode: (viewMode) => set({ viewMode }),
   setMetricKey: (metricKey) => set({ metricKey }),
@@ -201,7 +215,7 @@ export const useStore = create<AppState>((set, get) => ({
   clearSession: () => {
     void forgetSession(get().sessionId)     // also drop this browser's copy, or it would be restored again
     clearViewCache()
-    set({ files: [], selectedId: null, compareId: null, calibrations: {}, fsVoltages: {}, calibrateNew: null, sections: {} })
+    set({ files: [], selectedId: null, compareIds: [], calibrations: {}, fsVoltages: {}, calibrateNew: null, sections: {} })
   },
   // After a reload: the files the server (or this browser's copy) still has, with their calibrations
   hydrate: (incoming, calibrations, fsVoltages = {}, roles = {}) => set((s) => {

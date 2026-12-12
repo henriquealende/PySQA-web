@@ -30,7 +30,7 @@ export default function PostProcessingDocEn() {
           <li><strong>Import:</strong> drag WAV files onto the import area or click to choose them. You can upload several at once.</li>
           <li><strong>Choose the view:</strong> Time & Frequency (waveform + spectrum), Spectrogram, 1/3 Octave or Envelope. For a psychoacoustic metric, pick it in <K>Metric</K>.</li>
           <li><strong>Process (optional):</strong> the edit button of each file opens filters, windows, weightings and loudness adjustment. The result becomes a <em>new file</em>; the original is never changed.</li>
-          <li><strong>Compare and analyze in batch:</strong> overlay a second file (<K>Compare with</K>) or use <K>Batch</K> to compute several metrics on several files.</li>
+          <li><strong>Compare and analyze in batch:</strong> overlay up to eight files (<K>Compare with</K>, with the Δ mode) or use <K>Batch</K> to compute several metrics on several files.</li>
           <li><strong>Export:</strong> WAV, spreadsheet (XLSX) or table (CSV).</li>
         </ol>
         <Callout kind="info" title="One channel at a time">
@@ -50,14 +50,14 @@ export default function PostProcessingDocEn() {
             ['Spectrogram', 'How the spectrum changes over time', 'NFFT, overlap, window, colormap, scale, max. frequency, dynamic range'],
             ['1/3 Octave', 'Level per 1/3-octave band (31 bands)', 'Z (none) or A weighting'],
             ['Envelope', 'Amplitude contour of the signal and its spectrum', 'Smoothing (ms), low-pass filter (Hz)'],
-            ['Compare with', 'Overlays a second file on the first', 'Any uploaded file'],
+            ['Compare with', 'Overlays up to 8 files on the selected one (A), with fixed colours, a Δ mode and A/B/1–8 listening', 'The uploaded analysis files'],
             ['Filtering', 'Low-pass, high-pass, band-pass, band-reject, 1/3-octave equalizer, harmonic notch', 'Cutoff frequencies, order, Q, gains'],
             ['Windowing', 'Multiplies a section by a window (Rectangular, Hanning, Hamming, Blackman, Bartlett, Kaiser)', 'Start, end, type'],
             ['Weighting', 'A or C frequency weighting', 'Curve'],
             ['Loudness adjustment', 'Adjusts the level of one file to match the loudness of another', 'Reference file'],
             ['Metrics', 'Loudness (ISO 532-1 and ECMA-418-2), sharpness, roughness (D&W and ECMA), fluctuation strength, tonality, TNR/PR, IPM, SII', 'Free field or diffuse field'],
             ['Mic Calibration', 'Converts the digital signal to pascals (dB SPL); for one file or all; can be measured on a calibrator recording', 'Sensitivity in mV/Pa, full scale (V), calibrator level'],
-            ['Result card', 'Main value, standard, secondary values, calibration, field and section; with Compare with, A, B and the difference', 'Method (ISO 532-1 loudness)'],
+            ['Result card', 'Main value, standard, secondary values, calibration, field and section; with Compare with, a row per file and the difference from A', 'Method (ISO 532-1 loudness)'],
             ['Batch', 'Several metrics on several files, plus annoyance models (SIL and ZWK)', 'Files, metrics, sections'],
             ['Export', 'WAV, XLSX and CSV', 'Chosen table'],
           ]}
@@ -98,6 +98,7 @@ export default function PostProcessingDocEn() {
           <UL>
             <li><strong>Type it.</strong> Enter the sensitivity in mV/Pa and, if it is not 1 V, the <K>Full scale (V)</K>: the voltage that a sample of value ±1.0 stands for in your recording chain (the input range of the interface). <K>Set</K> calibrates the selected file.</li>
             <li><strong>All files.</strong> The <K>All files</K> button gives the same value to every file in the list (the usual case: several recordings made with the same microphone and gain). The option <K>Also use it for files added later</K> extends the value to the files you upload in this session; it lasts only until the page is reloaded. A processed file always inherits the calibration of the original.</li>
+            <li><strong>Calibrator recordings are kept apart.</strong> A WAV uploaded with the upload button of <K>Measure it from a calibrator recording</K> is not an analysis file: it is not in the file list, in Batch, in <K>Compare with</K>, in <K>All files</K> or in the exports, and goes to a line of its own, <K>Calibrator recordings</K>, with a remove button. If you pick a file that was already an analysis file as the calibrator, nothing changes in it. The calibrator mark is kept in the browser's copy, so it survives a server restart and a page reload.</li>
             <li><strong>From a calibrator.</strong> Record the acoustic calibrator <Cite ids={['iec60942']} /> (94 dB or 114 dB SPL, usually at 1 kHz; other levels and frequencies, such as a 250 Hz pistonphone, also work) with the same microphone, input gain and interface as your measurements, and upload the WAV (or use a file already loaded). Under <K>Measure it from a calibrator recording</K> pick the file, the level and the frequency, and click <K>Measure sensitivity</K>. The server filters the signal in a 1/3-octave band around the tone (hum and noise outside the band do not count), finds the steadiest stretch of up to 3 s (the start, when the calibrator is being fitted, and the end, when it is pulled off, are left out) and computes:</li>
           </UL>
           <P>
@@ -143,7 +144,7 @@ export default function PostProcessingDocEn() {
             Once the calibration is entered, it also shows the levels in dB re 20 µPa: <strong>LZeq</strong> and <strong>LAeq</strong> (equivalent
             level, unweighted and A-weighted), <strong>LZmax</strong> and <strong>LAmax</strong> (highest level with <em>Fast</em> response, 125 ms) and
             <strong> Lpeak</strong> (highest instantaneous sound pressure, unweighted). A stereo file has one row per channel, and the file in
-            <K>Compare with</K>, another.
+            each file of <K>Compare with</K>, another.
           </P>
         </Section>
 
@@ -272,16 +273,38 @@ export default function PostProcessingDocEn() {
           </UL>
         </Section>
 
-        <Section id="v-comparar" title="Comparing with another file" level={3}>
+        <Section id="v-comparar" title="Comparing several files" level={3}>
           <P>
-            <K>Compare with</K> overlays the waveform (in blue), the spectrum (in yellow) or the metric of a second file on the first one, using
-            the same segment. It is the most direct way to see the effect of processing: compare the original with the filtered version.
+            Under <K>Compare with</K>, in the sidebar, tick the files to overlay on the selected one. The selected file is the <strong>reference (A)</strong>; the ticked ones are B, C, D&hellip;
+            in the order they were ticked. At most <strong>8 files at once</strong>, A included; <K>Clear</K> unticks them all. Each file uses <strong>its own section</strong> and <strong>its own calibration</strong>;
+            if one is calibrated and another is not, the views warn that the levels are in different units (dB SPL and dBFS).
           </P>
           <P>
-            <strong>A/B listening.</strong> With a file under <K>Compare with</K>, the player gains the buttons <K>A</K> (the selected file) and <K>B</K> (the compared one), and the keys
-            <K>A</K> and <K>B</K> do the same. The switch happens <strong>at the same point of the playback</strong>, without stopping, and keeps playing if it was playing: it is the most direct way to hear
-            the difference between the original and the processed one. Both files are loaded together, so the switch is almost immediate. If the compared file is shorter, the switch lands at its end. The keys
-            are ignored while you type in a field. Always listen at the same volume; PySQA does not match the loudness of the two files, and a louder sound tends to seem better.
+            <strong>Colours.</strong> Each file has a fixed colour, the same in every view and in the list. With a single file the usual colours apply (teal in time, orange in frequency, amber in the envelope);
+            with several, each file uses its own. The palette has 8 colours, chosen for the dark background and for the common colour-vision deficiencies (protanopia, deuteranopia, tritanopia): the last four
+            are also dashed, so two colours that look alike are still told apart by the line. The legend sits <strong>above</strong> the chart, not over it, in a row that scrolls sideways on a phone; a click on a file in the legend hides or shows its curves.
+          </P>
+          <UL>
+            <li><strong>Waveform:</strong> the files are overlaid with some transparency, the loudest drawn first so that the quieter ones stay visible. Stacking one chart per file would leave no room for the spectrum, and the point is to see the levels on one scale. A right channel is dotted.</li>
+            <li><strong>Spectrum, 1/3-octave, envelope:</strong> one curve per file. In the 1/3-octave view, with several files the grouped bars give way to lines with markers, which stay readable with eight files.</li>
+            <li><strong>Metrics:</strong> the time curves and the specific (per band) curves of every file. The calculations are requested from the server two at a time, in the order A, B, C&hellip;: the server computes one at a time and queues the others, and each file shows its turn and its progress.</li>
+            <li><strong>Spectrogram:</strong> still shows one file at a time, with a file switcher at the top.</li>
+          </UL>
+          <P>
+            <strong>Δ mode.</strong> The <K>Δ vs A</K> button appears in the spectrum, the 1/3-octave and the metrics and plots, for each compared file, <strong>the file minus A</strong>, with the axis label <em>Δ (X − A)</em> and the line at zero, which is A.
+            What is subtracted in each case:
+          </P>
+          <UL>
+            <li><strong>Spectrum:</strong> the level difference in dB, point by point, on the frequency axis of A; the other spectrum is linearly interpolated onto it (and has no value where its axis does not reach).</li>
+            <li><strong>1/3-octave:</strong> the difference in dB, band by band, with the bands matched by centre frequency.</li>
+            <li><strong>Metrics, time curve:</strong> the absolute difference of the values, after resampling the other file's curve onto the time axis of A (linear interpolation; beyond the duration of the other file the line has a gap).</li>
+            <li><strong>Metrics, specific curve:</strong> the absolute difference on the common axis of A (for example, the specific loudness on the Bark axis). It does not exist for the tone lists (TNR and PR), which have no common axis.</li>
+          </UL>
+          <P>
+            <strong>A/B listening and the keys 1&ndash;8.</strong> With files under <K>Compare with</K>, the player gains a button per file (<K>A</K>, <K>B</K>, <K>C</K>&hellip;). The keys <K>A</K> and <K>B</K> choose A and B, and <K>1</K> to <K>8</K> choose the first to the eighth file
+            (<K>1</K> is A, <K>2</K> is B&hellip;). The switch happens <strong>at the same point of the playback</strong>, without stopping, and keeps playing if it was playing: it is the most direct way to hear
+            the difference between the original and the processed one. All the files are loaded together, so the switch is almost immediate. If the chosen file is shorter, the switch lands at its end. The keys
+            are ignored while you type in a field. Always listen at the same volume; PySQA does not match the loudness of the files, and a louder sound tends to seem better.
           </P>
         </Section>
 
@@ -293,7 +316,9 @@ export default function PostProcessingDocEn() {
             (<em>calibrated, X mV/Pa</em>, with the full scale if it is not 1 V, or the amber badge <em>Not calibrated: full scale = 1 Pa</em>), the field type (for the metrics it applies to) and the section analysed.
           </P>
           <P>
-            With <K>Compare with</K>, the card becomes a table: file A (the selected one), file B, the difference <strong>Δ = A − B</strong> and the relative difference <strong>Δ % = (A − B) / |B|</strong>, for the main value and for each secondary value.
+            With <K>Compare with</K>, the card compares the files. With <strong>one</strong> compared file it is a table with A (the selected one), B, the difference <strong>Δ = A − B</strong> and the relative difference <strong>Δ % = (A − B) / |B|</strong>, relative to B (the compared file), for the main value and for each secondary value.
+            With <strong>more</strong> than one it is a table with a row per file (A first), the main value and the secondary ones in columns, and <strong>Δ = X − A</strong> and <strong>Δ % = (X − A) / |A|</strong>, relative to A, for the main value. Mind the sign: the Δ mode of the charts and the table of several files subtract A; the table of two files subtracts B.
+            The card can be <strong>folded to one line</strong> (values and difference) by tapping its title or the arrow; on a phone it starts folded, so that it does not push the chart down, and the choice is remembered.
             The <K>Copy</K> button takes the values, as tab-separated text, to a spreadsheet (with the calibration, the field type and the section).
           </P>
         </Section>
@@ -302,7 +327,7 @@ export default function PostProcessingDocEn() {
           <P>
             When the metric varies in time (loudness, roughness, tonality), a table below the global value sums up the curve: <strong>mean</strong>,
             <strong> standard deviation</strong>, <strong>minimum</strong>, <strong>maximum</strong> (with the time it occurs) and the values exceeded in 5, 10, 50, 90 and 95 % of the time.
-            With <K>Compare with</K>, the second file gets a row in the same table. The <K>Copy</K> button takes the table to a spreadsheet.
+            With <K>Compare with</K>, every compared file gets a row in the same table. The <K>Copy</K> button takes the table to a spreadsheet.
           </P>
           <UL>
             <li><strong>N5</strong> is the value the metric exceeds in 5 % of the time, that is, the 95th percentile of the curve. <strong>N95</strong> is the value exceeded in 95 % of the time (5th percentile). The rule is the same for every metric. The letter follows the metric: N for loudness (the N5 of ISO 532-1), S for sharpness, R for roughness and P (percentile) for the others; the R5 of a roughness is just the value exceeded in 5 % of the time.</li>
@@ -748,7 +773,7 @@ export default function PostProcessingDocEn() {
         <P>
           To repeat an analysis with the same settings, use <K>Save</K> under <K>Analysis setup</K>, in the left column. PySQA downloads a
           <K>.json</K> file with the view and metric chosen, the field type, the tonality precision, the options of the spectrogram, the envelope and the 1/3-octave weighting, the
-          batch metrics and annoyance models, the pass/fail limits, the own models and, <strong>for each file, the calibration (mV/Pa) and the selected section</strong>.
+          batch metrics and annoyance models, the pass/fail limits, the own models and, <strong>for each file, the calibration (sensitivity in mV/Pa and full-scale voltage) and the selected section</strong>, and the comparison in progress (file A, the compared files and the Δ mode; old files with a single compared file are still read). Files of an old setup, without the full-scale voltage, are read as 1 V.
           <K>Load</K> reads that file back and applies everything.
         </P>
         <UL>
@@ -769,6 +794,7 @@ export default function PostProcessingDocEn() {
           <li><strong>WAV:</strong> downloads the file (the original or the processed one). Processed files are saved as lossless 32-bit floating point.</li>
           <li><strong>XLSX:</strong> spreadsheet with the tables of the displayed data, one sheet per table (for example, waveform, spectrum and metrics).</li>
           <li><strong>CSV:</strong> one table at a time, generated in the browser itself, with no size limit. If a segment was selected, the file name indicates it.</li>
+          <li><strong>Several compared files:</strong> the export includes all of them. Each table has the axis (frequency, time, band) and <strong>one column per file</strong>, with the letter and the name in the heading; a file that does not share the axis (another sample rate or length) brings its own axis. The summary of a metric has a row per file, and the metadata list each file with its calibration and its section. The spectrogram is exported for A only. The Δ mode is not exported: subtract the columns in the spreadsheet.</li>
         </UL>
         <P>
           <strong>Traceability.</strong> Every XLSX (the export of a file and the Batch) has a <K>Metadata</K> sheet, and every CSV starts with lines beginning with <code>#</code>, holding: the version of

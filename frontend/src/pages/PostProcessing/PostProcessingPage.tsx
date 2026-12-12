@@ -16,6 +16,8 @@ import BugReportButton from '../../components/BugReportButton'
 import ConfigMenu from '../../components/ConfigMenu'
 import SideSection from '../../components/SideSection'
 import AudioList from '../../components/AudioList'
+import CompareSelect from '../../components/CompareSelect'
+import { useCompare } from '../../hooks/useCompare'
 import CalibrationSection from '../../components/CalibrationSection'
 import MetricSelector from '../../components/MetricSelector'
 import AudioPlayer from '../../components/AudioPlayer'
@@ -43,9 +45,9 @@ export default function PostProcessingPage() {
   const t = useT()
   const {
     sessionId, files: allFiles, selectedId,
-    viewMode, metricKey, fieldType, calibrations, fsVoltages, compareId,
+    viewMode, metricKey, fieldType, calibrations, fsVoltages, compareIds,
     addFiles, removeFile, selectFile,
-    setViewMode, setMetricKey, setFieldType, setCalibration, setCompareId,
+    setViewMode, setMetricKey, setFieldType, setCalibration,
   } = useStore()
 
   const files = useMemo(() => analysisFiles(allFiles), [allFiles])        // recordings of a calibrator are not analysis files
@@ -57,7 +59,9 @@ export default function PostProcessingPage() {
   const [showBatch,    setShowBatch]    = useState(false)
 
   const selectedFile = files.find((f) => f.audio_id === selectedId) ?? null
-  const compareFile  = compareId && compareId !== selectedId ? files.find((f) => f.audio_id === compareId) ?? null : null
+  // The files heard with A/B and the keys 1-8: the selected file first, then the ones compared with it
+  const cmpSet       = useCompare()
+  const listenFiles  = useMemo(() => (selectedFile ? [selectedFile, ...compareIds.map(id => files.find(f => f.audio_id === id)).filter((f): f is AudioFile => !!f && f.audio_id !== selectedFile.audio_id)] : []), [selectedFile, compareIds, files])
   const streamUrl    = selectedFile
     ? `/api/audio/${sessionId}/${selectedFile.audio_id}/stream`
     : null
@@ -161,30 +165,7 @@ export default function PostProcessingPage() {
 
           {metricKey === 'tonality_ecma' && <TonalityPrecisionSelect />}
 
-          {files.length > 1 && selectedId && !showBatch && (
-            <div className="space-y-2">
-              <p className="text-xs font-semibold text-muted">{t('pp.page.compareWith')}</p>
-              <select
-                value={compareId ?? ''}
-                onChange={e => setCompareId(e.target.value || null)}
-                className="w-full bg-panel border border-field rounded px-2 py-1 text-xs text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal"
-              >
-                <option value="">{t('pp.page.none')}</option>
-                {files.filter(f => f.audio_id !== selectedId).map(f => (
-                  <option key={f.audio_id} value={f.audio_id}>
-                    {f.name.replace(/\.wav$/i, '')}
-                  </option>
-                ))}
-              </select>
-              {compareId && (
-                <div className="flex items-center gap-1.5 text-[11px]">
-                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: '#60a5fa' }} />
-                  <span className="text-muted truncate">{files.find(f => f.audio_id === compareId)?.name.replace(/\.wav$/i,'')}</span>
-                  <button onClick={() => setCompareId(null)} aria-label={t('pp.page.clear')} className="ml-auto px-1 text-muted hover:text-red-400 transition-colors">✕</button>
-                </div>
-              )}
-            </div>
-          )}
+          {!showBatch && <CompareSelect />}
         </SideSection>
 
         {selectedId && (
@@ -269,7 +250,9 @@ export default function PostProcessingPage() {
                     : <Suspense fallback={<ChartFallback />}><PlotPanel /></Suspense>}
                 </div>
                 {selectedFile && (
-                  <AudioPlayer src={streamUrl} fileName={selectedFile.name} altSrc={compareFile ? `/api/audio/${sessionId}/${compareFile.audio_id}/stream` : null} altName={compareFile?.name} onError={() => { void restoreSession(sessionId) }} />
+                  <AudioPlayer src={streamUrl} fileName={selectedFile.name} refColor={cmpSet.ref?.color}
+                    alts={listenFiles.slice(1).map(f => ({ src: `/api/audio/${sessionId}/${f.audio_id}/stream`, name: f.name, letter: cmpSet.byId[f.audio_id]?.letter ?? '?', color: cmpSet.byId[f.audio_id]?.color ?? '' }))}
+                    onError={() => { void restoreSession(sessionId) }} />
                 )}
               </div>
             )

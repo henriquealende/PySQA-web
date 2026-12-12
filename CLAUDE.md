@@ -34,6 +34,14 @@ Deployed on Render as one FastAPI service that also serves the built frontend. `
 - **Sessions** live in memory and in `tmp_sessions/` (ephemeral on Render: lost on restart; the browser keeps a copy of the uploaded files and restores them).
 - Colours: teal `#50b89e` time domain / primary, orange `#ed693b` frequency domain, amber `#ffa94d` envelope. `tailwind.config.js` defines the whole `amber` scale (DEFAULT is the envelope colour): a plain string would silently drop every `amber-300/400/...` class.
 
+## Comparison of files
+
+The store keeps `selectedId` (A, the reference) and `compareIds` (up to 7 others: `MAX_COMPARED_FILES = 8` counts A), `deltaMode` ("Δ vs A") and `resultCardOpen` (card fold, folded on phones by default). `hooks/useCompare.ts` gives
+the list with letter, colour and dash per file (`utils/compare.ts`: palette `FILE_COLORS`, CVD-checked; resampling and delta helpers; `listenIndexForKey`); `hooks/useMultiFetch.ts` fetches one request per file
+(metrics: at most 2 at once, the server has one compute slot); each view overlays the files, `components/plot/compareParts.tsx` has the legend row. Delta: dB difference for levels; for metrics, the time curve
+resampled on A's time axis and specific curves on the Bark axis (no delta for stem plots). Exports merge one column per file (`utils/mergeSheets.ts`); the saved configuration has `compare {reference, others, delta}` (old
+`compareName` becomes a list of one). `AudioPlayer` has one button per file (keys A, B, 1-8). Tests: `dev-tests/test_compare.js`, `test_config.js` (Node, bundled with esbuild by `dev-tests/ts_load.js`).
+
 ## Version and provenance
 
 - **One version, one source:** `backend/version.py` (`__version__`). `GET /api/version` (and `/api/health`) return it with the library versions (`utils/provenance.py`);
@@ -59,7 +67,7 @@ Deployed on Render as one FastAPI service that also serves the built frontend. `
 | `sii_ansi` | Speech Intelligibility Index, ANSI S3.5, noise = the recording, speech = "normal" standard spectrum; needs a **calibrated** file and fs ≥ 16 kHz | `extra_metrics.py` | no |
 
 - **Field type** (free / diffuse) is a sidebar option passed to the metrics marked "yes".
-- **Microphone calibration:** the user gives mV/Pa and the full-scale voltage (default 1 V), typed, for all files (and files added later: `calibrateNew` in the store, this session only) or measured from a calibrator recording (`services/calibrator_service.py`, `POST /api/audio/{session}/{audio}/calibrator`: band-pass around the tone, steadiest stretch, sensitivity = V_rms·1000/p_rms; it only measures, `/calibrate` stores). The store keeps `calibrations` (mV/Pa) and `fsVoltages` per file; `api/recovery.ts` keeps both for the restore. Every file in the list shows a `cal X mV/Pa` / `uncal` chip; the result card (`components/plot/ResultCard.tsx`) shows the state, the standard (`/api/version` → `standards`, from `METRIC_STANDARDS`), secondary values and A/B/Δ. Rule: `calibration_pa = (fs_voltage × 1000) / sensitivity_mv_pa`, applied in
+- **Microphone calibration:** the user gives mV/Pa and the full-scale voltage (default 1 V), typed, for all files (and files added later: `calibrateNew` in the store, this session only) or measured from a calibrator recording (`services/calibrator_service.py`, `POST /api/audio/{session}/{audio}/calibrator`: band-pass around the tone, steadiest stretch, sensitivity = V_rms·1000/p_rms; it only measures, `/calibrate` stores). The store keeps `calibrations` (mV/Pa) and `fsVoltages` per file; `api/recovery.ts` keeps both for the restore. Calibrator recordings are files with `role: 'calibrator'` (`utils/fileRoles.ts`): not analysis files, so they never appear in the list, Batch, comparison or exports. Every file in the list shows a `cal X mV/Pa` / `uncal` chip; the result card (`components/plot/ResultCard.tsx`) shows the state, the standard (`/api/version` → `standards`, from `METRIC_STANDARDS`), secondary values and A/B/Δ. Rule: `calibration_pa = (fs_voltage × 1000) / sensitivity_mv_pa`, applied in
   `_calibrated_mono()` before every metric and kept per file in `AudioEntry.calibration_pa` (cached metrics are keyed by it).
 - **Statistics** (N5 … N95, `utils/series_stats.py`): only for metrics that return `time_data`.
 - **Batch** (`pages/PostProcessing/BatchPanel.tsx`): any metric, several files, XLSX export, pass/fail limits, and amber annoyance columns:

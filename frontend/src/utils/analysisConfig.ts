@@ -1,5 +1,6 @@
 import type { BatchLimit, BatchModel, EnvelopeParams, FieldType, MetricKey, Section, SpectrogramParams, SpectrumParams, TonalityPrecision, ViewMode } from '../types'
 import { BATCH_STATS } from '../types'
+import { MAX_COMPARED_FILES } from './compare'
 import type { BatchStat, LoudnessMethod } from '../types'
 
 /**
@@ -16,6 +17,13 @@ export interface FileSetup {
   /** Full-scale voltage of that calibration, in volts. Files saved before it existed have none, and mean 1 V. */
   fs_voltage: number
   section: Section | null
+}
+
+/** The comparison on screen, by file name (ids change between sessions): the reference A, the files compared with it (B, C ...) and the delta mode. */
+export interface CompareSetup {
+  reference: string | null
+  others: string[]
+  delta: boolean
 }
 
 export interface AnalysisConfig {
@@ -41,6 +49,7 @@ export interface AnalysisConfig {
     statistics: Record<string, BatchStat>
   }
   files: FileSetup[]
+  compare: CompareSetup
 }
 
 export type ConfigErrorCode = 'notJson' | 'notPysqa' | 'newer'
@@ -67,7 +76,9 @@ export function buildConfig(s: {
   loudnessMethod: LoudnessMethod; batchStats: Record<string, BatchStat>
   files: { audio_id: string; name: string; role?: 'calibrator' }[]
   calibrations: Record<string, number | null>; fsVoltages?: Record<string, number>; sections: Record<string, Section | undefined>
+  selectedId?: string | null; compareIds?: string[]; deltaMode?: boolean
 }): AnalysisConfig {
+  const nameOf = (id: string | null | undefined) => s.files.find(f => f.audio_id === id)?.name ?? null
   return {
     app: CONFIG_APP,
     version: CONFIG_VERSION,
@@ -84,6 +95,11 @@ export function buildConfig(s: {
       fs_voltage: s.calibrations[f.audio_id] != null ? (s.fsVoltages?.[f.audio_id] ?? 1) : 1,
       section: s.sections[f.audio_id] ?? null,
     })),
+    compare: {
+      reference: nameOf(s.selectedId),
+      others: (s.compareIds ?? []).map(nameOf).filter((n): n is string => !!n),
+      delta: !!s.deltaMode,
+    },
   }
 }
 
@@ -164,6 +180,13 @@ export function parseConfig(text: string, current: { spectrogram: SpectrogramPar
     }
   }
 
+  // The files compared with A. Files saved before the comparison of several files had at most one ("compareName"/"compare" as a name): a list of one.
+  const cmp = isObj(raw.compare) ? raw.compare : {}
+  const legacy = [v.compareName, v.compare, raw.compare].find((x): x is string => typeof x === 'string' && x !== '')
+  const names: string[] = Array.isArray(cmp.others) ? cmp.others.filter((n: unknown): n is string => typeof n === 'string' && n !== '') : legacy ? [legacy] : []
+  const reference = typeof cmp.reference === 'string' && cmp.reference ? cmp.reference : null
+  const others = [...new Set(names)].filter(n => n !== reference).slice(0, MAX_COMPARED_FILES - 1)
+
   return {
     app: CONFIG_APP,
     version: raw.version,
@@ -187,5 +210,6 @@ export function parseConfig(text: string, current: { spectrogram: SpectrogramPar
       statistics,
     },
     files,
+    compare: { reference, others, delta: cmp.delta === true },
   }
 }

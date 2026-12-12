@@ -1,37 +1,36 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Plot from '../Plot'
 import { useStore } from '../../store/useStore'
-import { SessionExpiredError, isAbort, fetchMetric } from '../../api/audioApi'
+import { fetchMetric } from '../../api/audioApi'
 import { newClientId } from '../../api/http'
 import { useT } from '../../i18n'
 import { serverLabel } from '../../i18n/serverLabels'
 import { LEGEND_INSIDE } from '../plotLegend'
 import type { MetricResult, Section } from '../../types'
-import SectionBar, { sectionKey, toSection } from '../SectionBar'
-import MetricProgress from '../MetricProgress'
+import { sectionKey } from '../SectionBar'
+import MetricProgress, { MetricMultiProgress } from '../MetricProgress'
 import MetricStats from '../MetricStats'
-import { C_TEAL, C_ORANGE, C_BLUE, C_YELLOW, PLOT_CONFIG, barkTicksHz, useChartPick, pickCls, BASE_LAYOUT } from './common'
+import { useCompare, type CmpFile } from '../../hooks/useCompare'
+import { useMultiFetch, slotData } from '../../hooks/useMultiFetch'
+import { deltaOnAxis } from '../../utils/compare'
+import { C_TEAL, C_ORANGE, PLOT_CONFIG, barkTicksHz, useChartPick, pickCls, BASE_LAYOUT } from './common'
 import { ErrorMsg, SessionExpiredMsg, CancelledPanel, ChartSwitch } from './parts'
-import ResultCard from './ResultCard'
+import { CompareLegend, useHiddenFiles } from './compareParts'
+import ResultCard, { type CardRow } from './ResultCard'
 
-export default function MetricView({ sessionId, audioId, metricKey, compareId, compareName, section }: {
-  sessionId: string; audioId: string; metricKey: string; compareId: string|null; compareName: string; section: Section|null
+export default function MetricView({ sessionId, audioId, metricKey, section }: {
+  sessionId: string; audioId: string; metricKey: string; section: Section|null
 }) {
   const t = useT()
   const [mv, setMv] = useChartPick()
-  const { fieldType, precision, files, setMetricKey } = useStore()
-  const secKey = sectionKey(section)
-  const workSeconds = section ? section[1] - section[0] : (files.find(f => f.audio_id === audioId)?.duration_s ?? 0)
-  // `job` is this request's name on the server (it tells where it is in the queue); `retry` asks again after a cancel
-  const [job, setJob] = useState('')
+  const { fieldType, precision, files, setMetricKey, calibrations, fsVoltages, deltaMode, setDeltaMode } = useStore()
+  const cmp = useCompare()
+  const [hidden, toggleHidden] = useHiddenFiles()
+  const workSeconds = (f: CmpFile) => (f.section ? f.section[1] - f.section[0] : (files.find(x => x.audio_id === f.id)?.duration_s ?? 0))
+  // `jobs` are the names the requests are sent under on the server (they tell where each one is in the queue); `retry` asks again after a cancel
+  const [jobs, setJobs] = useState<Record<string, string>>({})
   const [retry, setRetry] = useState(0)
   const [cancelled, setCancelled] = useState<{ wasRunning: boolean } | null>(null)
-  const ctrlRef = useRef<AbortController | null>(null)
-  const [rawData,  setData]    = useState<MetricResult|null>(null)
-  // the server names the axes in English; they are shown in the language of the interface
-  const data = useMemo(() => (rawData ? { ...rawData, y_label: serverLabel(rawData.y_label, t), t_label: serverLabel(rawData.t_label, t), threshold_label: serverLabel(rawData.threshold_label, t) } : null), [rawData, t])
-  const [dataCmp,  setDataCmp] = useState<MetricResult|null>(null)
-  const [err,      setErr]     = useState('')
   const [freqPins, setFreqPins] = useState<{x: number; y: number}[]>([])
   const freqZoom  = useRef<{ x?: [number,number]; y?: [number,number] }>({})
 
@@ -45,76 +44,105 @@ export default function MetricView({ sessionId, audioId, metricKey, compareId, c
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  useEffect(() => {
-    let alive = true      // a slow answer for an old section must not replace the newer one
-    const ctrl = new AbortController()
-    ctrlRef.current = ctrl
-    const name = newClientId()
-    setJob(name); setCancelled(null)
-    setData(null); setDataCmp(null); setErr('')
-    const primary = fetchMetric(sessionId, audioId, metricKey as any, fieldType, section, { signal: ctrl.signal, job: name, precision }).then(d => { if (alive) setData(d) })
-    const compare = compareId
-      ? fetchMetric(sessionId, compareId, metricKey as any, fieldType, section, { signal: ctrl.signal, precision }).then(d => { if (alive) setDataCmp(d) })
-      : Promise.resolve()
-    Promise.all([primary, compare])
-      .catch(e => { if (alive && !isAbort(e)) setErr(e instanceof SessionExpiredError ? '__session_expired__' : e.message) })
-    return () => { alive = false; ctrl.abort() }       // leaving (or a new section) cancels what is still on its way
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sessionId, audioId, metricKey, fieldType, precision, compareId, secKey, retry])
+  // One request per file, A first. The server runs one calculation at a time and queues the others, so the browser keeps two on their way (the one
+  // being calculated and the next in the queue) instead of all of them: the queue wait of the last file would otherwise grow with the number of files.
+  // Leaving the view, a new section or a cancel aborts what is still on its way (and takes it out of the server's queue).
+  const stamp = (id: string) => `${sessionId}|${metricKey}|${fieldType}|${metricKey === 'tonality_ecma' ? precision : ''}|${calibrations[id] ?? ''}|${fsVoltages[id] ?? ''}|${sectionKey(cmp.byId[id]?.section ?? null)}|${retry}`
+  const slots = useMultiFetch(cancelled ? [] : cmp.ids, stamp, (id, signal) => {
+    const job = newClientId()
+    setJobs(j => ({ ...j, [id]: job }))
+    return fetchMetric(sessionId, id, metricKey as any, fieldType, cmp.byId[id]?.section ?? null, { signal, job, precision })
+  }, { limit: 2 })
+  const slotA = slots[audioId]
 
-  if (err === '__session_expired__') return <SessionExpiredMsg />
-  if (err) return <ErrorMsg msg={err} />
-  if (cancelled) return <CancelledPanel wasRunning={cancelled.wasRunning} onRetry={() => setRetry(n => n + 1)} onBack={() => setMetricKey('none')} />
-  if (!data) return (
-    <MetricProgress label={metricKey.replace(/_/g, ' ')} metricKey={metricKey} timingKey={metricKey === 'tonality_ecma' && precision === 'fast' ? 'tonality_ecma_fast' : undefined} job={job} duration={workSeconds}
-      onCancel={(wasRunning) => { setCancelled({ wasRunning }); ctrlRef.current?.abort() }} />
-  )
+  // The server names the axes in English; they are shown in the language of the interface
+  const localise = (r: MetricResult): MetricResult => ({ ...r, y_label: serverLabel(r.y_label, t), t_label: serverLabel(r.t_label, t), threshold_label: serverLabel(r.threshold_label, t) })
+  const results = useMemo(() => {
+    const out: Record<string, MetricResult | null> = {}
+    for (const f of cmp.list) { const d = slotData(slots[f.id]); out[f.id] = d ? localise(d) : null }
+    return out
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slots, cmp.list, t])
+  const data = results[audioId] ?? null
+
+  const expired = cmp.list.some(f => { const x = slots[f.id]; return x?.status === 'error' && x.expired })
+  if (expired) return <SessionExpiredMsg />
+  if (slotA?.status === 'error') return <ErrorMsg msg={slotA.error} />
+  if (cancelled) return <CancelledPanel wasRunning={cancelled.wasRunning} onRetry={() => { setCancelled(null); setRetry(n => n + 1) }} onBack={() => setMetricKey('none')} />
+
+  const progressRows = cmp.list.map(f => ({ id: f.id, letter: f.letter, name: f.short, color: f.color, job: jobs[f.id], duration: workSeconds(f),
+    status: slots[f.id]?.status === 'done' ? (results[f.id]?.error ? 'error' as const : 'done' as const) : slots[f.id]?.status === 'error' ? 'error' as const : 'loading' as const }))
+  const timingKey = metricKey === 'tonality_ecma' && precision === 'fast' ? 'tonality_ecma_fast' : undefined
+  const onCancel = (wasRunning: boolean) => setCancelled({ wasRunning })
+  if (!data) {
+    return cmp.multi
+      ? <MetricMultiProgress rows={progressRows} metricKey={metricKey} timingKey={timingKey} onCancel={onCancel} />
+      : <MetricProgress label={metricKey.replace(/_/g, ' ')} metricKey={metricKey} timingKey={timingKey} job={jobs[audioId] ?? ''} duration={workSeconds(cmp.list[0])} onCancel={onCancel} />
+  }
   if (data.error) return <ErrorMsg msg={data.error + (data.requires ? ` ${t('plot.metric.requires', { what: data.requires })}` : '')} />
+
+  // The files drawn: A and the compared files whose result arrived without error; the others are listed by the progress strip and the notes below
+  const shown = cmp.list.filter(f => { const d = results[f.id]; return d && !d.error && !hidden.has(f.id) })
+  const failed = cmp.list.filter(f => f.id !== audioId && (slots[f.id]?.status === 'error' || results[f.id]?.error))
+  const cardRows: CardRow[] = cmp.list.map(f => ({ f, d: results[f.id], status: progressRows.find(r => r.id === f.id)!.status }))
 
   const xLabel   = (data.x_label ?? '').toLowerCase()
   const isBark   = xLabel.includes('bark')
   const isHMS    = xLabel.includes('hms')
   const barkTicks = isBark && data.x_axis ? barkTicksHz(data.x_axis, isHMS) : null
-  const showLegend = !!compareId
-
   const isBar  = data.plot_type === 'bar'
   const isLine = data.plot_type === 'line'
   const isStem = data.plot_type === 'stem'
+  // Delta mode: every file minus A, on A's axes. A stem plot (TNR, PR) lists the tones of each file, which are not on a common axis: no delta there.
+  const deltaAvailable = cmp.multi && !isStem
+  const delta = deltaAvailable && deltaMode
   const noTonesNote: any[] = isStem && !data.x_axis?.length
     ? [{ text: t('plot.metric.noTones'), xref: 'paper', yref: 'paper', x: 0.5, y: 0.5, showarrow: false, font: { size: 13, color: '#8ab4c9' } }]
     : []
 
-  const makeFreqTrace = (d: MetricResult, color: string, name: string, dash?: string): Plotly.Data => {
+  /** The look of a file's curve: the old single-file colours alone, the file's own colour and dash when files are compared. */
+  const styleOf = (f: CmpFile, single: string): { color: string; dash?: 'dash' } => ({ color: cmp.multi ? f.color : single, dash: cmp.multi && f.dash === 'dash' ? 'dash' : undefined })
+  const nameOf = (f: CmpFile, base: string) => (cmp.multi ? `${f.letter} · ${f.short}` : base)
+
+  const makeFreqTrace = (d: MetricResult, f: CmpFile, name: string): Plotly.Data => {
+    const { color, dash } = styleOf(f, C_ORANGE)
     const lineStyle: any = { color, width: 1.5, ...(dash ? { dash } : {}) }
     if (isStem) {
       // TNR / PR: a vertical line from 0 to the value for every prominent tone, a lone grey dot for the tones that are not prominent
       const xs: (number | null)[] = [], ys: (number | null)[] = [], colors: string[] = [], sizes: number[] = []
-      ;(d.x_axis ?? []).forEach((f, i) => {
+      ;(d.x_axis ?? []).forEach((fr, i) => {
         const v = d.y_axis?.[i] ?? 0
-        if (d.prominent ? d.prominent[i] : true) { xs.push(f, f, null); ys.push(0, v, null); colors.push(color, color, color); sizes.push(0, 9, 0) }
-        else { xs.push(f, null); ys.push(v, null); colors.push('#64748b', '#64748b'); sizes.push(6, 0) }
+        if (d.prominent ? d.prominent[i] : true) { xs.push(fr, fr, null); ys.push(0, v, null); colors.push(color, color, color); sizes.push(0, 9, 0) }
+        else { xs.push(fr, null); ys.push(v, null); colors.push('#64748b', '#64748b'); sizes.push(6, 0) }
       })
       return { x: xs, y: ys, type: 'scatter', mode: 'lines+markers', line: { ...lineStyle, width: 2 }, marker: { color: colors, size: sizes }, name,
         hovertemplate: `%{x:.0f} Hz — %{y:.2f} ${d.unit ?? ''}<extra></extra>` }
     }
-    if (isBar) return { x: d.x_axis, y: d.y_axis, type: 'bar', marker: { color, opacity: 0.7 }, name,
+    if (isBar) return { x: d.x_axis, y: d.y_axis, type: 'bar', marker: { color, opacity: cmp.multi ? 0.55 : 0.7 }, name,
       hovertemplate: `%{x} — %{y:.4f}<extra></extra>` }
     if (isLine) return { x: d.x_axis, y: d.y_axis, type: 'scatter', mode: 'lines+markers',
       line: lineStyle, marker: { size: 5, color }, name,
       hovertemplate: `%{x:.2f} ${d.x_label??''} — %{y:.4f}<extra></extra>` }
     return { x: d.x_axis, y: d.y_axis, type: 'scatter', mode: 'lines',
-      fill: dash ? undefined : 'tozeroy',
-      fillcolor: dash ? undefined : `${color}18`,
+      fill: cmp.multi ? undefined : 'tozeroy',
+      fillcolor: cmp.multi ? undefined : `${color}18`,
       line: lineStyle, name,
       hovertemplate: `%{x:.2f} ${d.x_label??''} — %{y:.4f}<extra></extra>` }
   }
+  const deltaLine = (f: CmpFile, x: number[], y: (number | null)[], unit: string, xLabel: string): Plotly.Data => ({
+    x, y, type: 'scatter', mode: 'lines', line: { color: f.color, width: 1.5, ...(f.dash === 'dash' ? { dash: 'dash' } : {}) }, name: `${f.letter} − A`, connectgaps: false,
+    hovertemplate: `%{x:.2f} ${xLabel} — %{y:.4f} ${unit}<extra></extra>`,
+  } as Plotly.Data)
 
-  const freqTraces: Plotly.Data[] = [
-    makeFreqTrace(data, C_ORANGE, data.y_label ?? metricKey),
-    ...(dataCmp && dataCmp.x_axis ? [makeFreqTrace(dataCmp, C_YELLOW, `${data.y_label ?? metricKey} (${compareName})`, 'dot')] : []),
-  ]
+  // Specific curves (by band): one trace per file, or the difference of each file from A on A's axis
+  const freqTraces: Plotly.Data[] = delta
+    ? shown.filter(f => f.id !== audioId && results[f.id]?.x_axis && data.x_axis).map(f => {
+        const d = results[f.id]!
+        return deltaLine(f, data.x_axis!, deltaOnAxis(data.x_axis!, data.y_axis ?? [], d.x_axis!, d.y_axis ?? []), data.unit ?? '', data.x_label ?? '')
+      })
+    : shown.filter(f => results[f.id]?.x_axis).map(f => makeFreqTrace(results[f.id]!, f, nameOf(f, data.y_label ?? metricKey)))
 
-  if (data.threshold !== undefined && data.x_axis?.length) {
+  if (!delta && data.threshold !== undefined && data.x_axis?.length) {
     freqTraces.push({
       x: [Math.min(...data.x_axis), Math.max(...data.x_axis)],
       y: [data.threshold, data.threshold],
@@ -124,30 +152,45 @@ export default function MetricView({ sessionId, audioId, metricKey, compareId, c
     } as any)
   }
 
-  const timeTraces: Plotly.Data[] = data.time_data ? [
-    { x: data.time_data.t, y: data.time_data.values, type: 'scatter', mode: 'lines',
-      line: { color: C_TEAL, width: 1.5 }, name: t('plot.trace.timeVarying'),
-      hovertemplate: `%{x:.2f} s — %{y:.4f} ${data.unit??''}<extra></extra>` },
-    ...(dataCmp?.time_data ? [{
-      x: dataCmp.time_data.t, y: dataCmp.time_data.values, type: 'scatter' as const, mode: 'lines' as const,
-      line: { color: C_BLUE, width: 1.5, dash: 'dot' as const },
-      name: `${t('plot.trace.timeVarying')} (${compareName})`,
-      hovertemplate: `%{x:.2f} s — %{y:.4f} ${dataCmp.unit??''}<extra></extra>`,
-    }] : []),
-  ] : []
+  // Time curves: one per file, or the difference of each file from A after resampling it onto A's time axis (files of different length overlap where both exist)
+  const timeTraces: Plotly.Data[] = !data.time_data ? [] : delta
+    ? shown.filter(f => f.id !== audioId && results[f.id]?.time_data).map(f =>
+        deltaLine(f, data.time_data!.t, deltaOnAxis(data.time_data!.t, data.time_data!.values, results[f.id]!.time_data!.t, results[f.id]!.time_data!.values), data.unit ?? '', 's'))
+    : shown.filter(f => results[f.id]?.time_data).map(f => {
+        const d = results[f.id]!
+        const { color, dash } = styleOf(f, C_TEAL)
+        return { x: d.time_data!.t, y: d.time_data!.values, type: 'scatter' as const, mode: 'lines' as const,
+          line: { color, width: 1.5, ...(dash ? { dash } : {}) }, name: nameOf(f, t('plot.trace.timeVarying')),
+          hovertemplate: `%{x:.2f} s — %{y:.4f} ${d.unit ?? ''}<extra></extra>` }
+      })
 
   // The quantity over time has its own name from the server ("Loudness N(t)"); an older result falls back to the axis label cut at the parenthesis
-  const timeYLabel = (data.t_label ?? (data.y_label ?? '').split('(')[0].trim()) + ` (${data.unit ?? ''})`
+  const timeYLabel = delta
+    ? t('cmp.deltaAxis', { unit: data.unit ?? '' })
+    : (data.t_label ?? (data.y_label ?? '').split('(')[0].trim()) + ` (${data.unit ?? ''})`
+  const freqYLabel = delta ? t('cmp.deltaAxis', { unit: data.unit ?? '' }) : data.y_label
+  const zero = delta ? { zeroline: true, zerolinecolor: cmp.ref?.color, zerolinewidth: 1.5 } : {}
+  const loading = new Set(progressRows.filter(r => r.status === 'loading').map(r => r.id))
 
   return (
     <div className="flex flex-col h-full gap-1 overflow-y-auto sm:overflow-visible">
-      <ResultCard metricKey={metricKey} data={data} dataCmp={dataCmp} name={files.find(f => f.audio_id === audioId)?.name ?? ''} compareName={compareName}
-        audioId={audioId} compareId={compareId} section={section} isBark={isBark} isHMS={isHMS} />
+      <ResultCard metricKey={metricKey} rows={cardRows} isBark={isBark} isHMS={isHMS} />
 
-      <MetricStats metricKey={metricKey} rows={[
-        ...(data.stats ? [{ name: files.find(f => f.audio_id === audioId)?.name ?? '', color: C_TEAL, stats: data.stats, unit: data.unit ?? '' }] : []),
-        ...(dataCmp?.stats ? [{ name: compareName, color: C_BLUE, stats: dataCmp.stats, unit: dataCmp.unit ?? '' }] : []),
-      ]} />
+      {cmp.multi && loading.size > 0 && <MetricMultiProgress rows={progressRows} metricKey={metricKey} timingKey={timingKey} compact onCancel={onCancel} />}
+      {failed.length > 0 && (
+        <div className="px-2 shrink-0 space-y-0.5">
+          {failed.map(f => {
+            const sl = slots[f.id]
+            const msg = sl?.status === 'error' ? sl.error : results[f.id]?.error ?? ''
+            return <p key={f.id} className="text-[11px] text-red-400"><strong style={{ color: f.color }}>{f.letter} · {f.short}</strong>: {msg}</p>
+          })}
+        </div>
+      )}
+
+      <CompareLegend cmp={cmp} hidden={hidden} onToggle={toggleHidden} loading={loading}
+        delta={deltaAvailable ? { on: deltaMode, onChange: setDeltaMode, title: t('cmp.deltaTip.metric') } : undefined} />
+
+      <MetricStats metricKey={metricKey} rows={shown.flatMap(f => { const d = results[f.id]; return d?.stats ? [{ name: cmp.multi ? `${f.letter} · ${f.short}` : f.name, color: cmp.multi ? f.color : C_TEAL, stats: d.stats, unit: d.unit ?? '' }] : [] })} />
 
       {data.time_data && <ChartSwitch value={mv} onChange={setMv} />}
 
@@ -156,8 +199,8 @@ export default function MetricView({ sessionId, audioId, metricKey, compareId, c
         <Plot data={timeTraces}
           layout={{ ...BASE_LAYOUT, margin: { ...BASE_LAYOUT.margin, t: 8 },
             xaxis: { ...BASE_LAYOUT.xaxis, title: { text: t('plot.axis.time') } },
-            yaxis: { ...BASE_LAYOUT.yaxis, title: { text: timeYLabel } },
-            showlegend: showLegend, legend: LEGEND_INSIDE }}
+            yaxis: { ...BASE_LAYOUT.yaxis, title: { text: timeYLabel }, ...zero },
+            showlegend: false, legend: LEGEND_INSIDE }}
           config={PLOT_CONFIG} className="w-full h-full" useResizeHandler style={{ width:'100%', height:'100%' }} />
         </div>
       )}
@@ -172,7 +215,7 @@ export default function MetricView({ sessionId, audioId, metricKey, compareId, c
         layout={{
           ...BASE_LAYOUT, margin: { ...BASE_LAYOUT.margin, t: isBark ? 52 : 8 },
           xaxis: { ...BASE_LAYOUT.xaxis, title: { text: data.x_label }, ...(data.x_scale === 'log' ? { type: 'log' as const } : {}) },
-          yaxis: { ...BASE_LAYOUT.yaxis, title: { text: data.y_label } },
+          yaxis: { ...BASE_LAYOUT.yaxis, title: { text: freqYLabel }, ...zero },
           shapes: [],
           annotations: noTonesNote.concat(freqPins.map(p => ({
             x: p.x, y: p.y, xref: 'x' as const, yref: 'y' as const,
@@ -181,7 +224,7 @@ export default function MetricView({ sessionId, audioId, metricKey, compareId, c
             font: { size: 9, color: '#e2e8f0' }, bgcolor: 'rgba(17,28,40,0.85)',
             bordercolor: '#8ab4c9', borderwidth: 1, borderpad: 3,
           }))),
-          bargap: 0.1, showlegend: showLegend,
+          bargap: 0.1, barmode: cmp.multi ? 'group' : undefined, showlegend: false,
           legend: LEGEND_INSIDE,
           ...(barkTicks ? {
             xaxis2: {
