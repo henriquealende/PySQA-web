@@ -91,3 +91,102 @@ export default function MetricProgress({ label, metricKey, timingKey, job, durat
     </div>
   )
 }
+
+export interface FileProgress {
+  id: string
+  letter: string
+  name: string
+  color: string
+  job: string | undefined          // the name the request was sent under (undefined: not sent yet, it waits its turn in the browser)
+  duration: number                 // seconds of audio of this file
+  status: 'loading' | 'done' | 'error'
+}
+
+/**
+ * Progress of the metric of several files, one row each, in the style of MetricProgress: whether the file is calculating (with the bar against the
+ * usual time) or how many calculations are ahead of it. The server runs one at a time, and the browser keeps two requests on their way (the one
+ * being calculated and the next one in the queue), so every file shows its real turn. `compact` is the strip above the charts once A is ready:
+ * only the files still to come are listed.
+ */
+export function MetricMultiProgress({ rows, metricKey, timingKey, compact, onCancel }: {
+  rows: FileProgress[]
+  metricKey: string
+  timingKey?: string
+  compact?: boolean
+  onCancel: (wasRunning: boolean) => void
+}) {
+  const t = useT()
+  const [load, setLoad] = useState<ServerLoad | null>(null)
+  const [elapsed, setElapsed] = useState(0)
+
+  useEffect(() => {
+    const t0 = Date.now()
+    const id = window.setInterval(() => setElapsed((Date.now() - t0) / 1000), 500)
+    return () => window.clearInterval(id)
+  }, [])
+  useEffect(() => {
+    let alive = true
+    const poll = async () => { const l = await fetchServerLoad(); if (alive && l) setLoad(l) }
+    void poll()
+    const id = window.setInterval(poll, 1500)
+    return () => { alive = false; window.clearInterval(id) }
+  }, [])
+
+  const heavy = load?.heavy
+  const tracked = !!heavy?.tracked
+  const rate = load?.timing_s_per_audio_s?.[timingKey ?? metricKey]
+  const shown = compact ? rows.filter(r => r.status !== 'done') : rows
+  if (!shown.length) return null
+  const runningNow = tracked && rows.some(r => r.job && heavy!.running_job === r.job)
+
+  const line = (r: FileProgress) => {
+    if (r.status === 'done') return { text: t('plot.progress.fileDone'), pct: 100, running: false }
+    if (r.status === 'error') return { text: t('plot.progress.fileError'), pct: 0, running: false }
+    const queued = tracked && r.job ? heavy!.queue.indexOf(r.job) : -1
+    const running = tracked && !!r.job && heavy!.running_job === r.job
+    const eta = rate && r.duration > 0 ? rate * r.duration : null
+    if (queued >= 0) {
+      const ahead = queued + (heavy!.running_job ? 1 : 0)
+      return { text: t(ahead > 1 ? 'plot.progress.waitMany' : 'plot.progress.waitOne', { n: ahead }), pct: 0, running: false }
+    }
+    if (tracked && !running) return { text: t('plot.progress.waitTurn'), pct: 0, running: false }
+    const worked = running ? (heavy!.running_for_s ?? 0) : elapsed
+    return {
+      text: eta ? t('plot.progress.normal', { worked: fmt(worked), eta: fmt(eta) }) : t('plot.progress.noEstimate', { worked: fmt(worked) }),
+      pct: eta ? Math.min(95, (worked / eta) * 100) : 0, running: true,
+    }
+  }
+
+  return (
+    <div className={compact ? 'mx-2 shrink-0 rounded-lg border border-border bg-panel/50 px-3 py-2' : 'flex flex-1 flex-col items-center justify-center gap-3 px-6 h-full'} data-testid="metric-multi-progress">
+      <div className={compact ? 'w-full' : 'w-full max-w-md'}>
+        <div className="mb-1.5 flex items-center gap-2 text-xs text-muted">
+          <Loader2 size={14} className="animate-spin text-teal shrink-0" aria-hidden="true" />
+          <span className="flex-1">{t('plot.progress.calculatingFiles', { label: metricKey.replace(/_/g, ' ') })}</span>
+          <button onClick={() => onCancel(runningNow)}
+            className="px-2 py-0.5 text-[11px] text-muted hover:text-white border border-border rounded transition-colors">{t('plot.progress.cancel')}</button>
+        </div>
+        <ul className="space-y-1.5">
+          {shown.map(r => {
+            const l = line(r)
+            return (
+              <li key={r.id} className="text-[11px]">
+                <div className="flex items-center gap-1.5">
+                  <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: r.color }} aria-hidden="true" />
+                  <span className="font-semibold" style={{ color: r.color }}>{r.letter}</span>
+                  <span className="min-w-0 flex-1 truncate text-slate-200" title={r.name}>{r.name}</span>
+                  <span className="shrink-0 tabular-nums text-muted">{l.text}</span>
+                </div>
+                {(l.running || r.status === 'done') && (
+                  <div className="mt-0.5 h-1 overflow-hidden rounded-full border border-border bg-panel" role="progressbar" aria-label={r.name} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(l.pct)}>
+                    <div className="h-full rounded-full transition-all duration-300" style={{ width: `${l.pct}%`, background: r.color }} />
+                  </div>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+    </div>
+  )
+}

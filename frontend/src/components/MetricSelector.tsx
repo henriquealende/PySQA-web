@@ -1,6 +1,7 @@
 import clsx from 'clsx'
 import { MetricKey } from '../types'
 import { t, useT } from '../i18n'
+import { FIELD_TYPE_METRICS } from '../utils/fieldType'
 
 interface Group {
   label: string
@@ -39,7 +40,6 @@ const GROUPS: Group[] = [
   {
     label: 'Other metrics', labelKey: 'pp.metric.otherMetrics',
     items: [
-      { key: 'fluctuation_strength', label: 'Fluctuation Strength', fullLabel: 'Fluctuation Strength' },
       { key: 'fluctuation_ecma',     label: 'Fluct. Strength ECMA-418-2', fullLabel: 'Fluctuation Strength ECMA-418-2' },
       { key: 'tonality_ecma',        label: 'Tonality ECMA-418-2',     fullLabel: 'Tonality ECMA-418-2' },
       { key: 'tnr_ecma',             label: 'TNR ECMA-74',             fullLabel: 'Tone-to-noise ratio ECMA-74' },
@@ -49,6 +49,15 @@ const GROUPS: Group[] = [
     ],
   },
 ]
+
+/** The metrics that use the field type, grouped as in the selector: "Loudness: ISO 532-1 (Zwicker), ECMA-418-2 · Sharpness: DIN 45692, Aures, ..." */
+export function fieldTypeMetricList(): string {
+  return GROUPS
+    .map((g) => ({ g, items: g.items.filter((i) => (FIELD_TYPE_METRICS as string[]).includes(i.key)) }))
+    .filter((x) => x.items.length)
+    .map(({ g, items }) => `${g.labelKey ? t(g.labelKey) : g.label}: ${items.map((i) => i.label).join(', ')}`)
+    .join(' · ')
+}
 
 export function metricLabel(key: MetricKey): string {
   if (key === 'none') return t('pp.metric.timeFreq')

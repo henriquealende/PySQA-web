@@ -26,6 +26,9 @@ from utils import limits
 from utils.lang import msg
 from utils.samples import normalise_samples
 
+# Cache keys of metrics that no longer exist (see audio_service.REMOVED_METRICS); a session saved by an older version may hold them
+_REMOVED_CACHE_PREFIXES = ("metric_fluctuation_strength_",)
+
 # PYSQA_TMP_DIR moves the session files (tests use it to stay out of the project folder)
 TMP_DIR = Path(os.environ.get("PYSQA_TMP_DIR") or Path(__file__).parent.parent / "tmp_sessions")
 TMP_DIR.mkdir(parents=True, exist_ok=True)
@@ -173,7 +176,8 @@ def load_all_sessions() -> None:
                     sensitivity_mv_pa= meta.get("sensitivity_mv_pa"),
                     fs_voltage    = meta.get("fs_voltage"),
                 )
-                entry._cache = meta.get("cache", {})
+                # results of a metric that was removed (in-house fluctuation strength) are dropped, not served
+                entry._cache = {k: v for k, v in meta.get("cache", {}).items() if not k.startswith(_REMOVED_CACHE_PREFIXES)}
                 _sessions[session_id][aid] = entry
                 loaded += 1
 

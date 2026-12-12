@@ -7,7 +7,7 @@
 import { useEffect, useState } from 'react'
 import { apiFetch } from './http'
 
-export interface VersionInfo { app: string; version: string; libraries: Record<string, string> }
+export interface VersionInfo { app: string; version: string; libraries: Record<string, string>; standards?: Record<string, string> }
 
 let versionPromise: Promise<VersionInfo | null> | null = null
 
@@ -20,6 +20,17 @@ export function getVersionInfo(): Promise<VersionInfo | null> {
     versionPromise.then((v) => { if (!v) versionPromise = null })      // try again next time
   }
   return versionPromise
+}
+
+/** The standard behind each metric key (same text as in the export metadata); empty until the server has answered. */
+export function useMetricStandards(): Record<string, string> {
+  const [standards, setStandards] = useState<Record<string, string>>({})
+  useEffect(() => {
+    let alive = true
+    void getVersionInfo().then((v) => { if (alive && v?.standards) setStandards(v.standards) })
+    return () => { alive = false }
+  }, [])
+  return standards
 }
 
 export type MetaRow = [string, string]

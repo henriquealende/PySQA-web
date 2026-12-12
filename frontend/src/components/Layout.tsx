@@ -8,7 +8,7 @@ import Logo from './Logo'
 import LanguageSwitch from './LanguageSwitch'
 import { useT } from '../i18n'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { Activity, Mic, BarChart2, BookOpen, Headphones, Menu, X, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { Activity, Mic, BarChart2, Table2, BookOpen, Headphones, Menu, X, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import clsx from 'clsx'
 import { useVersionInfo, librariesText } from '../api/provenance'
 
@@ -20,6 +20,7 @@ type DaqState = 'idle' | 'monitoring' | 'recording'
 const NAV = [
   { to: '/data-acquisition', label: 'nav.dataAcq',      Icon: Mic },
   { to: '/post-processing',  label: 'nav.postProc',     Icon: Activity },
+  { to: '/batch',            label: 'nav.batch',        Icon: Table2 },
   { to: '/system-analysis',  label: 'nav.sysAnalysis',  Icon: BarChart2 },
   { to: '/audio-preparation',  label: 'nav.audioPrep',    Icon: Headphones },
 ]

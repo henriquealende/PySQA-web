@@ -34,6 +34,9 @@ v = provenance.version_info()
 check("version_info: app, version and the libraries that decide the numbers",
       v["version"] == __version__ and all(k in v["libraries"] and v["libraries"][k] != "not installed" for k in ("python", "numpy", "scipy", "mosqito", "sottek-hearing-model", "soundfile")), v)
 
+check("version_info: the standard of every metric key (the result card of the frontend reads them)",
+      set(v["standards"]) == set(provenance.METRIC_STANDARDS) and all(isinstance(t, str) and t for t in v["standards"].values()), sorted(v.get("standards", {})))
+
 e = AudioEntry(audio_id="a", name="x.wav", sample_rate=48000, channels=2, duration_s=1.5, data=np.zeros((10, 2)), raw_path=Path("x"),
                calibration_pa=20.0, sensitivity_mv_pa=50.0, fs_voltage=1.0)
 rows = dict(provenance.metadata_rows([e], "loudness_zwk", "octave", [["Section", "whole file"]]))

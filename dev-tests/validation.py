@@ -144,10 +144,7 @@ SRC_F = "Fastl & Zwicker (2007), ch. 10: 1 vacil = 1 kHz tone, 60 dB, 100 % ampl
 SIG_F = ("Tom de 1 kHz com modulação em amplitude de 100 % a 4 Hz, 60 dB SPL (RMS do sinal modulado), 6 s",
          "1 kHz tone, 100 % amplitude modulation at 4 Hz, 60 dB SPL (RMS of the modulated signal), 6 s")
 tol, tt = rel(0.05, 1.0)
-case(G, ("Modelo próprio", "In-house model"), SRC_F, SIG_F, 1.0, metric("fluctuation_strength", am4), tol, "vacil", tt,
-     note=("Modelo não normalizado, calibrado neste ponto: o caso verifica a calibração, não a validade do modelo.",
-           "Not a standardized model, calibrated at this point: the case checks the calibration, not the validity of the model."))
-case(G, ("ECMA-418-2", "ECMA-418-2"), "ECMA-418-2 clause 9; reference signal of the Sottek Hearing Model (shm_reference_signals): 1 vacil_HMS",
+case(G, ("ECMA-418-2", "ECMA-418-2"), SRC_F + "; ECMA-418-2 clause 9, reference signal of the Sottek Hearing Model (shm_reference_signals): 1 vacil_HMS",
      SIG_F, 1.0, metric("fluctuation_ecma", am4), tol, "vacil_HMS", tt)
 
 # ── ECMA-418-2 loudness and tonality ──────────────────────────────────────────

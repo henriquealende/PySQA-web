@@ -29,6 +29,7 @@ import { useNavigate } from 'react-router-dom'
 import { t as tr, useT } from '../../i18n'
 import BugReportButton from '../../components/BugReportButton'
 import { provenanceLines } from '../../api/provenance'
+import { handoffCalibration } from '../../utils/handoff'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -1354,12 +1355,12 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
       addFiles(uploaded)
       // A take recorded with a calibrated microphone arrives calibrated
       let note = ''
-      if (rec.calibrationPa && uploaded[0]) {
-        const sens = sensitivityFromPa(rec.calibrationPa)
+      const hand = uploaded[0] ? handoffCalibration(rec.calibrationPa, useStore.getState().calibrateNew) : null
+      if (hand && uploaded[0]) {
         try {
-          await apiSetCalibration(sessionId, uploaded[0].audio_id, sens)
-          setFileCalibration(uploaded[0].audio_id, sens)
-          note = tr('rec.toast.calibNote', { sens: sens.toFixed(1) })
+          await apiSetCalibration(sessionId, uploaded[0].audio_id, hand.sensitivityMvPa, hand.fsVoltage)
+          setFileCalibration(uploaded[0].audio_id, hand.sensitivityMvPa, hand.fsVoltage)     // the voltage goes to the store too, not only to the server
+          note = tr('rec.toast.calibNote', { sens: hand.sensitivityMvPa.toFixed(1) })
         } catch (e: any) { toast.error(tr('rec.toast.calibFail', { msg: e.message })) }
       }
       toast.success(tr('rec.toast.sent', { name: rec.name, note })); navigate('/post-processing')

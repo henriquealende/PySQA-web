@@ -173,7 +173,6 @@ COST: Dict[str, Tuple[float, float]] = {
     "ipm":                  (5.0,   0.4),      # on Render: +5 MB flat from 5 to 120 s; 0.4 MB/s is the 48 kHz copy made for a 44.1 kHz file (computed, not measured)
     "sharpness_din":        (5.0,   1.2),      # stationary loudness only; on Render 100 s raised the peak by ~105 MB (it was 51, the time-varying cost)
     "roughness_dw":         (5.0,   0.8),      # on Render: +11 MB at 30 s, +44 at 60 s, +88 at 120 s, +175 at 240 s
-    "fluctuation_strength": (2.0,   5.5),
     "sharpness_aures":      (5.0,   1.2),      # as sharpness_din (same stationary loudness); measured away from Render: +33 MB at 30 s
     "sharpness_bismarck":   (5.0,   1.2),
     "sharpness_fastl":      (5.0,   1.2),
@@ -197,7 +196,6 @@ TIME: Dict[str, Tuple[float, float]] = {
     "tonality_ecma":        (1.7, 2.3),        # 6.1 s for 2 s, 24.5 s for 10 s (Exact)
     "tonality_ecma_fast":   (1.4, 1.5),        # 4.1 s for 2 s, 15.6 s for 10 s (Fast)
     "roughness_dw":         (1.0, 2.5),        # 23 s for 10 s, 144 s for 60 s; far slower beyond that (120 s took over 15 minutes)
-    "fluctuation_strength": (1.0, 0.3),        # 70 s for 240 s
     "fluctuation_ecma":     (2.0,   1.5),      # away from Render: 3 s for 3 s, 8.7 s for 10 s, 25 s for 30 s, 51 s for 60 s (0.85 s/s; margin for 1 CPU)
     "ipm":                  (0.5,   0.16),     # on Render: 0.9 s for 5 s, 9.0 s for 60 s, 17.8 s for 120 s (0.148 s per second)
 }
@@ -209,7 +207,6 @@ LABELS: Dict[str, Tuple[str, str]] = {
     "envelope": ("O envelope", "The envelope"), "ipm": ("IPM", "IPM"),
     "sharpness_din": ("Sharpness DIN 45692", "Sharpness DIN 45692"),
     "roughness_dw": ("Roughness (Daniel e Weber)", "Roughness (Daniel and Weber)"),
-    "fluctuation_strength": ("Fluctuation Strength", "Fluctuation strength"),
     "sharpness_aures": ("Sharpness (Aures)", "Sharpness (Aures)"),
     "sharpness_bismarck": ("Sharpness (von Bismarck)", "Sharpness (von Bismarck)"),
     "sharpness_fastl": ("Sharpness (Fastl)", "Sharpness (Fastl)"),
@@ -244,6 +241,77 @@ def estimate_s(kind: str, duration_s: float, sample_rate: int) -> Optional[float
     return cost[0] + cost[1] * duration_s * max(sample_rate, 48_000) / 48_000
 
 
+def time_fits_s(time_key: Optional[str], sample_rate: int) -> Optional[float]:
+    """Longest audio (seconds, at this sample rate) whose calculation is expected to stay within MAX_COMPUTE_S; None: not limited by time."""
+    if not MAX_COMPUTE_S or not time_key or time_key not in TIME:
+        return None
+    base, per_s = TIME[time_key]
+    return max(0.0, (MAX_COMPUTE_S - base) / per_s) / (max(sample_rate, 48_000) / 48_000)
+
+
+def memory_fits_s(kind: str, sample_rate: int, audio_ram_mb: float = 0.0) -> Optional[float]:
+    """Longest audio (seconds, at this sample rate) that fits in the memory free now; None: memory is not limited here or the metric has no cost entry."""
+    if not ENABLED or MEMORY_LIMIT_MB is None or kind not in COST:
+        return None
+    free = MEMORY_LIMIT_MB - RESERVE_MB - used_mb(audio_ram_mb)
+    base, per_s = COST[kind]
+    return max(0.0, (free / SAFETY - base) / per_s) / (max(sample_rate, 48_000) / 48_000) if per_s > 0 else 0.0
+
+
+def fit_report(kind: str, duration_s: float, sample_rate: int, audio_ram_mb: float = 0.0, time_kind: Optional[str] = None) -> Dict[str, object]:
+    """What check_time and check_budget would decide for this calculation, without raising (so the browser can say it before the click).
+
+    fits_s is the longest audio that fits at this sample rate (None: nothing limits it); bound says which limit sets it, "time" (MAX_COMPUTE_S) or
+    "memory" (what is free now). `fits` repeats the two refusals' own tests, so it is true exactly when the calculation would be accepted.
+    """
+    key = kind if time_kind is None else time_kind
+    est_s = estimate_s(key, duration_s, sample_rate) if key else None
+    time_ok = not MAX_COMPUTE_S or est_s is None or est_s <= MAX_COMPUTE_S
+    need = estimate_mb(kind, duration_s, sample_rate)
+    free = None if not ENABLED or MEMORY_LIMIT_MB is None else MEMORY_LIMIT_MB - RESERVE_MB - used_mb(audio_ram_mb)
+    mem_ok = free is None or need is None or need <= free
+    t_fit = time_fits_s(key, sample_rate)
+    m_fit = memory_fits_s(kind, sample_rate, audio_ram_mb)
+    bounds = [(v, name) for v, name in ((t_fit, "time"), (m_fit, "memory")) if v is not None]
+    fits_s, bound = min(bounds) if bounds else (None, None)
+    return {
+        "metric": kind, "time_kind": key, "duration_s": duration_s, "sample_rate": sample_rate,
+        "limited": bool(bounds), "fits": bool(time_ok and mem_ok), "fits_s": fits_s, "bound": bound,
+        "est_s": est_s, "est_mb": need, "free_mb": None if free is None else max(free, 0.0), "max_compute_s": MAX_COMPUTE_S,
+    }
+
+
+# Names that are variants of a metric with their own TIME entry: (variant key, the metric whose memory cost they share)
+_TIME_VARIANTS = {"tonality_ecma_fast": "tonality_ecma"}
+
+
+def fit_table(audio_ram_mb: float = 0.0) -> Dict[str, object]:
+    """Everything the browser needs to decide, for any file, whether a calculation fits here: the cost model and the longest audio per metric now.
+
+    `metrics[key].fits_s_48k` is the longest 48 kHz audio that fits (divide by max(fs, 48000) / 48000 for another rate; null: no limit applies);
+    `time` is (fixed s, s per audio s) of the expected time and `memory` (base MB, MB per audio s), both at 48 kHz; `recorded_s_per_audio_s`
+    is the average of the real runs on this server (the best guess of the time when it exists).
+    """
+    free = None if not ENABLED or MEMORY_LIMIT_MB is None else max(MEMORY_LIMIT_MB - RESERVE_MB - used_mb(audio_ram_mb), 0.0)
+    keys = list(COST) + [k for k in TIME if k not in COST and k not in _TIME_VARIANTS]
+    metrics: Dict[str, object] = {}
+    for k in keys + list(_TIME_VARIANTS):
+        mem_key = _TIME_VARIANTS.get(k, k)
+        t_fit = time_fits_s(k if k in TIME else None, 48_000)
+        m_fit = memory_fits_s(mem_key, 48_000, audio_ram_mb)
+        bounds = [(v, name) for v, name in ((t_fit, "time"), (m_fit, "memory")) if v is not None]
+        fits_s, bound = min(bounds) if bounds else (None, None)
+        metrics[k] = {
+            "label": label(mem_key), "fits_s_48k": fits_s, "bound": bound,
+            "time": list(TIME[k]) if k in TIME else None,
+            "memory": list(COST[mem_key]) if mem_key in COST else None,
+            "recorded_s_per_audio_s": round(_TIMING[k], 3) if k in _TIMING else None,
+        }
+    return {"enabled": bool(ENABLED or MAX_COMPUTE_S), "memory_limit_mb": None if MEMORY_LIMIT_MB is None else round(MEMORY_LIMIT_MB),
+            "free_mb": None if free is None else round(free), "max_compute_s": MAX_COMPUTE_S, "max_audio_seconds": MAX_AUDIO_SECONDS,
+            "safety": SAFETY, "metrics": metrics}
+
+
 def check_time(kind: str, duration_s: float, sample_rate: int, can_select: bool = True,
                time_kind: Optional[str] = None) -> None:
     """Refuse a calculation expected to hold the only compute slot for longer than MAX_COMPUTE_S.
@@ -257,8 +325,7 @@ def check_time(kind: str, duration_s: float, sample_rate: int, can_select: bool 
     est = estimate_s(key, duration_s, sample_rate) if key else None
     if est is None or est <= MAX_COMPUTE_S:
         return
-    base, per_s = TIME[key]
-    fits_s = max(0.0, (MAX_COMPUTE_S - base) / per_s) / (max(sample_rate, 48_000) / 48_000)
+    fits_s = time_fits_s(key, sample_rate) or 0.0
     if fits_s >= 1.0 and can_select:
         hint = msg(
             f"Escolha um trecho de até cerca de {fits_s:.0f} s (a barra Trecho acima do gráfico) ou rode o PySQA no seu computador.",
@@ -294,9 +361,7 @@ def check_budget(kind: str, duration_s: float, sample_rate: int, audio_ram_mb: f
     if need <= free:
         return
 
-    base, per_s = COST[kind]
-    rate_factor = max(sample_rate, 48_000) / 48_000
-    fits_s = max(0.0, (free / SAFETY - base) / per_s) / rate_factor if per_s > 0 else 0.0
+    fits_s = memory_fits_s(kind, sample_rate, audio_ram_mb) or 0.0
     need_one_s = estimate_mb(kind, 1.0, sample_rate)
     if fits_s >= 1.0 and can_select:
         hint = msg(

@@ -30,7 +30,7 @@ The four modules sit in the bar at the top of the page. The **PT / EN** buttons 
 2. Click a file in the list: you see its waveform (top) and spectrum (bottom).
 3. Switch the view (Spectrogram, 1/3 Octave, Envelope) with the buttons above the plot.
 4. Pick a metric in the **Metric** menu (for example *Loudness ISO 532-1*). A progress bar shows the calculation.
-5. Open **Batch** to compute several metrics for several files at once and export the table to Excel.
+5. Open **Batch** (menu, or the button in Post-Processing) to compute several metrics for several files at once, see them in charts and export the table to Excel.
 
 If something goes wrong, every page has a **Report a bug** button at the bottom of the left column.
 
@@ -71,23 +71,23 @@ The main workbench. Load WAV files, look at them in four ways, compute psychoaco
 | Loudness (ISO 532-1 Zwicker, ECMA-418-2) | How loud it sounds | sone |
 | Sharpness (DIN 45692; also Aures, von Bismarck, Fastl) | How "shrill" or bright it sounds | acum |
 | Roughness (Daniel & Weber, ECMA-418-2) | The harsh, rattling feeling of fast modulation | asper |
-| Fluctuation Strength (in-house model, ECMA-418-2) | The slow wobble of modulation | vacil |
+| Fluctuation Strength (ECMA-418-2) | The slow wobble of modulation | vacil |
 | Tonality (ECMA-418-2) | How much a pure tone stands out of the noise | tu |
 | IPM (Impulsive Prominence Metric) | How much impulsive events (clicks, bangs) stand out | dB |
 | TNR and PR (ECMA-74) | How far each tone stands above the noise, or above the neighbouring bands | dB |
 | SII (ANSI S3.5) | How much of normal speech stays audible over the recording taken as noise (needs a calibrated file) | 0 to 1 |
 
-Two options matter for these numbers: **Field type** (*Free-field* or *Diffuse*) tells the loudness, sharpness and tonality models how the sound reached the listener, and **Mic calibration** (mV/Pa) turns the file from relative units into real pascals so levels read in dB SPL. Annoyance indices (SIL and Zwicker-Fastl) combine several metrics into one number in the Batch panel. Each Batch column can show the global value, N5, N10 or the maximum of the metric (N5 by default for the ISO 532-1 loudness, as the standard recommends for time-varying sounds, and always N5 in the Zwicker-Fastl annoyance); the result header of the ISO 532-1 loudness shows the stationary N, N5 and Nmax.
+Two options matter for these numbers: **Field type** (*Free-field* or *Diffuse*) tells the loudness, sharpness and tonality models how the sound reached the listener, and **Mic calibration** (mV/Pa, with the full-scale voltage of the recording chain) turns the file from relative units into real pascals so levels read in dB SPL. The sensitivity can be typed, applied to all files (and to files added later), or measured from a recording of an acoustic calibrator (94 or 114 dB SPL) already loaded; each file in the list shows a *cal X mV/Pa* or *uncal* badge. Annoyance indices (SIL and Zwicker-Fastl) combine several metrics into one number in the Batch panel. Each Batch column can show the global value, N5, N10 or the maximum of the metric (N5 by default for the ISO 532-1 loudness, as the standard recommends for time-varying sounds, and always N5 in the Zwicker-Fastl annoyance, whose F is the ECMA-418-2 fluctuation strength: it needs at least 1 s of audio, and a shorter file or section leaves that cell empty); the result card on top of a metric shows the main value in large type, the standard, the secondary values (mean, N5, N10, N50, maximum; for the ISO 532-1 loudness N5, stationary N and Nmax with the method selector), the calibration, the field type and the section, with a *Copy* button (tab-separated text); with files under *Compare with*, it becomes a table (one row per file with its value, the difference to A and the difference in %). On phones the card starts folded to leave room for the chart.
 
 **Processing.** The *Processing* button on a file opens a window with four tabs: *Filtering* (band-pass, low-pass, high-pass, band-reject, 1/3-octave equaliser, harmonic notch), *Windowing*, *Weighting* (A or C) and *Loudness adjustment* (scale a sound to a target loudness). The result is a new file in the list; the original is never changed.
 
 ![Processing window](docs/img/post-processing.png)
 
-**Batch.** Tick the files and the metrics, press **Compute**, and get one table you can export to Excel (XLSX).
+**Batch** (its own page, `/batch`; files, calibrations and sections are shared with Post-Processing). Tick the files and the metrics, press **Compute**, and get one table you can sort (with a rank column), give pass/fail limits and export to Excel (XLSX). Under the table, the **Charts** area has a bar chart per column (limits coloured), a metric × metric scatter plot with a least-squares line (equation, R², Pearson r, Spearman ρ) and a Pearson/Spearman correlation matrix (with a warning below 5 files); the XLSX then also has a *Correlation* sheet.
 
 ![Batch table](docs/img/post-batch.png)
 
-Other things you can do here: play a file, compare it with another, analyse only a section, export the processed sound as WAV or the data as XLSX / CSV.
+Other things you can do here: play a file, compare it with up to seven others (every view overlays them in fixed colours; *Δ vs A* shows the difference to the reference; the A/B player and keys A, B, 1-8 switch between them without stopping), analyse only a section, analyse only a section, export the processed sound as WAV or the data as XLSX / CSV.
 
 ---
 
@@ -387,11 +387,12 @@ PySQA web/
 +-- frontend/
 |   +-- public/                  # Logo and the recorder AudioWorklet
 |   +-- src/
-|       +-- pages/PostProcessing/    # Post-Processing and Batch
+|       +-- pages/PostProcessing/    # Post-Processing
+|       +-- pages/Batch/             # Batch page: table, limits, own models, charts (bars, scatter, correlation), XLSX
 |       +-- pages/SystemAnalysis/    # FRF page and plots
 |       +-- pages/DataAcquisition/   # Recording, calibration wizard, SPL meter
 |       +-- pages/Docs/              # Documentation pages (PT/EN), demo data and validation.json (generated by dev-tests/validation.py)
-|       +-- components/              # Plot panel, processing modal, layout, shared UI
+|       +-- components/              # Processing modal, layout, shared UI; plot/ has one file per view of the plot panel (NormalView, MetricView, ResultCard...)
 |       +-- i18n/                    # PT (default) / EN dictionaries in locales/<lang>/
 |       +-- store/                   # Zustand stores
 |       +-- api/                     # Typed fetch wrappers, session recovery, caches
@@ -421,7 +422,7 @@ PySQA web/
 | Sharpness DIN 45692 | Done |
 | Sharpness Aures, von Bismarck, Fastl | Done (MoSQITo) |
 | Roughness Daniel & Weber | Done |
-| Fluctuation Strength D&W | Done |
+| Fluctuation Strength, in-house model | Removed in 0.3.0 (replaced by ECMA-418-2: level-independent and 4-30 times too large for noise, FM and clicks) |
 | Fluctuation Strength ECMA-418-2 | Done (NumPy port of ecma418-torch, MIT; checked against its fixtures) |
 | IPM (Impulsive Prominence Metric) | Done |
 | Loudness ECMA-418-2 | Done (requires sottek_hearing_model) |
@@ -433,10 +434,16 @@ PySQA web/
 | Time windowing | Done |
 | Analyse only a section of a file (drag on the waveform or type the limits) | Done |
 | Loudness adjustment (one gain from the louder channel, applied to all channels) | Done |
-| Microphone calibration (mV/Pa) | Done |
+| Microphone calibration (mV/Pa and full-scale voltage): typed, applied to all files (and files added later), or measured from a calibrator recording (94 / 114 dB SPL, band-pass, steadiest stretch) | Done |
+| Calibration badge on every file of the list (cal X mV/Pa / uncal) | Done |
+| Result card on the metric view: large value, standard, secondary values, calibration, field, section, copy as TSV, table with differences when comparing; folded by default on phones | Done |
+| Comparison of up to 8 files (A + 7): overlay in all views, delta mode (Δ vs A), listening with keys A, B, 1-8, one column per file in XLSX/CSV, saved in the analysis configuration | Done |
+| Calibrator recordings kept apart from the analysis files; full-scale voltage saved in the configuration | Done |
 | "Not calibrated" warning on metric values, in the Batch table and in the XLSX | Done |
 | Field type selector (free / diffuse) | Done |
-| Batch analysis | Done |
+| Batch analysis, on a page of its own (`/batch`) | Done |
+| What fits is said before computing: `GET /api/limits/table` / `estimate`, notice with "select the first X s" in the metric view, hint under the selector, cells that will not fit and estimated time in Batch | Done |
+| Batch charts: bars per column (pass/fail), scatter metric × metric with linear fit and R², Pearson / Spearman correlation matrix, sortable table with rank; `Correlation` sheet in the XLSX | Done |
 | Annoyance indices (SIL, Zwicker-Fastl) | Done |
 | Export WAV / XLSX / CSV, each with a Metadata sheet / `#` header (app and library versions, UTC date, file, calibration, standard, parameters) | Done |
 | App version (footer, About page, `GET /api/version`) and pinned dependencies (`requirements.txt`, `requirements-lock.txt`) | Done |

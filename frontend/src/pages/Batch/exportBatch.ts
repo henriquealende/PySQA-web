@@ -1,0 +1,98 @@
+import { exportXlsx } from '../../api/exportApi'
+import { t } from '../../i18n'
+import { judge, describeLimit, hasLimit, type Verdict } from '../../utils/batchLimits'
+import { correlationMatrix, MIN_FILES_CORRELATION } from '../../utils/stats'
+import type { BatchLimit, BatchRow, FieldType, TonalityPrecision } from '../../types'
+import { isMetricColumn } from './config'
+import type { Column } from './useBatchTable'
+
+const num = (r: BatchRow, k: string): number | null => (typeof r[k] === 'number' && Number.isFinite(r[k]) ? r[k] : null)
+
+/** One sheet with the Pearson and the Spearman matrix of every column (and the number of files behind each pair), or null when there is too little to correlate. */
+export function correlationSheet(rows: BatchRow[], columns: Column[]): Record<string, any> | null {
+  const usable = columns.filter(c => rows.filter(r => num(r, c.key) != null).length >= 2)
+  if (rows.length < 3 || usable.length < 2) return null            // two points always give r = ±1: nothing to report
+  const data = usable.map(c => rows.map(r => num(r, c.key)))
+  const heads = usable.map(c => c.label)
+  const uniq = heads.map((h, i) => (heads.indexOf(h) === i ? h : `${h} (${i + 1})`))   // a column name must be unique in the sheet
+  const lab = t('batch.xlsx.variable'), method = t('batch.xlsx.method')
+  const columnsOut: Record<string, any[]> = { [method]: [], [lab]: [] }
+  uniq.forEach(h => { columnsOut[h] = [] })
+  const block = (name: string, r: (number | null)[][]) => {
+    usable.forEach((_, i) => {
+      columnsOut[method].push(name); columnsOut[lab].push(uniq[i])
+      uniq.forEach((h, j) => columnsOut[h].push(r[i][j] == null ? '' : r[i][j]))
+    })
+  }
+  const P = correlationMatrix(data, 'pearson'), S = correlationMatrix(data, 'spearman')
+  block(t('batch.corr.pearson'), P.r)
+  block(t('batch.corr.spearman'), S.r)
+  block(t('batch.xlsx.pairs'), P.n.map(l => l.map(v => v)) as any)
+  const notes = [t('batch.xlsx.corrNote', { n: rows.length })]
+  if (rows.length < MIN_FILES_CORRELATION) notes.push(t('batch.corr.fewFiles', { n: rows.length, min: MIN_FILES_CORRELATION }))
+  notes.push(t('batch.corr.note'))
+  return { sheet_name: t('batch.xlsx.sheet'), columns: columnsOut, notes }
+}
+
+export interface ExportContext {
+  sessionId: string
+  rows: BatchRow[]
+  columns: Column[]
+  keys: string[]                                   // the metrics calculated
+  verdicts: Verdict[]
+  limits: Record<string, BatchLimit>
+  limited: string[]
+  fieldType: FieldType
+  precision: TonalityPrecision
+  annoyance: string[]
+  statOf: (k: string) => string
+  keyLabel: (k: string) => string
+  colHeader: (k: string) => string
+  locale: string
+}
+
+/** The Excel file of the batch: the table, the Correlation sheet (when there are enough files and columns) and the Metadata sheet. */
+export async function exportBatchXlsx(c: ExportContext): Promise<void> {
+  const { rows, columns, verdicts, limits, limited } = c
+  const cols: Record<string, any[]> = { [t('pp.batch.colFile')]: rows.map(r => r.name) }
+  if (rows.some(r => r.section)) cols[t('pp.batch.colSection')] = rows.map(r => r.section ? `${r.section[0]}-${r.section[1]}` : t('pp.batch.wholeFile'))
+  cols[t('pp.batch.colCalibration')] = rows.map(r => r.uncalibrated ? t('pp.batch.notCalibrated') : `${Number(Number(r.calSens).toPrecision(4))} mV/Pa`)
+  columns.forEach(col => { cols[c.colHeader(col.key)] = rows.map(r => r[col.key] ?? '') })
+  const notes: string[] = []
+  if (rows.some(r => r.uncalibrated)) notes.push(t('pp.batch.uncalibratedNote'))
+  const sheet: Record<string, any> = { sheet_name: t('pp.batch.sheetName'), columns: cols }
+  if (limited.length) {
+    // Cells that pass or fail are coloured in the workbook; the Result column says it in words as well
+    const marks: Record<string, (string | null)[]> = {}
+    limited.forEach(k => { marks[c.colHeader(k)] = rows.map(r => { const v = judge(r[k], limits[k]); return v === 'pass' || v === 'fail' ? v : null }) })
+    const text = (v: Verdict) => v === 'pass' ? t('pp.batch.pass') : v === 'fail' ? t('pp.batch.fail') : v === 'missing' ? t('pp.batch.incomplete') : ''
+    const mark = (v: Verdict) => v === 'pass' ? '✓' : v === 'fail' ? '✗' : ''
+    const resultHeader = t('pp.batch.colResult')
+    cols[resultHeader] = verdicts.map(v => [mark(v), text(v)].filter(Boolean).join(' '))
+    marks[resultHeader] = verdicts.map(v => v === 'pass' || v === 'fail' ? v : null)
+    sheet.marks = marks
+    const nPass = verdicts.filter(v => v === 'pass').length, nFail = verdicts.filter(v => v === 'fail').length, nMissing = verdicts.filter(v => v === 'missing').length
+    notes.push(
+      t('pp.batch.limitsNote', { list: limited.filter(k => hasLimit(limits[k])).map(k => `${c.keyLabel(k)} ${describeLimit(limits[k], c.locale)}`).join('; ') }),
+      t('pp.batch.limitsSummary', { pass: nPass, fail: nFail, missing: nMissing }),
+    )
+  }
+  if (notes.length) sheet.notes = notes
+  const sheets = [sheet]
+  const corr = correlationSheet(rows, columns)
+  if (corr) sheets.push(corr)
+
+  // Provenance sheet: versions, date, the files with their calibration, the standard of each metric and what each column shows
+  const metricKeys = c.keys.filter(isMetricColumn)
+  const extra: [string, string][] = [
+    [t('pp.meta.view'), t('pp.batch.sheetName')],
+    [t('pp.meta.fieldType'), t(c.fieldType === 'diffuse' ? 'pp.meta.diffuse' : 'pp.meta.free')],
+    [t('pp.meta.batchStats'), metricKeys.map(k => `${c.keyLabel(k)}: ${t('pp.batch.stat.' + c.statOf(k))}`).join('; ')],
+  ]
+  if (metricKeys.includes('tonality_ecma')) extra.push([t('pp.meta.precision'), t(c.precision === 'fast' ? 'pp.meta.fast' : 'pp.meta.exact')])
+  if (c.annoyance.length) extra.push([t('pp.meta.batchModels'), t('pp.meta.silGlobal')])
+  const withSection = rows.filter(r => r.section)
+  if (withSection.length) extra.push([t('pp.meta.section'), withSection.map(r => `${r.name}: ${t('pp.meta.sectionValue', { a: r.section![0], b: r.section![1] })}`).join('; ')])
+  if (corr) extra.push([t('batch.xlsx.sheet'), t('batch.xlsx.metaCorr', { n: rows.length })])
+  await exportXlsx(c.sessionId, rows.map(r => r.audio_id), sheets, 'pysqa_export.xlsx', { metric_keys: metricKeys, view: 'batch', extra })
+}

@@ -30,7 +30,7 @@ export default function PostProcessingDocEn() {
           <li><strong>Import:</strong> drag WAV files onto the import area or click to choose them. You can upload several at once.</li>
           <li><strong>Choose the view:</strong> Time & Frequency (waveform + spectrum), Spectrogram, 1/3 Octave or Envelope. For a psychoacoustic metric, pick it in <K>Metric</K>.</li>
           <li><strong>Process (optional):</strong> the edit button of each file opens filters, windows, weightings and loudness adjustment. The result becomes a <em>new file</em>; the original is never changed.</li>
-          <li><strong>Compare and analyze in batch:</strong> overlay a second file (<K>Compare with</K>) or use <K>Batch</K> to compute several metrics on several files.</li>
+          <li><strong>Compare and analyze in batch:</strong> overlay up to eight files (<K>Compare with</K>, with the Δ mode) or use <K>Batch</K> to compute several metrics on several files.</li>
           <li><strong>Export:</strong> WAV, spreadsheet (XLSX) or table (CSV).</li>
         </ol>
         <Callout kind="info" title="One channel at a time">
@@ -50,14 +50,15 @@ export default function PostProcessingDocEn() {
             ['Spectrogram', 'How the spectrum changes over time', 'NFFT, overlap, window, colormap, scale, max. frequency, dynamic range'],
             ['1/3 Octave', 'Level per 1/3-octave band (31 bands)', 'Z (none) or A weighting'],
             ['Envelope', 'Amplitude contour of the signal and its spectrum', 'Smoothing (ms), low-pass filter (Hz)'],
-            ['Compare with', 'Overlays a second file on the first', 'Any uploaded file'],
+            ['Compare with', 'Overlays up to 8 files on the selected one (A), with fixed colours, a Δ mode and A/B/1–8 listening', 'The uploaded analysis files'],
             ['Filtering', 'Low-pass, high-pass, band-pass, band-reject, 1/3-octave equalizer, harmonic notch', 'Cutoff frequencies, order, Q, gains'],
             ['Windowing', 'Multiplies a section by a window (Rectangular, Hanning, Hamming, Blackman, Bartlett, Kaiser)', 'Start, end, type'],
             ['Weighting', 'A or C frequency weighting', 'Curve'],
             ['Loudness adjustment', 'Adjusts the level of one file to match the loudness of another', 'Reference file'],
             ['Metrics', 'Loudness (ISO 532-1 and ECMA-418-2), sharpness, roughness (D&W and ECMA), fluctuation strength, tonality, TNR/PR, IPM, SII', 'Free field or diffuse field'],
-            ['Mic Calibration', 'Converts the digital signal to pascals (dB SPL)', 'Sensitivity in mV/Pa'],
-            ['Batch', 'Several metrics on several files, plus annoyance models (SIL and ZWK)', 'Files, metrics, sections'],
+            ['Mic Calibration', 'Converts the digital signal to pascals (dB SPL); for one file or all; can be measured on a calibrator recording', 'Sensitivity in mV/Pa, full scale (V), calibrator level'],
+            ['Result card', 'Main value, standard, secondary values, calibration, field and section; with Compare with, a row per file and the difference from A', 'Method (ISO 532-1 loudness)'],
+            ['Batch', 'A page of its own: several metrics on several files, annoyance models (SIL and ZWK), limits, charts (bars, scatter, correlation) and ranking', 'Files, metrics, sections'],
             ['Export', 'WAV, XLSX and CSV', 'Chosen table'],
           ]}
         />
@@ -74,24 +75,45 @@ export default function PostProcessingDocEn() {
           L = 20 · log₁₀( p<sub>rms</sub> / p<sub>0</sub> )
         </Eq>
         <P>
-          In the sidebar, the <K>Mic Calibration</K> section (closed until you open it; it still shows the value applied) takes the sensitivity in mV/Pa. PySQA assumes 1 V at full scale and computes
-          the pressure that corresponds to it:
+          In the sidebar, the <K>Mic Calibration</K> section (closed until you open it; it still shows the value applied) takes the sensitivity in mV/Pa and, if you know it, the full-scale voltage of your recording chain (<K>Full scale (V)</K>, 1 V by default). PySQA computes
+          the pressure that corresponds to full scale:
         </P>
-        <Eq n={2} where={<>Example: a 50 mV/Pa microphone gives 1000/50 = 20 Pa at full scale; a maximum-amplitude tone is then worth about 117 dB SPL (RMS).</>}>
-          p<sub>FS</sub> [Pa] = 1000 / sensitivity [mV/Pa]
+        <Eq n={2} where={<>Example, with 1 V at full scale: a 50 mV/Pa microphone gives 1000/50 = 20 Pa at full scale; a maximum-amplitude tone is then worth about 117 dB SPL (RMS).</>}>
+          p<sub>FS</sub> [Pa] = V<sub>FS</sub> [V] · 1000 / sensitivity [mV/Pa]
         </Eq>
         <Callout kind="warn" title="Without calibration, the metrics have no absolute value">
           Psychoacoustic metrics depend on the real level of the sound. When the file is not calibrated, PySQA assumes that full
           scale is 1 Pa (a maximum-amplitude tone would be ≈ 91 dB SPL). The numbers are useful to <em>compare</em> files recorded
           in the same way, but they are not absolute values. To calibrate, use an acoustic calibrator <Cite ids={['iec60942']} /> on the
-          Data Acquisition page and bring the already calibrated recording into Post-Processing, or type in the microphone sensitivity.
+          Data Acquisition page and bring the already calibrated recording into Post-Processing, or calibrate right here (see below): by typing the sensitivity or by measuring it on a calibrator recording.
         </Callout>
         <P>
-          So that this does not go unnoticed, PySQA marks the results of files without calibration: the global value of each metric
-          gets the badge <em>Not calibrated: 1 FS = 1 Pa (94 dB SPL)</em> (94 dB SPL is the level of 1 Pa rms; a maximum-amplitude tone has a 1 Pa peak, ≈ 91 dB SPL).
+          So that this does not go unnoticed, PySQA marks the results of files without calibration: the result card of each metric
+          gets the badge <em>Not calibrated: full scale = 1 Pa</em> (a maximum-amplitude tone has a 1 Pa peak, ≈ 91 dB SPL), and the file list shows on each file the badge <em>cal X mV/Pa</em> or <em>uncal</em> (amber).
           In the Batch, these files get an amber asterisk in the list and in the table, and the XLSX workbook has a <em>Calibration</em> column
           (the sensitivity in mV/Pa, or <em>Not calibrated</em>) and a note. Do not compare these numbers with a specification limit.
         </P>
+        <Section id="cal-opcoes" title="How to calibrate: type it, apply to all, use a calibrator" level={3}>
+          <P>The <K>Mic Calibration</K> section of the sidebar offers three ways. In all of them the calibration is kept per file and, if the server forgets the session (restart, inactivity), the browser brings the file back already calibrated, with the same sensitivity and the same full-scale voltage.</P>
+          <UL>
+            <li><strong>Type it.</strong> Enter the sensitivity in mV/Pa and, if it is not 1 V, the <K>Full scale (V)</K>: the voltage that a sample of value ±1.0 stands for in your recording chain (the input range of the interface). <K>Set</K> calibrates the selected file.</li>
+            <li><strong>All files.</strong> The <K>All files</K> button gives the same value to every file in the list (the usual case: several recordings made with the same microphone and gain). The option <K>Also use it for files added later</K> extends the value to the files you upload in this session; it lasts only until the page is reloaded. A processed file always inherits the calibration of the original.</li>
+            <li><strong>Calibrator recordings are kept apart.</strong> A WAV uploaded with the upload button of <K>Measure it from a calibrator recording</K> is not an analysis file: it is not in the file list, in Batch, in <K>Compare with</K>, in <K>All files</K> or in the exports, and goes to a line of its own, <K>Calibrator recordings</K>, with a remove button. If you pick a file that was already an analysis file as the calibrator, nothing changes in it. The calibrator mark is kept in the browser's copy, so it survives a server restart and a page reload.</li>
+            <li><strong>From a calibrator.</strong> Record the acoustic calibrator <Cite ids={['iec60942']} /> (94 dB or 114 dB SPL, usually at 1 kHz; other levels and frequencies, such as a 250 Hz pistonphone, also work) with the same microphone, input gain and interface as your measurements, and upload the WAV (or use a file already loaded). Under <K>Measure it from a calibrator recording</K> pick the file, the level and the frequency, and click <K>Measure sensitivity</K>. The server filters the signal in a 1/3-octave band around the tone (hum and noise outside the band do not count), finds the steadiest stretch of up to 3 s (the start, when the calibrator is being fitted, and the end, when it is pulled off, are left out) and computes:</li>
+          </UL>
+          <P>
+            sensitivity [mV/Pa] = V<sub>rms</sub> · 1000 / p<sub>rms</sub>, with V<sub>rms</sub> = RMS of the samples of the tone × V<sub>FS</sub> and p<sub>rms</sub> = 20 µPa · 10<sup>L/20</sup>.
+          </P>
+          <P>
+            Example: the 94 dB SPL calibrator gives p<sub>rms</sub> ≈ 1.002 Pa. If the recorded tone has an RMS of 0.05 (−26 dBFS) and the full scale is 1 V, V<sub>rms</sub> = 50 mV and the sensitivity is ≈ 50 mV/Pa.
+            The full-scale voltage enters as a factor: the same recording read with 2 V is that of a microphone with twice the sensitivity. The result is exactly the inverse of the rule of Eq. 2, so a file calibrated with it shows the level of the calibrator (94 dB, 114 dB) when measured.
+            On synthetic tones, with noise and with a gradual start, the recovered value is within 0.05 dB of the true one (<code>dev-tests/test_calibrator.py</code>).
+          </P>
+          <P>
+            The result comes with the frequency at which the tone was found, its level in dBFS, the stretch used and warnings (clipping, an impure or unsteady tone, a frequency far from the one given). Then <K>Apply to selected file</K> or <K>Apply to all</K>.
+            The Data Acquisition page has a wizard that measures the calibrator live, in the browser; here the measurement is done on the server, on a file already loaded.
+          </P>
+        </Section>
         <P>
           In dBFS, the <strong>spectrum</strong> uses the peak value (0 dBFS is a maximum-amplitude tone) and the <strong>1/3-octave
           bands</strong> use the RMS value (a maximum-amplitude tone reads −3 dBFS). In dB SPL, both views use the RMS value.
@@ -122,7 +144,7 @@ export default function PostProcessingDocEn() {
             Once the calibration is entered, it also shows the levels in dB re 20 µPa: <strong>LZeq</strong> and <strong>LAeq</strong> (equivalent
             level, unweighted and A-weighted), <strong>LZmax</strong> and <strong>LAmax</strong> (highest level with <em>Fast</em> response, 125 ms) and
             <strong> Lpeak</strong> (highest instantaneous sound pressure, unweighted). A stereo file has one row per channel, and the file in
-            <K>Compare with</K>, another.
+            each file of <K>Compare with</K>, another.
           </P>
         </Section>
 
@@ -251,16 +273,53 @@ export default function PostProcessingDocEn() {
           </UL>
         </Section>
 
-        <Section id="v-comparar" title="Comparing with another file" level={3}>
+        <Section id="v-comparar" title="Comparing several files" level={3}>
           <P>
-            <K>Compare with</K> overlays the waveform (in blue), the spectrum (in yellow) or the metric of a second file on the first one, using
-            the same segment. It is the most direct way to see the effect of processing: compare the original with the filtered version.
+            Under <K>Compare with</K>, in the sidebar, tick the files to overlay on the selected one. The selected file is the <strong>reference (A)</strong>; the ticked ones are B, C, D&hellip;
+            in the order they were ticked. At most <strong>8 files at once</strong>, A included; <K>Clear</K> unticks them all. Each file uses <strong>its own section</strong> and <strong>its own calibration</strong>;
+            if one is calibrated and another is not, the views warn that the levels are in different units (dB SPL and dBFS).
           </P>
           <P>
-            <strong>A/B listening.</strong> With a file under <K>Compare with</K>, the player gains the buttons <K>A</K> (the selected file) and <K>B</K> (the compared one), and the keys
-            <K>A</K> and <K>B</K> do the same. The switch happens <strong>at the same point of the playback</strong>, without stopping, and keeps playing if it was playing: it is the most direct way to hear
-            the difference between the original and the processed one. Both files are loaded together, so the switch is almost immediate. If the compared file is shorter, the switch lands at its end. The keys
-            are ignored while you type in a field. Always listen at the same volume; PySQA does not match the loudness of the two files, and a louder sound tends to seem better.
+            <strong>Colours.</strong> Each file has a fixed colour, the same in every view and in the list. With a single file the usual colours apply (teal in time, orange in frequency, amber in the envelope);
+            with several, each file uses its own. The palette has 8 colours, chosen for the dark background and for the common colour-vision deficiencies (protanopia, deuteranopia, tritanopia): the last four
+            are also dashed, so two colours that look alike are still told apart by the line. The legend sits <strong>above</strong> the chart, not over it, in a row that scrolls sideways on a phone; a click on a file in the legend hides or shows its curves.
+          </P>
+          <UL>
+            <li><strong>Waveform:</strong> the files are overlaid with some transparency, the loudest drawn first so that the quieter ones stay visible. Stacking one chart per file would leave no room for the spectrum, and the point is to see the levels on one scale. A right channel is dotted.</li>
+            <li><strong>Spectrum, 1/3-octave, envelope:</strong> one curve per file. In the 1/3-octave view, with several files the grouped bars give way to lines with markers, which stay readable with eight files.</li>
+            <li><strong>Metrics:</strong> the time curves and the specific (per band) curves of every file. The calculations are requested from the server two at a time, in the order A, B, C&hellip;: the server computes one at a time and queues the others, and each file shows its turn and its progress.</li>
+            <li><strong>Spectrogram:</strong> still shows one file at a time, with a file switcher at the top.</li>
+          </UL>
+          <P>
+            <strong>Δ mode.</strong> The <K>Δ vs A</K> button appears in the spectrum, the 1/3-octave and the metrics and plots, for each compared file, <strong>the file minus A</strong>, with the axis label <em>Δ (X − A)</em> and the line at zero, which is A.
+            What is subtracted in each case:
+          </P>
+          <UL>
+            <li><strong>Spectrum:</strong> the level difference in dB, point by point, on the frequency axis of A; the other spectrum is linearly interpolated onto it (and has no value where its axis does not reach).</li>
+            <li><strong>1/3-octave:</strong> the difference in dB, band by band, with the bands matched by centre frequency.</li>
+            <li><strong>Metrics, time curve:</strong> the absolute difference of the values, after resampling the other file's curve onto the time axis of A (linear interpolation; beyond the duration of the other file the line has a gap).</li>
+            <li><strong>Metrics, specific curve:</strong> the absolute difference on the common axis of A (for example, the specific loudness on the Bark axis). It does not exist for the tone lists (TNR and PR), which have no common axis.</li>
+          </UL>
+          <P>
+            <strong>A/B listening and the keys 1&ndash;8.</strong> With files under <K>Compare with</K>, the player gains a button per file (<K>A</K>, <K>B</K>, <K>C</K>&hellip;). The keys <K>A</K> and <K>B</K> choose A and B, and <K>1</K> to <K>8</K> choose the first to the eighth file
+            (<K>1</K> is A, <K>2</K> is B&hellip;). The switch happens <strong>at the same point of the playback</strong>, without stopping, and keeps playing if it was playing: it is the most direct way to hear
+            the difference between the original and the processed one. All the files are loaded together, so the switch is almost immediate. If the chosen file is shorter, the switch lands at its end. The keys
+            are ignored while you type in a field. Always listen at the same volume; PySQA does not match the loudness of the files, and a louder sound tends to seem better.
+          </P>
+        </Section>
+
+        <Section id="v-cartao" title="Result card" level={3}>
+          <P>
+            When you pick a metric, the top of the screen shows a card with the result: the main value in large type, with its unit; the name of the metric and the <strong>standard</strong> it implements
+            (the same text that goes into the export metadata); the <strong>secondary values</strong> (for metrics with a curve over time: the mean, N5, N10, N50 and the maximum, with the letter of the metric; for ISO 532-1 loudness:
+            N5, the stationary N and Nmax, with the <K>Method</K> selector choosing which one is in large type); and <strong>what the number depends on</strong>: the calibration
+            (<em>calibrated, X mV/Pa</em>, with the full scale if it is not 1 V, or the amber badge <em>Not calibrated: full scale = 1 Pa</em>), the field type (for the metrics it applies to) and the section analysed.
+          </P>
+          <P>
+            With <K>Compare with</K>, the card compares the files. With <strong>one</strong> compared file it is a table with A (the selected one), B, the difference <strong>Δ = B − A</strong> and the relative difference <strong>Δ % = (B − A) / |A|</strong>, relative to A (the reference file), for the main value and for each secondary value.
+            With <strong>more</strong> than one it is a table with a row per file (A first), the main value and the secondary ones in columns, and <strong>Δ = X − A</strong> and <strong>Δ % = (X − A) / |A|</strong>, relative to A, for the main value. The convention is the same in every case, the Δ mode of the charts included: A (the selected file) is the reference, the difference is always <strong>X − A</strong> and the percentage is relative to A; a positive value means the compared file is larger than A.
+            The card can be <strong>folded to one line</strong> (values and difference) by tapping its title or the arrow; on a phone it starts folded, so that it does not push the chart down, and the choice is remembered.
+            The <K>Copy</K> button takes the values, as tab-separated text, to a spreadsheet (with the calibration, the field type and the section).
           </P>
         </Section>
 
@@ -268,12 +327,12 @@ export default function PostProcessingDocEn() {
           <P>
             When the metric varies in time (loudness, roughness, tonality), a table below the global value sums up the curve: <strong>mean</strong>,
             <strong> standard deviation</strong>, <strong>minimum</strong>, <strong>maximum</strong> (with the time it occurs) and the values exceeded in 5, 10, 50, 90 and 95 % of the time.
-            With <K>Compare with</K>, the second file gets a row in the same table. The <K>Copy</K> button takes the table to a spreadsheet.
+            With <K>Compare with</K>, every compared file gets a row in the same table. The <K>Copy</K> button takes the table to a spreadsheet.
           </P>
           <UL>
             <li><strong>N5</strong> is the value the metric exceeds in 5 % of the time, that is, the 95th percentile of the curve. <strong>N95</strong> is the value exceeded in 95 % of the time (5th percentile). The rule is the same for every metric. The letter follows the metric: N for loudness (the N5 of ISO 532-1), S for sharpness, R for roughness and P (percentile) for the others; the R5 of a roughness is just the value exceeded in 5 % of the time.</li>
             <li>Every point of the curve weighs the same, because the time steps of the metric are uniform. Points that are not numbers are left out.</li>
-            <li>The statistics follow the chosen segment and the calibration. The table appears only for metrics that have a curve over time; sharpness, fluctuation strength and IPM do not.</li>
+            <li>The statistics follow the chosen segment and the calibration. The table appears only for metrics that have a curve over time; DIN sharpness and IPM do not.</li>
             <li>The start of the curve has a filter transient, which enters the minimum and the mean. To measure only the stable part, choose a segment that starts after it.</li>
           </UL>
         </Section>
@@ -507,43 +566,39 @@ export default function PostProcessingDocEn() {
           </P>
         </Section>
 
-        <Section id="m-fluctuation" title="Fluctuation strength" level={3}>
+        <Section id="m-fluctuation" title="Fluctuation strength – ECMA-418-2" level={3}>
           <P>
             <strong>What it is:</strong> the sensation of slow “beating” of the volume (up to about 20 Hz), like a siren or an engine running unevenly.
             Unit: <strong>vacil</strong>. 1 vacil is that of a 1 kHz tone at 60 dB with 100 % modulation at 4 Hz; the maximum occurs near 4 Hz
-            <Cite ids={['fastl2007']} />.
+            <Cite ids={['fastl2007']} />. PySQA uses the standardized version, clause 9 of ECMA-418-2 (2025 edition), on top of the same Sottek hearing
+            model as loudness, roughness and tonality <Cite ids={['ecma418']} />.
           </P>
-          <Figure n={12} title="Fluctuation strength of a 1 kHz tone at 60 dB with 100 % modulation, as a function of modulation frequency."
+          <Figure n={12} title="Fluctuation strength (ECMA-418-2) of a 1 kHz tone at 60 dB with 100 % modulation, as a function of modulation frequency."
             note="The curve peaks at 4 Hz, as predicted by the literature, and falls on both sides.">
             <FluctuationChart />
           </Figure>
-          <Callout kind="warn" title="In-house implementation, not standardized">
-            There is no standard for this metric, and MoSQITo does not offer it. PySQA uses its own model, inspired by Fastl and Zwicker
-            <Cite ids={['fastl2007']} />: the signal is split into 47 bands of 0.5 Bark; in each one, the envelope is extracted, the modulation
-            index is measured at the dominant frequency (between 0.5 and 20 Hz) and the weight <em>1 / (f<sub>mod</sub>/4 + 4/f<sub>mod</sub>)</em> is applied. The bands
-            are weighted by energy, and a constant calibrates the reference point (1 vacil). Use it to <strong>compare</strong> sounds,
-            not as a normative absolute value.
-          </Callout>
-        </Section>
-
-        <Section id="m-fluctuation-ecma" title="Fluctuation strength – ECMA-418-2" level={3}>
-          <P>
-            The 2025 edition of ECMA-418-2 also standardizes fluctuation strength (clause 9) on top of the same Sottek hearing model
-            <Cite ids={['ecma418']} />. It is offered <strong>beside</strong> the in-house model, not instead of it: the two give different
-            values, and the standardized one is the one to quote in reports. The unit is the <strong>vacil</strong>, with the same reference
-            (1 vacil for a 1 kHz tone at 60 dB with 100 % modulation at 4 Hz).
-          </P>
           <P>
             The signal goes through the outer and middle ear and is split into 53 auditory bands (0.5 to 26.5 Bark HMS); in each one the envelope
             spectrum is fitted by least squares with pairs of spectral lines, and the most prominent modulation (with its harmonics) gives the
             specific fluctuation strength, every 20 ms. The single value is the <strong>90th percentile</strong> of the curve over time, leaving out the first
-            0.7 s, and the analysis needs at least 1 s of signal. A <strong>calibrated</strong> file (in pascals) is needed for the absolute value.
+            0.7 s, and the analysis needs <strong>at least 1 s of signal</strong> (a shorter file or segment gives a message instead of a value). For files of 1 to 2 s the value
+            tends to fall below the true one, because the discarded start weighs a lot: prefer 4 s or more. A <strong>calibrated</strong> file (in pascals) is needed for the absolute value,
+            and the <K>Field Type</K> applies to it.
           </P>
           <Callout kind="info" title="Origin of the code and validation">
             It is a NumPy version of the <em>ecma418-torch</em> package (A. A. Grathwohl, MIT licence), which reproduces the standard's reference code.
             Against that package's test files the relative difference is at most 2 × 10<sup>-4</sup>, and the calibration tone gives 0.994 vacil.
             By default PySQA uses the parameters of the standard authors' reference code, which differ from the printed text by tenths of a percent.
-            It needs about 12 MB of memory per second of audio and takes about 0.9 s per second of audio.
+            It needs about 12 MB of memory per second of audio and takes about 0.9 s per second of audio: much slower than the in-house model it replaced.
+          </Callout>
+          <Callout kind="warn" title="Why the in-house model was removed (version 0.3.0)">
+            Up to version 0.2 PySQA also had an in-house model, inspired by Fastl and Zwicker. An evaluation against ECMA-418-2 showed that it agrees
+            with the standard only near the point where it was calibrated (1 kHz tone, 60 dB, 100 % modulation, 1 to 8 Hz). Away from it, it was <strong>independent of level</strong>
+            (0.991 vacil from 40 to 80 dB, while ECMA goes from 0.61 to 1.63, as Fastl and Zwicker describe); it gave values <strong>4 to 30 times larger</strong> for noise, FM and clicks
+            (AM white noise: 10.9 against 1.28; click train: 11.0 against 0.86); and it gave 0.5 to 2.1 vacil for stationary noise, which should be about zero.
+            Over 36 cases the correlation with ECMA was only 0.41 (Pearson) and 0.68 (Spearman). ECMA-418-2 is therefore now the only fluctuation strength in PySQA,
+            including in the Zwicker and Fastl annoyance of the Batch. Old results change; saved setups and user models that named the old metric
+            use ECMA-418-2 when they are loaded.
           </Callout>
         </Section>
 
@@ -636,7 +691,7 @@ export default function PostProcessingDocEn() {
           A microphone measures the pressure at a point; the ear, however, receives sound differently depending on the environment. In a <strong>free field</strong>,
           the sound comes from one direction (anechoic room, open air); in a <strong>diffuse field</strong>, it arrives equally from all directions (reverberant room).
           The models correct the response of the ear according to this choice. In the sidebar, <K>Field Type</K> applies to: ISO 532-1 loudness,
-          sharpness (DIN, Aures, Bismarck and Fastl), ECMA-418-2 loudness, ECMA-418-2 roughness and tonality. The other metrics (D&amp;W roughness, fluctuation strength, IPM, TNR, PR and SII)
+          sharpness (DIN, Aures, Bismarck and Fastl), ECMA-418-2 loudness, ECMA-418-2 roughness, ECMA-418-2 fluctuation strength and tonality. The other metrics (D&amp;W roughness, IPM, TNR, PR and SII)
           do not depend on the field. The default is free field.
         </P>
       </Section>
@@ -644,7 +699,9 @@ export default function PostProcessingDocEn() {
       {/* ── 9 ── */}
       <Section id="lote" title="Batch analysis and annoyance">
         <P>
-          <K>Batch</K> computes several metrics on several files and gathers everything in a table. Tick the files in the left column, choose the metrics
+          <K>Batch</K> computes several metrics on several files and gathers everything in a table. It is a page of its own (the <K>Batch</K> item of the menu, or the <K>Batch</K>
+          button of Post-Processing) that shares the files, the calibrations and the sections with Post-Processing; the last result is kept while you
+          visit other pages. Tick the files in the left column, choose the metrics
           and click <K>Compute</K>. The computation runs one file and one metric at a time, with a progress bar, a time estimate and a cancel button
           (what was already computed is kept). If a file has a selected segment, only that segment enters the computation. Calculations that the server refuses because of lack of
           memory appear in a list of warnings. The result can be exported as XLSX.
@@ -653,7 +710,7 @@ export default function PostProcessingDocEn() {
           <strong>Statistic of each column.</strong> Under the name of every metric that varies in time there is a selector with <em>global</em> (the value of the metric for the whole segment),
           <em> N5</em> and <em>N10</em> (the values exceeded in 5 % and 10 % of the time) and <em>max</em> (the largest value of the curve). The default is the global value for every metric, except
           ISO 532-1 loudness, whose default is <strong>N5</strong>, which the standard recommends for time-varying sounds. The column name and the workbook say which statistic was used, and switching the selector
-          does not need a new computation. The SIL annoyance column always uses the global values (stationary ISO 532-1 loudness, DIN sharpness, D&W roughness global, IPM global), whatever statistic the columns show; the Zwicker and Fastl annoyance always uses N5.
+          does not need a new computation. The SIL annoyance column always uses the global values (stationary ISO 532-1 loudness, DIN sharpness, D&W roughness global, IPM global), because the thesis regression was fitted on those values (confirmed by the author), whatever statistic the columns show; the Zwicker and Fastl annoyance always uses N5.
         </P>
         <P>
           Two optional columns combine metrics into a single <strong>annoyance</strong> number, and the necessary data are added automatically:
@@ -661,7 +718,7 @@ export default function PostProcessingDocEn() {
         <Eq n={4} where={<>N in sone (ISO 532-1, the statistic of the loudness column: N5 by default), S in acum, R in asper (Daniel and Weber) and IPM in dB. It is a multiple linear regression, fitted to subjective annoyance judgments, developed in Silveira's thesis <Cite ids={['silveira2024tese']} />.</>}>
           Annoyance SIL = −25.95 + 10.24·N + 13.29·S + 7.75·R + 0.13·IPM
         </Eq>
-        <Eq n={5} where={<>Psychoacoustic annoyance model of Zwicker and Fastl <Cite ids={['fastl2007']} />, with F in vacil. N is N<sub>5</sub> (the ISO 532-1 loudness exceeded in 5 % of the time), as in the definition; the Batch takes it from the N(t) curve, whatever statistic the loudness column shows.</>}>
+        <Eq n={5} where={<>Psychoacoustic annoyance model of Zwicker and Fastl <Cite ids={['fastl2007']} />, with F in vacil: the ECMA-418-2 fluctuation strength (its global value, the 90th percentile), which needs at least 1 s of audio and is slower; for a shorter file or segment the ZWK annoyance cell is left empty, with a notice. N is N<sub>5</sub> (the ISO 532-1 loudness exceeded in 5 % of the time), as in the definition; the Batch takes it from the N(t) curve, whatever statistic the loudness column shows.</>}>
           <span>PA = N · [ 1 + √( w<sub>S</sub>² + w<sub>FR</sub>² ) ]</span><br />
           <span>w<sub>S</sub> = (S − 1.75) · 0.25 · log₁₀(N + 10), if S &gt; 1.75, otherwise 0</span><br />
           <span>w<sub>FR</sub> = 2.18 / N<sup>0.4</sup> · (0.4·F + 0.6·R)</span>
@@ -708,13 +765,44 @@ export default function PostProcessingDocEn() {
             Describe the model (the equation and where the weights come from) in the method of your study.
           </Callout>
         </Section>
+
+        <Section id="l-graficos" title="Charts, ranking and correlation" level={3}>
+          <P>
+            Under the table, the <K>Charts</K> area uses the same numbers as the table (the statistic chosen in each column, the annoyance models and your own models),
+            so what you see is what you export. To sort the table, click a column name (highest first, then lowest first, then unsorted); the <K>#</K> column
+            then appears with the rank of each file (1 is the first row; equal values share the rank, and empty cells have none). The charts follow the order of the table.
+          </P>
+          <ul className="list-disc pl-5 space-y-1">
+            <li><strong>Bars.</strong> One bar per file for the chosen column. If the column has pass/fail limits, the bars that pass keep their colour and the ones that fail are red <em>and hatched</em>, with dashed lines at the limits.</li>
+            <li><strong>Scatter.</strong> Choose the X and Y columns (any metric, annoyance model or own model). Each point is a file, with its name on hover (or written on the point, if you tick it). <K>Linear fit</K> draws the least-squares line and writes the equation, R², the r and ρ coefficients and the number of files n.</li>
+            <li><strong>Correlation.</strong> A matrix of all computed columns, with the value in every cell, as <em>Pearson</em> or <em>Spearman</em>. Each pair uses the files that have both values (n shows on hover); a dash means there is no coefficient (a column with the same value in every file, or fewer than two files).</li>
+          </ul>
+          <Eq n={6} where={<>x<sub>i</sub> and y<sub>i</sub> are the values of two columns for file i, and x̄ and ȳ the means, over n files. r goes from −1 to +1 and measures <em>linear</em> association.</>}>
+            r = Σ (x<sub>i</sub> − x̄)(y<sub>i</sub> − ȳ) / √[ Σ (x<sub>i</sub> − x̄)² · Σ (y<sub>i</sub> − ȳ)² ]
+          </Eq>
+          <Eq n={7} where={<>Spearman's coefficient is the r of equation (6) applied to the <em>ranks</em> of the values (1 for the smallest); equal values get the mean of the ranks they occupy. It therefore captures any monotonic relation, not only a straight line, and is less affected by one extreme file.</>}>
+            ρ = r( rank(x), rank(y) )
+          </Eq>
+          <Eq n={8} where={<>Ordinary least squares. R² is the share of the variance of y that the line explains (with one explanatory variable, R² = r²).</>}>
+            y = a·x + b,  a = Σ (x<sub>i</sub> − x̄)(y<sub>i</sub> − ȳ) / Σ (x<sub>i</sub> − x̄)²,  b = ȳ − a·x̄,  R² = 1 − Σ (y<sub>i</sub> − a·x<sub>i</sub> − b)² / Σ (y<sub>i</sub> − ȳ)²
+          </Eq>
+          <Callout kind="warn" title="Few files, and correlation is not causation">
+            With few files a correlation says little: with 4 files that have no relation at all, |r| &gt; 0.8 appears by chance in about 1 case in 5. That is why PySQA
+            warns when there are fewer than 5 files, and it <strong>does not compute a p-value or a confidence interval</strong>: use the matrix to <em>look for</em> relations and
+            confirm them with more samples. A high correlation between two metrics can also come from their measuring almost the same thing (for example, SIL contains the loudness, sharpness and roughness)
+            or from a third cause; it does not show that one quantity causes the other.
+          </Callout>
+          <P>
+            The Batch XLSX gets a <K>Correlation</K> sheet (Pearson, Spearman and the number of files of each pair) when there are at least 3 files and 2 columns with values, besides the <K>Metadata</K> sheet.
+          </P>
+        </Section>
       </Section>
 
       <Section id="configuracao" title="Saving and loading the setup">
         <P>
           To repeat an analysis with the same settings, use <K>Save</K> under <K>Analysis setup</K>, in the left column. PySQA downloads a
           <K>.json</K> file with the view and metric chosen, the field type, the tonality precision, the options of the spectrogram, the envelope and the 1/3-octave weighting, the
-          batch metrics and annoyance models, the pass/fail limits, the own models and, <strong>for each file, the calibration (mV/Pa) and the selected section</strong>.
+          batch metrics and annoyance models, the pass/fail limits, the own models and, <strong>for each file, the calibration (sensitivity in mV/Pa and full-scale voltage) and the selected section</strong>, and the comparison in progress (file A, the compared files and the Δ mode; old files with a single compared file are still read). Files of an old setup, without the full-scale voltage, are read as 1 V.
           <K>Load</K> reads that file back and applies everything.
         </P>
         <UL>
@@ -735,6 +823,7 @@ export default function PostProcessingDocEn() {
           <li><strong>WAV:</strong> downloads the file (the original or the processed one). Processed files are saved as lossless 32-bit floating point.</li>
           <li><strong>XLSX:</strong> spreadsheet with the tables of the displayed data, one sheet per table (for example, waveform, spectrum and metrics).</li>
           <li><strong>CSV:</strong> one table at a time, generated in the browser itself, with no size limit. If a segment was selected, the file name indicates it.</li>
+          <li><strong>Several compared files:</strong> the export includes all of them. Each table has the axis (frequency, time, band) and <strong>one column per file</strong>, with the letter and the name in the heading; a file that does not share the axis (another sample rate or length) brings its own axis. The summary of a metric has a row per file, and the metadata list each file with its calibration and its section. The spectrogram is exported for A only. The Δ mode is not exported: subtract the columns in the spreadsheet.</li>
         </UL>
         <P>
           <strong>Traceability.</strong> Every XLSX (the export of a file and the Batch) has a <K>Metadata</K> sheet, and every CSV starts with lines beginning with <code>#</code>, holding: the version of
@@ -768,7 +857,7 @@ export default function PostProcessingDocEn() {
             ['Roughness ECMA-418-2', '2.1', 'about 10 s'],
             ['Loudness ISO 532-1', '2.4', 'about 28 s'],
             ['Roughness (Daniel and Weber)', '2.4', 'about 30 s'],
-            ['Fluctuation strength', '0.3', 'the whole file (up to 240 s)'],
+            ['Fluctuation strength ECMA-418-2', '1.5', 'about 48 s'],
             ['IPM', '0.15', 'the whole file (up to 240 s)'],
             ['Sharpness DIN 45692', '0.04', 'the whole file (up to 240 s)'],
             ['Spectrum, spectrogram, 1/3-octave and envelope', 'under 0.05', 'the whole file (up to 240 s)'],
@@ -778,6 +867,24 @@ export default function PostProcessingDocEn() {
           With other files open in the session the server has less free memory, and the longest segment may be shorter. When a calculation does not fit,
           PySQA refuses it at once, without spending time, and says which segment does fit.
         </Callout>
+        <Section id="l-cabe" title="What fits, said before computing" level={3}>
+          <P>
+            Instead of waiting for the refusal, the site <strong>tells you first</strong>. The server publishes its memory and time model (<code>GET /api/limits/table</code>, and
+            <code> /api/limits/estimate</code> for a single question) and the browser applies it to each file and section, with the same arithmetic as the refusal: the expected time of
+            a calculation cannot exceed the server's cap (75 s) and the memory it needs must fit in what is free at that moment. On a local installation there is no limit,
+            and none of this shows.
+          </P>
+          <UL>
+            <li><strong>Post-Processing.</strong> If the selected file (or section) is longer than the chosen metric accepts, instead of starting and failing the plot area says
+            “this metric fits about X s of this file on this server”, with the reason (time or memory), a <K>Select the first X s</K> button and <K>Try anyway</K>
+            (the estimate is cautious and the free memory changes; the server decides). Under the metric selector the same information appears in one line and, for the slow metrics, the estimated time.</li>
+            <li><strong>Batch.</strong> Before <K>Compute</K>, a table marks with ⚠ the cells (file × metric) that would be refused, with the stretch each metric accepts, and the option to
+            calculate those files on the first stretch that fits all their metrics (the table says which stretch was used). Next to the <K>Compute</K> button goes the estimated time of the batch.</li>
+          </UL>
+          <P>
+            The estimated time is the average of the latest real runs on that server, when there is one, or its cautious model (measured on one CPU, with a margin). It is an estimate: it helps you decide, it is not a promise.
+          </P>
+        </Section>
       </Section>
 
       {/* ── 12 ── */}

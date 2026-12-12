@@ -26,13 +26,21 @@ Deployed on Render as one FastAPI service that also serves the built frontend. `
 ## Stack
 
 - **Frontend** (`frontend/src/`): React + TypeScript + Vite + Tailwind, Plotly (react-plotly.js), Zustand (`store/useStore.ts`). `pages/` (PostProcessing,
-  SystemAnalysis, DataAcquisition, Auralization, Docs), `components/` (`PlotPanel.tsx`, `MetricSelector.tsx`, `ProcessingModal.tsx`...), `api/`, `utils/`,
+  SystemAnalysis, DataAcquisition, Auralization, Docs), `components/` (`PlotPanel.tsx` is only the dispatcher; one file per view in `components/plot/`: `NormalView`, `MetricView` (with `ResultCard.tsx`), `SpectrogramView`, `OctaveView`, `EnvelopeView`, shared colours/layout/helpers in `common.ts`, small pieces in `parts.tsx`; also `MetricSelector.tsx`, `ProcessingModal.tsx`, `CalibrationSection.tsx`...), `api/`, `utils/`,
   `i18n/locales/{en,pt}/*.ts` (loaded with `import.meta.glob`; metric names in the selector are plain English, group labels use keys).
 - **Backend** (`backend/`): FastAPI. `routers/` (audio, processing, export, frf, feedback, auralization), `services/` (`audio_service.py`, `session_store.py`,
   `frf_service.py`), `psychoacoustics/`, `processing/` (filters, windows), `auralization/`, `utils/` (`limits.py`, `lang.py`, `series_stats.py`).
   Libraries: MoSQITo (Apache-2.0), `sottek-hearing-model==0.1.13`, scipy, numpy, soundfile, h5py (SOFA), openpyxl, pyuff.
 - **Sessions** live in memory and in `tmp_sessions/` (ephemeral on Render: lost on restart; the browser keeps a copy of the uploaded files and restores them).
-- Colours: teal `#50b89e` time domain / primary, orange `#ed693b` frequency domain, amber `#ffa94d` envelope.
+- Colours: teal `#50b89e` time domain / primary, orange `#ed693b` frequency domain, amber `#ffa94d` envelope. `tailwind.config.js` defines the whole `amber` scale (DEFAULT is the envelope colour): a plain string would silently drop every `amber-300/400/...` class.
+
+## Comparison of files
+
+The store keeps `selectedId` (A, the reference) and `compareIds` (up to 7 others: `MAX_COMPARED_FILES = 8` counts A), `deltaMode` ("Δ vs A") and `resultCardOpen` (card fold, folded on phones by default). `hooks/useCompare.ts` gives
+the list with letter, colour and dash per file (`utils/compare.ts`: palette `FILE_COLORS`, CVD-checked; resampling and delta helpers; `listenIndexForKey`); `hooks/useMultiFetch.ts` fetches one request per file
+(metrics: at most 2 at once, the server has one compute slot); each view overlays the files, `components/plot/compareParts.tsx` has the legend row. Delta: dB difference for levels; for metrics, the time curve
+resampled on A's time axis and specific curves on the Bark axis (no delta for stem plots). Exports merge one column per file (`utils/mergeSheets.ts`); the saved configuration has `compare {reference, others, delta}` (old
+`compareName` becomes a list of one). `AudioPlayer` has one button per file (keys A, B, 1-8). Tests: `dev-tests/test_compare.js`, `test_config.js`, `test_stats.js` (Node, bundled with esbuild by `dev-tests/ts_load.js`).
 
 ## Version and provenance
 
@@ -51,21 +59,20 @@ Deployed on Render as one FastAPI service that also serves the built frontend. `
 | `sharpness_aures`, `sharpness_bismarck`, `sharpness_fastl` | Same, other weighting g(z) | `psychoacoustics/extra_metrics.py` (MoSQITo) | yes |
 | `roughness_dw` | Roughness Daniel & Weber; global is the 90th percentile | MoSQITo | no |
 | `roughness_ecma` | Roughness ECMA-418-2 | `sottek-hearing-model` package | yes |
-| `fluctuation_strength` | In-house model inspired by Fastl & Zwicker, calibrated to 1 vacil at (1 kHz, 100 % AM, 4 Hz, 60 dB). **Not standardized; the weakest metric** | `psychoacoustics/fluctuation_strength.py` | no |
-| `fluctuation_ecma` | Fluctuation strength ECMA-418-2 clause 9 (vacil), global = 90th percentile; NumPy port of ecma418-torch (MIT, keep the notice in the file header); uses the reference-code parameters (newton_cap 0.2, require_fundamental), not the printed ones; needs ≥ 1 s; ~12 MB and ~0.9 s per second of audio | `psychoacoustics/fluctuation_ecma.py` | yes |
+| `fluctuation_ecma` | **The only fluctuation strength** (the in-house model `fluctuation_strength` was removed in 0.3.0, see below). ECMA-418-2 clause 9 (vacil), global = 90th percentile; NumPy port of ecma418-torch (MIT, keep the notice in the file header); uses the reference-code parameters (newton_cap 0.2, require_fundamental), not the printed ones; needs ≥ 1 s; ~12 MB and ~0.9 s per second of audio | `psychoacoustics/fluctuation_ecma.py` | yes |
 | `tonality_ecma` | Tonality ECMA-418-2, Exact and Fast precision | `ecma_fast/tonality_exact.py` (same results as the package, a sixth of the memory) | yes |
 | `ipm` | Impulsive Prominence Metric: Henrique's own work (thesis, 2024), rewritten in October 2026; the previous version is `mpi_legacy.py` | `psychoacoustics/mpi.py` | no |
 | `tnr_ecma`, `pr_ecma` | Tone-to-noise and prominence ratio, ECMA-74 Annex D, stem plot; MoSQITo publishes **no validation values** for them | `extra_metrics.py` | no |
 | `sii_ansi` | Speech Intelligibility Index, ANSI S3.5, noise = the recording, speech = "normal" standard spectrum; needs a **calibrated** file and fs ≥ 16 kHz | `extra_metrics.py` | no |
 
-- **Field type** (free / diffuse) is a sidebar option passed to the metrics marked "yes".
-- **Microphone calibration:** the user gives mV/Pa and the full-scale voltage (default 1 V); `calibration_pa = (fs_voltage × 1000) / sensitivity_mv_pa`, applied in
+- **Field type** (free / diffuse) is a sidebar option passed to the metrics marked "yes"; the list the sidebar help prints is `FIELD_TYPE_METRICS` (`utils/fieldType.ts`), checked against the backend by `dev-tests/test_field_type_metrics.py`.
+- **Microphone calibration:** the user gives mV/Pa and the full-scale voltage (default 1 V), typed, for all files (and files added later: `calibrateNew` in the store, this session only) or measured from a calibrator recording (`services/calibrator_service.py`, `POST /api/audio/{session}/{audio}/calibrator`: band-pass around the tone, steadiest stretch, sensitivity = V_rms·1000/p_rms; it only measures, `/calibrate` stores). The store keeps `calibrations` (mV/Pa) and `fsVoltages` per file; `api/recovery.ts` keeps both for the restore. Calibrator recordings are files with `role: 'calibrator'` (`utils/fileRoles.ts`): not analysis files, so they never appear in the list, Batch, comparison or exports. Every file in the list shows a `cal X mV/Pa` / `uncal` chip; the result card (`components/plot/ResultCard.tsx`) shows the state, the standard (`/api/version` → `standards`, from `METRIC_STANDARDS`), secondary values and A/B/Δ. Rule: `calibration_pa = (fs_voltage × 1000) / sensitivity_mv_pa`, applied in
   `_calibrated_mono()` before every metric and kept per file in `AudioEntry.calibration_pa` (cached metrics are keyed by it).
 - **Statistics** (N5 … N95, `utils/series_stats.py`): only for metrics that return `time_data`.
-- **Batch** (`pages/PostProcessing/BatchPanel.tsx`): any metric, several files, XLSX export, pass/fail limits, and amber annoyance columns:
+- **Batch** (own page, route `/batch`, `pages/Batch/`; files, calibrations, sections and options come from the shared store, the last run is kept in `batchResult`): `BatchPage` (layout, selection, sort/rank), `Controls`, `ResultsTable`, `useBatchRun` (the calculations), `useBatchTable` (the table values: the charts, the correlation and the XLSX read them, so they always agree), `exportBatch.ts` (XLSX + `Correlation` sheet), `charts/` (bars, scatter with fit, correlation matrix; lazy, Plotly), maths in `utils/stats.ts` (tested by `dev-tests/test_stats.js` against scipy constants). Any metric, several files, XLSX export, pass/fail limits, and amber annoyance columns:
   `SIL = −25.95 + 10.24·N + 13.29·S + 7.75·R + 0.13·IPM` (thesis regression, fitted on refrigerator sounds; N loudness ZWK, S sharpness DIN, R roughness D&W) and
   `ZWK = N·[1 + √(wS² + wFR²)]`, the Zwicker–Fastl psychoacoustic annoyance with `wS = (S−1.75)·0.25·log10(N+10)` for S > 1.75 and
-  `wFR = 2.18/N^0.4 · (0.4·F + 0.6·R)`; it uses N5 of the loudness (from the N(t) curve), whatever statistic the loudness column shows. Each Batch column can show the global value, N5, N10 or the maximum (default: global; N5 for `loudness_zwk`; ISO 532-1 recommends N5 for time-varying sounds). **SIL always uses the global values** (`row.raw.<metric>.global`: stationary N, S, R, IPM), whatever the columns show, until the author confirms which loudness statistic the thesis regression used; the result header of `loudness_zwk` shows stationary N, N5 and Nmax, with the method (stationary / time-varying N5, default time-varying) in the store and the saved configuration. User-defined weighted models (`ModelEditor.tsx`, `utils/batchModels.ts`) also become columns.
+  `wFR = 2.18/N^0.4 · (0.4·F + 0.6·R)` with F = the **global value of `fluctuation_ecma`** (90th percentile, ECMA-418-2 clause 9; it needs ≥ 1 s of audio and is slower, so for a shorter file or section the ZWK cell stays empty and the panel says why); it uses N5 of the loudness (from the N(t) curve), whatever statistic the loudness column shows. Each Batch column can show the global value, N5, N10 or the maximum (default: global; N5 for `loudness_zwk`; ISO 532-1 recommends N5 for time-varying sounds). **SIL always uses the global values** (`row.raw.<metric>.global`: stationary N, S, R, IPM), whatever the columns show (confirmed by the author: the thesis regression was fitted on stationary loudness N, sharpness DIN, roughness D&W global and IPM); the result header of `loudness_zwk` shows stationary N, N5 and Nmax, with the method (stationary / time-varying N5, default time-varying) in the store and the saved configuration. User-defined weighted models (`ModelEditor.tsx`, `utils/batchModels.ts`) also become columns.
 
 ## Adding a metric (checklist; the six metrics of December 2026 are the model)
 
@@ -75,7 +82,7 @@ Deployed on Render as one FastAPI service that also serves the built frontend. `
 2. **Limits** (`utils/limits.py`): `COST` (base MB, MB per second of 48 kHz audio, **measured**; say in the comment whether on Render or not), `TIME` if it is slow, `LABELS` (pt, en).
    A computation holds the single compute slot (`heavy_slot`); the ones expected to exceed `MAX_COMPUTE_S` are refused with the length that fits.
 3. **Frontend:** `types/index.ts` (`MetricKey`), `MetricSelector.tsx` (`GROUPS`), `utils/analysisConfig.ts` (`METRICS`, so saved configurations stay valid),
-   `utils/batchModels.ts` (`MODEL_METRICS`), `BatchPanel.tsx` (`BATCH_METRICS`, `METRIC_UNITS`). `PlotPanel.tsx` only for a new `plot_type`.
+   `utils/batchModels.ts` (`MODEL_METRICS`), `pages/Batch/config.ts` (`BATCH_METRICS` with its unit). `PlotPanel.tsx` only for a new `plot_type`.
 4. **Documentation, PT and EN:** a `<Section id="m-…">` in `pages/Docs/PostProcessingDoc.tsx` and `PostProcessingDocEn.tsx`, the field-type sentence and the
    summary row; `<Cite ids>` must exist in `pages/Docs/refs.ts`. Then `README.md` (metric table and feature checklist) and `PROJECT_MAP.md`.
 5. **Test:** `dev-tests/test_extra_metrics.py` is the template (no server: module, dispatch, limits). Compare with a reference value or with the library's own function.
@@ -83,19 +90,19 @@ Deployed on Render as one FastAPI service that also serves the built frontend. `
 
 ## Tests (`dev-tests/`, see its README)
 
-`dev-tests/run_all.sh` runs every backend check (what CI runs). **Validation:** `dev-tests/validation.py` (reference signals of the standards, expected values and tolerances, 63 cases) writes `frontend/src/pages/Docs/validation.json`,
+`dev-tests/run_all.sh` runs every backend check (what CI runs). **Validation:** `dev-tests/validation.py` (reference signals of the standards, expected values and tolerances, 62 cases) writes `frontend/src/pages/Docs/validation.json`,
 rendered by `pages/Docs/ValidationDoc.tsx` (Documentation > Validation, loaded lazily). A new metric with a published reference value gets a case there (reference values must be definitions from the standard, never numbers copied from
 the code's own output; a doubtful reference is left out or marked `source_checked: false`). Commit the regenerated JSON whenever a metric, filter or pinned library changes.
 
 Run from `backend/` with the virtualenv's Python. Server tests start their own server on a port 83xx (they need the whole backend, including `auralization/catalog.json`):
 `test_jobs`, `test_fidelity`, `test_section`, `test_limits`, `test_ids`, `test_export` (149 checks, all must end `FAILS: 0 []`), plus `test_lang` and `test_aural` (needs `h5py`).
-No server: `test_frf`, `test_extra_metrics`, `test_batch_limits`, `test_static_paths`, `test_channels`, `test_octave_iec`, `test_spectrum_welch`, `test_spectrogram_cal`, `test_loudness_n5`. `test_aweight.js` and `test_worklet.js` run under Node. `bench_ecma.py` benchmarks the ECMA-418-2 code against the
+No server: `test_frf`, `test_extra_metrics`, `test_batch_limits`, `test_static_paths`, `test_channels`, `test_octave_iec`, `test_spectrum_welch`, `test_spectrogram_cal`, `test_loudness_n5`, `test_calibrator` (TestClient), `test_removed_metric` (TestClient). `test_aweight.js` and `test_worklet.js` run under Node. `bench_ecma.py` benchmarks the ECMA-418-2 code against the
 package. `archive/` holds one-off diagnostics. When a new metric touches `limits.py`, run at least `test_limits`, `test_section` and `test_extra_metrics`.
 
 ## Hosting limits (Render Standard: 2 GB, 1 CPU, ephemeral disk)
 
 `render.yaml` sets `PYSQA_MEMORY_MB=2048`; the limits are read in `utils/limits.py` (`PYSQA_*` variables). ECMA-418-2 roughness and tonality accept only a few seconds of
-audio on the site (see `COST` and `TIME`; running locally removes the limit). Bug reports go through `routers/feedback.py` (webhook / e-mail variables set in the Render dashboard).
+audio on the site (see `COST` and `TIME`; running locally removes the limit). **What fits is said before computing:** `GET /api/limits/table` (cost/time model per metric and the longest 48 kHz audio that fits now) and `GET /api/limits/estimate?metric&duration&fs&precision` (`routers/limits_info.py`, built on `limits.fit_table` / `fit_report`, which `check_time` and `check_budget` share with it); the browser applies the table in `utils/fits.ts` (`api/limitsApi.ts` caches it 15 s): `components/FitHint.tsx` (under the metric selector), `components/FitNotice.tsx` (replaces the metric view when the file or section is too long: select the first X s or try anyway) and `pages/Batch/FitPlan.tsx` + `fitPlan.ts` (cells that will not fit, option to calculate on the first stretch that fits, time estimate beside Compute). Add a metric to `COST`/`TIME` and all of this follows. Tests: `test_limits_estimate.py` (estimate = compute decision), `test_fits.js`. Bug reports go through `routers/feedback.py` (webhook / e-mail variables set in the Render dashboard).
 
 ## Licence and reuse of code
 
@@ -106,8 +113,8 @@ tag before porting: the LISQM page and SQAT's GitHub page disagreed about v2.0 (
 
 ## Roadmap (from the LISQM review, https://zhenxianli.github.io/LISQM/index.html)
 
-- **Done:** sharpness Aures / von Bismarck / Fastl, TNR, PR, SII, fluctuation strength ECMA-418-2 (beside the in-house one).
-- **Next:** decide whether `fluctuation_strength` (in-house) is retired in favour of `fluctuation_ecma`; Aures tonality; psychoacoustic
+- **Done:** sharpness Aures / von Bismarck / Fastl, TNR, PR, SII, fluctuation strength ECMA-418-2. **Removed in 0.3.0:** the in-house `fluctuation_strength` (an evaluation showed it level-independent, 4-30x too large for noise/FM/clicks, nonzero for stationary noise, Pearson 0.41 with ECMA over 36 cases). A request for the old key gets HTTP 410 with a message naming `fluctuation_ecma` (`REMOVED_METRICS` in `audio_service.py`, `test_removed_metric.py`); saved configurations and user batch models are migrated to `fluctuation_ecma` on load (`REMOVED_METRICS` in `utils/analysisConfig.ts`, with a notice), and cached results of the old key are dropped when a session is restored.
+- **Next:** Aures tonality; psychoacoustic
   annoyance of More (2010) and Di et al. (2016) as alternatives to the Zwicker–Fastl one; tonal audibility (ISO 1996-2, ISO/TS 20065, DIN 45681).
 - **Pending checks:** validate TNR/PR/SII against a reference tool; measure the `COST` of the new metrics on Render (the entries come from a sandbox).
 - **Not planned:** PyTorch-based libraries (memory), MATLAB-only toolboxes, ISO 532-3 (licence), EPNL (aircraft noise).

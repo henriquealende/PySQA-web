@@ -145,8 +145,13 @@ async function doRehydrate() {
   if (!shown.length) return
 
   const calibrations: Record<string, number | null> = {}
-  live.forEach((r) => { if (r.calibration) calibrations[r.audioId] = r.calibration.sensitivityMvPa })
-  useStore.getState().hydrate(shown, calibrations)
+  const fsVoltages: Record<string, number> = {}
+  const roles: Record<string, AudioFile['role']> = {}
+  live.forEach((r) => {
+    if (r.calibration) { calibrations[r.audioId] = r.calibration.sensitivityMvPa; fsVoltages[r.audioId] = r.calibration.fsVoltage }
+    if (r.role) roles[r.audioId] = r.role
+  })
+  useStore.getState().hydrate(shown, calibrations, fsVoltages, roles)
 }
 
 /** Bring the file list back after a page reload (or after the server lost it). Runs once. */

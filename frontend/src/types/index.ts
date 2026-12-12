@@ -4,6 +4,8 @@ export interface AudioFile {
   sample_rate: number
   channels: number
   duration_s: number
+  /** Set by the browser, never by the server. 'calibrator': a recording of an acoustic calibrator, not a file to analyse. */
+  role?: 'calibrator'
 }
 
 export type ViewMode = 'normal' | 'spectrogram' | 'octave' | 'envelope'
@@ -22,7 +24,6 @@ export type MetricKey =
   | 'sharpness_din'
   | 'roughness_dw'
   | 'roughness_ecma'
-  | 'fluctuation_strength'
   | 'tonality_ecma'
   | 'ipm'
   | 'sharpness_aures'
@@ -71,6 +72,20 @@ export type BatchStat = 'global' | 'n5' | 'n10' | 'max'
 export const BATCH_STATS: BatchStat[] = ['global', 'n5', 'n10', 'max']
 /** Default of each column: the global value, except the ISO 532-1 loudness, for which ISO 532-1 recommends N5 for time-varying sounds. */
 export const defaultBatchStat = (metric: string): BatchStat => (metric === 'loudness_zwk' ? 'n5' : 'global')
+
+/** A batch calculation that gave no value (refused to protect the server, or failed). */
+export interface BatchSkip { audio_id?: string; name: string; metric: string; reason: string; failed?: boolean }
+/** What a batch run produced: one row per file, with every statistic of each metric kept in `raw` (so a column can be switched without computing again). */
+export interface BatchRow {
+  audio_id: string
+  name: string
+  section: Section | null
+  calSens: number | null
+  uncalibrated: boolean
+  raw?: Record<string, Partial<Record<BatchStat, number | null>>>
+  [metric: string]: any
+}
+export interface BatchResult { rows: BatchRow[]; keys: string[]; skipped: BatchSkip[] }
 
 export interface MetricResult {
   global?: number
@@ -183,12 +198,6 @@ export interface ServerLoad {
     queue: string[]
   }
   timing_s_per_audio_s?: Record<string, number>
-}
-
-export interface BatchRow {
-  audio_id: string
-  name: string
-  [metric: string]: string | number | null
 }
 
 /** A pass/fail limit of a batch column; a side left null is not checked. */

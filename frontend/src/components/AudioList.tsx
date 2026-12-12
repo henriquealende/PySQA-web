@@ -1,6 +1,7 @@
 import { Trash2, Settings } from 'lucide-react'
 import clsx from 'clsx'
 import { AudioFile } from '../types'
+import { useStore } from '../store/useStore'
 import { useT } from '../i18n'
 
 interface Props {
@@ -11,6 +12,8 @@ interface Props {
   onEdit: (id: string) => void
 }
 
+const sens3 = (v: number) => String(Number(v.toPrecision(3)))
+
 function fmt(s: number) {
   const m = Math.floor(s / 60)
   const sec = (s % 60).toFixed(1).padStart(4, '0')
@@ -19,6 +22,7 @@ function fmt(s: number) {
 
 export default function AudioList({ files, selectedId, onSelect, onRemove, onEdit }: Props) {
   const t = useT()
+  const { calibrations, fsVoltages } = useStore()
   if (!files.length) return null
 
   return (
@@ -47,6 +51,18 @@ export default function AudioList({ files, selectedId, onSelect, onRemove, onEdi
             <span className="text-xs text-muted mt-0.5">
               {fmt(f.duration_s)} · {f.sample_rate / 1000} kHz · {f.channels === 1 ? 'Mono' : t('pp.list.stereo')}
             </span>
+            {/* Calibration state: the number a result depends on */}
+            {calibrations[f.audio_id] != null ? (
+              <span data-testid="cal-badge" title={t('pp.list.calTip', { s: sens3(calibrations[f.audio_id]!), v: sens3(fsVoltages[f.audio_id] ?? 1) })}
+                className="mt-1 self-start inline-flex px-1.5 py-px rounded-full text-[10px] font-medium border border-teal/40 bg-teal/10 text-teal">
+                {t('pp.list.cal', { s: sens3(calibrations[f.audio_id]!) })}
+              </span>
+            ) : (
+              <span data-testid="cal-badge" title={t('pp.list.uncalTip')}
+                className="mt-1 self-start inline-flex px-1.5 py-px rounded-full text-[10px] font-medium border border-amber-700/50 bg-amber-900/40 text-amber-300">
+                {t('pp.list.uncal')}
+              </span>
+            )}
 
             {/* Action buttons — visible on hover */}
             {/* Hidden until hover only where hovering exists; always visible on touch screens */}

@@ -46,3 +46,7 @@ jobs:
         run: |
           node ../dev-tests/test_aweight.js public/recorder-processor.js
           node ../dev-tests/test_worklet.js public/recorder-processor.js
+          node ../dev-tests/test_config.js
+          node ../dev-tests/test_compare.js
+          node ../dev-tests/test_stats.js
+          node ../dev-tests/test_fits.js

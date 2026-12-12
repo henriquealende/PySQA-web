@@ -1,23 +1,29 @@
-import React, { useState, useCallback, lazy, Suspense } from 'react'
+import React, { useState, useCallback, useMemo, lazy, Suspense } from 'react'
+import { Link } from 'react-router-dom'
 import { Download, PanelLeftOpen, PanelLeftClose, BarChart3, Waves, LayoutGrid, BarChart2, TrendingUp, Activity } from 'lucide-react'
 import clsx from 'clsx'
 import { useStore } from '../../store/useStore'
 import { toast } from '../../store/useToast'
-import { uploadFiles, deleteAudio, setCalibration as apiSetCalibration, clearCalibration as apiClearCalibration } from '../../api/audioApi'
+import { uploadFiles, deleteAudio } from '../../api/audioApi'
+import { applyCalibration } from '../../utils/applyCalibration'
+import { analysisFiles } from '../../utils/fileRoles'
 import { restoreSession } from '../../api/http'
 import { AudioFile, ViewMode, MetricKey, FieldType } from '../../types'
 import FileDropzone from '../../components/FileDropzone'
 import ImportCallout from '../../components/ImportCallout'
 import ChannelNotice from '../../components/ChannelNotice'
+import FitHint from '../../components/FitHint'
 import TonalityPrecisionSelect from '../../components/TonalityPrecision'
 import BugReportButton from '../../components/BugReportButton'
 import ConfigMenu from '../../components/ConfigMenu'
 import SideSection from '../../components/SideSection'
 import AudioList from '../../components/AudioList'
-import MetricSelector from '../../components/MetricSelector'
+import CompareSelect from '../../components/CompareSelect'
+import { useCompare } from '../../hooks/useCompare'
+import CalibrationSection from '../../components/CalibrationSection'
+import MetricSelector, { fieldTypeMetricList } from '../../components/MetricSelector'
 import AudioPlayer from '../../components/AudioPlayer'
 import ExportModal from '../../components/ExportModal'
-import BatchPanel from './BatchPanel'
 import { useT } from '../../i18n'
 
 // Plotly is the heaviest part of the app: load it only when a chart is first needed
@@ -39,37 +45,41 @@ const VIEW_MODES: { key: ViewMode; labelKey: string; Icon: React.ElementType }[]
 export default function PostProcessingPage() {
   const t = useT()
   const {
-    sessionId, files, selectedId,
-    viewMode, metricKey, fieldType, calibrations, compareId,
+    sessionId, files: allFiles, selectedId,
+    viewMode, metricKey, fieldType, calibrations, fsVoltages, compareIds,
     addFiles, removeFile, selectFile,
-    setViewMode, setMetricKey, setFieldType, setCalibration, setCompareId,
+    setViewMode, setMetricKey, setFieldType, setCalibration,
   } = useStore()
 
+  const files = useMemo(() => analysisFiles(allFiles), [allFiles])        // recordings of a calibrator are not analysis files
   const [uploading,    setUploading]    = useState(false)
   const [editId,       setEditId]       = useState<string | null>(null)
   const [showExport,   setShowExport]   = useState(false)
   const [uploadError,  setUploadError]  = useState('')
   const [sidebarOpen,  setSidebarOpen]  = useState(false)
-  const [calInput,     setCalInput]     = useState('')
-  const [calError,     setCalError]     = useState('')
-  const [calBusy,      setCalBusy]      = useState(false)
-  const [showBatch,    setShowBatch]    = useState(false)
 
   const selectedFile = files.find((f) => f.audio_id === selectedId) ?? null
-  const compareFile  = compareId && compareId !== selectedId ? files.find((f) => f.audio_id === compareId) ?? null : null
+  // The files heard with A/B and the keys 1-8: the selected file first, then the ones compared with it
+  const cmpSet       = useCompare()
+  const listenFiles  = useMemo(() => (selectedFile ? [selectedFile, ...compareIds.map(id => files.find(f => f.audio_id === id)).filter((f): f is AudioFile => !!f && f.audio_id !== selectedFile.audio_id)] : []), [selectedFile, compareIds, files])
   const streamUrl    = selectedFile
     ? `/api/audio/${sessionId}/${selectedFile.audio_id}/stream`
     : null
 
-  const handleFiles = useCallback(async (rawFiles: File[]) => {
+  const handleFiles = useCallback(async (rawFiles: File[], opts?: { role?: 'calibrator' }): Promise<AudioFile[]> => {
     setUploading(true); setUploadError('')
     try {
-      const uploaded = await uploadFiles(sessionId, rawFiles)
+      const uploaded = await uploadFiles(sessionId, rawFiles, opts?.role)
       addFiles(uploaded)
-      toast.success(t(uploaded.length > 1 ? 'pp.page.uploadedMany' : 'pp.page.uploadedOne', { n: uploaded.length }))
+      toast.success(opts?.role === 'calibrator' ? t('pp.cal.uploadedCal') : t(uploaded.length > 1 ? 'pp.page.uploadedMany' : 'pp.page.uploadedOne', { n: uploaded.length }))
+      // "Apply to files added later" is on: the new files get the same calibration (a calibrator recording is not one of them)
+      const later = useStore.getState().calibrateNew
+      if (later && !opts?.role) await applyCalibration(sessionId, uploaded.map(u => u.audio_id), later.sensitivityMvPa, later.fsVoltage)
+      return uploaded
     } catch (e: any) {
       setUploadError(e.message)
       toast.error(t('pp.page.uploadFailed', { msg: e.message }))
+      return []
     } finally {
       setUploading(false)
     }
@@ -85,32 +95,8 @@ export default function PostProcessingPage() {
     selectFile(newFile.audio_id)
     // The server copies the calibration of the file it was made from into the new one
     const inherited = editId ? calibrations[editId] : null
-    if (inherited != null) setCalibration(newFile.audio_id, inherited)
-  }, [addFiles, selectFile, editId, calibrations, setCalibration])
-
-  const handleCalibrate = async () => {
-    if (!selectedId) return
-    const val = parseFloat(calInput)
-    if (isNaN(val) || val <= 0) { setCalError(t('pp.page.calPositive')); return }
-    setCalBusy(true); setCalError('')
-    try {
-      await apiSetCalibration(sessionId, selectedId, val)
-      setCalibration(selectedId, val)
-      setCalInput('')
-      toast.success(t('pp.page.calApplied'))
-    } catch (e: any) {
-      setCalError(e.message)
-    } finally {
-      setCalBusy(false)
-    }
-  }
-
-  const handleClearCal = async () => {
-    if (!selectedId) return
-    await apiClearCalibration(sessionId, selectedId)
-    setCalibration(selectedId, null)
-    toast.info(t('pp.page.calCleared'))
-  }
+    if (inherited != null) setCalibration(newFile.audio_id, inherited, editId ? fsVoltages[editId] ?? 1 : 1)
+  }, [addFiles, selectFile, editId, calibrations, fsVoltages, setCalibration])
 
   const editFile   = editId ? files.find((f) => f.audio_id === editId) : null
   const otherFiles = editFile ? files.filter((f) => f.audio_id !== editId) : []
@@ -159,6 +145,7 @@ export default function PostProcessingPage() {
               disabled={!selectedId}
             />
             {(selectedFile?.channels ?? 1) > 1 && metricKey !== 'none' && <ChannelNotice />}
+            <FitHint />
           </div>
 
           <div className="space-y-2">
@@ -174,71 +161,20 @@ export default function PostProcessingPage() {
                 </button>
               ))}
             </div>
-            <p className="text-[11px] leading-snug text-muted">{t('pp.page.fieldHelp')}</p>
+            <p className="text-[11px] leading-snug text-muted">{t('pp.page.fieldHelp', { list: fieldTypeMetricList() })}</p>
           </div>
 
           {metricKey === 'tonality_ecma' && <TonalityPrecisionSelect />}
 
-          {files.length > 1 && selectedId && !showBatch && (
-            <div className="space-y-2">
-              <p className="text-xs font-semibold text-muted">{t('pp.page.compareWith')}</p>
-              <select
-                value={compareId ?? ''}
-                onChange={e => setCompareId(e.target.value || null)}
-                className="w-full bg-panel border border-field rounded px-2 py-1 text-xs text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal"
-              >
-                <option value="">{t('pp.page.none')}</option>
-                {files.filter(f => f.audio_id !== selectedId).map(f => (
-                  <option key={f.audio_id} value={f.audio_id}>
-                    {f.name.replace(/\.wav$/i, '')}
-                  </option>
-                ))}
-              </select>
-              {compareId && (
-                <div className="flex items-center gap-1.5 text-[11px]">
-                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: '#60a5fa' }} />
-                  <span className="text-muted truncate">{files.find(f => f.audio_id === compareId)?.name.replace(/\.wav$/i,'')}</span>
-                  <button onClick={() => setCompareId(null)} aria-label={t('pp.page.clear')} className="ml-auto px-1 text-muted hover:text-red-400 transition-colors">✕</button>
-                </div>
-              )}
-            </div>
-          )}
+          <CompareSelect />
         </SideSection>
 
         {selectedId && (
           <SideSection
             id="calibration" title={t('pp.page.micCal')} defaultOpen={false}
-            summary={calibrations[selectedId] != null ? `${calibrations[selectedId]!.toFixed(1)} mV/Pa ✓` : undefined}
+            summary={calibrations[selectedId] != null ? `${Number(calibrations[selectedId]!.toPrecision(4))} mV/Pa ✓` : undefined}
           >
-            {calibrations[selectedId] != null ? (
-              <div className="flex items-center gap-2">
-                <span className="text-[11px] text-teal flex-1">
-                  {calibrations[selectedId]!.toFixed(1)} mV/Pa ✓
-                </span>
-                <button
-                  onClick={handleClearCal}
-                  className="text-[11px] text-muted hover:text-red-400 transition-colors"
-                >{t('pp.page.clear')}</button>
-              </div>
-            ) : (
-              <div className="flex gap-1">
-                <input
-                  type="number"
-                  placeholder="mV/Pa"
-                  aria-label={t('pp.page.micCal')}
-                  value={calInput}
-                  onChange={e => { setCalInput(e.target.value); setCalError('') }}
-                  className="flex-1 w-0 min-w-0 bg-panel border border-field rounded px-2 py-0.5 text-xs text-white placeholder:text-muted/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal"
-                />
-                <button
-                  onClick={handleCalibrate}
-                  disabled={calBusy || !calInput}
-                  className="btn btn-primary btn-sm"
-                >{t('pp.page.set')}</button>
-              </div>
-            )}
-            {calError && <p className="text-[11px] text-red-400">{calError}</p>}
-            <p className="text-[11px] leading-snug text-muted">{t('pp.page.calHelp')}</p>
+            <CalibrationSection onUpload={handleFiles} />
           </SideSection>
         )}
 
@@ -267,9 +203,9 @@ export default function PostProcessingPage() {
             {VIEW_MODES.map(({ key, labelKey, Icon }) => (
               <button
                 key={key}
-                onClick={() => { setViewMode(key); if (key !== 'normal') setMetricKey('none'); setShowBatch(false) }}
+                onClick={() => { setViewMode(key); if (key !== 'normal') setMetricKey('none') }}
                 disabled={!selectedId}
-                aria-pressed={viewMode === key && metricKey === 'none' && !showBatch}
+                aria-pressed={viewMode === key && metricKey === 'none'}
               >
                 <Icon size={13} />
                 {t(labelKey)}
@@ -280,19 +216,15 @@ export default function PostProcessingPage() {
           {files.length > 0 && <span className="hidden sm:block w-px h-5 bg-border mx-1" aria-hidden="true" />}
 
           {files.length > 0 && (
-            <button
-              onClick={() => setShowBatch(!showBatch)}
-              aria-pressed={showBatch}
-              className="btn btn-secondary btn-sm"
-            >
+            <Link to="/batch" className="btn btn-secondary btn-sm" title={t('pp.page.batchTip')}>
               <BarChart3 size={13} />
               {t('pp.page.batch')}
-            </button>
+            </Link>
           )}
 
           <div className="flex-1" />
 
-          {selectedId && !showBatch && (
+          {selectedId && (
             <button
               onClick={() => setShowExport(true)}
               className="btn btn-secondary btn-sm"
@@ -305,21 +237,18 @@ export default function PostProcessingPage() {
         )}
 
         <div className="flex flex-col flex-1 overflow-hidden">
-          {showBatch && files.length > 0
-            ? <BatchPanel />
-            : (
-              <div className="flex flex-col flex-1 overflow-hidden p-2 gap-1">
-                <div className="flex-1 overflow-hidden">
-                  {files.length === 0
-                    ? <ImportCallout onFiles={handleFiles} disabled={uploading} hintLeft={false} />
-                    : <Suspense fallback={<ChartFallback />}><PlotPanel /></Suspense>}
-                </div>
-                {selectedFile && (
-                  <AudioPlayer src={streamUrl} fileName={selectedFile.name} altSrc={compareFile ? `/api/audio/${sessionId}/${compareFile.audio_id}/stream` : null} altName={compareFile?.name} onError={() => { void restoreSession(sessionId) }} />
-                )}
-              </div>
-            )
-          }
+          <div className="flex flex-col flex-1 overflow-hidden p-2 gap-1">
+            <div className="flex-1 overflow-hidden">
+              {files.length === 0
+                ? <ImportCallout onFiles={handleFiles} disabled={uploading} hintLeft={false} />
+                : <Suspense fallback={<ChartFallback />}><PlotPanel /></Suspense>}
+            </div>
+            {selectedFile && (
+              <AudioPlayer src={streamUrl} fileName={selectedFile.name} refColor={cmpSet.ref?.color}
+                alts={listenFiles.slice(1).map(f => ({ src: `/api/audio/${sessionId}/${f.audio_id}/stream`, name: f.name, letter: cmpSet.byId[f.audio_id]?.letter ?? '?', color: cmpSet.byId[f.audio_id]?.color ?? '' }))}
+                onError={() => { void restoreSession(sessionId) }} />
+            )}
+          </div>
         </div>
       </div>
 

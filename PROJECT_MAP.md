@@ -7,13 +7,14 @@ Repositório = esta pasta (`PySQA web`). Deploy: Render (`render.yaml`), um úni
 | Caminho | Papel | Estado |
 |---|---|---|
 | `backend/main.py` | App FastAPI, handlers, `/api/health`, serve `frontend/dist` | em uso |
-| `backend/routers/` | `audio`, `processing`, `export`, `frf`, `feedback`, `auralization` | em uso |
+| `backend/routers/` | `audio`, `processing`, `export`, `frf`, `feedback`, `auralization`, `limits_info` (`/api/limits/table` e `/estimate`: o que cabe neste servidor, dito antes de calcular) | em uso |
 | `backend/services/` | `audio_service`, `session_store`, `frf_service` | em uso |
 | `backend/processing/` | filtros e janelamento | em uso |
 | `backend/auralization/` | HRTF (SOFA e modelo esférico), respostas de sala (RIR/BRIR) com parâmetros ISO 3382, sala sintética e ruído de fundo (cenários rápidos), fone (compensar/simular a partir de CSV), nível em dB SPL, cadeia de renderização, catálogo de bases abertas com licença | em uso (fases 1 e 2; plano em `PLANO_PREPARACAO_AUDIOS.md`) |
-| `backend/psychoacoustics/` | loudness, sharpness, roughness, FS, tonalidade, IPM (`mpi.py`), `fluctuation_ecma.py` (FS ECMA-418-2), `extra_metrics.py` (sharpness Aures/Bismarck/Fastl, TNR/PR ECMA-74, SII ANSI S3.5, via MoSQITo) | em uso |
+| `backend/psychoacoustics/` | loudness, sharpness, roughness, tonalidade, IPM (`mpi.py`), `fluctuation_ecma.py` (FS ECMA-418-2), `extra_metrics.py` (sharpness Aures/Bismarck/Fastl, TNR/PR ECMA-74, SII ANSI S3.5, via MoSQITo) | em uso |
 | `backend/utils/` | `lang`, `limits`, `samples` | em uso |
-| `frontend/src/` | App React: `pages/` (PostProcessing, SystemAnalysis, DataAcquisition, Docs), `components/`, `api/`, `store/`, `hooks/`, `i18n/` | em uso |
+| `backend/services/calibrator_service.py` | sensibilidade (mV/Pa) a partir de uma gravação de calibrador acústico (`POST /api/audio/{sessão}/{áudio}/calibrator`; teste em `dev-tests/test_calibrator.py`) | em uso |
+| `frontend/src/` | App React: `pages/` (PostProcessing, Batch, SystemAnalysis, DataAcquisition, Docs; `pages/Batch/` = a página do Lote: `BatchPage`, `Controls`, `ResultsTable`, `useBatchRun`, `useBatchTable`, `exportBatch`, `ModelEditor`, `charts/`; as contas de correlação estão em `utils/stats.ts`), `components/` (`plot/` tem um arquivo por vista do painel de gráficos: `NormalView`, `MetricView` com `ResultCard`, `SpectrogramView`, `OctaveView`, `EnvelopeView`; `PlotPanel.tsx` só escolhe a vista; `CalibrationSection.tsx` é a calibração do microfone), `api/`, `store/`, `hooks/`, `i18n/`; comparação de arquivos: `utils/compare.ts`, `utils/mergeSheets.ts`, `utils/fileRoles.ts`, `utils/handoff.ts`, `hooks/useCompare.ts`, `hooks/useMultiFetch.ts`, `components/CompareSelect.tsx`, `components/plot/compareParts.tsx` | em uso |
 | `frontend/public/` | logo e `recorder-processor.js` (worklet) | em uso |
 | `dev-tests/` | verificações de desenvolvimento (não fazem parte do app) | ver abaixo |
 | `render.yaml` | Blueprint do Render | em uso |

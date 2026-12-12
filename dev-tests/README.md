@@ -13,6 +13,10 @@ cd backend
 `test_jobs`, `test_fidelity`, `test_section`, `test_limits`, `test_ids`, `test_export`: 149 checks in total,
 all of them must end with `FAILS: 0 []`.
 
+`test_limits_estimate` (starts servers on 8351-8353): the what-fits estimate (`GET /api/limits/estimate` and `/table`) must say "fits" exactly when the compute call is not refused with 413, for several metrics on both sides of the limit, on a 2 GB and a 400 MB server (time bound and memory bound), at 96 kHz, and with limits off. `test_field_type_metrics` (no server): the list of metrics the sidebar says use the field type is the set the backend dispatcher really passes it to.
+
+`test_fits.js` (Node): the same decisions in the browser (`utils/fits.ts`) on a table in the server's format.
+
 `test_frf` (System Analysis) needs no server: it builds a system with known modes and checks the FRF estimators,
 coherence, impact averaging, mode detection and damping, and the UFF/WAV/CSV readers.
 
@@ -24,6 +28,10 @@ the louder channel and is the same on both, so the interaural level difference s
 
 `test_octave_iec` (no server): the 1/3-octave bank against the IEC 61260-1 class 1 limits (tones through the whole chain at 44.1, 48 and 96 kHz), mid-band tone, white-noise sum and a tone at a band edge.
 
+`test_calibrator` (no server, `TestClient`): sensitivity (mV/Pa) from a recording of an acoustic calibrator: synthetic 94 dB and 114 dB tones with known scaling, with noise, hum, a fade-in, a drop at the end, an off-nominal frequency and another full-scale voltage must give the sensitivity within 0.05 dB; the endpoint measures without storing and the result can be applied with `/calibrate`.
+
+`test_removed_metric` (no server, `TestClient`): the in-house `fluctuation_strength` (removed in 0.3.0) is gone from the limits, the provenance table and the dispatcher; a request for it gets HTTP 410 in PT and EN with a message that names `fluctuation_ecma` (also in the Batch, as a skipped item); a cached result under the old key is never served and is dropped when a session is restored; `fluctuation_ecma` answers on the same file.
+
 `test_aural` (Audio Preparation, phases 1 to 3, the headphone block, the level block, the noise spectrum, the headphone library and the Auralize Salas card): 199 checks on the spherical-head model, the SOFA reader and its azimuth sign, room responses (RT60, EDT, C50, C80, D50), synthetic rooms, background noise, the chain and the API (its own server on port 8350); needs `h5py`.
 
 `validation.py` (no server) is the validation suite: reference signals of the standards against expected values and stated tolerances; it writes `frontend/src/pages/Docs/validation.json` (the Documentation page *Validation*) and fails if any case fails. Run it again, and commit the JSON, whenever a metric, a filter or a pinned library changes.
@@ -33,5 +41,7 @@ Every script must exit non-zero when it has a FAIL.
 
 Other files:
 - `test_aweight.js` and `test_worklet.js` (Node, from `frontend/`: `node ../dev-tests/test_aweight.js public/recorder-processor.js`): the A-weighting filter of the recorder against IEC 61672 (fails above 1 dB) and the clipping report of the worklet.
+- `test_stats.js` (Node, `node ../dev-tests/test_stats.js`): Pearson, Spearman with ties, least-squares line and R², pairwise correlation matrix and column ranks of the Batch charts, against constants computed with numpy/scipy.
+- `test_config.js` and `test_compare.js` (Node, from `frontend/`: `node ../dev-tests/test_compare.js`): saved configuration (calibration voltage, comparison, old files), comparison palette (contrast and colour-blind distances), resampling and delta, listening keys, merged export sheets. They bundle the TypeScript with esbuild (`ts_load.js`).
 - `archive/` (`docker-test/`, `drive.py`, `stress.py`, `memexp.py`, `probe_wav.py`, `recv.py`, `seed_fidelity.py`, `check_exports.py`; one-off diagnostics, kept for reference): reproduce the old Render Starter plan (512 MB, 0.5 CPU) in Docker; for the current Standard plan (2 GB, 1 CPU) use `--memory=2g --cpus=1` and measure memory.
 - `edits.py`: exact-once text replacement; the Edit tool has truncated files on the OneDrive folder.

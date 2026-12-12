@@ -4,7 +4,8 @@ import { X, FileAudio, Sheet as SheetIcon, FileText, Loader2 } from 'lucide-reac
 import { useStore } from '../store/useStore'
 import { toast } from '../store/useToast'
 import { getWavUrl, exportXlsx, downloadCsv, slug } from '../api/exportApi'
-import { buildExport, rowCount, ExportData } from '../api/exportData'
+import { buildExport, rowCount, ExportData, type ExportFile } from '../api/exportData'
+import { letterOf } from '../utils/compare'
 import { fetchMetadata } from '../api/provenance'
 import { useT, currentLocale } from '../i18n'
 
@@ -24,7 +25,13 @@ export default function ExportModal({ sessionId, audioId, audioName, onClose }: 
   // What is on screen when the dialog opens decides what is exported
   const [view] = useState(() => {
     const s = useStore.getState()
+    // A and the files compared with it: all of them go into the tables and into the metadata (one calibration each)
+    const files: ExportFile[] = [audioId, ...s.compareIds.filter((c) => c !== audioId)].flatMap((id, i) => {
+      const f = s.files.find((x) => x.audio_id === id)
+      return f ? [{ audioId: id, name: f.name, letter: letterOf(i), section: s.sections[id] ?? null }] : []
+    })
     return {
+      files,
       viewMode: s.viewMode, metricKey: s.metricKey, fieldType: s.fieldType, loudnessMethod: s.loudnessMethod, precision: s.precision, octaveWeighting: s.octaveWeighting,
       spectrogramParams: s.spectrogramParams, spectrumParams: s.spectrumParams, envelopeParams: s.envelopeParams,
       section: s.sections[audioId] ?? null,
@@ -36,6 +43,8 @@ export default function ExportModal({ sessionId, audioId, audioName, onClose }: 
   const [csvSheet, setCsvSheet]   = useState('')
   const [busy, setBusy]           = useState<'xlsx' | 'csv' | null>(null)
   const base = audioName.replace(/\.wav$/i, '')
+  const ids = view.files.map((f) => f.audioId)                                  // A first, then the compared files
+  const suffix = ids.length > 1 && view.viewMode !== 'spectrogram' ? `_vs-${ids.length - 1}` : ''
 
   // Collect the tables behind the plot that is on screen
   useEffect(() => {
@@ -58,9 +67,9 @@ export default function ExportModal({ sessionId, audioId, audioName, onClose }: 
     setBusy('xlsx')
     try {
       await exportXlsx(
-        sessionId, [audioId],
+        sessionId, ids,
         data.sheets.map((s) => ({ sheet_name: s.name, columns: s.columns })),
-        `${base}_${slug(data.label)}.xlsx`,
+        `${base}${suffix}_${slug(data.label)}.xlsx`,
         data.meta,
       )
       toast.success(t('pp.export.xlsxReady'))
@@ -77,8 +86,8 @@ export default function ExportModal({ sessionId, audioId, audioName, onClose }: 
     try {
       // The analysis tables of a section say so in the file name; the waveform is always the whole file
       const part = view.section && sheet.id !== 'waveform' ? `_section-${slug(`${view.section[0]}-${view.section[1]}`)}` : ''
-      const md = await fetchMetadata(sessionId, [audioId], data.meta)       // `# label: value` lines: version, calibration, standard, parameters
-      downloadCsv(sheet.columns, `${base}_${slug(sheet.name)}${part}.csv`, md.lines)
+      const md = await fetchMetadata(sessionId, ids, data.meta)       // `# label: value` lines: version, calibration, standard, parameters
+      downloadCsv(sheet.columns, `${base}${suffix}_${slug(sheet.name)}${part}.csv`, md.lines)
       toast.success(t('pp.export.csvReady'))
       onClose()
     } catch (e) {
@@ -99,7 +108,8 @@ export default function ExportModal({ sessionId, audioId, audioName, onClose }: 
         </div>
 
         <div className="p-4 space-y-2">
-          <p className="text-xs text-muted mb-3">{t('pp.export.from')} <em className="text-white">{audioName}</em></p>
+          <p className="text-xs text-muted mb-3">{t('pp.export.from')} <em className="text-white">{audioName}</em>
+            {view.files.length > 1 && <span> {view.viewMode === 'spectrogram' ? t('pp.export.spectrogramOnlyA') : t('pp.export.withCompared', { n: view.files.length - 1 })}</span>}</p>
 
           <button onClick={handleWav} className={optionCls}>
             <FileAudio size={18} className="text-teal shrink-0" />

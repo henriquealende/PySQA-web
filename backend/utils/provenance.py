@@ -39,7 +39,9 @@ def library_versions() -> Dict[str, str]:
 
 
 def version_info() -> dict:
-    return {"app": APP_NAME, "version": __version__, "libraries": library_versions()}
+    # `standards`: the standard behind each metric key, shown on the result card of the frontend (same text as in the exports)
+    return {"app": APP_NAME, "version": __version__, "libraries": library_versions(),
+            "standards": {k: text for k, (text, _libs) in METRIC_STANDARDS.items()}}
 
 
 def _lib(name: str) -> str:
@@ -56,7 +58,6 @@ METRIC_STANDARDS: Dict[str, Tuple[str, Sequence[str]]] = {
     "sharpness_fastl": ("Sharpness with the weighting of Fastl and Zwicker, acum", ("mosqito",)),
     "roughness_dw": ("Daniel and Weber (1997) roughness, asper; global = 90th percentile", ("mosqito",)),
     "roughness_ecma": ("ECMA-418-2 roughness (Sottek Hearing Model), asper_HMS", ("sottek-hearing-model",)),
-    "fluctuation_strength": ("In-house model inspired by Fastl and Zwicker (not standardized), vacil", ()),
     "fluctuation_ecma": ("ECMA-418-2 clause 9, fluctuation strength, vacil_HMS (NumPy port)", ()),
     "tonality_ecma": ("ECMA-418-2 tonality (Sottek Hearing Model), tu_HMS", ("sottek-hearing-model",)),
     "ipm": ("Impulsive Prominence Metric (Silveira, 2024), PySQA implementation", ()),

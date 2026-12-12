@@ -13,6 +13,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 import services.audio_service as svc
+from services import calibrator_service
 from services.session_store import (
     add_entry, check_session_id, ensure_room, get_entry, list_entries, new_audio_id, remove_entry, persist_session
 )
@@ -54,6 +55,13 @@ class BatchRequest(BaseModel):
 class CalibrateRequest(BaseModel):
     sensitivity_mv_pa: float   # microphone sensitivity in mV/Pa
     fs_voltage: float = 1.0    # full-scale voltage of recording chain (V)
+
+
+class CalibratorRequest(BaseModel):
+    level_db: float = 94.0     # sound pressure level the calibrator produces (dB SPL re 20 uPa): 94 or 114 for the usual ones
+    freq_hz: float = 1000.0    # its frequency (Hz)
+    fs_voltage: float = 1.0    # full-scale voltage of the recording chain (V)
+    channel: int = 0           # channel of the recording that holds the calibrator tone
 
 
 # ── Upload ────────────────────────────────────────────────────────────────────
@@ -227,6 +235,8 @@ def compute_metric(session_id: str, audio_id: str, body: MetricRequest, backgrou
         return result
     except (limits.ResourceLimitError, limits.ServerBusyError, limits.RequestCancelled, svc.SectionError):
         raise                                  # answered as 413 / 503 / 499 / 400 with a readable message
+    except svc.MetricRemovedError as e:
+        raise HTTPException(410, str(e))       # Gone: the metric was removed, the message names its replacement
     except Exception as e:
         raise HTTPException(500, str(e))
 
@@ -255,6 +265,23 @@ def clear_calibration(session_id: str, audio_id: str, background_tasks: Backgrou
     entry.invalidate_cache()
     background_tasks.add_task(persist_session, session_id)
     return {"audio_id": audio_id, "calibration_pa": None}
+
+
+@router.post("/{session_id}/{audio_id}/calibrator")
+def measure_calibrator(session_id: str, audio_id: str, body: CalibratorRequest):
+    """Sensitivity (mV/Pa) from a recording of an acoustic calibrator. Only measures: it stores nothing; the client then applies
+    the number with /calibrate to the files it chooses. sensitivity = V_rms * 1000 / p_rms, V_rms = rms(samples) * fs_voltage."""
+    entry = _get(session_id, audio_id)
+    data = entry.data
+    ch = body.channel if 0 <= body.channel < (1 if data.ndim == 1 else data.shape[1]) else 0
+    x = data if data.ndim == 1 else data[:, ch]
+    try:
+        out = calibrator_service.measure_calibrator(x, entry.sample_rate, body.level_db, body.freq_hz, body.fs_voltage)
+    except calibrator_service.CalibratorError as e:
+        raise HTTPException(400, str(e))
+    out["audio_id"] = audio_id
+    out["channel"] = ch
+    return out
 
 
 @router.post("/{session_id}/batch")
@@ -289,7 +316,7 @@ def batch_metrics(session_id: str, body: BatchRequest, background_tasks: Backgro
                     "global": res.get("global"),
                     "n5": st["exceeded"]["5"] if st else None, "n10": st["exceeded"]["10"] if st else None,
                     "max": st["max"] if st else None}
-            except (limits.ResourceLimitError, limits.ServerBusyError) as exc:
+            except (limits.ResourceLimitError, limits.ServerBusyError, svc.MetricRemovedError) as exc:
                 row[mk] = None
                 skipped.append({"audio_id": aid, "name": entry.name, "metric": mk, "reason": str(exc)})
             except Exception:

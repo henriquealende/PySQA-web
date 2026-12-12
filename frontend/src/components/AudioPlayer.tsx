@@ -3,13 +3,16 @@ import { Play, Pause, Square, Volume2, VolumeX } from 'lucide-react'
 import { useAudioPlayer } from '../hooks/useAudioPlayer'
 import { useStore } from '../store/useStore'
 import { useT } from '../i18n'
-import clsx from 'clsx'
+import { listenIndexForKey } from '../utils/compare'
+
+/** A file that can be heard: the selected file (A) first, then the files compared with it. */
+export interface Listenable { src: string; name: string; letter: string; color: string }
 
 interface Props {
   src: string | null
   fileName?: string
-  altSrc?: string | null   // the file chosen in "Compare with": with it the player switches between the two (A/B)
-  altName?: string
+  alts?: Listenable[]      // the files compared with the selected one (B, C ...): with them the player switches between the files, at the same point, without stopping
+  refColor?: string        // A's colour in the charts
   onError?: () => void     // the stream could not be loaded (for example the server forgot the file)
 }
 
@@ -25,33 +28,33 @@ const typing = (el: EventTarget | null) => {
   return !!e && (e.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.tagName))
 }
 
-export default function AudioPlayer({ src, fileName, altSrc = null, altName, onError }: Props) {
+export default function AudioPlayer({ src, fileName, alts = [], refColor, onError }: Props) {
   const t = useT()
-  const { state, play, pause, stop, seek, setVolume, toggleMute, side, switchTo } = useAudioPlayer(src, onError, altSrc)
+  const { state, play, pause, stop, seek, setVolume, toggleMute, side, switchTo } = useAudioPlayer(src, onError, alts.map(a => a.src))
   const { isPlaying, currentTime, duration, volume, isMuted } = state
   const progress = duration > 0 ? (currentTime / duration) * 100 : 0
   const setAudioPlayback = useStore((s) => s.setAudioPlayback)
-  const hasAb = !!src && !!altSrc
+  const hasAb = !!src && alts.length > 0
+  const heardList: Listenable[] = [{ src: src ?? '', name: fileName ?? '', letter: 'A', color: refColor ?? '' }, ...alts]
 
   // Sync play/pause/duration to store (NormalView reads these for cursor)
   useEffect(() => {
     setAudioPlayback(isPlaying, duration)
   }, [isPlaying, duration, setAudioPlayback])
 
-  // Keys A and B choose the file to hear, as long as the cursor is not in a text box
+  // Keys A and B, and 1-8 (1 is A, 2 is B ...), choose the file to hear, as long as the cursor is not in a text box
   useEffect(() => {
     if (!hasAb) return
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return
-      const k = e.key.toLowerCase()
-      if (k === 'a') switchTo('a')
-      else if (k === 'b') switchTo('b')
+      const i = listenIndexForKey(e.key, 1 + alts.length)
+      if (i !== null) { e.preventDefault(); switchTo(i) }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [hasAb, switchTo])
+  }, [hasAb, switchTo, alts.length])
 
-  const heard = hasAb && side === 'b' ? altName : fileName
+  const heard = hasAb ? heardList[side]?.name : fileName
 
   return (
     <div className="flex items-center gap-3 px-4 py-2 bg-panel border-t border-border rounded-b-lg">
@@ -92,18 +95,18 @@ export default function AudioPlayer({ src, fileName, altSrc = null, altName, onE
         <span className="text-[11px] text-muted w-8 shrink-0">{fmtTime(duration)}</span>
       </div>
 
-      {/* A/B: the selected file against the one in "Compare with" */}
+      {/* A/B/C...: the selected file against the ones it is compared with (keys A, B and 1-8) */}
       {hasAb && (
-        <div className="seg" role="group" aria-label={t('pp.player.ab')}>
-          {(['a', 'b'] as const).map((s) => (
+        <div className="seg" role="group" aria-label={t('pp.player.ab')} data-testid="listen-switch">
+          {heardList.map((f, i) => (
             <button
-              key={s}
-              onClick={() => switchTo(s)}
-              aria-pressed={side === s}
-              title={t(s === 'a' ? 'pp.player.hearA' : 'pp.player.hearB', { name: (s === 'a' ? fileName : altName) ?? '' })}
-              className={side === s && s === 'b' ? '!bg-blue-400' : ''}
+              key={f.letter}
+              onClick={() => switchTo(i)}
+              aria-pressed={side === i}
+              title={t('pp.player.hear', { name: f.name, key: i === 0 ? 'A / 1' : i === 1 ? 'B / 2' : String(i + 1) })}
+              style={side === i && f.color ? { background: f.color, color: '#0b1520' } : undefined}
             >
-              {s.toUpperCase()}
+              {f.letter}
             </button>
           ))}
         </div>

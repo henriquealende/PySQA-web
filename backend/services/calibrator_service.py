@@ -1,0 +1,138 @@
+"""Sensitivity of a microphone from a recording of an acoustic calibrator (pistonphone or electronic, 94 dB / 114 dB SPL at 1 kHz).
+
+The recording holds a steady tone of known sound pressure level. Its RMS value in the recording, in volts, divided by its RMS
+pressure in pascals, is the sensitivity of the microphone and the chain behind it:
+
+    p_rms = 20e-6 * 10 ** (level_db / 20)          (Pa)
+    v_rms = rms_digital * fs_voltage                (V; rms_digital is the RMS of the samples, full scale = 1)
+    sensitivity = v_rms * 1000 / p_rms              (mV/Pa)
+
+which is the inverse of the rule the server applies afterwards (calibration_pa = fs_voltage * 1000 / sensitivity).
+
+The tone is measured with a band-pass filter (zero phase) around the calibrator frequency, so hum and room noise outside the band do
+not count, and only on the steadiest stretch of the file: the start (the calibrator is switched on, the microphone is seated) and the end
+(it is pulled out) are left out. Pure function, no session: the router in routers/audio.py calls it.
+"""
+from __future__ import annotations
+
+from typing import Any, Dict, List
+
+import numpy as np
+from scipy.signal import butter, sosfiltfilt
+
+from utils.lang import msg
+
+P_REF = 20e-6                    # Pa
+FRAME_S = 0.1                    # length of the frames whose RMS is followed over time
+MIN_DURATION_S = 0.5
+MAX_WINDOW_S = 3.0               # the stretch that is averaged (the steadiest one of this length, or the whole file if shorter)
+BAND_HALF_WIDTH = 2.0 ** (1 / 6)    # a third of an octave around the frequency
+TONE_PRESENT = 0.7               # a window counts only when its level is this fraction of the loud frames' (pure noise must not win as "steady")
+
+
+class CalibratorError(ValueError):
+    """The recording cannot be used (too short, silent...). The message is translated (HTTP 400)."""
+
+
+def _band(x: np.ndarray, fs: int, f0: float) -> np.ndarray:
+    lo, hi = f0 / BAND_HALF_WIDTH, min(f0 * BAND_HALF_WIDTH, 0.49 * fs)
+    sos = butter(4, [lo, hi], btype="bandpass", fs=fs, output="sos")
+    return sosfiltfilt(sos, x)
+
+
+def _peak_frequency(x: np.ndarray, fs: int, f0: float) -> float:
+    """Frequency of the strongest line within +-5 % of the nominal one (the generator is never exactly on it)."""
+    n = len(x)
+    spec = np.abs(np.fft.rfft(x * np.hanning(n), n=max(n, 1) * 4))
+    freqs = np.fft.rfftfreq(max(n, 1) * 4, 1.0 / fs)
+    sel = (freqs >= 0.95 * f0) & (freqs <= 1.05 * f0)
+    if not sel.any() or spec[sel].max() <= 0:
+        return f0
+    return float(freqs[sel][int(np.argmax(spec[sel]))])
+
+
+def measure_calibrator(x: np.ndarray, fs: int, level_db: float = 94.0, freq_hz: float = 1000.0, fs_voltage: float = 1.0) -> Dict[str, Any]:
+    """Sensitivity (mV/Pa) from a mono recording `x` (floats, full scale = 1) of a calibrator that produces `level_db` dB SPL at `freq_hz`.
+
+    Returns sensitivity_mv_pa, calibration_pa, the RMS of the tone in digital full scale units and in dBFS, the frequency it was
+    measured at, the stretch (seconds) that was used, how pure the tone is in that stretch (tone power over total power, dB) and warnings.
+    """
+    x = np.asarray(x, dtype=np.float64).ravel()
+    if not (fs_voltage > 0 and np.isfinite(fs_voltage)):
+        raise CalibratorError(msg("A tensão de fundo de escala precisa ser maior que 0.", "The full-scale voltage must be greater than 0."))
+    if not (np.isfinite(level_db) and -20 < level_db < 200):
+        raise CalibratorError(msg("Nível do calibrador fora do intervalo plausível.", "The calibrator level is outside the plausible range."))
+    if not (np.isfinite(freq_hz) and 20 <= freq_hz < 0.45 * fs):
+        raise CalibratorError(msg("Frequência do calibrador fora do intervalo (20 Hz até 0,45 fs).", "The calibrator frequency is out of range (20 Hz up to 0.45 fs)."))
+    dur = len(x) / fs
+    if dur < MIN_DURATION_S:
+        raise CalibratorError(msg(f"Gravação curta demais ({dur:.2f} s): precisa de pelo menos {MIN_DURATION_S} s do tom.",
+                                  f"Recording too short ({dur:.2f} s): at least {MIN_DURATION_S} s of the tone is needed."))
+    if not np.any(x):
+        raise CalibratorError(msg("A gravação é silêncio digital.", "The recording is digital silence."))
+    x = x - np.mean(x)
+
+    f_meas = _peak_frequency(x, fs, freq_hz)
+    y = _band(x, fs, f_meas)
+
+    # RMS of the band signal in frames; the zero-phase filter rings at the two ends of the file, so the first and last frame are left out
+    nf = int(round(FRAME_S * fs))
+    n_frames = len(y) // nf
+    if n_frames < 3:
+        raise CalibratorError(msg("Gravação curta demais para achar um trecho estável.", "Recording too short to find a steady stretch."))
+    frames = y[: n_frames * nf].reshape(n_frames, nf)
+    r = np.sqrt(np.mean(frames ** 2, axis=1))
+    first, last = 1, n_frames - 1                       # usable frames: [first, last)
+    if last - first < 2:
+        first, last = 0, n_frames
+    k = int(min(max(round(MAX_WINDOW_S / FRAME_S), 3), last - first))
+    loud = np.percentile(r[first:last], 90)
+    if loud <= 0:
+        raise CalibratorError(msg("Não há tom na banda do calibrador.", "There is no tone in the calibrator band."))
+
+    best, best_cv = None, np.inf
+    for i in range(first, last - k + 1):
+        w = r[i:i + k]
+        if np.mean(w) < TONE_PRESENT * loud:
+            continue
+        cv = float(np.std(w) / np.mean(w))
+        if cv < best_cv - 1e-12:
+            best, best_cv = i, cv
+    if best is None:
+        raise CalibratorError(msg("Não há um trecho estável com tom.", "There is no steady stretch with a tone."))
+
+    a, b = best * nf, (best + k) * nf
+    rms_band = float(np.sqrt(np.mean(y[a:b] ** 2)))
+    rms_total = float(np.sqrt(np.mean(x[a:b] ** 2)))
+    purity_db = float(10 * np.log10(rms_band ** 2 / max(rms_total ** 2, 1e-30)))
+
+    p_rms = P_REF * 10 ** (level_db / 20.0)
+    v_rms = rms_band * fs_voltage
+    sens = v_rms * 1000.0 / p_rms
+    warnings: List[str] = []
+    if best_cv > 0.05:
+        warnings.append(msg(f"O nível do tom varia {best_cv * 100:.0f} % no trecho mais estável: confira se o calibrador ficou encaixado.",
+                            f"The tone level varies by {best_cv * 100:.0f} % in the steadiest stretch: check that the calibrator stayed seated."))
+    if purity_db < -1.0:
+        warnings.append(msg(f"O tom tem só {purity_db:.1f} dB da potência total do trecho (ruído ou outro tom forte): a sensibilidade pode ter erro.",
+                            f"The tone is only {purity_db:.1f} dB of the total power of the stretch (noise or another strong tone): the sensitivity may be off."))
+    if float(np.max(np.abs(x))) >= 0.999:
+        warnings.append(msg("A gravação tem amostras em fundo de escala (clipping): reduza o ganho e grave de novo.",
+                            "The recording has full-scale samples (clipping): lower the gain and record again."))
+    if abs(f_meas - freq_hz) / freq_hz > 0.03:
+        warnings.append(msg(f"O tom foi achado em {f_meas:.0f} Hz, longe dos {freq_hz:.0f} Hz informados.",
+                            f"The tone was found at {f_meas:.0f} Hz, away from the {freq_hz:.0f} Hz given."))
+    return {
+        "sensitivity_mv_pa": float(sens),
+        "calibration_pa": float(fs_voltage * 1000.0 / sens),
+        "fs_voltage": float(fs_voltage),
+        "level_db": float(level_db),
+        "freq_hz": float(freq_hz),
+        "measured_freq_hz": float(f_meas),
+        "rms_digital": rms_band,
+        "rms_dbfs": float(20 * np.log10(max(rms_band, 1e-30))),
+        "span_s": [round(a / fs, 3), round(b / fs, 3)],
+        "variation": float(best_cv),
+        "tone_purity_db": purity_db,
+        "warnings": warnings,
+    }
