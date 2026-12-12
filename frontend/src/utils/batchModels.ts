@@ -4,7 +4,7 @@ import type { BatchModel, MetricKey } from '../types'
 export const MODEL_METRICS: Exclude<MetricKey, 'none'>[] = [
   'loudness_zwk', 'loudness_ecma', 'sharpness_din', 'roughness_dw', 'roughness_ecma', 'tonality_ecma', 'ipm',
   'sharpness_aures', 'sharpness_bismarck', 'sharpness_fastl', 'tnr_ecma', 'pr_ecma', 'sii_ansi', 'fluctuation_ecma',
-  'level_laf', 'level_las', 'modulation_spectrum',
+  'level_laf', 'level_las', 'modulation_spectrum', 'tonality_aures',
 ]
 
 export const modelKey = (id: string): string => `model_${id}`

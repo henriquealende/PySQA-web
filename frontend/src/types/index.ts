@@ -36,6 +36,7 @@ export type MetricKey =
   | 'level_laf'
   | 'level_las'
   | 'modulation_spectrum'
+  | 'tonality_aures'
 
 export interface SpectrogramParams {
   nfft: number
@@ -108,6 +109,8 @@ export interface MetricResult {
   plot_type?: 'bar_or_line' | 'bar' | 'line' | 'stem' | 'heatmap'
   x_scale?: 'log'                   // draw the frequency axis in log scale (TNR, PR, SII)
   prominent?: boolean[]             // TNR / PR: which of the tones are prominent
+  y_unit?: string                   // unit of y_axis when it is not the metric's (Aures tonality: level excess in dB)
+  top_frame_s?: number              // Aures tonality: time of the most tonal frame, whose components the stem plot shows
   time_data?: { t: number[]; values: number[] }
   threshold?: number
   threshold_label?: string

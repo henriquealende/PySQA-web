@@ -788,7 +788,7 @@ _T_LABELS = {
     "sharpness_din": "Sharpness S(t)", "sharpness_aures": "Sharpness S(t)", "sharpness_bismarck": "Sharpness S(t)", "sharpness_fastl": "Sharpness S(t)",
     "roughness_dw": "Roughness R(t)", "roughness_ecma": "Roughness R(t)",
     "fluctuation_ecma": "Fluctuation strength F(t)",
-    "tonality_ecma": "Tonality T(t)",
+    "tonality_ecma": "Tonality T(t)", "tonality_aures": "Tonality K(t)",
     "ipm": "IPM(t)",
     "level_laf": "Sound level LAF(t)", "level_las": "Sound level LAS(t)",
 }
@@ -841,6 +841,8 @@ def _dispatch_metric(mono: np.ndarray, sr: int, key: str, field_type: str = "fre
         return _metric_levels(mono, sr, "F" if key == "level_laf" else "S")
     if key == "modulation_spectrum":
         return _metric_modulation(mono, sr)
+    if key == "tonality_aures":
+        return _metric_tonality_aures(mono, sr, diffuse=is_diffuse)
     raise ValueError(msg(f"Métrica desconhecida: {key}", f"Unknown metric: {key}"))
 
 
@@ -1089,6 +1091,20 @@ def _metric_modulation(mono, sr):
                                  f"The modulation spectrum needs at least {modulation.MIN_S:g} s of audio.")}
         if reason == "silent":
             return {"error": msg("O sinal é silêncio: não há envelope para analisar.", "The signal is silent: there is no envelope to analyse.")}
+        return {"error": msg("O sinal tem valores inválidos (NaN ou infinito).", "The signal has invalid values (NaN or infinity).")}
+    except Exception as e:
+        return {"error": str(e)}
+
+
+def _metric_tonality_aures(mono, sr, diffuse=False):
+    """Tonality of Aures (1985), port of SQAT's Tonality_Aures1985 (GPL-3.0); global = mean of K(t)."""
+    from psychoacoustics import tonality_aures as ta
+    try:
+        return ta.tonality_aures(mono, sr, field_type="diffuse" if diffuse else "free")
+    except ta.AuresInputError as e:
+        if str(e).startswith("too_short:"):
+            return {"error": msg(f"A tonalidade de Aures precisa de pelo menos {ta.MIN_S:g} s de áudio (dois quadros de 250 ms).",
+                                 f"Aures tonality needs at least {ta.MIN_S:g} s of audio (two 250 ms frames).")}
         return {"error": msg("O sinal tem valores inválidos (NaN ou infinito).", "The signal has invalid values (NaN or infinity).")}
     except Exception as e:
         return {"error": str(e)}

@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-12 17:14:29 UTC",
+ "generated": "2026-12-12 18:22:13 UTC",
  "app_version": "0.4.0",
  "libraries": {
   "python": "3.12.3",
@@ -11,8 +11,8 @@
   "openpyxl": "3.1.5",
   "libsndfile": "1.2.2"
  },
- "n_cases": 90,
- "n_pass": 90,
+ "n_cases": 94,
+ "n_pass": 94,
  "n_pending_source": 4,
  "command": "python dev-tests/validation.py",
  "cases": [
@@ -1621,6 +1621,70 @@
    "source_checked": true
   },
   {
+   "group": "Aures tonality",
+   "case": {
+    "pt": "Tom de 1000 Hz, 60 dB",
+    "en": "1000 Hz tone, 60 dB"
+   },
+   "source": "Aures (1985), Acustica 59, 130-141: a 1 kHz tone of 60 dB SPL has a tonality of 1 t.u.",
+   "signal": {
+    "pt": "Senoide de 1000 Hz, 60 dB SPL, 3 s",
+    "en": "1000 Hz sine, 60 dB SPL, 3 s"
+   },
+   "expected": 1.0,
+   "obtained": 1.0,
+   "mode": "abs",
+   "tolerance": 0.02,
+   "tolerance_text": "±2 %",
+   "unit": "tu",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Aures tonality",
+   "case": {
+    "pt": "Tom de 1002 Hz, 60 dB",
+    "en": "1002 Hz tone, 60 dB"
+   },
+   "source": "Aures (1985), Acustica 59, 130-141: a 1 kHz tone of 60 dB SPL has a tonality of 1 t.u.",
+   "signal": {
+    "pt": "Senoide de 1002 Hz, 60 dB SPL, 3 s",
+    "en": "1002 Hz sine, 60 dB SPL, 3 s"
+   },
+   "expected": 1.0,
+   "obtained": 0.9999,
+   "mode": "abs",
+   "tolerance": 0.02,
+   "tolerance_text": "±2 %",
+   "unit": "tu",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "Fora de uma raia do espectro (resolução de 4 Hz): o valor não deve depender de onde o tom cai entre duas raias.",
+    "en": "Off a spectral line (4 Hz resolution): the value must not depend on where the tone falls between two lines."
+   }
+  },
+  {
+   "group": "Aures tonality",
+   "case": {
+    "pt": "Ruído branco, 60 dB",
+    "en": "White noise, 60 dB"
+   },
+   "source": "Aures (1985): with no tonal component the loudness weighting w_Gr = 1 − N_noise/N is 0, so K = 0",
+   "signal": {
+    "pt": "Ruído branco gaussiano, 60 dB SPL, 3 s",
+    "en": "Gaussian white noise, 60 dB SPL, 3 s"
+   },
+   "expected": 0.0,
+   "obtained": 0.0,
+   "mode": "abs",
+   "tolerance": 0.05,
+   "tolerance_text": "±0.05 tu",
+   "unit": "tu",
+   "pass": true,
+   "source_checked": true
+  },
+  {
    "group": "Reference sounds",
    "case": {
     "pt": "Tom de 1 kHz a 40 dB: 1 sone · loudness_zwk: N estacionário",
@@ -1737,6 +1801,26 @@
    "tolerance": 0.05,
    "tolerance_text": "±0.05",
    "unit": "",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Reference sounds",
+   "case": {
+    "pt": "Tom de 1 kHz a 60 dB: 1 t.u. (Aures) · tonality_aures: valor global (média de K(t))",
+    "en": "1 kHz tone at 60 dB: 1 t.u. (Aures) · tonality_aures: global value (mean of K(t))"
+   },
+   "source": "Aures (1985), Acustica 59, 130-141",
+   "signal": {
+    "pt": "Arquivo da biblioteca pysqa_ref_tu.wav (WAV float de 32 bits, fundo de escala = 10 Pa), aberto com 100 mV/Pa",
+    "en": "Library file pysqa_ref_tu.wav (32-bit float WAV, full scale = 10 Pa), opened with 100 mV/Pa"
+   },
+   "expected": 1.0,
+   "obtained": 1.0,
+   "mode": "abs",
+   "tolerance": 0.02,
+   "tolerance_text": "±2 %",
+   "unit": "tu",
    "pass": true,
    "source_checked": true
   },

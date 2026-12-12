@@ -132,7 +132,7 @@ export default function MetricView({ sessionId, audioId, metricKey, section }: {
         else { xs.push(fr, null); ys.push(v, null); colors.push('#64748b', '#64748b'); sizes.push(6, 0) }
       })
       return { x: xs, y: ys, type: 'scatter', mode: 'lines+markers', line: { ...lineStyle, width: 2 }, marker: { color: colors, size: sizes }, name,
-        hovertemplate: `%{x:.0f} Hz — %{y:.2f} ${d.unit ?? ''}<extra></extra>` }
+        hovertemplate: `%{x:.0f} Hz — %{y:.2f} ${d.y_unit ?? d.unit ?? ''}<extra></extra>` }
     }
     if (isBar) return { x: d.x_axis, y: d.y_axis, type: 'bar', marker: { color, opacity: cmp.multi ? 0.55 : 0.7 }, name,
       hovertemplate: `%{x} — %{y:.4f}<extra></extra>` }

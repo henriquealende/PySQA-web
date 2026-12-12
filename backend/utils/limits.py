@@ -187,6 +187,7 @@ COST: Dict[str, Tuple[float, float]] = {
     "level_laf":            (5.0,   2.5),      # measured away from Render, not on it: +12 MB at 10 s, +57 at 30 s, +97 at 60 s (1.6 MB/s, with a margin)
     "level_las":            (5.0,   2.5),      # the same calculation with another time constant
     "modulation_spectrum":  (5.0,   1.5),      # idem: +7 MB at 10 s, +24 at 30 s, +49 at 60 s (0.8 MB/s; the band filters run block by block)
+    "tonality_aures":       (35.0,  0.5),      # idem: +31 MB at 10, 30 and 60 s (frames in batches of 32); 0.4 MB/s is the 48 kHz copy of a 44.1 kHz file
 }
 
 # Expected time of the slow calculations on Render (1 CPU): (fixed seconds, seconds per second of 48 kHz audio), measured on the
@@ -202,6 +203,7 @@ TIME: Dict[str, Tuple[float, float]] = {
     "fluctuation_ecma":     (2.0,   1.5),      # away from Render: 3 s for 3 s, 8.7 s for 10 s, 25 s for 30 s, 51 s for 60 s (0.85 s/s; margin for 1 CPU)
     "ipm":                  (0.5,   0.16),     # on Render: 0.9 s for 5 s, 9.0 s for 60 s, 17.8 s for 120 s (0.148 s per second)
     "modulation_spectrum":  (0.5,   0.2),      # away from Render: 0.7 s for 10 s, 2.2 s for 30 s, 4.4 s for 60 s (0.075 s/s; margin for 1 CPU)
+    "tonality_aures":       (1.0,   0.35),     # away from Render: 1.3 s for 10 s, 5.1 s for 30 s, 10.5 s for 60 s (0.18 s/s; margin for 1 CPU)
 }
 
 # (Portuguese, English) names shown inside the refusal messages; use label(kind) to pick one.
@@ -224,6 +226,7 @@ LABELS: Dict[str, Tuple[str, str]] = {
     "level_laf": ("O nível LAF (IEC 61672-1)", "The level LAF (IEC 61672-1)"),
     "level_las": ("O nível LAS (IEC 61672-1)", "The level LAS (IEC 61672-1)"),
     "modulation_spectrum": ("O espectro de modulação", "The modulation spectrum"),
+    "tonality_aures": ("A tonalidade de Aures", "Aures tonality"),
 }
 
 

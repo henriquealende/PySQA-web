@@ -66,6 +66,7 @@ METRIC_STANDARDS: Dict[str, Tuple[str, Sequence[str]]] = {
     "sii_ansi": ("ANSI S3.5 Speech Intelligibility Index", ("mosqito",)),
     "level_laf": ("IEC 61672-1:2013 sound level meter: A weighting, time weighting F (125 ms); LAeq, LAFmax/min, LN, LCpeak, SEL", ("scipy",)),
     "level_las": ("IEC 61672-1:2013 sound level meter: A weighting, time weighting S (1 s); LAeq, LASmax/min, LN, LCpeak, SEL", ("scipy",)),
+    "tonality_aures": ("Aures (1985) tonality with the tone extraction of Terhardt et al. (1982), t.u.; global = mean of K(t); port of SQAT Tonality_Aures1985 (GPL-3.0)", ("mosqito",)),
     "modulation_spectrum": ("Modulation spectrum per critical band (Zwicker bands, envelope by complex demodulation); not a standardized metric", ("scipy",)),
 }
 

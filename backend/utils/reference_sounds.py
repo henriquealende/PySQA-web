@@ -136,6 +136,16 @@ def _sounds() -> List[Dict]:
                        {"metric": "modulation_spectrum", "value": 1.0, "unit": "", "tol": 0.05, "what": ("profundidade de modulação m", "modulation depth m")}],
         },
         {
+            "id": "tu", "seconds": 4.0, "make": lambda: _fade(tone(1000, 60, 4.0)),
+            "title": ("Tom de 1 kHz a 60 dB: 1 t.u. (Aures)", "1 kHz tone at 60 dB: 1 t.u. (Aures)"),
+            "about": ("A referência da tonalidade de Aures: um tom puro de 1 kHz a 60 dB SPL tem tonalidade 1 t.u. Um ruído de banda larga fica perto de 0. "
+                      "(A tonalidade da ECMA-418-2 usa outra referência: 1 kHz a 40 dB.)",
+                      "The reference of Aures tonality: a pure 1 kHz tone at 60 dB SPL has a tonality of 1 t.u. Broadband noise stays near 0. "
+                      "(ECMA-418-2 tonality uses another reference: 1 kHz at 40 dB.)"),
+            "source": "Aures (1985), Acustica 59, 130-141",
+            "expect": [{"metric": "tonality_aures", "value": 1.0, "unit": "tu", "tol": 0.02, "rel": True, "what": ("valor global (média de K(t))", "global value (mean of K(t))")}],
+        },
+        {
             "id": "calibrator", "seconds": 10.0, "make": lambda: _fade(tone(1000, 20 * np.log10(1 / P0), 10.0)),
             "title": ("Calibrador: 1 kHz a 94 dB (1 Pa)", "Calibrator: 1 kHz at 94 dB (1 Pa)"),
             "about": ("O sinal de um calibrador acústico: 1 Pa RMS (93,98 dB SPL) a 1 kHz. A ponderação A vale 0 dB em 1 kHz, então LAeq = LZeq = 94,0 dB "

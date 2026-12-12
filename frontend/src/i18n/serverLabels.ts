@@ -13,6 +13,8 @@ const KEYS: Record<string, string> = {
   'Roughness R(t)': 'srv.tRoughness',
   'Fluctuation strength F(t)': 'srv.tFluctuation',
   'Tonality T(t)': 'srv.tTonality',
+  'Tonality K(t)': 'srv.tTonalityK',
+  'Level excess of each component, most tonal frame (dB)': 'srv.auresExcess',
   'IPM(t)': 'srv.tIpm',
   'Sound level LAF(t)': 'srv.tLaf',
   'Sound level LAS(t)': 'srv.tLas',

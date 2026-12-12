@@ -439,6 +439,19 @@ r = lv_metric("modulation_spectrum", tone(1000, 60, 6.0))
 case(G, ("Tom sem modulação", "Unmodulated tone"), "An unmodulated tone has a constant envelope: m = 0",
      ("Senoide de 1 kHz, 60 dB, 6 s", "1 kHz sine, 60 dB, 6 s"), 0.0, r["global"], 0.01, "")
 
+# ── Aures tonality ────────────────────────────────────────────────────────────
+G = "Aures tonality"
+SRC_A = "Aures (1985), Acustica 59, 130-141: a 1 kHz tone of 60 dB SPL has a tonality of 1 t.u."
+for f_, spl_ in ((1000, 60), (1002, 60)):
+    tol_, tt_ = rel(0.02, 1.0)
+    case(G, (f"Tom de {f_} Hz, {spl_} dB", f"{f_} Hz tone, {spl_} dB"), SRC_A,
+         (f"Senoide de {f_} Hz, {spl_} dB SPL, 3 s", f"{f_} Hz sine, {spl_} dB SPL, 3 s"), 1.0, metric("tonality_aures", tone(f_, spl_, 3.0)), tol_, "tu", tol_text=tt_,
+         note=None if f_ == 1000 else ("Fora de uma raia do espectro (resolução de 4 Hz): o valor não deve depender de onde o tom cai entre duas raias.",
+                                       "Off a spectral line (4 Hz resolution): the value must not depend on where the tone falls between two lines."))
+_wn = np.random.default_rng(21).standard_normal(3 * FS)
+case(G, ("Ruído branco, 60 dB", "White noise, 60 dB"), "Aures (1985): with no tonal component the loudness weighting w_Gr = 1 − N_noise/N is 0, so K = 0",
+     ("Ruído branco gaussiano, 60 dB SPL, 3 s", "Gaussian white noise, 60 dB SPL, 3 s"), 0.0, metric("tonality_aures", _wn / np.sqrt(np.mean(_wn ** 2)) * P0 * 1e3), 0.05, "tu")
+
 # ── Reference sounds (the library of Documentation > Validation) ──────────────
 G = "Reference sounds"
 import io as _io                                     # noqa: E402

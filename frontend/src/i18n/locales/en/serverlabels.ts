@@ -20,4 +20,6 @@ export default {
   'srv.percentExceeded': 'Percentage of time exceeded (%)',
   'srv.modFrequency': 'Modulation frequency (Hz)',
   'srv.modDepth': 'Modulation depth m',
+  'srv.tTonalityK': 'Tonality K(t)',
+  'srv.auresExcess': 'Level excess of each component, most tonal frame (dB)',
 } as Record<string, string>

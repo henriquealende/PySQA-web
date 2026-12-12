@@ -13,7 +13,7 @@ import { BarkBadge, UncalibratedBadge } from './parts'
 
 /** Metrics that take the free / diffuse field option (CLAUDE.md, "Field type"): the others ignore it, so the card does not show it. */
 const FIELD_METRICS = new Set(['loudness_zwk', 'loudness_ecma', 'sharpness_din', 'sharpness_aures', 'sharpness_bismarck', 'sharpness_fastl',
-  'roughness_ecma', 'fluctuation_ecma', 'tonality_ecma'])
+  'roughness_ecma', 'fluctuation_ecma', 'tonality_ecma', 'tonality_aures'])
 
 /** What the card shows for a metric: the headline and the secondary values, as getters so the same ones are read from every file. */
 interface Def { key: string; label: string; get: (d: MetricResult) => number | undefined; headline?: boolean }

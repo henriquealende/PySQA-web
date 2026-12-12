@@ -13,6 +13,7 @@ export function letter(metricKey: string): string {
   if (metricKey.startsWith('sharpness')) return 'S'
   if (metricKey.startsWith('roughness')) return 'R'
   if (metricKey.startsWith('level_')) return 'L'
+  if (metricKey === 'tonality_aures') return 'K'
   return 'P'
 }
 

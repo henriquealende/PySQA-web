@@ -34,7 +34,7 @@ for node in fn.body:
     if passes:
         uses |= keys
 
-check("the dispatcher was read (17 metrics found)", len(all_keys) == 17, sorted(all_keys))
+check("the dispatcher was read (18 metrics found)", len(all_keys) == 18, sorted(all_keys))
 check("the sidebar list = the metrics whose calculation receives the field type", listed == uses, {"only in the list": sorted(listed - uses), "only in the backend": sorted(uses - listed)})
 print("FAILS:", len(fails), fails)
 sys.exit(1 if fails else 0)

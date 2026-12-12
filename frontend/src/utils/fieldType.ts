@@ -7,5 +7,5 @@ import type { MetricKey } from '../types'
 export const FIELD_TYPE_METRICS: Exclude<MetricKey, 'none'>[] = [
   'loudness_zwk', 'loudness_ecma',
   'sharpness_din', 'sharpness_aures', 'sharpness_bismarck', 'sharpness_fastl',
-  'roughness_ecma', 'fluctuation_ecma', 'tonality_ecma',
+  'roughness_ecma', 'fluctuation_ecma', 'tonality_ecma', 'tonality_aures',
 ]
