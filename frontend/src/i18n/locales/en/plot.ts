@@ -103,8 +103,8 @@ export default {
   'plot.pins.clearMany': 'Clear {n} pins (ESC)',
 
   'plot.metric.global': 'Global:',
-  'plot.metric.uncalibrated': 'Not calibrated: 1 FS = 1 Pa (94 dB SPL)',
-  'plot.metric.uncalibratedTip': 'This file has no calibration: digital full scale is treated as 1 Pa (94 dB SPL). Absolute values (loudness, sharpness, roughness, tonality, SII...) are only physically meaningful with the microphone sensitivity (mV/Pa); without it they are only good for comparing signals recorded with the same gain.',
+  'plot.metric.uncalibrated': 'Not calibrated: full scale = 1 Pa',
+  'plot.metric.uncalibratedTip': 'This file has no calibration: digital full scale is treated as 1 Pa (a full-scale sine is about 91 dB SPL). Absolute values (loudness, sharpness, roughness, tonality, SII...) are only physically meaningful with the microphone sensitivity (mV/Pa); without it they are only good for comparing signals recorded with the same gain.',
   'plot.metric.noTones': 'No tone found in this signal.',
   'plot.metric.compare': 'Compare:',
   'plot.metric.requires': '(requires {what})',
