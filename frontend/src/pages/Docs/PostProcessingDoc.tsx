@@ -840,14 +840,24 @@ export default function PostProcessingDoc() {
           <Eq n={8} where={<>Mínimos quadrados ordinários. R² é a parcela da variância de y explicada pela reta (com uma só variável explicativa, R² = r²).</>}>
             y = a·x + b,  a = Σ (x<sub>i</sub> − x̄)(y<sub>i</sub> − ȳ) / Σ (x<sub>i</sub> − x̄)²,  b = ȳ − a·x̄,  R² = 1 − Σ (y<sub>i</sub> − a·x<sub>i</sub> − b)² / Σ (y<sub>i</sub> − ȳ)²
           </Eq>
-          <Callout kind="warn" title="Poucos arquivos, e correlação não é causa">
+          <Eq n={9} where={<>Valor-p bilateral de "sem correlação", pela distribuição t de Student com n − 2 graus de liberdade (n = arquivos com os dois valores). Para o ρ de Spearman a mesma fórmula é a aproximação usual (a do scipy), grosseira abaixo de uns 10 arquivos; empates não são corrigidos.</>}>
+            t = r · √[ (n − 2) / (1 − r²) ],  p = P( |T<sub>n−2</sub>| ≥ |t| )
+          </Eq>
+          <Eq n={10} where={<>Intervalo de confiança de 95 % do r de Pearson pela transformada z de Fisher (precisa de n ≥ 4). O ρ de Spearman não tem intervalo, porque a transformada só é exata para Pearson.</>}>
+            z = atanh(r),  EP = 1 / √(n − 3),  r<sub>inf,sup</sub> = tanh( z ∓ 1,96 · EP )
+          </Eq>
+          <P>
+            O gráfico de dispersão mostra p e o intervalo ao lado de r (e p ao lado de ρ). Na matriz, as células com <strong>p ≥ 0,05 aparecem esmaecidas</strong>, e passar o mouse mostra n, p e, no Pearson, o intervalo.
+          </P>
+          <Callout kind="warn" title="Poucos arquivos, muitos pares, e correlação não é causa">
             Com poucos arquivos a correlação diz pouco: com 4 arquivos sem nenhuma relação, |r| &gt; 0,8 aparece por acaso em cerca de 1 caso em 5. Por isso o PySQA
-            avisa quando há menos de 5 arquivos, e ele <strong>não calcula valor-p nem intervalo de confiança</strong>: use a matriz para <em>procurar</em> relações e
-            confirme-as com mais amostras. Uma correlação alta entre duas métricas também pode vir de elas medirem quase a mesma coisa (por exemplo, o SIL contém a loudness, a sharpness e a roughness)
+            avisa quando há menos de 5 arquivos: use a matriz para <em>procurar</em> relações e confirme-as com mais amostras. <strong>Comparações múltiplas:</strong> uma matriz de k colunas
+            testa k(k−1)/2 pares de uma vez, e com p &lt; 0,05 cerca de 1 par em 20 parece significativo por acaso mesmo sem relação nenhuma. A matriz informa o número de pares e o limite de Bonferroni
+            (0,05 dividido pelo número de pares; rigoroso, mas seguro); ela não ajusta o esmaecimento, então leia as células esmaecidas como um primeiro filtro, não como prova. Uma correlação alta entre duas métricas também pode vir de elas medirem quase a mesma coisa (por exemplo, o SIL contém a loudness, a sharpness e a roughness)
             ou de uma terceira causa; ela não mostra que uma grandeza causa a outra.
           </Callout>
           <P>
-            O XLSX do Lote ganha a aba <K>Correlação</K> (Pearson, Spearman e o número de arquivos de cada par) quando há pelo menos 3 arquivos e 2 colunas com valores, além da aba <K>Metadata</K>.
+            O XLSX do Lote ganha a aba <K>Correlação</K> (Pearson, Spearman, o número de arquivos de cada par, os valores-p e o intervalo de 95 % do r de Pearson) quando há pelo menos 3 arquivos e 2 colunas com valores, além da aba <K>Metadata</K>.
           </P>
         </Section>
       </Section>

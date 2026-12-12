@@ -838,14 +838,24 @@ export default function PostProcessingDocEn() {
           <Eq n={8} where={<>Ordinary least squares. R² is the share of the variance of y that the line explains (with one explanatory variable, R² = r²).</>}>
             y = a·x + b,  a = Σ (x<sub>i</sub> − x̄)(y<sub>i</sub> − ȳ) / Σ (x<sub>i</sub> − x̄)²,  b = ȳ − a·x̄,  R² = 1 − Σ (y<sub>i</sub> − a·x<sub>i</sub> − b)² / Σ (y<sub>i</sub> − ȳ)²
           </Eq>
-          <Callout kind="warn" title="Few files, and correlation is not causation">
+          <Eq n={9} where={<>Two-sided p-value of "no correlation", from Student's t distribution with n − 2 degrees of freedom (n = files with both values). For Spearman's ρ the same formula is the usual approximation (the one scipy uses), rough below about 10 files; ties are not corrected.</>}>
+            t = r · √[ (n − 2) / (1 − r²) ],  p = P( |T<sub>n−2</sub>| ≥ |t| )
+          </Eq>
+          <Eq n={10} where={<>95 % confidence interval of Pearson's r by the Fisher z transform (needs n ≥ 4). Spearman's ρ gets no interval, because the transform is only exact for Pearson.</>}>
+            z = atanh(r),  SE = 1 / √(n − 3),  r<sub>low,high</sub> = tanh( z ∓ 1.96 · SE )
+          </Eq>
+          <P>
+            The scatter shows p and the interval beside r (and p beside ρ). In the matrix, cells with <strong>p ≥ 0.05 are faded</strong>, and hovering a cell shows n, p and, for Pearson, the interval.
+          </P>
+          <Callout kind="warn" title="Few files, many pairs, and correlation is not causation">
             With few files a correlation says little: with 4 files that have no relation at all, |r| &gt; 0.8 appears by chance in about 1 case in 5. That is why PySQA
-            warns when there are fewer than 5 files, and it <strong>does not compute a p-value or a confidence interval</strong>: use the matrix to <em>look for</em> relations and
-            confirm them with more samples. A high correlation between two metrics can also come from their measuring almost the same thing (for example, SIL contains the loudness, sharpness and roughness)
+            warns when there are fewer than 5 files: use the matrix to <em>look for</em> relations and confirm them with more samples. <strong>Multiple comparisons:</strong> a matrix of k columns
+            tests k(k−1)/2 pairs at once, and at p &lt; 0.05 about 1 pair in 20 looks significant by chance even when nothing is related. The matrix states the number of pairs and the Bonferroni threshold
+            (0.05 divided by the number of pairs; strict, but safe); it does not adjust the fading, so read the faded cells as a first filter, not as proof. A high correlation between two metrics can also come from their measuring almost the same thing (for example, SIL contains the loudness, sharpness and roughness)
             or from a third cause; it does not show that one quantity causes the other.
           </Callout>
           <P>
-            The Batch XLSX gets a <K>Correlation</K> sheet (Pearson, Spearman and the number of files of each pair) when there are at least 3 files and 2 columns with values, besides the <K>Metadata</K> sheet.
+            The Batch XLSX gets a <K>Correlation</K> sheet (Pearson, Spearman, the number of files of each pair, the p-values and the 95 % interval of Pearson's r) when there are at least 3 files and 2 columns with values, besides the <K>Metadata</K> sheet.
           </P>
         </Section>
       </Section>

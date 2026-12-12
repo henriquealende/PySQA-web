@@ -1,7 +1,7 @@
 import { exportXlsx } from '../../api/exportApi'
 import { t } from '../../i18n'
 import { judge, describeLimit, hasLimit, type Verdict } from '../../utils/batchLimits'
-import { correlationMatrix, MIN_FILES_CORRELATION } from '../../utils/stats'
+import { correlationMatrix, correlationTest, MIN_FILES_CORRELATION } from '../../utils/stats'
 import type { BatchLimit, BatchRow, FieldType, TonalityPrecision } from '../../types'
 import { isMetricColumn } from './config'
 import type { Column } from './useBatchTable'
@@ -28,6 +28,12 @@ export function correlationSheet(rows: BatchRow[], columns: Column[]): Record<st
   block(t('batch.corr.pearson'), P.r)
   block(t('batch.corr.spearman'), S.r)
   block(t('batch.xlsx.pairs'), P.n.map(l => l.map(v => v)) as any)
+  // p-values (two-sided t test) of both coefficients and the Fisher 95 % interval of Pearson's r; the diagonal has none.
+  block(t('batch.xlsx.pValue', { m: t('batch.corr.pearson') }), P.p)
+  block(t('batch.xlsx.pValue', { m: t('batch.corr.spearman') }), S.p)
+  const ci = (side: 0 | 1) => P.r.map((line, i) => line.map((v, j) => (i === j ? null : correlationTest(v, P.n[i][j], 'pearson')?.ci?.[side] ?? null)))
+  block(t('batch.xlsx.ciLow'), ci(0))
+  block(t('batch.xlsx.ciHigh'), ci(1))
   const notes = [t('batch.xlsx.corrNote', { n: rows.length })]
   if (rows.length < MIN_FILES_CORRELATION) notes.push(t('batch.corr.fewFiles', { n: rows.length, min: MIN_FILES_CORRELATION }))
   notes.push(t('batch.corr.note'))

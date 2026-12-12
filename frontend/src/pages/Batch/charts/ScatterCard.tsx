@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import Plot from '../../../components/Plot'
 import { BASE_LAYOUT, PLOT_CONFIG, C_TEAL, C_ORANGE } from '../../../components/plot/common'
 import { useT } from '../../../i18n'
-import { linearFit, pairs, pearson, spearman, MIN_FILES_CORRELATION } from '../../../utils/stats'
+import { linearFit, pairs, pearson, spearman, correlationTest, formatP, MIN_FILES_CORRELATION } from '../../../utils/stats'
 import { ColumnSelect, ChartProps, axisTitle, fileName, usableColumns, valueOf, sig } from './shared'
 
 /** "y = 1.23·x − 0.5" with the signs written out. */
@@ -36,8 +36,11 @@ export default function ScatterCard({ rows, columns }: ChartProps) {
   const r = pearson(xs, ys), rho = spearman(xs, ys)
   const [px] = pairs(xs, ys)
   const xmin = Math.min(...px), xmax = Math.max(...px)
+  const tr = correlationTest(r, xs.length, 'pearson'), ts = correlationTest(rho, xs.length, 'spearman')
+  const rText = r == null ? '—' : `${sig(r, 3)}${tr ? ` (p ${tr.p < 0.001 ? '' : '= '}${formatP(tr.p)}${tr.ci ? `, 95 % CI ${sig(tr.ci[0], 3)} ${t('batch.corr.to')} ${sig(tr.ci[1], 3)}` : ''})` : ''}`
+  const rhoText = rho == null ? '—' : `${sig(rho, 3)}${ts ? ` (p ${ts.p < 0.001 ? '' : '= '}${formatP(ts.p)})` : ''}`
   const summary = f
-    ? `${equationText(f.slope, f.intercept)} · R² = ${sig(f.r2, 3)} · r = ${r == null ? '—' : sig(r, 3)} · ρ = ${rho == null ? '—' : sig(rho, 3)} · n = ${f.n}`
+    ? `${equationText(f.slope, f.intercept)} · R² = ${sig(f.r2, 3)} · r = ${rText} · ρ = ${rhoText} · n = ${f.n}`
     : ''
 
   const traces: Plotly.Data[] = [{
