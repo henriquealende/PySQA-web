@@ -1,10 +1,11 @@
-import React, { useState, useCallback, lazy, Suspense } from 'react'
+import React, { useState, useCallback, useMemo, lazy, Suspense } from 'react'
 import { Download, PanelLeftOpen, PanelLeftClose, BarChart3, Waves, LayoutGrid, BarChart2, TrendingUp, Activity } from 'lucide-react'
 import clsx from 'clsx'
 import { useStore } from '../../store/useStore'
 import { toast } from '../../store/useToast'
 import { uploadFiles, deleteAudio } from '../../api/audioApi'
 import { applyCalibration } from '../../utils/applyCalibration'
+import { analysisFiles } from '../../utils/fileRoles'
 import { restoreSession } from '../../api/http'
 import { AudioFile, ViewMode, MetricKey, FieldType } from '../../types'
 import FileDropzone from '../../components/FileDropzone'
@@ -41,12 +42,13 @@ const VIEW_MODES: { key: ViewMode; labelKey: string; Icon: React.ElementType }[]
 export default function PostProcessingPage() {
   const t = useT()
   const {
-    sessionId, files, selectedId,
+    sessionId, files: allFiles, selectedId,
     viewMode, metricKey, fieldType, calibrations, fsVoltages, compareId,
     addFiles, removeFile, selectFile,
     setViewMode, setMetricKey, setFieldType, setCalibration, setCompareId,
   } = useStore()
 
+  const files = useMemo(() => analysisFiles(allFiles), [allFiles])        // recordings of a calibrator are not analysis files
   const [uploading,    setUploading]    = useState(false)
   const [editId,       setEditId]       = useState<string | null>(null)
   const [showExport,   setShowExport]   = useState(false)
@@ -60,15 +62,15 @@ export default function PostProcessingPage() {
     ? `/api/audio/${sessionId}/${selectedFile.audio_id}/stream`
     : null
 
-  const handleFiles = useCallback(async (rawFiles: File[]): Promise<AudioFile[]> => {
+  const handleFiles = useCallback(async (rawFiles: File[], opts?: { role?: 'calibrator' }): Promise<AudioFile[]> => {
     setUploading(true); setUploadError('')
     try {
-      const uploaded = await uploadFiles(sessionId, rawFiles)
+      const uploaded = await uploadFiles(sessionId, rawFiles, opts?.role)
       addFiles(uploaded)
-      toast.success(t(uploaded.length > 1 ? 'pp.page.uploadedMany' : 'pp.page.uploadedOne', { n: uploaded.length }))
-      // "Apply to files added later" is on: the new files get the same calibration
+      toast.success(opts?.role === 'calibrator' ? t('pp.cal.uploadedCal') : t(uploaded.length > 1 ? 'pp.page.uploadedMany' : 'pp.page.uploadedOne', { n: uploaded.length }))
+      // "Apply to files added later" is on: the new files get the same calibration (a calibrator recording is not one of them)
       const later = useStore.getState().calibrateNew
-      if (later) await applyCalibration(sessionId, uploaded.map(u => u.audio_id), later.sensitivityMvPa, later.fsVoltage)
+      if (later && !opts?.role) await applyCalibration(sessionId, uploaded.map(u => u.audio_id), later.sensitivityMvPa, later.fsVoltage)
       return uploaded
     } catch (e: any) {
       setUploadError(e.message)

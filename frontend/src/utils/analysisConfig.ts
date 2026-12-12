@@ -4,7 +4,7 @@ import type { BatchStat, LoudnessMethod } from '../types'
 
 /**
  * The analysis set-up written to a .json file so it can be repeated later: view, metric, field type, spectrogram and envelope
- * options, the batch (metrics, annoyance models, limits) and, per file name, the calibration and the section.
+ * options, the batch (metrics, annoyance models, limits) and, per file name, the calibration (sensitivity and full-scale voltage) and the section.
  * Files are matched by name when the setup is loaded, because file ids change from one session to the next.
  */
 export const CONFIG_APP = 'pysqa-web'
@@ -13,6 +13,8 @@ export const CONFIG_VERSION = 1
 export interface FileSetup {
   name: string
   calibration_mv_pa: number | null
+  /** Full-scale voltage of that calibration, in volts. Files saved before it existed have none, and mean 1 V. */
+  fs_voltage: number
   section: Section | null
 }
 
@@ -63,8 +65,8 @@ export function buildConfig(s: {
   spectrogramParams: SpectrogramParams; spectrumParams: SpectrumParams; envelopeParams: EnvelopeParams
   batchMetrics: MetricKey[]; batchAnnoyance: string[]; batchLimits: Record<string, BatchLimit>; batchModels: BatchModel[]
   loudnessMethod: LoudnessMethod; batchStats: Record<string, BatchStat>
-  files: { audio_id: string; name: string }[]
-  calibrations: Record<string, number | null>; sections: Record<string, Section | undefined>
+  files: { audio_id: string; name: string; role?: 'calibrator' }[]
+  calibrations: Record<string, number | null>; fsVoltages?: Record<string, number>; sections: Record<string, Section | undefined>
 }): AnalysisConfig {
   return {
     app: CONFIG_APP,
@@ -76,9 +78,10 @@ export function buildConfig(s: {
       loudnessMethod: s.loudnessMethod,
     },
     batch: { metrics: s.batchMetrics, annoyance: s.batchAnnoyance, limits: s.batchLimits, models: s.batchModels, statistics: s.batchStats },
-    files: s.files.map(f => ({
+    files: s.files.filter(f => f.role !== 'calibrator').map(f => ({      // a calibrator recording is not an analysis file
       name: f.name,
       calibration_mv_pa: s.calibrations[f.audio_id] ?? null,
+      fs_voltage: s.calibrations[f.audio_id] != null ? (s.fsVoltages?.[f.audio_id] ?? 1) : 1,
       section: s.sections[f.audio_id] ?? null,
     })),
   }
@@ -154,9 +157,10 @@ export function parseConfig(text: string, current: { spectrogram: SpectrogramPar
     for (const f of raw.files) {
       if (!isObj(f) || typeof f.name !== 'string') continue
       const cal = num(f.calibration_mv_pa)
+      const fsv = num(f.fs_voltage)       // absent in files saved before the voltage was kept: 1 V
       const sec = Array.isArray(f.section) && f.section.length === 2 && num(f.section[0]) != null && num(f.section[1]) != null
         && f.section[1] > f.section[0] ? [f.section[0], f.section[1]] as Section : null
-      files.push({ name: f.name, calibration_mv_pa: cal != null && cal > 0 ? cal : null, section: sec })
+      files.push({ name: f.name, calibration_mv_pa: cal != null && cal > 0 ? cal : null, fs_voltage: fsv != null && fsv > 0 ? fsv : 1, section: sec })
     }
   }
 

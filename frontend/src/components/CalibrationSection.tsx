@@ -1,9 +1,10 @@
-import { useRef, useState } from 'react'
-import { Upload } from 'lucide-react'
+import { useMemo, useRef, useState } from 'react'
+import { Upload, Trash2 } from 'lucide-react'
 import { useStore } from '../store/useStore'
 import { toast } from '../store/useToast'
 import { useT, currentLocale } from '../i18n'
-import { clearCalibration as apiClearCalibration, measureCalibrator, type CalibratorMeasurement } from '../api/audioApi'
+import { clearCalibration as apiClearCalibration, deleteAudio, measureCalibrator, type CalibratorMeasurement } from '../api/audioApi'
+import { analysisFiles, calibratorFiles } from '../utils/fileRoles'
 import { applyCalibration } from '../utils/applyCalibration'
 import type { AudioFile } from '../types'
 
@@ -16,10 +17,12 @@ const sens3 = (v: number) => String(Number(v.toPrecision(4)))
  * to all of them (and to the files added later), typed or measured from a recording of an acoustic calibrator (94 / 114 dB SPL).
  * calibration_pa = fs_voltage * 1000 / sensitivity; the sensitivity from a calibrator is V_rms * 1000 / p_rms.
  */
-export default function CalibrationSection({ onUpload }: { onUpload: (files: File[]) => Promise<AudioFile[]> }) {
+export default function CalibrationSection({ onUpload }: { onUpload: (files: File[], opts?: { role?: 'calibrator' }) => Promise<AudioFile[]> }) {
   const t = useT()
   const locale = currentLocale()
-  const { sessionId, files, selectedId, calibrations, fsVoltages, calibrateNew, setCalibration, setCalibrateNew } = useStore()
+  const { sessionId, files: allFiles, selectedId, calibrations, fsVoltages, calibrateNew, setCalibration, setCalibrateNew, removeFile } = useStore()
+  const files = useMemo(() => analysisFiles(allFiles), [allFiles])               // "all files" means the analysis files
+  const calibrators = useMemo(() => calibratorFiles(allFiles), [allFiles])        // recordings of a calibrator, listed apart
   const [sens, setSens] = useState('')
   const [fsv, setFsv] = useState('1')
   const [error, setError] = useState('')
@@ -37,7 +40,7 @@ export default function CalibrationSection({ onUpload }: { onUpload: (files: Fil
   const current = calibrations[selectedId] ?? null
   const currentFs = fsVoltages[selectedId] ?? 1
   const selName = files.find(f => f.audio_id === selectedId)?.name.replace(/\.wav$/i, '') ?? ''
-  const srcId = files.some(f => f.audio_id === src) ? src : selectedId
+  const srcId = allFiles.some(f => f.audio_id === src) ? src : selectedId
   const levelDb = preset === 'other' ? num(level) : Number(preset)
 
   const validInput = () => {
@@ -91,9 +94,15 @@ export default function CalibrationSection({ onUpload }: { onUpload: (files: Fil
   const upload = async (list: FileList | null) => {
     const wavs = Array.from(list ?? []).filter(f => f.name.toLowerCase().endsWith('.wav')).slice(0, 1)
     if (!wavs.length) return
-    const up = await onUpload(wavs)
+    const up = await onUpload(wavs, { role: 'calibrator' })     // not an analysis file: kept out of the list, Batch and the exports
     if (up[0]) { setSrc(up[0].audio_id); setMeas(null); setMeasErr('') }
     if (fileInput.current) fileInput.current.value = ''
+  }
+
+  const removeCalibrator = async (id: string) => {
+    try { await deleteAudio(sessionId, id) } catch { /* the server may have forgotten it already */ }
+    removeFile(id)
+    if (src === id) { setSrc(''); setMeas(null) }
   }
 
   const showCurrent = current != null
@@ -144,7 +153,14 @@ export default function CalibrationSection({ onUpload }: { onUpload: (files: Fil
             <span className="text-[11px] text-muted">{t('pp.cal.fromFile')}</span>
             <div className="flex gap-1">
               <select value={srcId} onChange={e => { setSrc(e.target.value); setMeas(null) }} className={inputCls} aria-label={t('pp.cal.fromFile')} data-testid="cal-src">
-                {files.map(f => <option key={f.audio_id} value={f.audio_id}>{f.name.replace(/\.wav$/i, '')}</option>)}
+                {calibrators.length > 0 && (
+                  <optgroup label={t('pp.cal.calRecordings')}>
+                    {calibrators.map(f => <option key={f.audio_id} value={f.audio_id}>{f.name.replace(/\.wav$/i, '')}</option>)}
+                  </optgroup>
+                )}
+                <optgroup label={t('pp.cal.analysisFiles')}>
+                  {files.map(f => <option key={f.audio_id} value={f.audio_id}>{f.name.replace(/\.wav$/i, '')}</option>)}
+                </optgroup>
               </select>
               <label className="btn btn-secondary btn-sm !px-2 cursor-pointer" title={t('pp.cal.upload')}>
                 <Upload size={13} aria-hidden="true" /><span className="sr-only">{t('pp.cal.upload')}</span>
@@ -152,6 +168,26 @@ export default function CalibrationSection({ onUpload }: { onUpload: (files: Fil
               </label>
             </div>
           </div>
+          {calibrators.length > 0 && (
+            <div className="space-y-0.5" data-testid="cal-recordings">
+              <span className="text-[11px] text-muted">{t('pp.cal.calRecordings')}</span>
+              <ul className="space-y-0.5">
+                {calibrators.map(f => (
+                  <li key={f.audio_id} className="flex items-center gap-1.5 rounded border border-border bg-panel px-2 py-1 text-[11px]">
+                    <button onClick={() => { setSrc(f.audio_id); setMeas(null) }} aria-pressed={srcId === f.audio_id} title={f.name}
+                      className={`min-w-0 flex-1 truncate text-left ${srcId === f.audio_id ? 'text-teal' : 'text-slate-200 hover:text-white'}`}>
+                      {f.name.replace(/\.wav$/i, '')}
+                    </button>
+                    <span className="shrink-0 text-muted tabular-nums">{f.duration_s.toFixed(1)} s</span>
+                    <button onClick={() => void removeCalibrator(f.audio_id)} aria-label={t('pp.list.remove')} title={t('pp.list.remove')}
+                      className="shrink-0 rounded p-0.5 text-muted hover:bg-red-400/10 hover:text-red-400 transition-colors">
+                      <Trash2 size={12} aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-1.5">
             <label className="text-[11px] text-muted space-y-0.5">
               <span>{t('pp.cal.level')}</span>

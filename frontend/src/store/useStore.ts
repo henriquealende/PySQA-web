@@ -3,6 +3,7 @@ import { AudioFile, ViewMode, MetricKey, FieldType, TonalityPrecision, Section, 
 import type { LoudnessMethod, BatchStat } from '../types'
 import { forgetSession } from '../api/recovery'
 import { clearViewCache } from '../api/viewCache'
+import { isAnalysis } from '../utils/fileRoles'
 
 const DEFAULT_SPECTROGRAM: SpectrogramParams = {
   nfft: 2048,
@@ -45,6 +46,7 @@ interface AppState {
   fsVoltages: Record<string, number>            // audio_id → full-scale voltage of its calibration (absent: 1 V)
   calibrateNew: { sensitivityMvPa: number; fsVoltage: number } | null   // applied to the files uploaded from now on (this session only)
   sections: Record<string, Section | undefined> // audio_id → the part of the file every analysis looks at
+  resultCardOpen: boolean | null                  // the user's choice for the result card (null: not chosen, so open on a desktop and folded on a phone)
   batchEnabled: boolean
   batchMetrics: MetricKey[]                       // metrics ticked in the batch
   batchStats: Record<string, BatchStat>           // statistic shown by a batch column (absent: defaultBatchStat)
@@ -78,6 +80,8 @@ interface AppState {
   setCalibration: (audioId: string, mVPa: number | null, fsVoltage?: number) => void
   setCalibrateNew: (c: { sensitivityMvPa: number; fsVoltage: number } | null) => void
   setSection: (audioId: string, section: Section | null) => void
+  setResultCardOpen: (v: boolean) => void
+  setFileRole: (audioId: string, role: AudioFile['role']) => void
   setBatchEnabled: (v: boolean) => void
   setBatchMetrics: (m: MetricKey[]) => void
   setBatchAnnoyance: (a: string[]) => void
@@ -87,7 +91,7 @@ interface AppState {
   setLoading: (v: boolean, msg?: string) => void
   setAudioPlayback: (isPlaying: boolean, duration: number) => void
   clearSession: () => void
-  hydrate: (files: AudioFile[], calibrations: Record<string, number | null>, fsVoltages?: Record<string, number>) => void
+  hydrate: (files: AudioFile[], calibrations: Record<string, number | null>, fsVoltages?: Record<string, number>, roles?: Record<string, AudioFile['role']>) => void
   setRestore: (r: { done: number; total: number } | null) => void
   setServerWaking: (v: boolean) => void
   setDaqState: (s: 'idle' | 'monitoring' | 'recording') => void
@@ -120,6 +124,7 @@ export const useStore = create<AppState>((set, get) => ({
   fsVoltages: {},
   calibrateNew: null,
   sections: {},
+  resultCardOpen: null,
   batchEnabled: false,
   batchMetrics: ['loudness_zwk', 'sharpness_din'],
   batchAnnoyance: [],
@@ -138,11 +143,11 @@ export const useStore = create<AppState>((set, get) => ({
     const ids = new Set(s.files.map((f) => f.audio_id))
     const fresh = incoming.filter((f) => !ids.has(f.audio_id))
     const next = [...s.files, ...fresh]
-    return { files: next, selectedId: s.selectedId ?? (next[0]?.audio_id ?? null) }
+    return { files: next, selectedId: s.selectedId ?? (next.find(isAnalysis)?.audio_id ?? null) }   // a calibrator recording is never the file on screen
   }),
   removeFile: (id) => set((s) => {
     const files = s.files.filter((f) => f.audio_id !== id)
-    const selectedId = s.selectedId === id ? (files[0]?.audio_id ?? null) : s.selectedId
+    const selectedId = s.selectedId === id ? (files.find(isAnalysis)?.audio_id ?? null) : s.selectedId
     const compareId = s.compareId === id ? null : s.compareId
     const sections = { ...s.sections }
     delete sections[id]
@@ -176,6 +181,8 @@ export const useStore = create<AppState>((set, get) => ({
     else delete sections[audioId]
     return { sections }
   }),
+  setResultCardOpen: (resultCardOpen) => set({ resultCardOpen }),
+  setFileRole: (audioId, role) => set((s) => ({ files: s.files.map((f) => (f.audio_id === audioId ? { ...f, role } : f)) })),
   setBatchEnabled: (batchEnabled) => set({ batchEnabled }),
   setBatchMetrics: (batchMetrics) => set({ batchMetrics }),
   setBatchAnnoyance: (batchAnnoyance) => set({ batchAnnoyance }),
@@ -197,12 +204,12 @@ export const useStore = create<AppState>((set, get) => ({
     set({ files: [], selectedId: null, compareId: null, calibrations: {}, fsVoltages: {}, calibrateNew: null, sections: {} })
   },
   // After a reload: the files the server (or this browser's copy) still has, with their calibrations
-  hydrate: (incoming, calibrations, fsVoltages = {}) => set((s) => {
+  hydrate: (incoming, calibrations, fsVoltages = {}, roles = {}) => set((s) => {
     const ids = new Set(incoming.map((f) => f.audio_id))
-    const files = [...incoming, ...s.files.filter((f) => !ids.has(f.audio_id))]
+    const files = [...incoming.map((f) => (roles[f.audio_id] ? { ...f, role: roles[f.audio_id] } : f)), ...s.files.filter((f) => !ids.has(f.audio_id))]
     return {
       files,
-      selectedId: s.selectedId ?? files[0]?.audio_id ?? null,
+      selectedId: s.selectedId ?? files.find(isAnalysis)?.audio_id ?? null,
       calibrations: { ...calibrations, ...s.calibrations },
       fsVoltages: { ...fsVoltages, ...s.fsVoltages },
     }

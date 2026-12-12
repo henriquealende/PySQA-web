@@ -689,7 +689,7 @@ export default function PostProcessingDoc() {
           <strong>Estatística de cada coluna.</strong> Sob o nome de cada métrica que varia no tempo há um seletor com <em>global</em> (o valor da métrica para o trecho todo),
           <em> N5</em> e <em>N10</em> (os valores excedidos em 5 % e 10 % do tempo) e <em>máx.</em> (o maior valor da curva). O padrão é o valor global em todas as métricas, exceto a
           loudness ISO 532-1, cujo padrão é o <strong>N5</strong>, que a norma recomenda para sons variáveis no tempo. O nome da coluna e a planilha dizem qual estatística foi usada, e trocar o seletor não
-          exige calcular de novo. A coluna de incômodo SIL usa sempre os valores globais (loudness estacionária ISO 532-1, sharpness DIN, roughness D&W global e IPM global), qualquer que seja a estatística mostrada nas colunas; o incômodo de Zwicker e Fastl usa sempre o N5.
+          exige calcular de novo. A coluna de incômodo SIL usa sempre os valores globais (loudness estacionária ISO 532-1, sharpness DIN, roughness D&W global e IPM global), porque a regressão da tese foi ajustada com esses valores (confirmado pelo autor), qualquer que seja a estatística mostrada nas colunas; o incômodo de Zwicker e Fastl usa sempre o N5.
         </P>
         <P>
           Duas colunas opcionais combinam métricas num único número de <strong>incômodo</strong>, e os dados necessários são adicionados automaticamente:

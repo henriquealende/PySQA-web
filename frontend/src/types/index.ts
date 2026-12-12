@@ -4,6 +4,8 @@ export interface AudioFile {
   sample_rate: number
   channels: number
   duration_s: number
+  /** Set by the browser, never by the server. 'calibrator': a recording of an acoustic calibrator, not a file to analyse. */
+  role?: 'calibrator'
 }
 
 export type ViewMode = 'normal' | 'spectrogram' | 'octave' | 'envelope'

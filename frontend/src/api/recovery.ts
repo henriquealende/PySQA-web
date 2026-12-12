@@ -32,6 +32,7 @@ export interface RecoveryRecord {
   parents: string[]                   // audio ids this file was made from
   calibration: Calibration | null
   deleted?: boolean                   // removed by the user but still needed to rebuild a descendant
+  role?: 'calibrator'                 // a recording of an acoustic calibrator (not an analysis file); kept so a restore does not turn it into one
 }
 
 // ── IndexedDB plumbing ────────────────────────────────────────────────────────
@@ -121,14 +122,14 @@ async function collectGarbage(db: IDBDatabase, sessionId: string) {
 
 // ── Recording what the user does ──────────────────────────────────────────────
 
-export async function recordUpload(sessionId: string, uploaded: AudioFile, file: Blob): Promise<void> {
+export async function recordUpload(sessionId: string, uploaded: AudioFile, file: Blob, role?: 'calibrator'): Promise<void> {
   const db = await openDb()
   if (!db) return
   try {
     const rec: RecoveryRecord = {
       id: keyOf(sessionId, uploaded.audio_id), sessionId, audioId: uploaded.audio_id,
       seq: nextSeq(), updatedAt: Date.now(), name: uploaded.name,
-      kind: 'upload', parents: [], calibration: null,
+      kind: 'upload', parents: [], calibration: null, ...(role ? { role } : {}),
     }
     const t = db.transaction(['records', 'blobs'], 'readwrite')
     t.objectStore('blobs').put(file, rec.id)

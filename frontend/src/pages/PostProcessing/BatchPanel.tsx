@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useMemo } from 'react'
 import { Loader2, Download, CheckSquare, Square, Plus, Pencil } from 'lucide-react'
 import clsx from 'clsx'
 import { useStore } from '../../store/useStore'
@@ -9,6 +9,7 @@ import TonalityPrecisionSelect from '../../components/TonalityPrecision'
 import { exportXlsx } from '../../api/exportApi'
 import { toast } from '../../store/useToast'
 import { useT, currentLocale } from '../../i18n'
+import { analysisFiles } from '../../utils/fileRoles'
 import { judge, judgeRow, hasLimit, describeLimit, type Verdict } from '../../utils/batchLimits'
 import ChannelNotice from '../../components/ChannelNotice'
 import NumberInput from '../../components/NumberInput'
@@ -47,9 +48,9 @@ function pickStat(raw: Raw | undefined, stat: BatchStat): number | null {
 }
 
 function computeSIL(row: any) {
-  // The SIL regression was fitted on the global value of each metric (stationary ISO 532-1 loudness, DIN 45692 sharpness, Daniel & Weber roughness
-  // = 90th percentile, IPM global). It uses those whatever statistic a column shows, so the result does not change when a column is switched to N5.
-  // TODO(author): confirm which loudness statistic the thesis regression used.
+  // The thesis regression was fitted on the stationary loudness N (ISO 532-1 global), DIN 45692 sharpness, Daniel & Weber roughness (global =
+  // 90th percentile) and the global IPM (confirmed by the author). SIL uses those whatever statistic a column shows, so the result does not
+  // change when a column is switched to N5.
   const g = (m: string) => row.raw?.[m] ? (row.raw[m].global ?? null) : row[m]
   const N = g('loudness_zwk'), S = g('sharpness_din')
   const R = g('roughness_dw'), I = g('ipm')
@@ -101,7 +102,8 @@ function BatchProgress({ step, total, label, elapsed, eta, onCancel }: {
 
 export default function BatchPanel() {
   const t = useT()
-  const { sessionId, files, fieldType, setFieldType, precision, sections, calibrations } = useStore()
+  const { sessionId, files: allFiles, fieldType, setFieldType, precision, sections, calibrations } = useStore()
+  const files = useMemo(() => analysisFiles(allFiles), [allFiles])       // a calibrator recording is not a file to analyse
   const { batchMetrics: selected, batchAnnoyance: annoyance, batchLimits: limits, batchModels: models, batchStats, setBatchStat, setBatchMetrics, setBatchAnnoyance, setBatchLimit, setBatchModels } = useStore()
   const statOf = (k: string): BatchStat => batchStats[k] ?? defaultBatchStat(k)
   const [editingId, setEditingId] = useState<string | null>(null)

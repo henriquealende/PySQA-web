@@ -169,7 +169,7 @@ export default {
   'pp.batch.exportFailed': 'Export failed',
   'pp.batch.xlsxExported': 'XLSX exported',
   'pp.batch.stat.label': 'Statistic of the column',
-  'pp.batch.stat.title': 'Which value of the metric the column shows: the global value, N5 or N10 (exceeded in 5 % or 10 % of the time), or the maximum. The SIL column always uses the global values; the Zwicker-Fastl annoyance always uses N5.',
+  'pp.batch.stat.title': 'Which value of the metric the column shows: the global value, N5 or N10 (exceeded in 5 % or 10 % of the time), or the maximum. The SIL column always uses the global values (the regression was fitted on stationary N, sharpness DIN, roughness D&W and IPM); the Zwicker-Fastl annoyance always uses N5.',
   'pp.batch.stat.global': 'global',
   'pp.batch.stat.n5': 'N5',
   'pp.batch.stat.n10': 'N10',

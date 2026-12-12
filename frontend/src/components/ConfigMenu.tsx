@@ -51,8 +51,8 @@ export default function ConfigMenu() {
         if (!fs) continue
         if (fs.calibration_mv_pa != null) {
           try {
-            await apiSetCalibration(s.sessionId, f.audio_id, fs.calibration_mv_pa)
-            useStore.getState().setCalibration(f.audio_id, fs.calibration_mv_pa)
+            await apiSetCalibration(s.sessionId, f.audio_id, fs.calibration_mv_pa, fs.fs_voltage)
+            useStore.getState().setCalibration(f.audio_id, fs.calibration_mv_pa, fs.fs_voltage)
           } catch { calFailed++ }
         }
         if (fs.section) useStore.getState().setSection(f.audio_id, fs.section)

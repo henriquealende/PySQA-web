@@ -8,7 +8,8 @@ export { isAbort } from './viewCache'
 
 const BASE = '/api/audio'
 
-export async function uploadFiles(sessionId: string, files: File[]): Promise<AudioFile[]> {
+/** `role` 'calibrator': the files are recordings of an acoustic calibrator (kept apart from the analysis files, also after a restore). */
+export async function uploadFiles(sessionId: string, files: File[], role?: 'calibrator'): Promise<AudioFile[]> {
   const ids = files.map(() => newClientId())      // the browser names what it uploads, so a restore can reuse the ids
   const form = new FormData()
   form.append('session_id', sessionId)
@@ -16,9 +17,9 @@ export async function uploadFiles(sessionId: string, files: File[]): Promise<Aud
   files.forEach((f) => form.append('files', f))
   const res = await apiFetch(sessionId, `${BASE}/upload`, { method: 'POST', body: form }, false)
   await checkResponse(res)
-  const uploaded: AudioFile[] = await res.json()
+  const uploaded: AudioFile[] = (await res.json()).map((u: AudioFile) => (role ? { ...u, role } : u))
   // Keep a copy in this browser so the file can be put back if the server forgets it
-  await Promise.all(uploaded.map((u, i) => recovery.recordUpload(sessionId, u, files[i])))
+  await Promise.all(uploaded.map((u, i) => recovery.recordUpload(sessionId, u, files[i], role)))
   return uploaded
 }
 

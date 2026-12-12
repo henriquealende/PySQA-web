@@ -152,8 +152,8 @@ export default function ValidationDoc() {
             <UL>
               <li>{L ? <>A <strong>tolerância</strong> de cada caso é o que a implementação deve atingir, e não o que a norma admite; ela aparece na tabela.</>
                 : <>The <strong>tolerance</strong> of each case is what the implementation is expected to achieve, not what the standard allows; it is shown in the table.</>}</li>
-              <li>{L ? <>Em sinais modulados, o nível de 60 dB é o do sinal modulado inteiro (valor eficaz), como nos sinais de referência da ECMA-418-2.</>
-                : <>For modulated signals, the 60 dB level is that of the whole modulated signal (RMS), as in the ECMA-418-2 reference signals.</>}</li>
+              <li>{L ? <>Em sinais modulados, o nível de 60 dB é o do sinal modulado inteiro (valor eficaz), como nos sinais de referência da ECMA-418-2 (convenção confirmada pelo autor).</>
+                : <>For modulated signals, the 60 dB level is that of the whole modulated signal (RMS), as in the ECMA-418-2 reference signals (convention confirmed by the author).</>}</li>
               <li>{L ? <>A ponderação aplicada ao sinal é conferida com o valor nominal da tabela da IEC 61672-1; a tabela é arredondada e difere da fórmula analítica em até 0,13 dB.</>
                 : <>The weighting applied to the signal is checked against the nominal values of the IEC 61672-1 table; the table is rounded and differs from the analytic formula by up to 0.13 dB.</>}</li>
             </UL>

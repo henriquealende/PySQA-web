@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Copy, Check } from 'lucide-react'
+import { Copy, Check, ChevronDown, ChevronRight } from 'lucide-react'
 import clsx from 'clsx'
 import { useStore } from '../../store/useStore'
 import { useT, currentLocale } from '../../i18n'
@@ -57,7 +57,9 @@ export default function ResultCard({ metricKey, data, dataCmp, name, compareName
   const t = useT()
   const locale = currentLocale()
   const standards = useMetricStandards()
-  const { calibrations, fsVoltages, fieldType, loudnessMethod, setLoudnessMethod } = useStore()
+  const { calibrations, fsVoltages, fieldType, loudnessMethod, setLoudnessMethod, resultCardOpen, setResultCardOpen } = useStore()
+  // Open on a desktop, folded to one line on a phone (the card is ~400 px tall there and pushes the chart below the fold) until the user chooses
+  const open = resultCardOpen ?? window.matchMedia('(min-width: 640px)').matches
   const [copied, setCopied] = useState(false)
   const isZwk = metricKey === 'loudness_zwk'
   const cmp = compareId && dataCmp ? dataCmp : null
@@ -79,6 +81,9 @@ export default function ResultCard({ metricKey, data, dataCmp, name, compareName
   const uncal = data.calibrated === false || cmp?.calibrated === false
   const sectionText = section ? t('plot.card.section', { a: fmt(section[0], locale), b: fmt(section[1], locale) }) : t('plot.card.sectionWhole')
 
+  const diff = (i: Item) => (i.a !== undefined && i.b !== undefined ? i.a - i.b : undefined)
+  const pct = (i: Item) => (i.a !== undefined && i.b ? ((i.a - i.b) / Math.abs(i.b)) * 100 : undefined)
+
   const copy = async () => {
     const raw = (v: number | undefined) => (v === undefined ? '' : String(Number(v.toPrecision(7))))
     const cols = ['file', 'metric', 'unit', ...items.map(i => i.label), 'calibration', 'field', 'section']
@@ -96,12 +101,32 @@ export default function ResultCard({ metricKey, data, dataCmp, name, compareName
   }
 
   const chip = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] border'
-  const diff = (i: Item) => (i.a !== undefined && i.b !== undefined ? i.a - i.b : undefined)
-  const pct = (i: Item) => (i.a !== undefined && i.b ? ((i.a - i.b) / Math.abs(i.b)) * 100 : undefined)
+
+  if (!open) {
+    const d0 = head ? diff(head) : undefined, p0 = head ? pct(head) : undefined
+    return (
+      <button onClick={() => setResultCardOpen(true)} aria-expanded={false} title={t('plot.card.expand')} data-testid="result-card-folded"
+        className="mx-2 shrink-0 flex items-center gap-2 rounded-lg border border-border bg-panel/50 px-2.5 py-2 text-left">
+        <ChevronRight size={14} className="shrink-0 text-muted" aria-hidden="true" />
+        <span className="min-w-0 flex-1 truncate text-[12px] tabular-nums">
+          <span className="font-semibold text-white">{metricLabel(metricKey as any)}</span>
+          <span className="text-muted">{head ? ` · ${head.label} ` : ''}</span>
+          <span className="font-semibold" style={{ color: C_TEAL }} data-testid="result-value">{num(head?.a, locale)}</span>
+          {cmp && <><span className="text-muted"> / </span><span className="font-semibold" style={{ color: C_BLUE }}>{num(head?.b, locale)}</span></>}
+          <span className="text-muted"> {unit}</span>
+          {cmp && d0 !== undefined && <span className="text-white"> · Δ {signed(d0, locale)}{p0 !== undefined ? ` (${signed(p0, locale)}%)` : ''}</span>}
+        </span>
+      </button>
+    )
+  }
 
   return (
     <div className="mx-2 shrink-0 rounded-lg border border-border bg-panel/50 px-3 py-2" data-testid="result-card">
       <div className="flex items-start gap-2">
+        <button onClick={() => setResultCardOpen(false)} aria-expanded={true} title={t('plot.card.fold')} aria-label={t('plot.card.fold')}
+          className="shrink-0 mt-0.5 -ml-1 p-0.5 rounded text-muted hover:text-white">
+          <ChevronDown size={14} aria-hidden="true" />
+        </button>
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-semibold text-white leading-tight">{metricLabel(metricKey as any)}</h2>
           {standard && <p className="text-[11px] leading-snug text-muted line-clamp-1 sm:line-clamp-none" title={standard} data-testid="result-standard">{standard}</p>}
