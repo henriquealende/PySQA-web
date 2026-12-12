@@ -69,12 +69,12 @@ def tonal_ratio(mono: np.ndarray, sr: int, kind: str) -> dict:
     """TNR (``kind='tnr'``) or PR (``kind='pr'``) of every tone found, with the prominent ones flagged.
 
     ``global`` adds the prominent tones as energies, 10*log10(sum 10^(x/10)): the same number MoSQITo reports as the global
-    value when it is asked for the prominent tones only. It is 0 when no tone is prominent.
+    value when it is asked for the prominent tones only. The per-tone values come from ``ecma74_tonal`` (MoSQITo's method with
+    two corrections, see that module). It is 0 when no tone is prominent.
     """
-    from mosqito.sq_metrics import pr_ecma_st, tnr_ecma_st
+    from psychoacoustics import ecma74_tonal
 
-    fn = tnr_ecma_st if kind == "tnr" else pr_ecma_st
-    _, values, prominent, freqs = fn(mono, sr, prominence=False)
+    freqs, values, prominent = (ecma74_tonal.tnr if kind == "tnr" else ecma74_tonal.pr)(mono, sr)
     values = np.atleast_1d(np.asarray(values, dtype=float)).ravel()
     prominent = np.atleast_1d(np.asarray(prominent, dtype=bool)).ravel()
     freqs = np.atleast_1d(np.asarray(freqs, dtype=float)).ravel()
@@ -110,18 +110,21 @@ def tonal_ratio(mono: np.ndarray, sr: int, kind: str) -> dict:
 
 
 def speech_intelligibility(mono: np.ndarray, sr: int, speech_level: str = "normal") -> dict:
-    """SII (0 to 1) of the standard speech spectrum over the recording as noise, critical-band method, and its band values."""
-    from mosqito.sq_metrics.speech_intelligibility import sii_ansi
+    """SII (0 to 1) of the standard speech spectrum over the recording as noise, ANSI S3.5 one-third octave procedure
+    (``psychoacoustics/sii.py``), and its band values."""
+    from psychoacoustics import sii as sii_mod
 
-    sii, spec, freq = sii_ansi(mono, sr, method="critical", speech_level=speech_level)
+    sii, spec, noise = sii_mod.sii_from_noise(mono, sr, speech_level=speech_level)
     return {
-        "global": round(float(np.asarray(sii).ravel()[0]), 4),
+        "global": round(float(sii), 4),
         "unit": "",
-        "x_axis": np.asarray(freq, dtype=float).ravel().tolist(),
+        "x_axis": sii_mod.CENTRES.tolist(),
         "x_label": "Frequency (Hz)",
         "y_axis": np.asarray(spec, dtype=float).ravel().tolist(),
         "y_label": "Band SII",
         "plot_type": "line",
         "x_scale": "log",
         "speech_level": speech_level,
+        "noise_spectrum_level": [round(float(v), 2) for v in noise],
+        "method": "one-third octave (ANSI S3.5-1997, Table 3)",
     }

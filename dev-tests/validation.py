@@ -496,6 +496,83 @@ for key_, sig_, name_, unit_ in (("loudness_ecma", _x40, ("Tom de 1 kHz, 40 dB",
          (f"{name_[0]}, 1,5 s, canal R em silêncio", f"{name_[1]}, 1.5 s, channel R silent"),
          1 / np.sqrt(2), one["global"] / one["ears"]["L"], 0.01, "")
 
+# ── TNR and PR (ECMA-74 Annex D) ──────────────────────────────────────────────
+G = "TNR and PR (ECMA-74)"
+from mosqito.sq_metrics.tonality.tone_to_noise_ecma._critical_band import (   # noqa: E402
+    _critical_band as _cb, _lower_critical_band as _lcb, _upper_critical_band as _ucb)
+SRC_TNR = ("ECMA-74, Annex D.8: TNR = L_tone − L_noise, with L_noise the noise in the critical band delta_fc = 25 + 75 (1 + 1.4 (f/1 kHz)^2)^0.69 "
+           "around the tone, so for white noise of spectrum level N: TNR = L_tone − N − 10 lg delta_fc")
+SRC_PR = ("ECMA-74, Annex D.9: PR = 10 lg W_M − 10 lg((W_L + W_U)/2) over the critical band of the tone and its two neighbours "
+          "(below 171.4 Hz the lower band is scaled to 100 Hz); band edges of D.10")
+_rng_tn = np.random.default_rng(3)
+
+
+def _tone_noise(f0, lt, ns, secs=10):
+    t = np.arange(secs * FS) / FS
+    w = _rng_tn.standard_normal(t.size) * np.sqrt(P0 ** 2 * 10 ** (ns / 10) * FS / 2)
+    return np.sqrt(2) * P0 * 10 ** (lt / 20) * np.sin(2 * np.pi * f0 * t) + w
+
+
+def _value_at(r, f0):
+    if r is None or r.get("error") or not r["x_axis"]:
+        return None
+    fr = np.array(r["x_axis"])
+    i = int(np.argmin(np.abs(fr - f0)))
+    return float(r["y_axis"][i]) if abs(fr[i] - f0) < 5 else None
+
+
+for f0, lt, ns in ((1000, 70, 30), (500, 70, 30), (3000, 70, 30), (125, 75, 40)):
+    x_ = _tone_noise(f0, lt, ns)
+    sig_ = (f"Senoide de {f0} Hz ({lt} dB SPL) + ruído branco de {ns} dB/Hz, 10 s", f"{f0} Hz sine ({lt} dB SPL) + white noise of {ns} dB/Hz, 10 s")
+    a_, b_ = _cb(f0)
+    w_t, w_n = 10 ** (lt / 10), 10 ** (ns / 10)
+    exp_tnr = lt - ns - 10 * np.log10(25 + 75 * (1 + 1.4 * (f0 / 1000) ** 2) ** 0.69)
+    case(G, (f"TNR de um tom de {f0} Hz", f"TNR of a {f0} Hz tone"), SRC_TNR, sig_, exp_tnr,
+         _value_at(svc._dispatch_metric(x_, FS, "tnr_ecma"), f0), 0.5, "dB",
+         note=("O MoSQITo 1.2.1 dá 2,8 dB neste caso (o tom medido por uma única raia); o PySQA corrige isso (issue #35).",
+               "MoSQITo 1.2.1 gives 2.8 dB here (the tone taken from a single FFT line); PySQA corrects it (issue #35).") if f0 == 500 else None)
+    l1, l2 = _lcb(f0)
+    u1, u2 = _ucb(f0)
+    w_l = w_n * (100 if f0 <= 171.4 else (l2 - l1))
+    exp_pr = 10 * np.log10(w_t + w_n * (b_ - a_)) - 10 * np.log10((w_l + w_n * (u2 - u1)) / 2)
+    case(G, (f"PR de um tom de {f0} Hz", f"PR of a {f0} Hz tone"), SRC_PR, sig_, exp_pr,
+         _value_at(svc._dispatch_metric(x_, FS, "pr_ecma"), f0), 0.5, "dB", source_checked=False,
+         note=("As bordas das bandas vizinhas (D.10) vêm das equações citadas pelo MoSQITo e ainda não foram lidas no texto da ECMA-74. "
+               "O MoSQITo 1.2.1 dá ~3 dB a mais neste caso (a banda inferior fica abaixo de 89,1 Hz e era somada vazia).",
+               "The edges of the neighbouring bands (D.10) come from the equations MoSQITo cites and were not read in the text of ECMA-74 yet. "
+               "MoSQITo 1.2.1 gives ~3 dB more here (the lower band lies below 89.1 Hz and was summed empty).") if f0 == 125 else
+         ("As bordas das bandas vizinhas (D.10) vêm das equações citadas pelo MoSQITo e ainda não foram lidas no texto da ECMA-74; "
+          "para ruído branco elas mudam o PR em poucos décimos de dB.",
+          "The edges of the neighbouring bands (D.10) come from the equations MoSQITo cites and were not read in the text of ECMA-74 yet; "
+          "for white noise they move the PR by a few tenths of a dB."))
+
+# ── Speech Intelligibility Index (ANSI S3.5) ─────────────────────────────────
+G = "Speech Intelligibility Index (ANSI S3.5)"
+from psychoacoustics import sii as _sii                                   # noqa: E402
+SRC_SII = ("ANSI S3.5-1997, clause 4 and Table 3 (one-third octave procedure): test cases of the original C code, as kept in the test suite of "
+           "google/speech_intelligibility_index (Apache-2.0), a translation of H. Müsch's program for the ASA working group S3-79")
+_ssl = np.array([90, 5] + [40] * 12 + [-10] * 4, float)
+_nsl = np.array([10, -10, -10, 75] + [-10] * 10 + [10] * 4, float)
+_thr = np.array([90] + [0] * 17, float)
+_sig_sii = ("Níveis espectrais dados por banda: fala 90, 5, 40 (×12), −10 (×4) dB; ruído 10, −10, −10, 75, −10 (×10), 10 (×4) dB; "
+            "limiar de audição 90 dB HL na banda de 160 Hz",
+            "Spectrum levels given per band: speech 90, 5, 40 (×12), −10 (×4) dB; noise 10, −10, −10, 75, −10 (×10), 10 (×4) dB; "
+            "hearing threshold 90 dB HL in the 160 Hz band")
+case(G, ("Caso 1 do programa de referência", "Reference program, case 1"), SRC_SII, _sig_sii, 0.445,
+     _sii.sii_core(_ssl, _nsl, _thr)[0], 0.001, "")
+case(G, ("Caso 2: importância das bandas própria", "Case 2: own band importance"), SRC_SII,
+     (_sig_sii[0] + "; importância 0,1 nas bandas 10–16 e 0,3 na 17", _sig_sii[1] + "; importance 0.1 in bands 10–16 and 0.3 in band 17"), 0.438,
+     _sii.sii_core(_ssl, _nsl, _thr, np.array([0] * 9 + [0.1] * 7 + [0.3, 0]))[0], 0.001, "")
+_w = np.random.default_rng(36).standard_normal(10 * FS) * np.sqrt(P0 ** 2 * 10 ** (20 / 10) * FS / 2)
+_r = svc._dispatch_metric(_w, FS, "sii_ansi")
+_nsl_got = None if _r.get("error") else _r["noise_spectrum_level"]
+case(G, ("Nível espectral do ruído medido a partir do áudio (pior banda)", "Noise spectrum level measured from the audio (worst band)"),
+     "ANSI S3.5-1997, 3.15: the equivalent noise spectrum level is the noise power per hertz (dB re 20 µPa); white noise of 20 dB/Hz has 20 dB in every band",
+     ("Ruído branco gaussiano de 20 dB/Hz (63,8 dB SPL até 24 kHz), 10 s, pelo cálculo do app", "Gaussian white noise of 20 dB/Hz (63.8 dB SPL up to 24 kHz), 10 s, through the app"),
+     20.0, None if _nsl_got is None else max(_nsl_got, key=lambda v: abs(v - 20)), 0.5, "dB/Hz",
+     note=("O MoSQITo 1.2.1 compara o nível do ruído na banda (aqui 36 a 50 dB) com o espectro da fala em dB/Hz: o SII deste ruído saía 0,04 em vez de 0,50 (issue #36).",
+           "MoSQITo 1.2.1 compares the noise band level (36 to 50 dB here) with the speech spectrum in dB/Hz: the SII of this noise came out 0.04 instead of 0.50 (issue #36)."))
+
 # ── Reference sounds (the library of Documentation > Validation) ──────────────
 G = "Reference sounds"
 import io as _io                                     # noqa: E402

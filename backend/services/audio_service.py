@@ -1042,7 +1042,7 @@ def _metric_sharpness_variant(mono, sr, key, diffuse=False):
 
 
 def _metric_tonal_ratio(mono, sr, kind):
-    """Tone-to-noise ratio or prominence ratio of ECMA-74 (MoSQITo). It does not depend on the field type."""
+    """Tone-to-noise ratio or prominence ratio of ECMA-74 (MoSQITo method, corrected in psychoacoustics/ecma74_tonal.py). It does not depend on the field type."""
     from psychoacoustics import extra_metrics
     try:
         return extra_metrics.tonal_ratio(mono, sr, kind)

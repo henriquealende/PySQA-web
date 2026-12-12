@@ -730,26 +730,46 @@ export default function PostProcessingDoc() {
           </P>
           <P>
             <strong>Como ler o gráfico:</strong> uma linha vertical para cada tom proeminente, na sua frequência, com o seu valor; os tons achados que não são proeminentes aparecem como pontos cinza.
-            O valor <strong>global</strong> soma os tons proeminentes como energias (10·log₁₀ da soma de 10<sup>x/10</sup>, o número que a MoSQITo dá) e vale 0 quando não há nenhum. O cálculo usa o espectro do trecho inteiro, então serve para sons <em>estacionários</em>: para um som que muda, use um trecho curto ou a
+            O valor <strong>global</strong> soma os tons proeminentes como energias (10·log₁₀ da soma de 10<sup>x/10</sup>, como faz a MoSQITo) e vale 0 quando não há nenhum. O cálculo usa o espectro do trecho inteiro, então serve para sons <em>estacionários</em>: para um som que muda, use um trecho curto ou a
             tonalidade da ECMA-418-2. São razões, por isso não precisam de calibração, e não dependem do tipo de campo. Levam cerca de um segundo para 30 s de áudio.
           </P>
-          <Callout kind="warn" title="Confira antes de confiar no número">
-            A MoSQITo oferece essas duas funções, mas não publica valores de validação para elas. Compare com uma ferramenta de referência em alguns sons seus antes de usá-las
-            num relatório.
-          </Callout>
+          <P>
+            <strong>Como o PySQA calcula:</strong> com o método da MoSQITo <Cite ids={['eomys']} /> (busca dos tons, bandas do Anexo D), numa cópia com duas correções
+            (<code>psychoacoustics/ecma74_tonal.py</code>). Comparada com tons em ruído branco, cujo TNR e PR saem direto da definição, a versão 1.2.1 da MoSQITo errava em dois casos:
+          </P>
+          <ul className="list-disc pl-6 space-y-1 text-sm">
+            <li><strong>TNR:</strong> quando aparecia outro pico candidato longe do tom, ela media o tom por uma única raia do espectro. O resto da energia do tom virava ruído, e um tom de
+              500 Hz com TNR de 19,3 dB saía com 2,8 dB. Agora o tom é sempre a soma das raias do seu pico.</li>
+            <li><strong>TNR e PR:</strong> as bandas eram somadas no espectro cortado em 89,1 Hz (o limite da busca de tons). Para tons graves, a banda inferior perdia parte do ruído ou ficava
+              vazia: o PR de um tom de 125 Hz saía uns 3 dB alto. Agora as bandas usam o espectro inteiro.</li>
+          </ul>
+          <P>
+            Com isso, TNR e PR ficam a menos de 0,5 dB da definição de 125 Hz a 3 kHz (Documentação &gt; Validação). As bordas das bandas vizinhas do PR vêm das equações que a MoSQITo cita
+            e ainda não foram conferidas no texto da ECMA-74; para ruído largo elas mudam o PR em poucos décimos de dB.
+          </P>
         </Section>
 
         <Section id="m-sii" title="Índice de inteligibilidade da fala (SII) – ANSI S3.5" level={3}>
           <P>
             <strong>O que é:</strong> um número de 0 a 1 que diz que fração da informação da fala continua audível acima da gravação tomada como <em>ruído de fundo</em>. A fala é o espectro
-            padrão da ANSI S3.5 para esforço vocal <em>normal</em>, e o cálculo é feito em bandas críticas, cada uma ponderada pela sua importância para entender a fala. Como regra prática,
+            padrão da ANSI S3.5 <Cite ids={['ansi_s35']} /> para esforço vocal <em>normal</em>, e o cálculo é feito em 18 bandas de 1/3 de oitava (160 Hz a 8 kHz, Tabela 3 da norma), cada uma ponderada pela sua importância para entender a fala. Como regra prática,
             acima de cerca de 0,75 a inteligibilidade é boa e abaixo de cerca de 0,45 é ruim.
           </P>
           <P>
             <strong>O que exige:</strong> o arquivo precisa estar <strong>calibrado</strong> (sensibilidade do microfone na coluna da esquerda), porque o nível do ruído em dB SPL é comparado com o
-            nível da fala; sem calibração o resultado não tem significado. A taxa de amostragem deve ser de pelo menos 16 kHz. O gráfico mostra a contribuição de cada uma das 21 bandas
-            e o tipo de campo não se aplica. É rápido (menos de um segundo para 30 s de áudio).
+            nível da fala; sem calibração o resultado não tem significado. A taxa de amostragem deve ser de pelo menos 16 kHz. O gráfico mostra a contribuição de cada uma das 18 bandas
+            e o tipo de campo não se aplica. É rápido (menos de um segundo para 30 s de áudio). O ouvinte é tomado com audição normal (limiar de 0 dB HL).
           </P>
+          <P>
+            <strong>Como o PySQA calcula:</strong> o nível espectral do ruído de cada banda (dB por Hz, o que a norma chama de <em>nível espectral equivalente do ruído</em>) é a densidade
+            espectral de potência média na banda (Welch, janela de Hann, segmentos de 1 s). Daí em diante, o procedimento da cláusula 4: automascaramento da fala, espalhamento do
+            mascaramento para as bandas acima, ruído interno, fator de distorção de nível e audibilidade. O resultado bate com os dois casos de teste do programa de referência do
+            grupo de trabalho da ASA (SII 0,445 e 0,438) <Cite ids={['googlesii']} />.
+          </P>
+          <Callout kind="info" title="Mudou depois da versão 0.6.0">
+            Até a versão 0.6.0 o SII vinha da MoSQITo, que compara o nível do ruído <em>na banda</em> com o espectro da fala em dB <em>por Hz</em>: o ruído contava 16 a 30 dB a mais e o SII saía
+            muito baixo (um ruído branco de 20 dB/Hz dava 0,04 em vez de 0,50). Resultados de SII calculados antes disso devem ser refeitos.
+          </Callout>
         </Section>
 
         <Section id="m-levels" title="Níveis com ponderação temporal – IEC 61672-1 (LAF e LAS)" level={3}>

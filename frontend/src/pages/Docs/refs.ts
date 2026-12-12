@@ -355,6 +355,15 @@ export const REFS: Record<string, Ref> = {
     id: 'allen1974', cite: 'ALLEN, 1974', sort: 'ALLEN',
     entry: 'ALLEN, D. M. The relationship between variable selection and data augmentation and a method for prediction. **Technometrics**, [s. l.], v. 16, n. 1, p. 125-127, 1974.',
   },
+  ansi_s35: {
+    id: 'ansi_s35', cite: 'ANSI, 1997', sort: 'AMERICAN NATIONAL',
+    entry: 'AMERICAN NATIONAL STANDARDS INSTITUTE. **ANSI/ASA S3.5-1997 (R2017)**: methods for calculation of the speech intelligibility index. Melville: Acoustical Society of America, 1997.',
+  },
+  googlesii: {
+    id: 'googlesii', cite: 'GOOGLE, 2023', sort: 'GOOGLE',
+    entry: 'GOOGLE. **speech_intelligibility_index**: Python implementation of ANSI S3.5-1997, translated from the program of H. Müsch. [S. l.]: GitHub, 2023. Disponível em: https://github.com/google/speech_intelligibility_index. ' + ACCESS,
+    url: 'https://github.com/google/speech_intelligibility_index',
+  },
   efron1993: {
     id: 'efron1993', cite: 'EFRON; TIBSHIRANI, 1993', sort: 'EFRON',
     entry: 'EFRON, B.; TIBSHIRANI, R. J. **An introduction to the bootstrap**. New York: Chapman & Hall, 1993.',

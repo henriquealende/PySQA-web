@@ -17,7 +17,7 @@ sys.path.insert(0, os.getcwd())
 import numpy as np
 from scipy.signal import butter, sosfilt
 
-from mosqito.sq_metrics import sharpness_din_st, tnr_ecma_st
+from mosqito.sq_metrics import sharpness_din_st
 from psychoacoustics import extra_metrics as em
 
 fails = []
@@ -66,8 +66,32 @@ for kind in ("tnr", "pr"):
     check(f"{kind}: global is not below the strongest tone", r["global"] >= r["max_value"], (r["global"], r["max_value"]))
     check(f"{kind}: tones sorted by frequency", r["x_axis"] == sorted(r["x_axis"]))
     check(f"{kind}: plain Python types (JSON)", all(isinstance(v, bool) for v in r["prominent"]) and isinstance(r["n_prominent"], int))
-check("tnr: global equals the one MoSQITo gives for the prominent tones",
-      abs(em.tonal_ratio(TONES, FS, "tnr")["global"] - float(np.asarray(tnr_ecma_st(TONES, FS, prominence=True)[0]).ravel()[0])) < 1e-2)
+r = em.tonal_ratio(TONES, FS, "tnr")
+check("tnr: global is the energy sum of the prominent tones",
+      abs(r["global"] - 10 * np.log10(sum(10 ** (v / 10) for v, p in zip(r["y_axis"], r["prominent"]) if p))) < 1e-2)
+
+
+def tone_in_noise(f0, lt, ns, secs=10, seed=3):
+    """Sine of `lt` dB SPL + white noise of spectrum level `ns` dB/Hz (Pa)."""
+    t = np.arange(secs * FS) / FS
+    noise = np.random.default_rng(seed).standard_normal(t.size) * np.sqrt((2e-5) ** 2 * 10 ** (ns / 10) * FS / 2)
+    return np.sqrt(2) * 2e-5 * 10 ** (lt / 20) * np.sin(2 * np.pi * f0 * t) + noise
+
+
+def dfc(f):
+    return 25 + 75 * (1 + 1.4 * (f / 1000) ** 2) ** 0.69
+
+
+# ECMA-74 D: TNR = L_tone - (noise spectrum level + 10 lg delta_fc). MoSQITo 1.2.1 gave 2.8 dB for the 500 Hz case (issue #35)
+for f0 in (500, 1000, 125):
+    r = em.tonal_ratio(tone_in_noise(f0, 75 if f0 == 125 else 70, 40 if f0 == 125 else 30), FS, "tnr")
+    exp = (75 if f0 == 125 else 70) - (40 if f0 == 125 else 30) - 10 * np.log10(dfc(f0))
+    i = int(np.argmin(np.abs(np.array(r["x_axis"]) - f0)))
+    check(f"tnr of a {f0} Hz tone in white noise follows the definition", abs(r["y_axis"][i] - exp) < 0.5, (r["y_axis"][i], round(exp, 2)))
+# PR of a 125 Hz tone: the lower band (20-75 Hz) lies below the tone search; MoSQITo 1.2.1 left it empty (PR 3 dB high)
+r = em.tonal_ratio(tone_in_noise(125, 75, 40), FS, "pr")
+i = int(np.argmin(np.abs(np.array(r["x_axis"]) - 125)))
+check("pr of a 125 Hz tone in white noise is about 10 lg(W_tone / W_band + 1)", abs(r["y_axis"][i] - 15.0) < 0.5, r["y_axis"][i])
 r = em.tonal_ratio(scale(RNG.normal(size=T.size), 60), FS, "tnr")
 check("tnr: noise alone has no prominent tone and 0 dB", r["n_prominent"] == 0 and r["global"] == 0.0 and r["max_value"] is None)
 for fs2 in (44100, 32000):
@@ -79,7 +103,19 @@ for fs2 in (44100, 32000):
 QUIET, LOUD = scale(RNG.normal(size=T.size), 30), scale(RNG.normal(size=T.size), 70)
 sq, sl = em.speech_intelligibility(QUIET, FS), em.speech_intelligibility(LOUD, FS)
 check("SII is between 0 and 1 and falls as the noise rises", 0 <= sl["global"] < sq["global"] <= 1, (sq["global"], sl["global"]))
-check("SII: 21 critical bands that add up to the index", len(sq["x_axis"]) == len(sq["y_axis"]) == 21 and abs(sum(sq["y_axis"]) - sq["global"]) < 5e-3)
+check("SII: 18 one-third octave bands that add up to the index", len(sq["x_axis"]) == len(sq["y_axis"]) == 18 and abs(sum(sq["y_axis"]) - sq["global"]) < 5e-4)
+from psychoacoustics import sii as sii_mod  # noqa: E402
+SSL = np.array([90, 5] + [40] * 12 + [-10] * 4, float)
+NSL = np.array([10, -10, -10, 75] + [-10] * 10 + [10] * 4, float)
+THR = np.array([90] + [0] * 17, float)
+check("SII core: first case of the ANSI working group's program (0.445)", abs(sii_mod.sii_core(SSL, NSL, THR)[0] - 0.445) < 1e-3)
+check("SII core: second case, own band importance (0.438)",
+      abs(sii_mod.sii_core(SSL, NSL, THR, np.array([0] * 9 + [0.1] * 7 + [0.3, 0]))[0] - 0.438) < 1e-3)
+for ns in (0, 10, 20):
+    w = RNG.standard_normal(10 * FS) * np.sqrt((2e-5) ** 2 * 10 ** (ns / 10) * FS / 2)
+    got, _, nsl = sii_mod.sii_from_noise(w, FS)
+    exp = sii_mod.sii_core(sii_mod.SPEECH["normal"], np.full(18, float(ns)))[0]
+    check(f"SII of white noise of {ns} dB/Hz equals the core with N' = {ns} dB", abs(got - exp) < 0.01 and np.all(np.abs(nsl - ns) < 1), (round(got, 4), round(exp, 4)))
 
 # ── Metric dispatch of the app ───────────────────────────────────────────────
 try:

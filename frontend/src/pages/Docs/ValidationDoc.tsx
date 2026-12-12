@@ -46,6 +46,8 @@ const GROUPS: Record<string, { pt: string; en: string }> = {
   'Aures tonality': { pt: 'Tonalidade de Aures', en: 'Aures tonality' },
   'Tonal audibility': { pt: 'Audibilidade tonal (ISO/TS 20065)', en: 'Tonal audibility (ISO/TS 20065)' },
   'Binaural ECMA-418-2': { pt: 'Binaural ECMA-418-2', en: 'Binaural ECMA-418-2' },
+  'TNR and PR (ECMA-74)': { pt: 'TNR e PR (ECMA-74)', en: 'TNR and PR (ECMA-74)' },
+  'Speech Intelligibility Index (ANSI S3.5)': { pt: 'Índice de inteligibilidade de fala (ANSI S3.5)', en: 'Speech Intelligibility Index (ANSI S3.5)' },
   'Reference sounds': { pt: 'Biblioteca de sons de referência', en: 'Library of reference sounds' },
 }
 

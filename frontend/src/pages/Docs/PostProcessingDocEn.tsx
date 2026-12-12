@@ -728,26 +728,45 @@ export default function PostProcessingDocEn() {
           </P>
           <P>
             <strong>How to read the plot:</strong> one vertical line for each prominent tone, at its frequency, with its value; the tones found but not prominent appear as grey dots.
-            The <strong>global</strong> value adds the prominent tones as energies (10·log₁₀ of the sum of 10<sup>x/10</sup>, the number MoSQITo gives) and is 0 when there is none. The calculation uses the spectrum of the whole segment, so it suits <em>steady</em> sounds: for a sound that changes use a short segment or the
+            The <strong>global</strong> value adds the prominent tones as energies (10·log₁₀ of the sum of 10<sup>x/10</sup>, as MoSQITo does) and is 0 when there is none. The calculation uses the spectrum of the whole segment, so it suits <em>steady</em> sounds: for a sound that changes use a short segment or the
             tonality of ECMA-418-2. They are ratios, so they do not need calibration, and they do not depend on the field type. They take about a second for 30 s of audio.
           </P>
-          <Callout kind="warn" title="Check before relying on the number">
-            MoSQITo offers these two functions but publishes no validation values for them. Compare with a reference tool on a few of your own sounds before using
-            them in a report.
-          </Callout>
+          <P>
+            <strong>How PySQA computes them:</strong> with MoSQITo's method <Cite ids={['eomys']} /> (tone search, bands of Annex D), in a copy with two corrections
+            (<code>psychoacoustics/ecma74_tonal.py</code>). Compared with tones in white noise, whose TNR and PR follow straight from the definition, MoSQITo 1.2.1 was wrong in two cases:
+          </P>
+          <ul className="list-disc pl-6 space-y-1 text-sm">
+            <li><strong>TNR:</strong> when another candidate peak lay far from the tone, it took the tone from a single line of the spectrum. The rest of the tone's energy became noise, and a
+              500 Hz tone with a TNR of 19.3 dB came out at 2.8 dB. The tone is now always the sum of the lines of its peak.</li>
+            <li><strong>TNR and PR:</strong> the bands were summed over the spectrum cut at 89.1 Hz (the limit of the tone search). For low tones the lower band lost part of its noise or was
+              empty: the PR of a 125 Hz tone came out about 3 dB high. The bands now use the whole spectrum.</li>
+          </ul>
+          <P>
+            With this, TNR and PR are within 0.5 dB of the definition from 125 Hz to 3 kHz (Documentation &gt; Validation). The edges of the PR's neighbouring bands come from the equations
+            MoSQITo cites and have not been checked in the text of ECMA-74 yet; for broadband noise they move the PR by a few tenths of a dB.
+          </P>
         </Section>
 
         <Section id="m-sii" title="Speech Intelligibility Index – ANSI S3.5" level={3}>
           <P>
             <strong>What it is:</strong> a number from 0 to 1 that says what fraction of the information of speech is still audible above the recording taken as
-            <em> background noise</em>. The speech is the standard spectrum of ANSI S3.5 for a <em>normal</em> vocal effort, and the calculation is done in critical bands, each one
+            <em> background noise</em>. The speech is the standard spectrum of ANSI S3.5 <Cite ids={['ansi_s35']} /> for a <em>normal</em> vocal effort, and the calculation is done in 18 one-third octave bands (160 Hz to 8 kHz, Table 3 of the standard), each one
             weighted by its importance for understanding speech. As a rule of thumb, above about 0.75 the intelligibility is good and below about 0.45 it is poor.
           </P>
           <P>
             <strong>What it needs:</strong> the file must be <strong>calibrated</strong> (microphone sensitivity in the left column), because the noise level in dB SPL is compared with the
-            level of the speech; without calibration the result has no meaning. The sample rate must be at least 16 kHz. The plot shows the contribution of each of the 21 bands
-            and the field type does not apply. It is quick (below one second for 30 s of audio).
+            level of the speech; without calibration the result has no meaning. The sample rate must be at least 16 kHz. The plot shows the contribution of each of the 18 bands
+            and the field type does not apply. It is quick (below one second for 30 s of audio). The listener is taken to have normal hearing (threshold 0 dB HL).
           </P>
+          <P>
+            <strong>How PySQA computes it:</strong> the noise spectrum level of each band (dB per Hz, what the standard calls the <em>equivalent noise spectrum level</em>) is the mean power
+            spectral density in the band (Welch, Hann window, 1 s segments). From there, the procedure of clause 4: self-speech masking, upward spread of masking, internal noise,
+            level distortion factor and audibility. The result matches the two test cases of the ASA working group's reference program (SII 0.445 and 0.438) <Cite ids={['googlesii']} />.
+          </P>
+          <Callout kind="info" title="Changed after version 0.6.0">
+            Up to 0.6.0 the SII came from MoSQITo, which compares the noise <em>band</em> level with the speech spectrum in dB <em>per Hz</em>: the noise counted 16 to 30 dB too much and the
+            SII came out far too low (white noise of 20 dB/Hz gave 0.04 instead of 0.50). SII results computed before that should be redone.
+          </Callout>
         </Section>
 
         <Section id="m-levels" title="Time-weighted levels – IEC 61672-1 (LAF and LAS)" level={3}>
