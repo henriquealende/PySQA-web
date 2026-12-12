@@ -347,6 +347,14 @@ export const REFS: Record<string, Ref> = {
     id: 'osgood1957', cite: 'OSGOOD; SUCI; TANNENBAUM, 1957', sort: 'OSGOOD',
     entry: 'OSGOOD, C. E.; SUCI, G. J.; TANNENBAUM, P. H. **The measurement of meaning**. Urbana: University of Illinois Press, 1957.',
   },
+  montgomery2012: {
+    id: 'montgomery2012', cite: 'MONTGOMERY; PECK; VINING, 2012', sort: 'MONTGOMERY',
+    entry: 'MONTGOMERY, D. C.; PECK, E. A.; VINING, G. G. **Introduction to linear regression analysis**. 5. ed. Hoboken: Wiley, 2012.',
+  },
+  allen1974: {
+    id: 'allen1974', cite: 'ALLEN, 1974', sort: 'ALLEN',
+    entry: 'ALLEN, D. M. The relationship between variable selection and data augmentation and a method for prediction. **Technometrics**, [s. l.], v. 16, n. 1, p. 125-127, 1974.',
+  },
   efron1993: {
     id: 'efron1993', cite: 'EFRON; TIBSHIRANI, 1993', sort: 'EFRON',
     entry: 'EFRON, B.; TIBSHIRANI, R. J. **An introduction to the bootstrap**. New York: Chapman & Hall, 1993.',

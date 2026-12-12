@@ -52,13 +52,16 @@ export default function ModelEditor({ model, labelOf, shortOf, onChange, onDelet
         {MODEL_METRICS.map(k => (
           <label key={k} className="flex items-center gap-2 text-xs text-muted">
             <span className="flex-1 truncate" title={labelOf(k)}>{labelOf(k)}</span>
+            {model.stats?.[k] && model.stats[k] !== 'global' && (model.weights[k] ?? 0) !== 0 && (
+              <span className="text-[10px] text-amber-400" title={t('bj.modelStatTip')}>{t('pp.batch.stat.' + model.stats[k])}</span>
+            )}
             <NumberInput value={model.weights[k] ?? null} onChange={v => setWeight(k, v)} placeholder="0" title={`${t('pp.batch.modelWeight')}: ${labelOf(k)}`} className="w-20 !py-1 !text-xs" />
           </label>
         ))}
       </div>
 
       <p className="text-[11px] text-muted">
-        <span className="text-amber-400 font-mono">{model.name || t('pp.batch.modelUnnamed')} = {describeModel(model, shortOf, currentLocale())}</span>
+        <span className="text-amber-400 font-mono">{model.name || t('pp.batch.modelUnnamed')} = {describeModel(model, shortOf, currentLocale(), s => t('pp.batch.stat.' + s))}</span>
         <br />{t('pp.batch.modelNote')}
       </p>
     </div>

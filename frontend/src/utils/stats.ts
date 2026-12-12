@@ -135,6 +135,18 @@ function normalQuantile(p: number): number {
   return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1)
 }
 
+/** Two-sided Student quantile: the t with P(|T| ≥ t) = 1 − level (bisection on the exact tail probability). */
+export function tQuantile(level: number, df: number): number {
+  const p = 1 - level
+  let lo = 0, hi = 1
+  while (tTwoSidedP(hi, df) > p) hi *= 2
+  for (let k = 0; k < 200; k++) {
+    const mid = (lo + hi) / 2
+    if (tTwoSidedP(mid, df) > p) lo = mid; else hi = mid
+  }
+  return (lo + hi) / 2
+}
+
 export interface CorrTest {
   r: number
   n: number

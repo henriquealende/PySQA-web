@@ -129,6 +129,10 @@ export default function JuryDocEn() {
           W = 12 S / [ m²(n³ − n) − m Σ T<sub>j</sub> ]
         </Eq>
         <P>With repeats, each listener gets the mean difference between the ratings given to the same sound. The formulas are checked against scipy in <K>dev-tests/test_jury.js</K>.</P>
+        <P>
+          To relate the scores to the metrics, take them to the <K>Batch</K>: the <K>Jury and regression</K> panel reads this test, matches each sound with its file, fits the
+          regression of the scores on the chosen metrics and saves the equation as your own model (see Post-Processing, section “Jury and regression”).
+        </P>
       </Section>
 
       <Section id="dados" title="Data, ethics and files">

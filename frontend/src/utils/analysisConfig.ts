@@ -176,9 +176,14 @@ export function parseConfig(text: string, current: { spectrogram: SpectrogramPar
         const k = mig(k0) as string
         if (METRICS.includes(k as MetricKey) && k !== 'none' && num(w) != null && w !== 0 && !(k !== k0 && k in weights)) weights[k as MetricKey] = w as number
       }
+      const stats: NonNullable<BatchModel['stats']> = {}
+      if (isObj(m.stats)) for (const [k0, st] of Object.entries(m.stats)) {
+        const k = mig(k0) as MetricKey
+        if (k in weights && BATCH_STATS.includes(st as BatchStat) && st !== 'global') stats[k] = st as BatchStat
+      }
       models.push({
         id: m.id.slice(0, 16), name: m.name.slice(0, 40), unit: typeof m.unit === 'string' ? m.unit.slice(0, 16) : '',
-        intercept: num(m.intercept) ?? 0, weights, on: m.on !== false,
+        intercept: num(m.intercept) ?? 0, weights, ...(Object.keys(stats).length ? { stats } : {}), on: m.on !== false,
       })
     }
   }

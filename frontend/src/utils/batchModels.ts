@@ -1,4 +1,4 @@
-import type { BatchModel, MetricKey } from '../types'
+import type { BatchModel, BatchStat, MetricKey } from '../types'
 
 /** Metrics a user-defined model can weigh: the ones the batch computes. */
 export const MODEL_METRICS: Exclude<MetricKey, 'none'>[] = [
@@ -25,11 +25,19 @@ export function modelNeeds(m: BatchModel): MetricKey[] {
   return MODEL_METRICS.filter(k => (m.weights[k] ?? 0) !== 0)
 }
 
+/** The value a model reads for metric k: the statistic it was saved with (N5, max...) or the global value. */
+export function modelInput(m: BatchModel, k: MetricKey, row: Record<string, any>): unknown {
+  const stat = m.stats?.[k]
+  if (!stat || stat === 'global') return row.raw?.[k]?.global ?? row[k]
+  const raw = row.raw?.[k]
+  return raw ? (raw[stat] ?? raw.global ?? null) : row[k]
+}
+
 /** intercept + Σ weight · value. A needed metric without a value makes the whole result missing (null). */
 export function computeModel(m: BatchModel, row: Record<string, any>): number | null {
   let y = m.intercept
   for (const k of modelNeeds(m)) {
-    const v = row[k]
+    const v = modelInput(m, k, row)
     if (v == null || !Number.isFinite(Number(v))) return null
     y += (m.weights[k] as number) * Number(v)
   }
@@ -37,7 +45,7 @@ export function computeModel(m: BatchModel, row: Record<string, any>): number | 
 }
 
 /** "−25,95 + 10,24·N + 13,29·S": how the model reads, with the short names of the metrics. */
-export function describeModel(m: BatchModel, shortOf: (k: MetricKey) => string, locale: string): string {
+export function describeModel(m: BatchModel, shortOf: (k: MetricKey) => string, locale: string, statLabel?: (s: BatchStat) => string): string {
   const f = (n: number) => Math.abs(n).toLocaleString(locale, { maximumFractionDigits: 6 })
   const parts: string[] = []
   const add = (v: number, label: string | null) => {
@@ -45,6 +53,9 @@ export function describeModel(m: BatchModel, shortOf: (k: MetricKey) => string, 
     parts.push(parts.length ? `${v < 0 ? '−' : '+'} ${mag}` : `${v < 0 ? '−' : ''}${mag}`)
   }
   if (m.intercept !== 0) add(m.intercept, null)
-  for (const k of modelNeeds(m)) add(m.weights[k] as number, shortOf(k))
+  for (const k of modelNeeds(m)) {
+    const st = m.stats?.[k]
+    add(m.weights[k] as number, shortOf(k) + (st && st !== 'global' && statLabel ? ` ${statLabel(st)}` : ''))
+  }
   return parts.length ? parts.join(' ') : '0'
 }

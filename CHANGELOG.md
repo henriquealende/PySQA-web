@@ -21,6 +21,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   full-screen listener flow with consent, headphone check (Woods et al. 2017), reference sound, practice, randomised order and breaks;
   Bradley–Terry scale with bootstrap interval, Kendall's ζ (flag below 0.5), u and W; XLSX and CSV made in the browser. The test, the
   sounds and the answers stay in the browser (IndexedDB and the `.pysqa-teste` file); nothing is sent to the server.
+- **Jury and regression** in Batch (Phase 3C, #27): the scores of a listening test (this browser's tests, or a `name;score` CSV) become a
+  *Jury* column matched to the files by name (paired: ln π of Bradley–Terry by default); a multiple linear regression on chosen metric
+  columns reports coefficients with standard error, t, p and 95 % interval, standardised β, VIF, R², adjusted R², F, s and leave-one-out
+  Q² / RMSE (PRESS), checked against statsmodels; the equation is saved as a user model that keeps each metric's statistic (N5…);
+  the XLSX gets a *Jury regression* sheet. User models can now read N5, N10 or the maximum of a metric (`stats` in the saved setup).
 - **Home page** (`/`, #65): what PySQA does, one animated card per page (drawings stand in for screenshots for now), the steps of a
   sound quality study and the quantities (loudness, sharpness, roughness, fluctuation strength, tonality, level) with their reference
   sounds to play. `/` used to open Post-Processing; Settings can keep that ("When the site opens").

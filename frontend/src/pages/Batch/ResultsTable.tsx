@@ -7,6 +7,7 @@ import { useT } from '../../i18n'
 import { judge, type Verdict } from '../../utils/batchLimits'
 import { isModelKey } from '../../utils/batchModels'
 import { ANNOYANCE_DOMAIN, isAnnoyanceColumn, isMetricColumn } from './config'
+import { isJuryKey } from './jury'
 import type { Column } from './useBatchTable'
 import { AUDIO_EXT_RE } from '../../utils/audioFormats'
 
@@ -50,7 +51,7 @@ export default function ResultsTable({ rows, columns, failedKeys, verdicts, sort
             {columns.map(c => (
               <th key={c.key} title={ANNOYANCE_DOMAIN.includes(c.key.replace('annoyance_', '')) ? t('pp.batch.domain.' + c.key.replace('annoyance_', '')) : undefined} className={clsx(
                 'text-right px-3 py-2.5 font-semibold border-b border-l border-border whitespace-nowrap align-top',
-                isAnnoyanceColumn(c.key) || isModelKey(c.key) ? 'text-amber-400/80' : failedKeys.includes(c.key) ? 'text-muted/70' : 'text-muted'
+                isJuryKey(c.key) ? 'text-orange/90' : isAnnoyanceColumn(c.key) || isModelKey(c.key) ? 'text-amber-400/80' : failedKeys.includes(c.key) ? 'text-muted/70' : 'text-muted'
               )}>
                 <button onClick={() => onSort(c.key)} aria-label={sortLabel(c.key, c.label)} title={sortLabel(c.key, c.label)}
                   className="inline-flex items-center gap-1 hover:text-white max-w-full">
@@ -90,7 +91,7 @@ export default function ResultsTable({ rows, columns, failedKeys, verdicts, sort
                   <td key={c.key} className={clsx(
                     'px-3 py-2 text-right font-mono tabular-nums border-b border-l border-border/50',
                     v === 'fail' ? 'bg-red-500/15 text-red-300' : v === 'pass' ? 'bg-teal/10' : '',
-                    v !== 'fail' && (isAnnoyanceColumn(c.key) || isModelKey(c.key) ? 'text-amber-400' : 'text-teal')
+                    v !== 'fail' && (isJuryKey(c.key) ? 'text-orange' : isAnnoyanceColumn(c.key) || isModelKey(c.key) ? 'text-amber-400' : 'text-teal')
                   )}>
                     {v === 'pass' && <span className="mr-1 text-teal" aria-label={t('pp.batch.pass')}>✓</span>}
                     {v === 'fail' && <span className="mr-1" aria-label={t('pp.batch.fail')}>✗</span>}

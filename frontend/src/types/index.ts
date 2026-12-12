@@ -248,5 +248,7 @@ export interface BatchModel {
   unit: string
   intercept: number
   weights: Partial<Record<MetricKey, number>>
+  /** Statistic of each metric the model reads (absent: the global value). A model saved from the jury regression keeps the statistics it was fitted on. */
+  stats?: Partial<Record<MetricKey, BatchStat>>
   on: boolean
 }

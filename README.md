@@ -168,6 +168,7 @@ Runs a **listening test** with the stimuli you prepared, one listener at a time,
 1. **Build**: pick the stimuli (from Post-Processing or the computer; they play as they are, with their level at the ear when the playback is calibrated), the method (paired comparison, 0–10 annoyance scale per ISO/TS 15666, or semantic differential), the question, the order (drawn per listener), practice trials, breaks, the consent form and the optional questions (age band, known hearing problems). Save it as a `.pysqa-teste` file to run the same test on another computer.
 2. **Run**: full screen, without the app's menu: consent, headphone check (Woods et al., 2017), reference sound, practice, trials (the answer opens only after the sounds played to the end; response times are recorded), breaks and "Thank you". Answers are saved after every trial; an interrupted test can be resumed.
 3. **Results**: Bradley–Terry scale with a bootstrap 95 % interval, each listener's Kendall ζ (flagged below 0.5, never excluded without you), the group's agreement (Kendall's u or W), mean ratings with Student intervals, and XLSX / CSV exports with the metadata, made in the browser.
+4. **Relate to the metrics** (Batch > *Jury and regression*): the scores become a *Jury* column (ln π of Bradley–Terry, mean rating, or a `name;score` CSV from a test run elsewhere), matched to the files by name; a multiple linear regression on the chosen metric columns gives coefficients with p and 95 % intervals, R², F, VIF and leave-one-out Q², and the equation can be saved as your own Batch model.
 
 ---
 
@@ -412,7 +413,7 @@ PySQA web/
 |   +-- public/                  # Logo and the recorder AudioWorklet
 |   +-- src/
 |       +-- pages/PostProcessing/    # Post-Processing
-|       +-- pages/Batch/             # Batch page: table, limits, own models, charts (bars, scatter, correlation), XLSX
+|       +-- pages/Batch/             # Batch page: table, limits, own models, charts (bars, scatter, correlation), jury column and regression (JuryPanel, jury.ts), XLSX
 |       +-- pages/SystemAnalysis/    # FRF page and plots
 |       +-- pages/DataAcquisition/   # Recording, calibration wizard, SPL meter
 |       +-- pages/Jury/              # Listening test: model.ts (test file, trial order), juryStats.ts (Bradley-Terry, Kendall), Builder, Runner, Results, exports
@@ -485,6 +486,7 @@ PySQA web/
 | **Validation**: reference signals of the standards against expected values, with tolerances, produced by `python dev-tests/validation.py`, run in CI and shown in the Documentation under *Validation* (`frontend/src/pages/Docs/validation.json`) | Done |
 | Continuous integration (GitHub Actions: backend tests, validation, `tsc` with zero errors, build, Node tests) | Done |
 | Listening test (`/listening-test`): paired comparison, 0–10 scale, semantic differential; headphone check, consent, practice, randomised order; Bradley–Terry, Kendall ζ / u / W; XLSX and CSV in the browser; nothing sent to the server | Done |
+| Jury scores as a Batch column and multiple linear regression on the metrics (p, intervals, R², F, VIF, leave-one-out Q²), saved as a user model with each metric's statistic; `Jury regression` sheet in the XLSX | Done |
 | Home page (`/`) with cards for every page, the steps of a study and the quantities with their reference sounds; header on every page (where you are, session state, page documentation, language, Settings) | Done |
 | Roadmap page (`/roadmap`): features of each module today, phases ahead with the live state of each GitHub issue, work in progress | Done |
 | Project registry: issue forms, PR template, labels and milestones, `CONTRIBUTING.md`, `CHANGELOG.md`, automatic tag and release per version, deploy only after CI passes | Done |

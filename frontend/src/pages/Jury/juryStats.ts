@@ -8,23 +8,13 @@
  *    interval; Kendall's W (concordance, with the tie correction); per listener, the mean absolute difference between
  *    repeated presentations of the same sound.
  */
-import { ranks, tTwoSidedP } from '../../utils/stats'
+import { ranks, tQuantile } from '../../utils/stats'
 import { rng, type JurySession } from './model'
 
 /** Listeners whose ζ is below this are flagged (decision 6 of issue #25): shown, not excluded. */
 export const ZETA_FLAG = 0.5
 
-/** Two-sided Student quantile: the t with P(|T| ≥ t) = 1 − level (bisection on the exact tail probability). */
-export function tQuantile(level: number, df: number): number {
-  const p = 1 - level
-  let lo = 0, hi = 1
-  while (tTwoSidedP(hi, df) > p) hi *= 2
-  for (let k = 0; k < 200; k++) {
-    const mid = (lo + hi) / 2
-    if (tTwoSidedP(mid, df) > p) lo = mid; else hi = mid
-  }
-  return (lo + hi) / 2
-}
+export { tQuantile }   // moved to utils/stats.ts (the Batch regression uses it too)
 
 // ── Paired comparison ─────────────────────────────────────────────────────────
 

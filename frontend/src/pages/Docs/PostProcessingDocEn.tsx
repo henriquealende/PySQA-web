@@ -891,6 +891,35 @@ export default function PostProcessingDocEn() {
           Each annoyance model was fitted to listeners' judgements for one kind of sound (refrigerators for SIL, aircraft for More, transformers for Di). Outside that kind, use them to compare sounds with each other, not
           as an absolute annoyance value. The Batch screen repeats this warning under the table (and on each column name), and the XLSX carries it in the notes and on the Metadata sheet. The More and Di columns stay empty when a value is missing (fluctuation strength needs at least 1 s, Aures tonality 0.5 s).
         </Callout>
+        <Section id="l-juri" title="Jury and regression" level={3}>
+          <P>
+            Below the charts, the <K>Jury and regression</K> panel brings the scores of a listening test in as a <K>Jury</K> column of the table. The source is a test of the
+            {' '}<K>Listening test</K> page in this browser (only finished sessions count) or a CSV with the name of each sound and its score per line (<K>name;score</K>), from a
+            test run elsewhere. Sounds are matched to the Batch files by name, ignoring extension, case and separators; <K>Check the matching</K> shows each pair and lets you fix it.
+            In a paired comparison the score is <em>ln π</em> of the Bradley–Terry scale: it is the interval scale of the model, because
+            {' '}<em>ln π<sub>i</sub> − ln π<sub>j</sub></em> is the logit of the probability of i being chosen over j (π, the scale the test page shows, is also available, and the
+            listeners with ζ &lt; 0.5 can be left out). On the 0 to 10 scale the score is the mean over listeners; on the semantic differential, the mean of one adjective pair.
+            The column enters the charts and the correlation like the others.
+          </P>
+          <P>
+            Once the metrics that explain the jury are chosen, PySQA fits by least squares <em>y = b<sub>0</sub> + b<sub>1</sub>·x<sub>1</sub> + … + b<sub>k</sub>·x<sub>k</sub></em>
+            {' '}<Cite ids={['montgomery2012']} />, with the files that have the score and all the metrics. For each term: coefficient, standard error, t, two-sided p and the 95 %
+            Student interval with n − k − 1 degrees of freedom, the standardised coefficient <em>β = b·s<sub>x</sub>/s<sub>y</sub></em> and the variance inflation factor
+            {' '}<em>VIF = 1/(1 − R<sub>j</sub>²)</em> (above 5 the panel warns that the metrics are confounded). For the model: R², adjusted R², the F test, the residual
+            standard error s and leave-one-out cross-validation, without refitting, from the hat matrix: <em>PRESS = Σ [e<sub>i</sub>/(1 − h<sub>ii</sub>)]²</em>
+            {' '}<Cite ids={['allen1974']} />, <em>Q² = 1 − PRESS/SST</em> and the leave-one-out RMSE. The chart shows the observed score against the predicted one, in the fit and
+            leaving each sound out. The numbers are checked against statsmodels in <K>dev-tests/test_stats.js</K>.
+          </P>
+          <P>
+            Each metric enters with the statistic its column shows (global, N5, N10 or maximum). <K>Save as a model</K> creates a user model with the intercept, the weights
+            and those statistics: it becomes a Batch column, goes into the saved setup and can be applied to new sounds. The exported workbook gets a
+            {' '}<K>Jury regression</K> sheet with the coefficients and the fit summary.
+          </P>
+          <Callout kind="warn" title="Few sounds, many metrics">
+            With fewer than five sounds per metric the model tends to fit chance: R² stays high and Q² drops. Compare the two before trusting the equation. Like the SIL,
+            fitted on refrigerators, the model holds for sounds like those of the test and within the range measured; a high correlation does not say which metric causes the annoyance.
+          </Callout>
+        </Section>
         <Section id="l-limites" title="Pass/fail limits" level={3}>
           <P>
             Under each column name there are two fields, <K>min</K> and <K>max</K>. Type a limit on one of the metrics (or on the annoyance columns) and each file

@@ -47,6 +47,15 @@ check('migration: model weights move, and an existing ECMA weight wins', mig.bat
   && !('fluctuation_strength' in mig.batch.models[0].weights) && mig.batch.models[1].weights.fluctuation_ecma === 7 && !('fluctuation_strength' in mig.batch.models[1].weights))
 check('migration: the notice flag is set', mig.migrated === true)
 check('migration: nothing of the old key is written again', !JSON.stringify(buildConfig({ ...state, metricKey: mig.view.metricKey, batchMetrics: mig.batch.metrics, batchModels: mig.batch.models, batchLimits: mig.batch.limits, batchStats: mig.batch.statistics })).includes('fluctuation_strength'))
+// A model saved from the jury regression keeps the statistic of each metric; invalid or orphan statistics are dropped (issue #27)
+{
+  const withStats = { ...oldCfg, batch: { ...oldCfg.batch, models: [{ id: 'j1', name: 'Jury', unit: '0–10', intercept: -1, on: true,
+    weights: { loudness_zwk: 0.2, sharpness_din: 2 }, stats: { loudness_zwk: 'n5', sharpness_din: 'global', roughness_dw: 'max', tonality_ecma: 'bogus' } }] } }
+  const back = parseConfig(JSON.stringify(withStats), cur).batch.models[0]
+  check('config: model statistics are kept (N5), global and orphan/invalid ones dropped', JSON.stringify(back.stats) === JSON.stringify({ loudness_zwk: 'n5' }), JSON.stringify(back.stats))
+  const again = parseConfig(JSON.stringify(buildConfig({ ...state, batchModels: [back] })), cur).batch.models[0]
+  check('config: model statistics survive a save and a load', again.stats && again.stats.loudness_zwk === 'n5')
+}
 
 // Data Acquisition -> Post-Processing
 const h = handoffCalibration(0.05, { sensitivityMvPa: 10, fsVoltage: 4 })
