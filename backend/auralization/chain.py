@@ -106,7 +106,7 @@ class RenderResult:
 
 def downmix(x: np.ndarray) -> np.ndarray:
     """One channel: the mean of the channels of a multichannel recording."""
-    return x if x.ndim == 1 else x.mean(axis=1)
+    return np.asarray(x, dtype=np.float64) if x.ndim == 1 else x.mean(axis=1, dtype=np.float64)
 
 
 def distance_gain(distance_m: float) -> float:

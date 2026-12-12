@@ -19,6 +19,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 - Security (#40): CORS no longer allows every origin (only the local dev servers and `PYSQA_CORS_ORIGINS`; the site itself is
   same-origin), and the bug-report rate limit reads the X-Forwarded-For entry written by Render's proxy instead of the first one, which
   the client can forge (`PYSQA_TRUSTED_PROXY_HOPS`, test `dev-tests/test_security.py`).
+- Memory (#41): audio is kept in RAM as float32 instead of float64, so twice as much audio fits in the server's budget. Files up to
+  24 bits are held exactly; every calculation reads its channel as float64, so results do not change (checked by
+  `dev-tests/test_float32_storage.py`: identical metrics for 24-bit audio, differences below 1e-4 relative for float64 input).
 - Documentation > Validation: 11 new cases (TNR and PR of tones in white noise, SII reference program cases, noise spectrum level).
 
 ### Results that change

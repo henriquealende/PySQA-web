@@ -148,7 +148,7 @@ finally:
 
 # ── 2. tiny caps: file count and audio RAM ────────────────────────────────────
 print("== tiny caps ==")
-s = Server(8102, PYSQA_MEMORY_MB=512, PYSQA_MAX_FILES_PER_SESSION=2, PYSQA_MAX_AUDIO_RAM_MB=3)
+s = Server(8102, PYSQA_MEMORY_MB=512, PYSQA_MAX_FILES_PER_SESSION=2, PYSQA_MAX_AUDIO_RAM_MB=1.5)   # 3 s mono = 0.55 MB in float32
 try:
     sess = "t-" + uuid.uuid4().hex[:6]
     codes = [s.upload(sess, wav_bytes(3), f"f{i}.wav")[0] for i in range(3)]
@@ -201,7 +201,7 @@ set_lang("en")
 def fake(aid, mb):
     p = ss.TMP_DIR / f"{aid}.wav"
     p.write_bytes(b"x")
-    return AudioEntry(audio_id=aid, name=aid, sample_rate=48000, channels=1, duration_s=mb, data=np.zeros(int(mb * 131072)), raw_path=p)
+    return AudioEntry(audio_id=aid, name=aid, sample_rate=48000, channels=1, duration_s=mb, data=np.zeros(int(mb * 262144), dtype=np.float32), raw_path=p)   # mb MB of float32
 
 
 # time limit of one calculation (MAX_COMPUTE_S, 75 s by default when hosted)

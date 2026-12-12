@@ -58,7 +58,7 @@ class AudioEntry:
     sample_rate: int
     channels: int
     duration_s: float
-    data: np.ndarray        # float64, normalised to [-1, 1]
+    data: np.ndarray        # float32 in RAM (issue #41), normalised to [-1, 1]; a calculation reads its channel as float64
     raw_path: Path          # the audio on disk (WAV, or the FLAC that was uploaded) for streaming / export
     calibration_pa: Optional[float] = None
     sensitivity_mv_pa: Optional[float] = None   # as typed by the user (kept for the export metadata)
@@ -66,6 +66,12 @@ class AudioEntry:
 
     # Cached computation results — persisted to JSON
     _cache: Dict = field(default_factory=dict)
+
+    def __post_init__(self):
+        # Audio is kept in float32: half the RAM of float64, and 24 bits of mantissa hold any 24-bit recording exactly (the error
+        # of a 32-bit or float64 file is below -140 dB re full scale). Every calculation converts the channel it uses to float64.
+        if self.data is not None and self.data.dtype != np.float32:
+            self.data = np.ascontiguousarray(self.data, dtype=np.float32)
 
     def invalidate_cache(self):
         self._cache.clear()
@@ -86,7 +92,7 @@ def _entry_mb(entry: AudioEntry) -> float:
 
 
 def audio_ram_mb() -> float:
-    """Megabytes of float64 audio currently held in RAM, across all sessions."""
+    """Megabytes of audio (float32) currently held in RAM, across all sessions."""
     return sum(_entry_mb(e) for s in list(_sessions.values()) for e in list(s.values()))
 
 

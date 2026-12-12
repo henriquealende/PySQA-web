@@ -325,7 +325,7 @@ machine. `GET /api/health` reports the limits in force.
 | `PYSQA_MAX_UPLOAD_MB` | 30 | Largest upload |
 | `PYSQA_MAX_AUDIO_SECONDS` | 60 | Longest file |
 | `PYSQA_MAX_FILES_PER_SESSION` | 20 | Uploads plus processed copies in one session |
-| `PYSQA_MAX_AUDIO_RAM_MB` | 120 | float64 audio held in RAM across all sessions |
+| `PYSQA_MAX_AUDIO_RAM_MB` | 120 | audio held in RAM across all sessions (float32: about 10 min of mono 48 kHz audio per 110 MB) |
 | `PYSQA_SESSION_IDLE_MIN` | 30 | Minutes without activity before a session is dropped |
 | `PYSQA_HEAVY_WAIT_S` | 120 | How long a heavy calculation waits for its turn |
 | `PYSQA_MAX_EXPORT_CELLS` | 100000 | Largest Excel table the server builds (CSV is made in the browser) |

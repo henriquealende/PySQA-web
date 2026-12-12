@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Dict, List, Optional
 
 import anyio
+import numpy as np
 import soundfile as sf
 from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, Request, UploadFile, Query
 from fastapi.responses import FileResponse, Response
@@ -105,7 +106,7 @@ async def upload_audio(
                 raise HTTPException(400, msg(f"{f.filename}: o conteúdo do arquivo não é WAV, FLAC nem AIFF (sem perdas).",
                                              f"{f.filename}: the content of the file is not WAV, FLAC or AIFF (lossless)."))
             limits.check_upload_audio(f.filename, info.frames / info.samplerate)
-            ensure_room(session_id, info.frames * info.channels * 8 / 1048576)     # float64, every channel
+            ensure_room(session_id, info.frames * info.channels * 4 / 1048576)     # stored as float32 (issue #41), every channel
         try:
             entry = svc.load_audio(data, f.filename, audio_ids[index] if index < len(audio_ids) else None)
         except Exception:
@@ -306,7 +307,7 @@ def measure_calibrator(session_id: str, audio_id: str, body: CalibratorRequest):
     entry = _get(session_id, audio_id)
     data = entry.data
     ch = svc.check_channel(entry, body.channel)         # ChannelError: 400
-    x = data if data.ndim == 1 else data[:, ch]
+    x = np.asarray(data if data.ndim == 1 else data[:, ch], dtype=np.float64)
     try:
         out = calibrator_service.measure_calibrator(x, entry.sample_rate, body.level_db, body.freq_hz, body.fs_voltage)
     except calibrator_service.CalibratorError as e:
