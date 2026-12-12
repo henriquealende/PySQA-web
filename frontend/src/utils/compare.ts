@@ -97,6 +97,14 @@ export function deltaPercent(value: number | undefined, ref: number | undefined)
   return value === undefined || ref === undefined || !ref ? undefined : ((value - ref) / Math.abs(ref)) * 100
 }
 
+/**
+ * The difference of a compared value X from the reference A, the same convention everywhere (result card with one file or several, Δ mode
+ * of the charts): X − A, and its percentage relative to A. Either part is undefined when it cannot be defined (a missing value; A = 0 for the percentage).
+ */
+export function deltaFromReference(a: number | undefined, x: number | undefined): { delta: number | undefined; percent: number | undefined } {
+  return { delta: a === undefined || x === undefined ? undefined : x - a, percent: deltaPercent(x, a) }
+}
+
 // ── A/B/1-8 listening ───────────────────────────────────────────────────────
 /** What a key chooses among `count` files (A first): "a" the reference, "b" the first compared file, "1"-"8" the n-th file; null for other keys or out of range. */
 export function listenIndexForKey(key: string, count: number): number | null {

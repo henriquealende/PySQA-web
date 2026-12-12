@@ -57,6 +57,13 @@ check('delta: dB difference of two spectra', d.every(v => close(v, 3)))
 // 1/3 octave by centre: B misses the top band and has an extra one
 d = C.deltaByCentre([100, 125, 160], [10, 20, 30], [125, 160, 200], [22, null, 40])
 check('delta: octave bands matched by centre', d[0] === null && d[1] === 2 && d[2] === null, JSON.stringify(d))
+// One convention for the result card with one compared file or several: X − A, percentage relative to A (A = the selected reference)
+const dv = C.deltaFromReference(10, 15)
+check('delta from reference: X − A, relative to A', dv.delta === 5 && close(dv.percent, 50), JSON.stringify(dv))
+const dvs = C.deltaFromReference(15, 10)
+check('delta from reference: a smaller X is negative, percentage relative to A (not to X)', dvs.delta === -5 && close(dvs.percent, -100 / 3), JSON.stringify(dvs))
+check('delta from reference: undefined when it cannot be defined', C.deltaFromReference(0, 4).delta === 4 && C.deltaFromReference(0, 4).percent === undefined
+  && C.deltaFromReference(undefined, 4).delta === undefined && C.deltaFromReference(4, undefined).percent === undefined)
 check('delta percent', close(C.deltaPercent(15, 10), 50) && close(C.deltaPercent(5, -10), 150) && C.deltaPercent(1, 0) === undefined && C.deltaPercent(undefined, 1) === undefined)
 
 // ── Listening keys ──

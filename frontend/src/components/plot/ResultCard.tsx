@@ -8,7 +8,7 @@ import { metricLabel } from '../MetricSelector'
 import { fmt, letter } from '../MetricStats'
 import type { MetricResult } from '../../types'
 import type { CmpFile } from '../../hooks/useCompare'
-import { deltaPercent } from '../../utils/compare'
+import { deltaFromReference } from '../../utils/compare'
 import { BarkBadge, UncalibratedBadge } from './parts'
 
 /** Metrics that take the free / diffuse field option (CLAUDE.md, "Field type"): the others ignore it, so the card does not show it. */
@@ -46,8 +46,9 @@ const signed = (v: number, locale: string) => (v > 0 ? '+' : v < 0 ? '−' : '')
 /**
  * The result of a metric at the top of the metric view: the headline value large, the metric and the standard it implements, the secondary
  * values (N5, mean, maximum...), and what the number depends on (calibration, field type, section). It folds to one line (the choice is kept;
- * folded by default on a phone). With one compared file, A and B sit side by side with the difference A − B (absolute, and relative to B).
+ * folded by default on a phone). With one compared file, A and B sit side by side with the difference B − A (absolute, and relative to A).
  * With more, it is a table: a row per file (A first), the values in columns, and Δ and Δ % of the headline value against A (X − A, relative to A).
+ * Every case uses the same convention as the Δ mode of the charts: X − A, with A (the selected file) as the reference.
  */
 export default function ResultCard({ metricKey, rows, isBark, isHMS }: { metricKey: string; rows: CardRow[]; isBark: boolean; isHMS: boolean }) {
   const t = useT()
@@ -67,7 +68,7 @@ export default function ResultCard({ metricKey, rows, isBark, isHMS }: { metricK
   const standard = standards[metricKey]
   const val = (r: CardRow, d: Def) => (r.d && !r.d.error ? d.get(r.d) : undefined)
   const others = rows.slice(1)
-  const pair = others.length === 1 ? others[0] : null          // one compared file: the A − B layout
+  const pair = others.length === 1 ? others[0] : null          // one compared file: the A | B layout
   const several = others.length > 1                              // more: a row per file
 
   const calText = (id: string) => {
@@ -83,11 +84,11 @@ export default function ResultCard({ metricKey, rows, isBark, isHMS }: { metricK
   const uncal = rows.some(r => r.d && r.d.calibrated === false)
   const sectionText = sectionOf(fa)
 
-  // A − B (the pair layout) and X − A (several files)
-  const dPair = (d: Def) => { const a = val(rows[0], d), b = pair ? val(pair, d) : undefined; return a !== undefined && b !== undefined ? a - b : undefined }
-  const pPair = (d: Def) => { const a = val(rows[0], d), b = pair ? val(pair, d) : undefined; return a !== undefined && b !== undefined ? deltaPercent(a, b) : undefined }
-  const dVs = (r: CardRow) => { const a = val(rows[0], head), x = val(r, head); return a !== undefined && x !== undefined ? x - a : undefined }
-  const pVs = (r: CardRow) => deltaPercent(val(r, head), val(rows[0], head))
+  // X − A in every case, relative to A: B − A for the pair layout, X − A per row for several files
+  const dPair = (d: Def) => deltaFromReference(val(rows[0], d), pair ? val(pair, d) : undefined).delta
+  const pPair = (d: Def) => deltaFromReference(val(rows[0], d), pair ? val(pair, d) : undefined).percent
+  const dVs = (r: CardRow) => deltaFromReference(val(rows[0], head), val(r, head)).delta
+  const pVs = (r: CardRow) => deltaFromReference(val(rows[0], head), val(r, head)).percent
 
   const copy = async () => {
     const raw = (v: number | undefined) => (v === undefined ? '' : String(Number(v.toPrecision(7))))
@@ -96,8 +97,8 @@ export default function ResultCard({ metricKey, rows, isBark, isHMS }: { metricK
     const line = (r: CardRow) => [r.f.name, metricLabel(metricKey as any), unit, ...defs.map(d => raw(val(r, d))), calOf(r) ?? t('plot.card.uncalibrated'), field, sectionOf(r.f)]
     const out = rows.map(line)
     if (pair) {
-      out.push(['A − B', '', unit, ...defs.map(d => { const v = dPair(d); return v === undefined ? '' : raw(v) }), '', '', ''])
-      out.push(['(A − B) / B, %', '', '%', ...defs.map(d => { const v = pPair(d); return v === undefined ? '' : raw(v) }), '', '', ''])
+      out.push(['B − A', '', unit, ...defs.map(d => { const v = dPair(d); return v === undefined ? '' : raw(v) }), '', '', ''])
+      out.push(['(B − A) / A, %', '', '%', ...defs.map(d => { const v = pPair(d); return v === undefined ? '' : raw(v) }), '', '', ''])
     } else if (several) {
       cols.push('Δ (X − A)', 'Δ % (relative to A)')
       out.forEach((r, i) => { r.push(i === 0 ? '' : raw(dVs(rows[i])), i === 0 ? '' : raw(pVs(rows[i]))) })
@@ -178,7 +179,7 @@ export default function ResultCard({ metricKey, rows, isBark, isHMS }: { metricK
                 <th className="py-0.5 pr-3 text-left font-medium" />
                 <th className={th} style={{ color: fa.color }} title={fa.name}><div className="ml-auto max-w-[4.5rem] sm:max-w-[9rem] truncate">A · {fa.short}</div></th>
                 <th className={th} style={{ color: pair.f.color }} title={pair.f.name}><div className="ml-auto max-w-[4.5rem] sm:max-w-[9rem] truncate">B · {pair.f.short}</div></th>
-                <th className={th} title={t('plot.card.diffTip')}>Δ<span className="hidden sm:inline"> (A − B)</span></th>
+                <th className={th} title={t('plot.card.diffTip')}>Δ<span className="hidden sm:inline"> (B − A)</span></th>
                 <th className={th} title={t('plot.card.diffTip')}>Δ %</th>
               </tr>
             </thead>

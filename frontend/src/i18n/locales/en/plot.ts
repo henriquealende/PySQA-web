@@ -134,7 +134,7 @@ export default {
   'plot.card.global': 'Global',
   'plot.card.max': 'max',
   'plot.card.copyTitle': 'Copy the values as tab-separated text (paste into a spreadsheet)',
-  'plot.card.diffTip': 'Difference A − B: A is the selected file, B the file it is compared with. The percentage is relative to B.',
+  'plot.card.diffTip': 'Difference B − A: A is the selected file, B the file it is compared with. The percentage is relative to A.',
   'plot.card.calibrated': 'calibrated, {s} mV/Pa',
   'plot.card.calibratedFs': 'calibrated, {s} mV/Pa, full scale {v} V',
   'plot.card.uncalibrated': 'not calibrated',
