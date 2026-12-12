@@ -36,6 +36,10 @@ Deployed on Render as one FastAPI service that also serves the built frontend. `
 - **Sessions** live in memory and in `tmp_sessions/` (ephemeral on Render: lost on restart; the browser keeps a copy of the uploaded files and restores them).
 - Colours: teal `#50b89e` time domain / primary, orange `#ed693b` frequency domain, amber `#ffa94d` envelope. `tailwind.config.js` defines the whole `amber` scale (DEFAULT is the envelope colour): a plain string would silently drop every `amber-300/400/...` class.
 
+## Listening test (Phase 3C)
+
+Page `/listening-test` (`pages/Jury/`, side menu below Audio Preparation, Documentation page `listening-test`). **Nothing goes to the server**: tests (with the stimuli, base64) and answers live in IndexedDB (`storage.ts`, database `pysqa-jury`); the test file is `.pysqa-teste` (JSON, `JURY_FORMAT_VERSION`); XLSX is written in the browser by `utils/xlsxLite.ts` (stored ZIP), CSV by `csvFromColumns`. Pure parts: `model.ts` (seeded trial order, validation, ear level = fs_db_spl + RMS dBFS + 3.01) and `juryStats.ts` (Bradley–Terry by MM, bootstrap CI over listeners with ≥ 3, Kendall ζ/u on first presentations, W with ties, Student CI), tested by `dev-tests/test_jury.js` against scipy. Decisions are in issue #25 (lab only, flag ζ < 0.5 without excluding, level shown but not required). A test with answers is locked (copy to edit). Sending results to Batch is #27.
+
 ## Comparison of files
 
 The store keeps `selectedId` (A, the reference) and `compareIds` (up to 7 others: `MAX_COMPARED_FILES = 8` counts A), `deltaMode` ("Δ vs A") and `resultCardOpen` (card fold, folded on phones by default). `hooks/useCompare.ts` gives

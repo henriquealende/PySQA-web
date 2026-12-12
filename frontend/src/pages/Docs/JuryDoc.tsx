@@ -1,0 +1,162 @@
+import { Bibliography, Callout, Cite, Eq, K, P, Section, Table, UL } from './ui'
+
+export default function JuryDoc() {
+  return (
+    <article className="flex flex-col gap-4">
+      <header className="flex flex-col gap-2">
+        <h1 className="text-2xl font-semibold text-white">Teste de júri</h1>
+        <P>
+          Um teste de júri pergunta a pessoas o que elas percebem: qual de dois sons incomoda mais, que nota dariam a um som, como o descreveriam. O PySQA monta
+          o teste com os estímulos que você já preparou, aplica-o a um avaliador de cada vez no computador do laboratório e entrega a análise pronta.
+        </P>
+        <Callout kind="info" title="Tudo fica no navegador">
+          O teste, os sons e as respostas não vão para o servidor. Ficam guardados neste navegador, neste computador, até você exportá-los. Por isso o teste é
+          aplicado no laboratório, num computador só, e não pela internet.
+        </Callout>
+      </header>
+
+      <Section id="visao-geral" title="Visão geral">
+        <P>A página <K>Teste de júri</K>, no menu abaixo da Preparação de áudios, tem três abas:</P>
+        <ol className="text-sm text-slate-200 leading-relaxed list-decimal pl-5 flex flex-col gap-1 max-w-[72ch]">
+          <li><strong>Montar:</strong> estímulos, método e pergunta, ordem, sessão (treino, pausas, termo de consentimento, perguntas ao participante) e reprodução.</li>
+          <li><strong>Aplicar:</strong> o código do avaliador e o botão <K>Iniciar</K>, que abre o teste em tela cheia, sem o menu do app.</li>
+          <li><strong>Resultados:</strong> a escala de cada som, a consistência de cada avaliador, a concordância do grupo e a exportação em XLSX e CSV.</li>
+        </ol>
+        <P>
+          No alto da página ficam os testes salvos neste navegador, <K>Novo teste</K>, <K>Abrir .pysqa-teste</K> e <K>Salvar .pysqa-teste</K>. O arquivo
+          .pysqa-teste leva o roteiro e os próprios sons: aberto em outro computador, aplica exatamente o mesmo teste. As respostas não vão no arquivo.
+        </P>
+      </Section>
+
+      <Section id="montar" title="Montar o teste">
+        <P>
+          <strong>Estímulos.</strong> Escolha arquivos da lista do Pós-processamento (inclusive o que a Preparação de áudios gerou) ou WAV/FLAC do computador.
+          Os sons tocam <strong>como estão</strong>, sem normalização: o nível de cada arquivo é o que o avaliador ouve. A tabela mostra a duração, o RMS em dBFS e,
+          com a calibração da reprodução, o nível na orelha. A página avisa quando as durações ou os níveis diferem muito, quando um som chega a 0 dBFS e quando as
+          taxas de amostragem não são iguais. O avaliador vê só <K>Som 1</K>, <K>Som 2</K>..., nunca o nome do arquivo.
+        </P>
+        <P>
+          <strong>Ordem.</strong> A ordem dos ensaios é sorteada para cada avaliador, com uma semente que vai para a exportação (a mesma semente refaz a mesma
+          ordem). Nas comparações pareadas, o som que toca primeiro (A) é sorteado; com <K>Cada par nas duas ordens</K>, cada par aparece como A-B e como B-A. Nas
+          escalas, cada som aparece uma, duas ou três vezes. Quando dá para evitar, o mesmo par ou o mesmo som nunca aparece duas vezes seguidas.
+        </P>
+        <P>
+          <strong>Reprodução.</strong> Informe o nível na orelha de um seno a 0 dBFS no seu equipamento: é o mesmo número da etapa <K>Nível</K> da Preparação de
+          áudios. Com ele, o nível de cada som na orelha é
+        </P>
+        <Eq n={1} where={<>onde L<sub>FS</sub> é o nível do seno a 0 dBFS (dB SPL) e RMS<sub>dBFS</sub> é o RMS do canal mais forte do som, em dB re fundo de escala (um seno a 0 dBFS tem RMS de −3,01 dBFS).</>}>
+          L<sub>orelha</sub> = L<sub>FS</sub> + RMS<sub>dBFS</sub> + 3,01 dB
+        </Eq>
+        <P>Sem esse número o teste roda do mesmo jeito, mas o nível na orelha fica de fora dos resultados. Ajuste o volume do computador uma vez, na calibração, e não mexa mais.</P>
+        <P>
+          <strong>Um teste com respostas fica travado.</strong> Mudar um estímulo ou a pergunta depois que alguém respondeu misturaria resultados diferentes. Para
+          mudar algo, use <K>Copiar para editar</K>: a cópia é um teste novo, sem respostas.
+        </P>
+      </Section>
+
+      <Section id="metodos" title="Os três métodos">
+        <Table
+          head={['Método', 'O avaliador', 'Resultado', 'Quando usar']}
+          widths={['20%', '28%', '30%', '22%']}
+          rows={[
+            ['Comparação pareada', 'ouve dois sons (A e B) e escolhe um: "Qual é mais incômodo?"', 'escala de Bradley–Terry, ζ de cada avaliador, u do grupo', 'até uns 10 sons (n sons = n(n−1)/2 pares)'],
+            ['Escala de incômodo', 'ouve um som e dá uma nota de 0 a 10', 'média, desvio e intervalo de 95 % por som; W do grupo', 'muitos sons, teste rápido'],
+            ['Diferencial semântico', 'ouve um som e marca, em pares de adjetivos opostos, um ponto de 1 a 7', 'perfil médio de cada som em cada par; W por par', 'entender por que um som incomoda'],
+          ]}
+        />
+        <P>
+          A pergunta padrão é de incômodo, coerente com o SIL e com os modelos de incômodo do Lote; a pareada oferece também preferência e agradabilidade. A
+          escala de 0 a 10 segue a escala numérica da ISO/TS 15666 <Cite ids={['iso15666']} />, com os extremos editáveis ("nada" e "extremamente"). O diferencial
+          semântico <Cite ids={['osgood1957']} /> vem com cinco pares (silencioso–ruidoso, suave–áspero, grave–agudo, constante–flutuante, agradável–desagradável),
+          que você pode trocar.
+        </P>
+      </Section>
+
+      <Section id="aplicar" title="Aplicar">
+        <P>Na aba Aplicar, digite o código do avaliador (P01, P02... é sugerido) e clique em <K>Iniciar</K>. O avaliador passa por:</P>
+        <ol className="text-sm text-slate-200 leading-relaxed list-decimal pl-5 flex flex-col gap-1 max-w-[72ch]">
+          <li><strong>Termo de consentimento</strong>, com o texto que você escreveu. Só continua quem concorda.</li>
+          <li><strong>Perguntas opcionais:</strong> faixa de idade e problema auditivo conhecido, se o teste pedir. Nada de nome ou contato.</li>
+          <li>
+            <strong>Checagem do fone</strong> <Cite ids={['woods2017']} />: seis rodadas de três tons de 200 Hz, um 6 dB mais fraco e outro com os canais em
+            oposição de fase. No fone, o mais fraco é o mais fraco; em caixas de som, o de fase invertida se cancela no ar e parece o mais fraco. Cinco acertos
+            passam. O resultado é registrado e, se não passar, a tela pede para chamar o pesquisador; não exclui ninguém.
+          </li>
+          <li><strong>Som de referência:</strong> um tom de 1 kHz a −20 dBFS. Com a calibração, a tela diz ao pesquisador o nível desse tom na orelha.</li>
+          <li><strong>Treino:</strong> os ensaios de treino (de 0 a 5) não contam.</li>
+          <li>
+            <strong>Ensaios.</strong> Na pareada, a resposta só libera depois que A e B tocaram até o fim (as teclas A e B também tocam). Nas escalas, o som toca
+            sozinho e pode ser repetido. O tempo de resposta é contado a partir do momento em que a resposta fica liberada. Há uma pausa a cada N ensaios, se você pedir.
+          </li>
+          <li><strong>Fim:</strong> "Obrigado". As respostas são salvas a cada ensaio; um teste interrompido aparece como incompleto e pode ser continuado.</li>
+        </ol>
+      </Section>
+
+      <Section id="resultados" title="Resultados e estatística">
+        <h3 className="text-base font-semibold text-white">Comparação pareada</h3>
+        <P>
+          O modelo de Bradley–Terry <Cite ids={['bradley1952']} /> dá a cada som i uma força p<sub>i</sub> tal que a probabilidade de i ser escolhido contra j é
+        </P>
+        <Eq n={2} where={<>com Σ p<sub>i</sub> = 1. As forças são estimadas por máxima verossimilhança com todas as escolhas dos avaliadores na análise, pelo algoritmo MM de Hunter <Cite ids={['hunter2004']} />.</>}>
+          P(i &gt; j) = p<sub>i</sub> / (p<sub>i</sub> + p<sub>j</sub>)
+        </Eq>
+        <P>
+          O intervalo de 95 % de cada p<sub>i</sub> vem de 1000 reamostras dos avaliadores, com reposição (bootstrap percentil <Cite ids={['efron1993']} />); ele
+          precisa de pelo menos 3 avaliadores e mede a variação entre pessoas, não só entre escolhas. Um som nunca escolhido tem força 0.
+        </P>
+        <P>
+          A <strong>consistência de cada avaliador</strong> é o coeficiente ζ de Kendall <Cite ids={['kendall1940']} />, calculado na primeira apresentação de cada par.
+          Uma tríade circular é uma escolha do tipo A &gt; B, B &gt; C e C &gt; A. Com a<sub>i</sub> o número de vezes que o som i foi escolhido e n sons:
+        </P>
+        <Eq n={3} where={<>c<sub>máx</sub> = (n³ − n)/24 para n ímpar e (n³ − 4n)/24 para n par. ζ = 1: nenhuma tríade circular; ζ = 0: o máximo possível.</>}>
+          c = n(n − 1)(2n − 1)/12 − ½ Σ a<sub>i</sub>² ,&nbsp;&nbsp; ζ = 1 − c / c<sub>máx</sub>
+        </Eq>
+        <P>
+          Avaliadores com ζ abaixo de 0,5 são <strong>sinalizados</strong>, não excluídos: você decide. <K>Tirar os sinalizados</K> refaz a análise sem eles, e cada
+          avaliador tem a sua caixa <K>Na análise</K>. Com <K>Cada par nas duas ordens</K>, a tabela mostra também a parcela de pares respondidos igual nas duas vezes,
+          e a coluna <K>Escolhas do primeiro som (A)</K> mostra se alguém tende a escolher sempre o mesmo lado (0,5 = sem tendência).
+        </P>
+        <P>A <strong>concordância do grupo</strong> é o u de Kendall <Cite ids={['kendall1940']} /> sobre a primeira apresentação de cada par, com m avaliadores e a<sub>ij</sub> o número de avaliadores que preferiram i a j:</P>
+        <Eq n={4} where={<>u = 1: todos escolheram igual; o mínimo é −1/(m − 1) para m par e −1/m para m ímpar.</>}>
+          u = 2 Σ<sub>i≠j</sub> C(a<sub>ij</sub>, 2) / [ C(m, 2) · C(n, 2) ] − 1
+        </Eq>
+
+        <h3 className="text-base font-semibold text-white mt-2">Escala e diferencial semântico</h3>
+        <P>
+          Para cada som, primeiro a média de cada avaliador (sobre as repetições), depois a média, o desvio e o intervalo de 95 % de Student entre avaliadores.
+          A concordância é o W de Kendall <Cite ids={['kendall1939']} />, com a correção de empates, sobre os avaliadores que avaliaram todos os sons:
+        </P>
+        <Eq n={5} where={<>R<sub>i</sub> é a soma dos postos do som i, S = Σ (R<sub>i</sub> − R̄)², e T<sub>j</sub> = Σ (t³ − t) sobre os grupos de t notas empatadas do avaliador j. W vai de 0 (nenhuma concordância) a 1.</>}>
+          W = 12 S / [ m²(n³ − n) − m Σ T<sub>j</sub> ]
+        </Eq>
+        <P>Com repetições, cada avaliador tem a diferença média entre as notas dadas ao mesmo som. As fórmulas são conferidas contra o scipy em <K>dev-tests/test_jury.js</K>.</P>
+      </Section>
+
+      <Section id="dados" title="Dados, ética e arquivos">
+        <UL>
+          <li>O avaliador é identificado só pelo código. O termo de consentimento e as perguntas são textos seus; o PySQA não pede mais nada.</li>
+          <li>Um teste com pessoas pede a aprovação do comitê de ética da sua instituição (no Brasil, o CEP), e a guarda dos dados segue a LGPD. Isso é responsabilidade do pesquisador.</li>
+          <li>As respostas ficam no navegador deste computador (IndexedDB). Limpar os dados do navegador as apaga: exporte ao fim de cada sessão.</li>
+          <li>
+            <strong>XLSX</strong> (feito no navegador): abas Resultados, Matriz de escolhas (pareada), Avaliadores, Respostas (uma linha por resposta, com o tempo) e
+            Metadata (versão do PySQA, data, método, pergunta, sons com níveis, calibração, fone, semente de cada avaliador, termo). <strong>CSV</strong>: as
+            respostas, com os metadados em linhas iniciadas por <K>#</K>.
+          </li>
+        </UL>
+      </Section>
+
+      <Section id="limites" title="Limites desta versão">
+        <UL>
+          <li>Só no laboratório: um computador, um avaliador por vez. Coleta pela internet pediria servidor com banco de dados, contas e política de dados.</li>
+          <li>Sem multiestímulo (tipo MUSHRA), métodos adaptativos, análise de componentes principais ou ANOVA de medidas repetidas.</li>
+          <li>O nível na orelha depende de o volume do computador ficar como na calibração; o PySQA não consegue ler o volume do sistema.</li>
+          <li>Levar os resultados ao Lote como uma coluna "Júri" e ajustar um modelo próprio, como o SIL, é o próximo passo (issue #27).</li>
+        </UL>
+      </Section>
+
+      <Section id="referencias" title="Referências">
+        <Bibliography />
+      </Section>
+    </article>
+  )
+}

@@ -133,6 +133,29 @@ export const AURALIZATION_TOC: Record<'pt' | 'en', { id: string; title: string }
   ],
 }
 
+export const JURY_TOC: Record<'pt' | 'en', { id: string; title: string }[]> = {
+  pt: [
+    { id: 'visao-geral', title: 'Visão geral' },
+    { id: 'montar', title: 'Montar o teste' },
+    { id: 'metodos', title: 'Os três métodos' },
+    { id: 'aplicar', title: 'Aplicar' },
+    { id: 'resultados', title: 'Resultados e estatística' },
+    { id: 'dados', title: 'Dados, ética e arquivos' },
+    { id: 'limites', title: 'Limites desta versão' },
+    { id: 'referencias', title: 'Referências' },
+  ],
+  en: [
+    { id: 'visao-geral', title: 'Overview' },
+    { id: 'montar', title: 'Building the test' },
+    { id: 'metodos', title: 'The three methods' },
+    { id: 'aplicar', title: 'Running it' },
+    { id: 'resultados', title: 'Results and statistics' },
+    { id: 'dados', title: 'Data, ethics and files' },
+    { id: 'limites', title: 'Limits of this version' },
+    { id: 'referencias', title: 'References' },
+  ],
+}
+
 export const VALIDATION_TOC: Record<'pt' | 'en', Toc> = {
   pt: [
     { id: 'resumo', title: 'Resumo' },

@@ -17,6 +17,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   workflow that tags every new version after CI passes.
 - Batch: the domain of validity of the annoyance models (SIL fitted on refrigerator sounds, More on aircraft, Di on transformers) is
   shown under the table, on the column names and in the XLSX (notes and Metadata), not only in the Documentation (#24).
+- **Listening test** page (`/listening-test`, Phase 3C, #26): paired comparison, 0–10 annoyance scale (ISO/TS 15666) and semantic differential;
+  full-screen listener flow with consent, headphone check (Woods et al. 2017), reference sound, practice, randomised order and breaks;
+  Bradley–Terry scale with bootstrap interval, Kendall's ζ (flag below 0.5), u and W; XLSX and CSV made in the browser. The test, the
+  sounds and the answers stay in the browser (IndexedDB and the `.pysqa-teste` file); nothing is sent to the server.
 - `dev-tests/measure_cost.py`: measures the memory and time of each metric where it runs (the Render Shell), to fill `COST` and `TIME` (#37).
 
 ### Removed

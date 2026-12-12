@@ -8,7 +8,7 @@ import Logo from './Logo'
 import LanguageSwitch from './LanguageSwitch'
 import { useT } from '../i18n'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { Activity, Mic, BarChart2, Table2, BookOpen, Headphones, Menu, Milestone, X, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { Activity, Mic, BarChart2, Table2, BookOpen, Headphones, ListChecks, Menu, Milestone, X, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import clsx from 'clsx'
 import { useVersionInfo, librariesText } from '../api/provenance'
 
@@ -23,6 +23,7 @@ const NAV = [
   { to: '/batch',            label: 'nav.batch',        Icon: Table2 },
   { to: '/system-analysis',  label: 'nav.sysAnalysis',  Icon: BarChart2 },
   { to: '/audio-preparation',  label: 'nav.audioPrep',    Icon: Headphones },
+  { to: '/listening-test',   label: 'nav.jury',         Icon: ListChecks },
 ]
 
 /** Pulsing dot on the Data Acquisition item while the microphone is open (also when you are on another page). */

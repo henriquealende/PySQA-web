@@ -319,6 +319,38 @@ export const REFS: Record<string, Ref> = {
     id: 'dicarlo2021', cite: 'DI CARLO et al., 2021', sort: 'DI CARLO',
     entry: 'DI CARLO, D. *et al.* dEchorate: a calibrated room impulse response dataset for echo-aware signal processing. **EURASIP Journal on Audio, Speech, and Music Processing**, [s. l.], 2021. DOI: 10.1186/s13636-021-00229-0.',
   },
+  bradley1952: {
+    id: 'bradley1952', cite: 'BRADLEY; TERRY, 1952', sort: 'BRADLEY',
+    entry: 'BRADLEY, R. A.; TERRY, M. E. Rank analysis of incomplete block designs: I. The method of paired comparisons. **Biometrika**, London, v. 39, n. 3/4, p. 324-345, 1952.',
+  },
+  hunter2004: {
+    id: 'hunter2004', cite: 'HUNTER, 2004', sort: 'HUNTER',
+    entry: 'HUNTER, D. R. MM algorithms for generalized Bradley-Terry models. **The Annals of Statistics**, [s. l.], v. 32, n. 1, p. 384-406, 2004.',
+  },
+  kendall1940: {
+    id: 'kendall1940', cite: 'KENDALL; BABINGTON SMITH, 1940', sort: 'KENDALL 1940',
+    entry: 'KENDALL, M. G.; BABINGTON SMITH, B. On the method of paired comparisons. **Biometrika**, London, v. 31, n. 3/4, p. 324-345, 1940.',
+  },
+  kendall1939: {
+    id: 'kendall1939', cite: 'KENDALL; BABINGTON SMITH, 1939', sort: 'KENDALL 1939',
+    entry: 'KENDALL, M. G.; BABINGTON SMITH, B. The problem of m rankings. **The Annals of Mathematical Statistics**, [s. l.], v. 10, n. 3, p. 275-287, 1939.',
+  },
+  woods2017: {
+    id: 'woods2017', cite: 'WOODS et al., 2017', sort: 'WOODS',
+    entry: 'WOODS, K. J. P. *et al.* Headphone screening to facilitate web-based auditory experiments. **Attention, Perception, & Psychophysics**, [s. l.], v. 79, n. 7, p. 2064-2072, 2017.',
+  },
+  iso15666: {
+    id: 'iso15666', cite: 'ISO, 2021', sort: 'INTERNATIONAL ORGANIZATION FOR STANDARDIZATION 15666',
+    entry: 'INTERNATIONAL ORGANIZATION FOR STANDARDIZATION. **ISO/TS 15666**: Acoustics: assessment of noise annoyance by means of social and socio-acoustic surveys. Geneva: ISO, 2021.',
+  },
+  osgood1957: {
+    id: 'osgood1957', cite: 'OSGOOD; SUCI; TANNENBAUM, 1957', sort: 'OSGOOD',
+    entry: 'OSGOOD, C. E.; SUCI, G. J.; TANNENBAUM, P. H. **The measurement of meaning**. Urbana: University of Illinois Press, 1957.',
+  },
+  efron1993: {
+    id: 'efron1993', cite: 'EFRON; TIBSHIRANI, 1993', sort: 'EFRON',
+    entry: 'EFRON, B.; TIBSHIRANI, R. J. **An introduction to the bootstrap**. New York: Chapman & Hall, 1993.',
+  },
 }
 
 export const sortRefs = (ids: string[]): Ref[] =>

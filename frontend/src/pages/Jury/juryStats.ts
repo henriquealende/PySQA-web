@@ -1,0 +1,236 @@
+/**
+ * Analysis of a listening test (pure; tested by dev-tests/test_jury.js against numbers computed with scipy).
+ *
+ *  - Paired comparison: Bradley–Terry scale (maximum likelihood by the MM algorithm of Hunter 2004, normalised to sum 1),
+ *    95 % interval by bootstrap over listeners; Kendall's coefficient of consistence ζ per listener (circular triads)
+ *    and coefficient of agreement u of the group (Kendall & Babington Smith 1940), both on the first presentation of each pair.
+ *  - Scale and semantic differential: per stimulus, the mean over listeners of each listener's mean, SD and Student 95 %
+ *    interval; Kendall's W (concordance, with the tie correction); per listener, the mean absolute difference between
+ *    repeated presentations of the same sound.
+ */
+import { ranks, tTwoSidedP } from '../../utils/stats'
+import { rng, type JurySession } from './model'
+
+/** Listeners whose ζ is below this are flagged (decision 6 of issue #25): shown, not excluded. */
+export const ZETA_FLAG = 0.5
+
+/** Two-sided Student quantile: the t with P(|T| ≥ t) = 1 − level (bisection on the exact tail probability). */
+export function tQuantile(level: number, df: number): number {
+  const p = 1 - level
+  let lo = 0, hi = 1
+  while (tTwoSidedP(hi, df) > p) hi *= 2
+  for (let k = 0; k < 200; k++) {
+    const mid = (lo + hi) / 2
+    if (tTwoSidedP(mid, df) > p) lo = mid; else hi = mid
+  }
+  return (lo + hi) / 2
+}
+
+// ── Paired comparison ─────────────────────────────────────────────────────────
+
+/** One choice: stimulus `win` preferred to `lose`; `first` says if it was the first presentation of that pair for that listener. */
+interface Choice { win: number; lose: number; first: boolean; chosenSide: 0 | 1 }
+
+function choicesOf(s: JurySession): Choice[] {
+  const seen = new Set<string>()
+  const out: Choice[] = []
+  for (const a of s.answers) {
+    if (a.training || a.stimuli.length !== 2 || typeof a.value !== 'number') continue
+    const [x, y] = a.stimuli
+    const win = a.value, lose = win === x ? y : x
+    const key = `${Math.min(x, y)}-${Math.max(x, y)}`
+    out.push({ win, lose, first: !seen.has(key), chosenSide: win === x ? 0 : 1 })
+    seen.add(key)
+  }
+  return out
+}
+
+/** wins[i][j]: times i was preferred to j. */
+export function winMatrix(n: number, sessions: JurySession[], firstOnly = false): number[][] {
+  const w = Array.from({ length: n }, () => new Array(n).fill(0))
+  for (const s of sessions) for (const c of choicesOf(s)) if (!firstOnly || c.first) w[c.win][c.lose]++
+  return w
+}
+
+/** Bradley–Terry strengths (sum 1) by the MM algorithm. A stimulus never preferred gets 0. */
+export function bradleyTerry(wins: number[][], iterations = 10000, tol = 1e-12): number[] {
+  const n = wins.length
+  let p = new Array(n).fill(1 / n)
+  const W = wins.map((row) => row.reduce((s, v) => s + v, 0))
+  for (let it = 0; it < iterations; it++) {
+    const next = p.map((pi, i) => {
+      let den = 0
+      for (let j = 0; j < n; j++) {
+        if (j === i) continue
+        const nij = wins[i][j] + wins[j][i]
+        if (nij && pi + p[j] > 0) den += nij / (pi + p[j])
+      }
+      return den > 0 ? W[i] / den : 0
+    })
+    const sum = next.reduce((s, v) => s + v, 0)
+    if (!(sum > 0)) return p
+    const norm = next.map((v) => v / sum)
+    const change = Math.max(...norm.map((v, i) => Math.abs(v - p[i])))
+    p = norm
+    if (change < tol) break
+  }
+  return p
+}
+
+/** Kendall's ζ of one complete set of choices (a tournament): 1 − c / c_max, c = circular triads. Null when a pair is missing. */
+export function kendallZeta(n: number, wins: number[][]): { zeta: number; triads: number } | null {
+  if (n < 3) return null
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (wins[i][j] + wins[j][i] !== 1) return null
+  const a = wins.map((row) => row.reduce((s, v) => s + v, 0))
+  const c = (n * (n - 1) * (2 * n - 1)) / 12 - a.reduce((s, v) => s + v * v, 0) / 2
+  const cMax = n % 2 ? (n ** 3 - n) / 24 : (n ** 3 - 4 * n) / 24
+  return { zeta: 1 - c / cMax, triads: Math.round(c) }
+}
+
+/** Kendall's u: agreement of m listeners who each judged every pair once. Null below 2 listeners. */
+export function kendallU(n: number, perListener: number[][][]): number | null {
+  const m = perListener.length
+  if (m < 2 || n < 2) return null
+  const a = Array.from({ length: n }, () => new Array(n).fill(0))
+  perListener.forEach((w) => { for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) a[i][j] += w[i][j] })
+  let sum = 0
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (i !== j) sum += (a[i][j] * (a[i][j] - 1)) / 2
+  return (2 * sum) / (((m * (m - 1)) / 2) * ((n * (n - 1)) / 2)) - 1
+}
+
+export interface PairedListener {
+  id: string
+  participant: string
+  zeta: number | null
+  triads: number | null
+  /** Both orders: share of pairs answered the same way both times. */
+  repeatAgreement: number | null
+  /** Share of the choices that went to the sound played first (A): 0.5 is no bias. */
+  firstSide: number | null
+  flagged: boolean
+}
+
+export interface PairedResult {
+  listeners: number
+  wins: number[][]
+  scale: number[]
+  ci: ([number, number] | null)[]
+  u: number | null
+  perListener: PairedListener[]
+}
+
+export function analyzePaired(n: number, all: JurySession[], include: (s: JurySession) => boolean = () => true, bootstrap = 1000): PairedResult {
+  const perListener: PairedListener[] = all.map((s) => {
+    const ch = choicesOf(s)
+    const z = kendallZeta(n, winMatrix(n, [s], true))
+    const byPair = new Map<string, number[]>()
+    ch.forEach((c) => { const k = `${Math.min(c.win, c.lose)}-${Math.max(c.win, c.lose)}`; byPair.set(k, [...(byPair.get(k) ?? []), c.win]) })
+    const twice = [...byPair.values()].filter((v) => v.length >= 2)
+    return {
+      id: s.id, participant: s.participant,
+      zeta: z?.zeta ?? null, triads: z?.triads ?? null,
+      repeatAgreement: twice.length ? twice.filter((v) => v[0] === v[1]).length / twice.length : null,
+      firstSide: ch.length ? ch.filter((c) => c.chosenSide === 0).length / ch.length : null,
+      flagged: z != null && z.zeta < ZETA_FLAG,
+    }
+  })
+  const used = all.filter(include)
+  const wins = winMatrix(n, used)
+  const scale = bradleyTerry(wins)
+  const complete = used.map((s) => winMatrix(n, [s], true)).filter((w) => kendallZeta(n, w) != null || n < 3)
+  let ci: ([number, number] | null)[] = scale.map(() => null)
+  if (used.length >= 3 && bootstrap > 0) {
+    const rand = rng(20260212)
+    const perSession = used.map((s) => winMatrix(n, [s]))
+    const draws: number[][] = []
+    for (let b = 0; b < bootstrap; b++) {
+      const w = Array.from({ length: n }, () => new Array(n).fill(0))
+      for (let k = 0; k < used.length; k++) {
+        const pick = perSession[Math.floor(rand() * used.length)]
+        for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) w[i][j] += pick[i][j]
+      }
+      draws.push(bradleyTerry(w, 2000, 1e-9))
+    }
+    ci = scale.map((_, i) => {
+      const v = draws.map((d) => d[i]).sort((x, y) => x - y)
+      return [v[Math.floor(0.025 * (v.length - 1))], v[Math.ceil(0.975 * (v.length - 1))]]
+    })
+  }
+  return { listeners: used.length, wins, scale, ci, u: complete.length === used.length ? kendallU(n, complete) : null, perListener }
+}
+
+// ── Scale and semantic differential ──────────────────────────────────────────
+
+export interface RatingStimulus { mean: number | null; sd: number | null; ci: [number, number] | null; n: number }
+export interface RatingResult {
+  listeners: number
+  perStimulus: RatingStimulus[]
+  /** Kendall's W over the listeners who rated every sound. */
+  w: number | null
+  /** Per session (same order as given): mean absolute difference between presentations of the same sound; null without repeats. */
+  repeatDiff: (number | null)[]
+}
+
+/** Each listener's mean rating of each sound (null when that listener did not rate it). `pick` reads the value of an answer. */
+export function listenerMeans(n: number, s: JurySession, pick: (v: number | number[]) => number | null): (number | null)[] {
+  const sums = new Array(n).fill(0), counts = new Array(n).fill(0)
+  for (const a of s.answers) {
+    if (a.training || a.stimuli.length !== 1) continue
+    const v = pick(a.value)
+    if (v == null || !Number.isFinite(v)) continue
+    sums[a.stimuli[0]] += v; counts[a.stimuli[0]]++
+  }
+  return sums.map((x, i) => (counts[i] ? x / counts[i] : null))
+}
+
+/** Kendall's W with the correction for ties: 12 S / (m²(n³ − n) − m Σ T), T = Σ (t³ − t) per listener. */
+export function kendallW(table: number[][]): number | null {
+  const m = table.length
+  const n = m ? table[0].length : 0
+  if (m < 2 || n < 2) return null
+  const R = new Array(n).fill(0)
+  let ties = 0
+  for (const row of table) {
+    const r = ranks(row)
+    r.forEach((v, i) => { R[i] += v })
+    const counts = new Map<number, number>()
+    row.forEach((v) => counts.set(v, (counts.get(v) ?? 0) + 1))
+    counts.forEach((t) => { ties += t ** 3 - t })
+  }
+  const meanR = R.reduce((s, v) => s + v, 0) / n
+  const S = R.reduce((s, v) => s + (v - meanR) ** 2, 0)
+  const den = m * m * (n ** 3 - n) - m * ties
+  return den > 0 ? (12 * S) / den : null
+}
+
+export function analyzeRatings(
+  n: number, all: JurySession[], pick: (v: number | number[]) => number | null, include: (s: JurySession) => boolean = () => true,
+): RatingResult {
+  const repeatDiff = all.map((s) => {
+    const byStim = new Map<number, number[]>()
+    s.answers.forEach((a) => {
+      if (a.training || a.stimuli.length !== 1) return
+      const v = pick(a.value); if (v == null) return
+      byStim.set(a.stimuli[0], [...(byStim.get(a.stimuli[0]) ?? []), v])
+    })
+    const diffs: number[] = []
+    byStim.forEach((v) => { for (let i = 0; i < v.length; i++) for (let j = i + 1; j < v.length; j++) diffs.push(Math.abs(v[i] - v[j])) })
+    return diffs.length ? diffs.reduce((s, d) => s + d, 0) / diffs.length : null
+  })
+  const used = all.filter(include)
+  const means = used.map((s) => listenerMeans(n, s, pick))
+  const perStimulus: RatingStimulus[] = Array.from({ length: n }, (_, i) => {
+    const v = means.map((m) => m[i]).filter((x): x is number => x != null)
+    if (!v.length) return { mean: null, sd: null, ci: null, n: 0 }
+    const mean = v.reduce((s, x) => s + x, 0) / v.length
+    if (v.length < 2) return { mean, sd: null, ci: null, n: v.length }
+    const sd = Math.sqrt(v.reduce((s, x) => s + (x - mean) ** 2, 0) / (v.length - 1))
+    const half = (tQuantile(0.95, v.length - 1) * sd) / Math.sqrt(v.length)
+    return { mean, sd, ci: [mean - half, mean + half], n: v.length }
+  })
+  const complete = means.filter((m) => m.every((x) => x != null)) as number[][]
+  return { listeners: used.length, perStimulus, w: kendallW(complete), repeatDiff }
+}
+
+export const scalePick = (v: number | number[]) => (typeof v === 'number' ? v : null)
+export const adjectivePick = (k: number) => (v: number | number[]) => (Array.isArray(v) && v[k] != null ? v[k] : null)

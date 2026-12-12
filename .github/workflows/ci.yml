@@ -53,3 +53,4 @@ jobs:
           node ../dev-tests/test_shortcuts.js
           node ../dev-tests/test_annoyance.js
           node ../dev-tests/test_roadmap.js
+          node ../dev-tests/test_jury.js
