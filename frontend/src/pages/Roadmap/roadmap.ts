@@ -48,7 +48,7 @@ export const REPO = 'henriquealende/PySQA-web'
 
 const l = (pt: string, en: string): L => ({ pt, en })
 
-/** What each module does today (version 0.5.0). */
+/** What each module does today (version 0.6.0). */
 export const MODULES: Module[] = [
   {
     id: 'pp', label: 'nav.postProc', to: '/post-processing', features: [
@@ -199,7 +199,7 @@ export const PHASES: Phase[] = [
     ],
   },
   {
-    id: 'f3c', status: 'next', milestone: 2,
+    id: 'f3c', status: 'done', version: '0.6.0', pr: 67, date: '2026-12', milestone: 2,
     title: l('Fase 3C · Teste de júri', 'Phase 3C · Listening test'),
     summary: l('Fecha o ciclo métrica ↔ percepção: o teste de escuta no navegador do laboratório e, depois, um modelo próprio ajustado às respostas.', 'Closes the metric ↔ perception loop: the listening test in the lab browser and, then, an own model fitted to the answers.'),
     items: [

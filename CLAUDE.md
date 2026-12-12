@@ -140,7 +140,8 @@ The open items below are GitHub issues now (milestones "Fase 3B", "Contínuo", "
 
 - **Done:** sharpness Aures / von Bismarck / Fastl, TNR, PR, SII, fluctuation strength ECMA-418-2. **Removed in 0.3.0:** the in-house `fluctuation_strength` (an evaluation showed it level-independent, 4-30x too large for noise/FM/clicks, nonzero for stationary noise, Pearson 0.41 with ECMA over 36 cases). A request for the old key gets HTTP 410 with a message naming `fluctuation_ecma` (`REMOVED_METRICS` in `audio_service.py`, `test_removed_metric.py`); saved configurations and user batch models are migrated to `fluctuation_ecma` on load (`REMOVED_METRICS` in `utils/analysisConfig.ts`, with a notice), and cached results of the old key are dropped when a session is restored.
 - **Done in 0.5.0 (Phase 3B):** Aures tonality, annoyance of More (2010) and Di et al. (2016), tonal audibility ISO/TS 20065 (partial, see the metric table), binaural ECMA-418-2 loudness and roughness.
-- **Next:** the distinctness criterion and uncertainty of ISO/TS 20065 (needs the full text); binaural option in the setup file; Phase 3C (listening test).
+- **Done in 0.6.0 (Phase 3C):** listening test page (#26), jury scores and regression in Batch (#27); also the home page and header (#65) and the Roadmap page.
+- **Next:** the distinctness criterion and uncertainty of ISO/TS 20065 (needs the full text); binaural option in the setup file; IPM alignment with the thesis.
 - **Pending checks:** validate TNR/PR/SII against a reference tool; measure the `COST` of the new metrics on Render (the entries come from a sandbox).
 - **Not planned:** PyTorch-based libraries (memory), MATLAB-only toolboxes, ISO 532-3 (licence), EPNL (aircraft noise).
 - Product ideas from the old list, not checked since (some may already exist): PDF report, time-frequency cursor readout, theme toggle, keyboard shortcuts, undo/redo of processing steps.
