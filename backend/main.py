@@ -1,7 +1,9 @@
 """PySQA Web — FastAPI entry point."""
 from __future__ import annotations
 
+import os
 import traceback
+import uuid
 from pathlib import Path
 
 from contextlib import asynccontextmanager
@@ -54,13 +56,18 @@ app.add_middleware(LanguageMiddleware)
 # ── Global error handler ──────────────────────────────────────────────────────
 @app.exception_handler(Exception)
 async def unhandled_exception_handler(request: Request, exc: Exception):
-    tb = traceback.format_exc()
-    print("\n=== UNHANDLED EXCEPTION ===")
+    # The full traceback stays in the server log; the client only gets a generic message and an id to quote.
+    error_id = uuid.uuid4().hex[:8]
+    tb = "".join(traceback.format_exception(type(exc), exc, exc.__traceback__))
+    print(f"\n=== UNHANDLED EXCEPTION [{error_id}] {request.method} {request.url.path} ===")
     print(tb)
     print("===========================\n")
     return JSONResponse(
         status_code=500,
-        content={"detail": str(exc), "traceback": tb},
+        content={
+            "detail": msg(f"Erro interno do servidor (id {error_id}).", f"Internal server error (id {error_id})."),
+            "error_id": error_id,
+        },
     )
 
 
@@ -112,7 +119,7 @@ def health():
 
 
 # ── Serve built frontend (must come AFTER API routes) ─────────────────────────
-DIST = Path(__file__).parent.parent / "frontend" / "dist"
+DIST = Path(os.environ.get("PYSQA_DIST_DIR") or (Path(__file__).parent.parent / "frontend" / "dist"))
 
 if DIST.exists():
     # Serve static assets (JS, CSS, images)
@@ -123,9 +130,13 @@ if DIST.exists():
     # SPA fallback — serve static file if it exists, otherwise return index.html
     @app.get("/{full_path:path}")
     def spa_fallback(full_path: str):
-        candidate = DIST / full_path
-        if candidate.exists() and candidate.is_file():
-            return FileResponse(str(candidate))
+        # Serve only files that resolve to a place inside DIST (encoded ".." segments must not escape it).
+        try:
+            candidate = (DIST / full_path).resolve()
+            if candidate.is_relative_to(DIST.resolve()) and candidate.is_file():
+                return FileResponse(str(candidate))
+        except (OSError, ValueError):
+            pass
         return FileResponse(str(DIST / "index.html"))
 else:
     @app.get("/")
