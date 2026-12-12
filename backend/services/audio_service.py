@@ -437,7 +437,8 @@ def _compute_octave_bands(entry: AudioEntry, weighting: str = "Z",
     sec = _section(entry, t0, t1)
     entry = sec.entry
     limits.check_budget("octave", entry.duration_s, entry.sample_rate, audio_ram_mb())
-    from processing.filtering import THIRD_OCTAVE_CENTRES_HZ, apply_filter, FilterType, apply_weighting
+    from processing.filtering import apply_weighting
+    from processing import octave_bank
 
     mono = _mono(entry.data)
     sr   = entry.sample_rate
@@ -453,33 +454,16 @@ def _compute_octave_bands(entry: AudioEntry, weighting: str = "Z",
         except Exception:
             pass
 
-    SPL_REF = 20e-6  # Pa
-
-    levels_db = []
-    for fc in THIRD_OCTAVE_CENTRES_HZ:
-        factor = 2 ** (1 / 6)
-        f_low  = fc / factor
-        f_high = fc * factor
-        if f_high >= sr / 2 * 0.98:
-            levels_db.append(None)
-            continue
-        try:
-            filtered = apply_filter(mono, sr, filter_type=FilterType.BANDPASS,
-                                    cutoff=(f_low, f_high))
-            rms = np.sqrt(np.mean(filtered ** 2))
-            if calibrated:
-                db = 20 * np.log10(rms / SPL_REF + 1e-12)
-            else:
-                db = 20 * np.log10(rms + 1e-12)
-            levels_db.append(round(float(db), 2))
-        except Exception:
-            levels_db.append(None)
+    # IEC 61260-1 class 1 filter bank (base 10, 6th-order Butterworth, forward only, multirate): see processing/octave_bank.py
+    levels_db = octave_bank.band_levels_db(mono, sr, calibrated)
 
     return {
-        "centres_hz": THIRD_OCTAVE_CENTRES_HZ,
+        "centres_hz": octave_bank.NOMINAL_CENTRES_HZ,              # nominal labels (ISO 266)
+        "exact_centres_hz": [round(f, 3) for f in octave_bank.exact_centres_hz()],
         "levels_db": levels_db,
         "weighting": weighting.upper(),
         "calibrated": calibrated,
+        "method": "IEC 61260-1:2014, class 1, base 10",
         "section": sec.span,
     }
 

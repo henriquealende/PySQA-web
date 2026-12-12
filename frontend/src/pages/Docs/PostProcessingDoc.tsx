@@ -188,17 +188,29 @@ export default function PostProcessingDoc() {
           <P>
             O ouvido não distingue frequências isoladas tão bem quanto faixas largas; por isso, em acústica é comum resumir o espectro
             em bandas cuja largura é 1/3 de oitava. O PySQA usa as 31 frequências centrais preferenciais, de 20 Hz a 20 kHz
-            <Cite ids={['iso266']} />. Cada banda vai de f<sub>c</sub>/2<sup>1/6</sup> a f<sub>c</sub>·2<sup>1/6</sup>; o sinal passa por um
-            filtro passa-banda e o nível é o valor eficaz (RMS) do que sobrou. Bandas acima de 98 % da frequência de Nyquist são omitidas.
+            <Cite ids={['iso266']} /> como rótulos; os cálculos usam as frequências exatas da IEC 61260-1 <Cite ids={['iec61260']} />, de base 10:
+            G = 10<sup>3/10</sup>, f<sub>m</sub> = 1000·G<sup>k/3</sup> Hz (k = −17 … +13) e limites f<sub>c</sub>·G<sup>∓1/6</sup> (por exemplo, a banda
+            de 1 kHz vai de 891 a 1122 Hz). Cada banda é um filtro passa-banda de Butterworth de 6ª ordem, aplicado <em>só para a frente</em> (como num
+            analisador em tempo real; a fase zero dos filtros em dois sentidos elevaria a resposta ao quadrado e daria −6 dB na borda da banda). Para
+            que as bandas graves fiquem estáveis e exatas a 48 kHz, o sinal é decimado por fatores de 2 até que a taxa de amostragem da banda fique entre 12 e 24 vezes
+            a sua frequência central (as bandas mais altas são calculadas após interpolação, para que a distorção da transformação bilinear perto de Nyquist não
+            tire a resposta dos limites). O nível é o valor eficaz (RMS) do sinal filtrado; o início do filtro é aquecido com uma extensão suave do
+            próprio sinal, que é descartada. Bandas acima de 98 % da frequência de Nyquist são omitidas.
+          </P>
+          <P>
+            <strong>Conformidade.</strong> O teste <code>dev-tests/test_octave_iec.py</code> mede, com tons puros, a atenuação relativa de cada banda nas frequências
+            da Tabela 1 da IEC 61260-1 (classe 1) a 44,1, 48 e 96 kHz: todas ficam dentro dos limites. Ruído branco: a soma das bandas difere do nível de
+            banda larga em menos de 0,1 dB. Um tom na borda de duas bandas aparece em cada uma com cerca de −3,4 dB, e a soma de energia das duas dá o nível verdadeiro
+            com erro de 0,4 dB. A versão anterior (Butterworth de 4ª ordem em dois sentidos, bordas de base 2) perdia 0,45 dB no ruído branco e 1,9 dB num tom na borda.
           </P>
           <Figure n={3} title="Níveis em 1/3 de oitava de um ruído branco e de um ruído rosa, ambos com 70 dB SPL no total."
             note="O ruído branco tem a mesma energia por hertz, então sobe 3 dB por oitava nas bandas; o rosa tem a mesma energia por oitava e fica plano.">
             <OctaveChart />
           </Figure>
-          <Callout kind="warn" title="Não é um analisador de classe 1">
-            Os filtros do PySQA são Butterworth de 4ª ordem aplicados nos dois sentidos (veja “Filtros”), e não os filtros normalizados
-            da IEC 61260-1 <Cite ids={['iec61260']} />. Os resultados servem muito bem para análise e comparação, mas não substituem
-            um analisador certificado quando a norma exige conformidade.
+          <Callout kind="warn" title="Não é um instrumento certificado">
+            Os filtros foram projetados e verificados contra os limites da classe 1 da IEC 61260-1 <Cite ids={['iec61260']} />, mas o PySQA não passou
+            por os ensaios de avaliação de modelo da IEC 61260-2, e a qualidade do resultado depende também da cadeia de medição (microfone,
+            calibração). Para conformidade formal, use um analisador certificado.
           </Callout>
           <P>
             Em <K>⚙</K> você escolhe a ponderação: <strong>Z</strong> (nenhuma) ou <strong>A</strong> (aplicada antes da divisão em bandas,

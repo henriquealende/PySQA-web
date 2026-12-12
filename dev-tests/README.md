@@ -22,6 +22,8 @@ dist folder (encoded `..` segments), normal files, `/assets` and SPA routes stil
 `test_channels` (no server): filter, window, weighting and loudness adjustment keep both channels of a stereo file independent (the loudness gain comes from
 the louder channel and is the same on both, so the interaural level difference stays), and metric results carry the `calibrated` flag.
 
+`test_octave_iec` (no server): the 1/3-octave bank against the IEC 61260-1 class 1 limits (tones through the whole chain at 44.1, 48 and 96 kHz), mid-band tone, white-noise sum and a tone at a band edge.
+
 `test_aural` (Audio Preparation, phases 1 to 3, the headphone block, the level block, the noise spectrum, the headphone library and the Auralize Salas card): 199 checks on the spherical-head model, the SOFA reader and its azimuth sign, room responses (RT60, EDT, C50, C80, D50), synthetic rooms, background noise, the chain and the API (its own server on port 8350); needs `h5py`.
 
 Other files:

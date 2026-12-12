@@ -53,7 +53,7 @@ The main workbench. Load WAV files, look at them in four ways, compute psychoaco
 | View | What it shows | Good for |
 |---|---|---|
 | **Spectrogram** | Frequency (vertical) against time (horizontal), colour = level | Seeing how a sound changes: engine run-up, whistles, clicks |
-| **1/3 Octave** | Level in 31 standard bands, with optional A-weighting | Comparing with standards, noise reports |
+| **1/3 Octave** | Level in 31 bands, IEC 61260-1 class 1 filters (base 10), with optional A- or C-weighting | Comparing with standards, noise reports |
 | **Envelope** | The slow "outline" of the signal's amplitude | Beating, modulation, impulsive events |
 
 ![Spectrogram](docs/img/post-spectrogram.png)
@@ -410,7 +410,7 @@ PySQA web/
 | File list with metadata | Done |
 | Waveform + Spectrum | Done |
 | Spectrogram (STFT heatmap) | Done |
-| 1/3-Octave bands (Z / A weighting) | Done |
+| 1/3-Octave bands (Z / A / C weighting), IEC 61260-1 class 1 filters | Done |
 | Signal envelope | Done |
 | Loudness ISO 532-1 Zwicker | Done |
 | Sharpness DIN 45692 | Done |

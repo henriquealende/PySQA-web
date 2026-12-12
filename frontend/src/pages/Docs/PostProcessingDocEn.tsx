@@ -188,17 +188,28 @@ export default function PostProcessingDocEn() {
           <P>
             The ear does not resolve isolated frequencies as well as wide bands; that is why in acoustics it is common to summarize the spectrum
             in bands whose width is 1/3 octave. PySQA uses the 31 preferred center frequencies, from 20 Hz to 20 kHz
-            <Cite ids={['iso266']} />. Each band goes from f<sub>c</sub>/2<sup>1/6</sup> to f<sub>c</sub>·2<sup>1/6</sup>; the signal goes through a
-            band-pass filter and the level is the RMS value of what is left. Bands above 98 % of the Nyquist frequency are omitted.
+            <Cite ids={['iso266']} /> as labels; the calculation uses the exact base-10 frequencies of IEC 61260-1 <Cite ids={['iec61260']} />:
+            G = 10<sup>3/10</sup>, f<sub>m</sub> = 1000·G<sup>k/3</sup> Hz (k = −17 … +13) and band edges f<sub>c</sub>·G<sup>∓1/6</sup> (for example, the 1 kHz band
+            goes from 891 to 1122 Hz). Each band is a 6th-order Butterworth band-pass filter applied <em>forward only</em> (as in a real-time
+            analyzer; the zero-phase of a two-pass filter squares the response and gives −6 dB at the band edge). To keep the low bands stable and exact at 48 kHz,
+            the signal is decimated by factors of 2 until the sample rate of the band is 12 to 24 times its center frequency (the highest bands are computed after
+            interpolation, so that the warping of the bilinear transform near Nyquist does not push the response outside the limits). The level is the RMS value of the
+            filtered signal; the start-up of the filter is warmed up with a smooth extension of the signal itself, which is discarded. Bands above 98 % of the Nyquist frequency are omitted.
+          </P>
+          <P>
+            <strong>Conformity.</strong> The test <code>dev-tests/test_octave_iec.py</code> measures, with pure tones, the relative attenuation of every band at the frequencies
+            of Table 1 of IEC 61260-1 (class 1) at 44.1, 48 and 96 kHz: all of them fall inside the limits. White noise: the sum of the bands differs from the
+            broadband level by less than 0.1 dB. A tone at the edge between two bands reads about −3.4 dB in each, and the energy sum of the two gives the true level
+            within 0.4 dB. The previous version (4th-order two-pass Butterworth, base-2 edges) lost 0.45 dB on white noise and 1.9 dB on a tone at an edge.
           </P>
           <Figure n={3} title="1/3-octave levels of a white noise and a pink noise, both with 70 dB SPL overall."
             note="White noise has the same energy per hertz, so it rises 3 dB per octave across the bands; pink noise has the same energy per octave and stays flat.">
             <OctaveChart />
           </Figure>
-          <Callout kind="warn" title="Not a class 1 analyzer">
-            PySQA's filters are 4th-order Butterworth filters applied in both directions (see “Filters”), not the standardized filters
-            of IEC 61260-1 <Cite ids={['iec61260']} />. The results are very good for analysis and comparison, but they do not replace
-            a certified analyzer when a standard requires compliance.
+          <Callout kind="warn" title="Not a certified instrument">
+            The filters were designed and checked against the class 1 limits of IEC 61260-1 <Cite ids={['iec61260']} />, but PySQA has not gone
+            through the pattern-evaluation tests of IEC 61260-2, and the quality of the result also depends on the measurement chain (microphone,
+            calibration). For formal compliance, use a certified analyzer.
           </Callout>
           <P>
             In <K>⚙</K> you choose the weighting: <strong>Z</strong> (none) or <strong>A</strong> (applied before splitting into bands,
