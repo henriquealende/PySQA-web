@@ -672,6 +672,8 @@ def compute_metric(entry: AudioEntry, metric_key: str, field_type: str = "free",
     calibrated = bool(entry.calibration_pa)
     if cache_key in entry._cache:
         entry._cache[cache_key].setdefault("calibrated", calibrated)
+        if metric_key in _T_LABELS:
+            entry._cache[cache_key].setdefault("t_label", _T_LABELS[metric_key])
         return entry._cache[cache_key]
 
     # A calculation expected to take too long is refused at once, before it waits for the slot.
@@ -681,6 +683,8 @@ def compute_metric(entry: AudioEntry, metric_key: str, field_type: str = "free",
     with limits.heavy_slot(cancelled, job, metric_key):
         if cache_key in entry._cache:          # finished by a request that was ahead in the queue
             entry._cache[cache_key].setdefault("calibrated", calibrated)
+            if metric_key in _T_LABELS:
+                entry._cache[cache_key].setdefault("t_label", _T_LABELS[metric_key])
             return entry._cache[cache_key]
         part = sec.entry
         limits.check_budget(metric_key, part.duration_s, part.sample_rate, audio_ram_mb(),
@@ -697,8 +701,23 @@ def compute_metric(entry: AudioEntry, metric_key: str, field_type: str = "free",
             _remember_section(entry, cache_key)
         _add_statistics(result)
         result["calibrated"] = calibrated
+        if metric_key in _T_LABELS:
+            result.setdefault("t_label", _T_LABELS[metric_key])
         entry._cache[cache_key] = result
         return result
+
+
+# Name of the quantity as a function of time (the y axis of the time plot). The axis label of the metric ("Specific Loudness
+# (sone/Bark)") describes the plot against frequency, so the time plot cannot reuse it. Translated by the client
+# (i18n/serverLabels.ts), like the other labels.
+_T_LABELS = {
+    "loudness_zwk": "Loudness N(t)", "loudness_ecma": "Loudness N(t)",
+    "sharpness_din": "Sharpness S(t)", "sharpness_aures": "Sharpness S(t)", "sharpness_bismarck": "Sharpness S(t)", "sharpness_fastl": "Sharpness S(t)",
+    "roughness_dw": "Roughness R(t)", "roughness_ecma": "Roughness R(t)",
+    "fluctuation_strength": "Fluctuation strength F(t)", "fluctuation_ecma": "Fluctuation strength F(t)",
+    "tonality_ecma": "Tonality T(t)",
+    "ipm": "IPM(t)",
+}
 
 
 def _add_statistics(result: Dict[str, Any]) -> None:

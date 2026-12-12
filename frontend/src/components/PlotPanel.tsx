@@ -710,7 +710,7 @@ function MetricView({ sessionId, audioId, metricKey, compareId, compareName, sec
   const ctrlRef = useRef<AbortController | null>(null)
   const [rawData,  setData]    = useState<MetricResult|null>(null)
   // the server names the axes in English; they are shown in the language of the interface
-  const data = useMemo(() => (rawData ? { ...rawData, y_label: serverLabel(rawData.y_label, t), threshold_label: serverLabel(rawData.threshold_label, t) } : null), [rawData, t])
+  const data = useMemo(() => (rawData ? { ...rawData, y_label: serverLabel(rawData.y_label, t), t_label: serverLabel(rawData.t_label, t), threshold_label: serverLabel(rawData.threshold_label, t) } : null), [rawData, t])
   const [dataCmp,  setDataCmp] = useState<MetricResult|null>(null)
   const [err,      setErr]     = useState('')
   const [freqPins, setFreqPins] = useState<{x: number; y: number}[]>([])
@@ -838,7 +838,8 @@ function MetricView({ sessionId, audioId, metricKey, compareId, compareName, sec
     }] : []),
   ] : []
 
-  const timeYLabel = (data.y_label ?? '').split('(')[0].trim() + ` (${data.unit ?? ''})`
+  // The quantity over time has its own name from the server ("Loudness N(t)"); an older result falls back to the axis label cut at the parenthesis
+  const timeYLabel = (data.t_label ?? (data.y_label ?? '').split('(')[0].trim()) + ` (${data.unit ?? ''})`
 
   return (
     <div className="flex flex-col h-full gap-1 overflow-y-auto sm:overflow-visible">

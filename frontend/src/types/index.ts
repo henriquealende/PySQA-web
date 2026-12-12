@@ -82,6 +82,7 @@ export interface MetricResult {
   x_label?: string
   y_axis?: number[]
   y_label?: string
+  t_label?: string                   // name of the quantity over time: "Loudness N(t)"
   plot_type?: 'bar_or_line' | 'bar' | 'line' | 'stem'
   x_scale?: 'log'                   // draw the frequency axis in log scale (TNR, PR, SII)
   prominent?: boolean[]             // TNR / PR: which of the tones are prominent

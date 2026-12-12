@@ -78,7 +78,7 @@ Deployed on Render as one FastAPI service that also serves the built frontend. `
 
 Run from `backend/` with the virtualenv's Python. Server tests start their own server on a port 83xx (they need the whole backend, including `auralization/catalog.json`):
 `test_jobs`, `test_fidelity`, `test_section`, `test_limits`, `test_ids`, `test_export` (149 checks, all must end `FAILS: 0 []`), plus `test_lang` and `test_aural` (needs `h5py`).
-No server: `test_frf`, `test_extra_metrics`, `test_batch_limits`, `test_static_paths`, `test_channels`. `test_aweight.js` and `test_worklet.js` run under Node. `bench_ecma.py` benchmarks the ECMA-418-2 code against the
+No server: `test_frf`, `test_extra_metrics`, `test_batch_limits`, `test_static_paths`, `test_channels`, `test_octave_iec`, `test_spectrum_welch`, `test_spectrogram_cal`, `test_loudness_n5`. `test_aweight.js` and `test_worklet.js` run under Node. `bench_ecma.py` benchmarks the ECMA-418-2 code against the
 package. `archive/` holds one-off diagnostics. When a new metric touches `limits.py`, run at least `test_limits`, `test_section` and `test_extra_metrics`.
 
 ## Hosting limits (Render Standard: 2 GB, 1 CPU, ephemeral disk)
