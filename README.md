@@ -258,6 +258,10 @@ pip install -r requirements.txt
 uvicorn main:app --reload --port 8000
 ```
 
+**Reproducible versions.** `backend/requirements.txt` pins every direct dependency to an exact version (`==`), so a new deploy cannot bring a SciPy or MoSQITo that changes the numbers.
+`backend/requirements-lock.txt` is the full environment, transitive dependencies included, that the tests and the validation page were run with: to reproduce a result exactly, run
+`pip install -r requirements-lock.txt` instead. `GET /api/version` and every export say which versions produced a number. The frontend is pinned by `frontend/package-lock.json` (`npm ci`).
+
 ### Frontend
 ```bash
 cd frontend
@@ -365,7 +369,8 @@ creates, so a restored file comes back under the same id and nothing on screen c
 PySQA web/
 +-- backend/
 |   +-- main.py                  # FastAPI entry point; also serves frontend/dist
-|   +-- requirements.txt
+|   +-- requirements.txt        (direct dependencies, exact versions)
+|   +-- requirements-lock.txt   (full environment, for reproducing results)
 |   +-- routers/
 |   |   +-- audio.py             # Upload, visualisation, psychoacoustic metrics
 |   |   +-- processing.py        # Filter, window, weighting, loudness adj.
