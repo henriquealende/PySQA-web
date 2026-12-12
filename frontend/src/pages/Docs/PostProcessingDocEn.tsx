@@ -889,7 +889,7 @@ export default function PostProcessingDocEn() {
         </UL>
         <Callout kind="warn" title="Domain of validity">
           Each annoyance model was fitted to listeners' judgements for one kind of sound (refrigerators for SIL, aircraft for More, transformers for Di). Outside that kind, use them to compare sounds with each other, not
-          as an absolute annoyance value. The More and Di columns stay empty when a value is missing (fluctuation strength needs at least 1 s, Aures tonality 0.5 s).
+          as an absolute annoyance value. The Batch screen repeats this warning under the table (and on each column name), and the XLSX carries it in the notes and on the Metadata sheet. The More and Di columns stay empty when a value is missing (fluctuation strength needs at least 1 s, Aures tonality 0.5 s).
         </Callout>
         <Section id="l-limites" title="Pass/fail limits" level={3}>
           <P>

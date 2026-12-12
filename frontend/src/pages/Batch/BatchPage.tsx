@@ -10,7 +10,7 @@ import { rankColumn } from '../../utils/stats'
 import { loadLimits, useLimits } from '../../api/limitsApi'
 import ChannelNotice from '../../components/ChannelNotice'
 import type { MetricKey, Section } from '../../types'
-import { ANNOYANCE_NEEDS } from './config'
+import { ANNOYANCE_NEEDS, modelsWithDomain } from './config'
 import BatchProgress from './BatchProgress'
 import FileColumn from './FileColumn'
 import Controls from './Controls'
@@ -196,6 +196,12 @@ export default function BatchPage() {
 
           {rows && !run.busy && (['zwk', 'more', 'di'] as const).some(a => annoyance.includes(a) && rows.some(r => r[`annoyance_${a}`] == null)) && (
             <p className="text-[11px] text-amber-400 bg-amber-400/10 border border-amber-400/30 rounded px-3 py-2">{t('pp.batch.zwkEmpty')}</p>
+          )}
+          {hasRows && modelsWithDomain(annoyance).length > 0 && (
+            <p className="text-[11px] text-amber-300/90 bg-amber-400/5 border border-amber-400/20 rounded px-3 py-2" data-testid="batch-domain">
+              <span className="font-semibold text-amber-400">{t('pp.batch.domainTitle')}</span>{' '}
+              {modelsWithDomain(annoyance).map(k => t('pp.batch.domain.' + k)).join('; ')}{t('pp.batch.domainNote')}
+            </p>
           )}
           {unexplainedFailures.length > 0 && !run.busy && (
             <p className="text-[11px] text-amber-400 bg-amber-400/10 border border-amber-400/30 rounded px-3 py-2">{t('pp.batch.noResult', { list: unexplainedFailures.map(table.keyLabel).join(', ') })}</p>

@@ -3,7 +3,7 @@ import { t } from '../../i18n'
 import { judge, describeLimit, hasLimit, type Verdict } from '../../utils/batchLimits'
 import { correlationMatrix, correlationTest, MIN_FILES_CORRELATION } from '../../utils/stats'
 import type { BatchLimit, BatchRow, FieldType, TonalityPrecision } from '../../types'
-import { isMetricColumn } from './config'
+import { isMetricColumn, modelsWithDomain } from './config'
 import { useStore } from '../../store/useStore'
 import { BINAURAL_METRICS } from '../../utils/channelState'
 import type { Column } from './useBatchTable'
@@ -69,6 +69,8 @@ export async function exportBatchXlsx(c: ExportContext): Promise<void> {
   columns.forEach(col => { cols[c.colHeader(col.key)] = rows.map(r => r[col.key] ?? '') })
   const notes: string[] = []
   if (rows.some(r => r.uncalibrated)) notes.push(t('pp.batch.uncalibratedNote'))
+  const domainText = modelsWithDomain(c.annoyance).map(k => t('pp.batch.domain.' + k)).join('; ')
+  if (domainText) notes.push(`${t('pp.batch.domainTitle')} ${domainText}${t('pp.batch.domainNote')}`)
   const sheet: Record<string, any> = { sheet_name: t('pp.batch.sheetName'), columns: cols }
   if (limited.length) {
     // Cells that pass or fail are coloured in the workbook; the Result column says it in words as well
@@ -101,6 +103,7 @@ export async function exportBatchXlsx(c: ExportContext): Promise<void> {
   if (useStore.getState().binaural && metricKeys.some(k => BINAURAL_METRICS.includes(k))) extra.push([t('pp.meta.binaural'), t('pp.meta.binauralBatch')])
   if (metricKeys.includes('tonality_ecma')) extra.push([t('pp.meta.precision'), t(c.precision === 'fast' ? 'pp.meta.fast' : 'pp.meta.exact')])
   if (c.annoyance.length) extra.push([t('pp.meta.batchModels'), t('pp.meta.silGlobal')])
+  if (domainText) extra.push([t('pp.batch.domainTitle').replace(/[:.]$/, ''), `${domainText}${t('pp.batch.domainNote')}`])
   const withSection = rows.filter(r => r.section)
   if (withSection.length) extra.push([t('pp.meta.section'), withSection.map(r => `${r.name}: ${t('pp.meta.sectionValue', { a: r.section![0], b: r.section![1] })}`).join('; ')])
   if (corr) extra.push([t('batch.xlsx.sheet'), t('batch.xlsx.metaCorr', { n: rows.length })])
