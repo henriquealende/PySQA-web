@@ -4,6 +4,8 @@ import Plot from '../Plot'
 import { useStore } from '../../store/useStore'
 import { SessionExpiredError, isAbort, fetchSpectrogram } from '../../api/audioApi'
 import { useT } from '../../i18n'
+import { channelName } from '../../utils/channels'
+import { channelStamp, selOf } from '../../utils/channelState'
 import type { SpectrogramData, Section } from '../../types'
 import SectionBar, { sectionKey, toSection } from '../SectionBar'
 import { PLOT_CONFIG, BASE_LAYOUT } from './common'
@@ -19,7 +21,7 @@ export default function SpectrogramView({ sessionId, audioId: refId }: { session
   const audioId = picked && cmp.ids.includes(picked) ? picked : refId
   const section = cmp.byId[audioId]?.section ?? null
   const secKey = sectionKey(section)
-  const calKey = `${calibrations[audioId] ?? ''}|${fsVoltages[audioId] ?? ''}`
+  const calKey = `${calibrations[audioId] ?? ''}|${fsVoltages[audioId] ?? ''}|${channelStamp(audioId)}`
   const [data, setData]               = useState<SpectrogramData|null>(null)
   const [err, setErr]                 = useState('')
   const [showSettings, setShowSettings] = useState(false)
@@ -38,7 +40,9 @@ export default function SpectrogramView({ sessionId, audioId: refId }: { session
 
   const handleApply = () => { setSpectrogramParams(pending); setApplied({...pending}); setShowSettings(false) }
   const chooseChannel = (channel: number) => { setSpectrogramParams({ channel }); setApplied(a => ({ ...a, channel })) }
-  const stereo = (useStore.getState().files.find(f => f.audio_id === audioId)?.channels ?? 1) > 1
+  // The channels the file shows (the choice of the sidebar): the toggle picks one of them
+  const nCh = useStore.getState().files.find(f => f.audio_id === audioId)?.channels ?? 1
+  const shown = (selOf(audioId)?.view ?? [0]).map(c => channelName(c, nCh))
   const channel = applied.channel ?? 0
 
   if (err === '__session_expired__') return <SessionExpiredMsg />
@@ -51,7 +55,7 @@ export default function SpectrogramView({ sessionId, audioId: refId }: { session
   return (
     <div className="plot-fill w-full">
       <GearButton onClick={() => { setPending({...applied}); setShowSettings(!showSettings) }} />
-      {stereo && <ChannelToggle channel={channel} onChange={chooseChannel} />}
+      {shown.length > 1 && <ChannelToggle channel={Math.min(channel, shown.length - 1)} names={shown} onChange={chooseChannel} />}
       {cmp.multi && (
         <div className="absolute left-0 right-9 top-7 z-10 flex gap-1 overflow-x-auto px-1" role="group" aria-label={t('cmp.spectrogramOf')} data-testid="spectrogram-files">
           {cmp.list.map(f => (

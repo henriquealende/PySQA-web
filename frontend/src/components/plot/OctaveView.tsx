@@ -3,6 +3,8 @@ import Plot from '../Plot'
 import { useStore } from '../../store/useStore'
 import { fetchOctave } from '../../api/audioApi'
 import { useT } from '../../i18n'
+import { channelLabel } from '../../utils/channels'
+import { channelStamp } from '../../utils/channelState'
 import { LEGEND_INSIDE } from '../plotLegend'
 import type { OctaveData, Section } from '../../types'
 import { sectionKey } from '../SectionBar'
@@ -27,7 +29,7 @@ export default function OctaveView({ sessionId, audioId }: { sessionId: string; 
   const [pending, setPending]         = useState(octaveWeighting)
 
   // Every file of the comparison, each with its own calibration and its own section
-  const slots = useMultiFetch(cmp.ids, id => `${sessionId}|${octaveWeighting}|${calibrations[id] ?? ''}|${fsVoltages[id] ?? ''}|${sectionKey(cmp.byId[id]?.section ?? null)}`,
+  const slots = useMultiFetch(cmp.ids, id => `${sessionId}|${octaveWeighting}|${calibrations[id] ?? ''}|${fsVoltages[id] ?? ''}|${channelStamp(id)}|${sectionKey(cmp.byId[id]?.section ?? null)}`,
     (id, signal) => fetchOctave(sessionId, id, octaveWeighting, cmp.byId[id]?.section ?? null, signal))
   const data = slotData(slots[audioId])
   const mainErr = slots[audioId]?.status === 'error' ? slots[audioId] : null
@@ -47,8 +49,8 @@ export default function OctaveView({ sessionId, audioId }: { sessionId: string; 
   // which inverted the chart). Several files: one line per file, which stays readable with eight of them where grouped bars do not.
   const first = (d: OctaveData) => (d.channels && d.channels.length > 1 ? d.channels[0].levels_db : d.levels_db)
   const octCurves = data?.channels && data.channels.length > 1
-    ? data.channels.map((c, i) => ({ levels: c.levels_db, color: i === 0 ? C_ORANGE : C_RIGHT, name: t(i === 0 ? 'plot.trace.left' : 'plot.trace.right') }))
-    : [{ levels: data?.levels_db ?? [], color: C_ORANGE, name: t('plot.trace.rms') }]
+    ? data.channels.map((c, i) => ({ levels: c.levels_db, color: i === 0 ? C_ORANGE : C_RIGHT, name: channelLabel(c.name, t) }))
+    : [{ levels: data?.levels_db ?? [], color: C_ORANGE, name: data?.channel_name ? channelLabel(data.channel_name, t) : t('plot.trace.rms') }]
   const lineCurves = data ? cmp.list.flatMap((f, fi) => {
     const d = slotData(slots[f.id])
     if (!d || hidden.has(f.id)) return []
@@ -59,7 +61,7 @@ export default function OctaveView({ sessionId, audioId }: { sessionId: string; 
       const diff = deltaByCentre(data.centres_hz, first(data), d.centres_hz, first(d))      // matched by band centre
       return [{ ...base, x: data.centres_hz.map(String), y: diff, name: `${f.letter} − A`, connectgaps: false, hovertemplate: '%{x} Hz — %{y:.2f} dB<extra></extra>' }]
     }
-    const chans = d.channels && d.channels.length > 1 ? d.channels.map((c, i) => ({ y: c.levels_db, tag: i === 0 ? ' · L' : ' · R', dot: i === 1 })) : [{ y: d.levels_db, tag: '', dot: false }]
+    const chans = d.channels && d.channels.length > 1 ? d.channels.map((c, i) => ({ y: c.levels_db, tag: ` · ${c.name}`, dot: i === 1 })) : [{ y: d.levels_db, tag: d.channel_name ? ` · ${d.channel_name}` : '', dot: false }]
     return chans.map(c => ({ ...base, ...(c.dot ? { line: { ...base.line, dash: 'dot' as const } } : {}), y: c.y, name: `${f.letter} · ${f.short}${c.tag}`,
       hovertemplate: `%{x} Hz — %{y:.1f} ${unitOf(octaveWeighting, d.calibrated ?? false)}<extra></extra>` }))
   }) : []

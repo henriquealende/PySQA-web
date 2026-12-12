@@ -1,7 +1,7 @@
 import { exportXlsx } from '../../api/exportApi'
 import { t } from '../../i18n'
 import { judge, describeLimit, hasLimit, type Verdict } from '../../utils/batchLimits'
-import { correlationMatrix, MIN_FILES_CORRELATION } from '../../utils/stats'
+import { correlationMatrix, correlationTest, MIN_FILES_CORRELATION } from '../../utils/stats'
 import type { BatchLimit, BatchRow, FieldType, TonalityPrecision } from '../../types'
 import { isMetricColumn } from './config'
 import type { Column } from './useBatchTable'
@@ -28,6 +28,12 @@ export function correlationSheet(rows: BatchRow[], columns: Column[]): Record<st
   block(t('batch.corr.pearson'), P.r)
   block(t('batch.corr.spearman'), S.r)
   block(t('batch.xlsx.pairs'), P.n.map(l => l.map(v => v)) as any)
+  // p-values (two-sided t test) of both coefficients and the Fisher 95 % interval of Pearson's r; the diagonal has none.
+  block(t('batch.xlsx.pValue', { m: t('batch.corr.pearson') }), P.p)
+  block(t('batch.xlsx.pValue', { m: t('batch.corr.spearman') }), S.p)
+  const ci = (side: 0 | 1) => P.r.map((line, i) => line.map((v, j) => (i === j ? null : correlationTest(v, P.n[i][j], 'pearson')?.ci?.[side] ?? null)))
+  block(t('batch.xlsx.ciLow'), ci(0))
+  block(t('batch.xlsx.ciHigh'), ci(1))
   const notes = [t('batch.xlsx.corrNote', { n: rows.length })]
   if (rows.length < MIN_FILES_CORRELATION) notes.push(t('batch.corr.fewFiles', { n: rows.length, min: MIN_FILES_CORRELATION }))
   notes.push(t('batch.corr.note'))
@@ -56,6 +62,7 @@ export async function exportBatchXlsx(c: ExportContext): Promise<void> {
   const { rows, columns, verdicts, limits, limited } = c
   const cols: Record<string, any[]> = { [t('pp.batch.colFile')]: rows.map(r => r.name) }
   if (rows.some(r => r.section)) cols[t('pp.batch.colSection')] = rows.map(r => r.section ? `${r.section[0]}-${r.section[1]}` : t('pp.batch.wholeFile'))
+  if (rows.some(r => r.channel)) cols[t('pp.batch.colChannel')] = rows.map(r => r.channel ?? '')
   cols[t('pp.batch.colCalibration')] = rows.map(r => r.uncalibrated ? t('pp.batch.notCalibrated') : `${Number(Number(r.calSens).toPrecision(4))} mV/Pa`)
   columns.forEach(col => { cols[c.colHeader(col.key)] = rows.map(r => r[col.key] ?? '') })
   const notes: string[] = []
@@ -94,5 +101,5 @@ export async function exportBatchXlsx(c: ExportContext): Promise<void> {
   const withSection = rows.filter(r => r.section)
   if (withSection.length) extra.push([t('pp.meta.section'), withSection.map(r => `${r.name}: ${t('pp.meta.sectionValue', { a: r.section![0], b: r.section![1] })}`).join('; ')])
   if (corr) extra.push([t('batch.xlsx.sheet'), t('batch.xlsx.metaCorr', { n: rows.length })])
-  await exportXlsx(c.sessionId, rows.map(r => r.audio_id), sheets, 'pysqa_export.xlsx', { metric_keys: metricKeys, view: 'batch', extra })
+  await exportXlsx(c.sessionId, rows.map(r => r.audio_id), sheets, 'pysqa_export.xlsx', { metric_keys: metricKeys, view: 'batch', extra, channels: Object.fromEntries(rows.filter(r => r.channel).map(r => [r.audio_id, [r.channelIndex ?? 0]])) })
 }

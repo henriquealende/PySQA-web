@@ -17,6 +17,8 @@ export interface FileSetup {
   /** Full-scale voltage of that calibration, in volts. Files saved before it existed have none, and mean 1 V. */
   fs_voltage: number
   section: Section | null
+  /** The channel the metrics use and the channels the charts show (0-based). Absent: channel 0 and the first two. */
+  channels?: { metric: number; view: number[] }
 }
 
 /** The comparison on screen, by file name (ids change between sessions): the reference A, the files compared with it (B, C ...) and the delta mode. */
@@ -64,6 +66,7 @@ const VIEW_MODES: ViewMode[] = ['normal', 'spectrogram', 'octave', 'envelope']
 const METRICS: MetricKey[] = [
   'none', 'loudness_zwk', 'loudness_ecma', 'sharpness_din', 'roughness_dw', 'roughness_ecma', 'tonality_ecma', 'ipm',
   'sharpness_aures', 'sharpness_bismarck', 'sharpness_fastl', 'tnr_ecma', 'pr_ecma', 'sii_ansi', 'fluctuation_ecma',
+  'level_laf', 'level_las', 'modulation_spectrum',
 ]
 const ANNOYANCE = ['sil', 'zwk']
 
@@ -82,6 +85,7 @@ export function buildConfig(s: {
   loudnessMethod: LoudnessMethod; batchStats: Record<string, BatchStat>
   files: { audio_id: string; name: string; role?: 'calibrator' }[]
   calibrations: Record<string, number | null>; fsVoltages?: Record<string, number>; sections: Record<string, Section | undefined>
+  channelSel?: Record<string, { metric: number; view: number[] }>
   selectedId?: string | null; compareIds?: string[]; deltaMode?: boolean
 }): AnalysisConfig {
   const nameOf = (id: string | null | undefined) => s.files.find(f => f.audio_id === id)?.name ?? null
@@ -100,6 +104,7 @@ export function buildConfig(s: {
       calibration_mv_pa: s.calibrations[f.audio_id] ?? null,
       fs_voltage: s.calibrations[f.audio_id] != null ? (s.fsVoltages?.[f.audio_id] ?? 1) : 1,
       section: s.sections[f.audio_id] ?? null,
+      ...(s.channelSel?.[f.audio_id] ? { channels: { metric: s.channelSel[f.audio_id].metric, view: [...s.channelSel[f.audio_id].view] } } : {}),
     })),
     compare: {
       reference: nameOf(s.selectedId),
@@ -192,7 +197,11 @@ export function parseConfig(text: string, current: { spectrogram: SpectrogramPar
       const fsv = num(f.fs_voltage)       // absent in files saved before the voltage was kept: 1 V
       const sec = Array.isArray(f.section) && f.section.length === 2 && num(f.section[0]) != null && num(f.section[1]) != null
         && f.section[1] > f.section[0] ? [f.section[0], f.section[1]] as Section : null
-      files.push({ name: f.name, calibration_mv_pa: cal != null && cal > 0 ? cal : null, fs_voltage: fsv != null && fsv > 0 ? fsv : 1, section: sec })
+      const ch = isObj(f.channels) ? f.channels : null
+      const isIdx = (x: unknown): x is number => typeof x === 'number' && Number.isInteger(x) && x >= 0 && x < 1024
+      const view = ch && Array.isArray(ch.view) ? [...new Set(ch.view.filter(isIdx))].slice(0, 2) : []
+      const channels = ch && isIdx(ch.metric) && view.length ? { metric: ch.metric, view } : undefined      // a file with fewer channels is corrected when it is applied
+      files.push({ name: f.name, calibration_mv_pa: cal != null && cal > 0 ? cal : null, fs_voltage: fsv != null && fsv > 0 ? fsv : 1, section: sec, ...(channels ? { channels } : {}) })
     }
   }
 

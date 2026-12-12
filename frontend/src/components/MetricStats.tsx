@@ -12,6 +12,7 @@ export function letter(metricKey: string): string {
   if (metricKey.startsWith('loudness')) return 'N'
   if (metricKey.startsWith('sharpness')) return 'S'
   if (metricKey.startsWith('roughness')) return 'R'
+  if (metricKey.startsWith('level_')) return 'L'
   return 'P'
 }
 
@@ -30,6 +31,8 @@ export function fmt(v: number, locale: string): string {
 export default function MetricStats({ rows, metricKey }: { rows: Row[]; metricKey: string }) {
   const t = useT()
   const L = letter(metricKey)
+  // A sound level in dB is averaged as energy (LAeq, on the result card), never as numbers: the arithmetic mean and deviation of dB values are left out
+  const showMean = !metricKey.startsWith('level_')
   const locale = currentLocale()
   const [open, setOpen] = useState(() => window.matchMedia('(min-width: 640px)').matches)
   const [copied, setCopied] = useState(false)
@@ -68,8 +71,8 @@ export default function MetricStats({ rows, metricKey }: { rows: Row[]; metricKe
             <thead>
               <tr className="border-b border-border">
                 <th className="px-2 py-1 text-left font-medium text-muted">{rows.length > 1 ? t('plot.stats.file') : ''}</th>
-                <th className={th}>{t('plot.stats.mean')}</th>
-                <th className={th}>{t('plot.stats.std')}</th>
+                {showMean && <th className={th}>{t('plot.stats.mean')}</th>}
+                {showMean && <th className={th}>{t('plot.stats.std')}</th>}
                 <th className={th}>{t('plot.stats.min')}</th>
                 <th className={th}>{t('plot.stats.max')}</th>
                 <th className={th} title={t('plot.stats.tMaxTitle')}>{t('plot.stats.tMax')}</th>
@@ -80,8 +83,8 @@ export default function MetricStats({ rows, metricKey }: { rows: Row[]; metricKe
               {rows.map(r => (
                 <tr key={r.name}>
                   <td className="px-2 py-1 text-left max-w-[10rem] truncate" style={{ color: r.color }} title={r.name}>{r.name}</td>
-                  <td className={td}>{fmt(r.stats.mean, locale)}</td>
-                  <td className={td}>{fmt(r.stats.std, locale)}</td>
+                  {showMean && <td className={td}>{fmt(r.stats.mean, locale)}</td>}
+                  {showMean && <td className={td}>{fmt(r.stats.std, locale)}</td>}
                   <td className={td}>{fmt(r.stats.min, locale)}</td>
                   <td className={td}>{fmt(r.stats.max, locale)}</td>
                   <td className={td}>{r.stats.t_max.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} s</td>

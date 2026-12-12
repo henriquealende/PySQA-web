@@ -1,6 +1,7 @@
 import { Loader2, Settings } from 'lucide-react'
 import { useStore } from '../../store/useStore'
 import { useT } from '../../i18n'
+import { AUDIO_EXT_RE } from '../../utils/audioFormats'
 
 // ─── Helper components ───────────────────────────────────────────────────────
 export function Spinner() {
@@ -61,7 +62,7 @@ export function CompareBadge({ name, color }: { name: string; color: string }) {
     <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[11px]"
       style={{ borderColor: color + '60', background: color + '15', color }}>
       <span className="w-2 h-2 rounded-full shrink-0" style={{ background: color }} />
-      {name.replace(/\.wav$/i, '')}
+      {name.replace(AUDIO_EXT_RE, '')}
     </div>
   )
 }
@@ -142,15 +143,15 @@ export function UncalibratedBadge() {
 }
 
 
-/** Left / right switch for the charts that show one channel at a time (the spectrogram). */
-export function ChannelToggle({ channel, onChange }: { channel: number; onChange: (c: number) => void }) {
+/** Switch between the channels shown, for the charts that draw one channel at a time (the spectrogram): "L" / "R", or "1" / "3" ... */
+export function ChannelToggle({ channel, names, onChange }: { channel: number; names: string[]; onChange: (c: number) => void }) {
   const t = useT()
   return (
     <div className="absolute top-1 left-14 z-10 flex rounded border border-border overflow-hidden text-[11px]" role="group" aria-label={t('plot.channel.aria')}>
-      {[0, 1].map(c => (
+      {names.map((nm, c) => (
         <button key={c} onClick={() => onChange(c)} aria-pressed={channel === c}
           className={`px-2 py-0.5 transition-colors ${channel === c ? 'bg-teal/20 text-teal' : 'bg-panel/80 text-muted hover:text-white'}`}>
-          {c === 0 ? 'L' : 'R'}
+          {nm}
         </button>
       ))}
     </div>

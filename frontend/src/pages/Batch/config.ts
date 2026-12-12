@@ -16,6 +16,9 @@ export const BATCH_METRICS: { key: MetricKey; label: string; short: string; unit
   { key: 'pr_ecma',              label: 'PR ECMA-74',      short: 'PR',           unit: 'dB' },
   { key: 'sii_ansi',             label: 'SII ANSI S3.5',   short: 'SII',          unit: '' },
   { key: 'ipm',                  label: 'IPM',             short: 'IPM',          unit: 'dB' },
+  { key: 'level_laf',            label: 'LAeq (LAF)',      short: 'LAeq (F)',     unit: 'dB' },
+  { key: 'level_las',            label: 'LAeq (LAS)',      short: 'LAeq (S)',     unit: 'dB' },
+  { key: 'modulation_spectrum',  label: 'Modulation depth', short: 'm',           unit: '' },
 ]
 
 export const ANNOYANCE_MODELS = [

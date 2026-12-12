@@ -5,6 +5,7 @@ import { setCalibration as apiSetCalibration } from '../api/audioApi'
 import { downloadBlob } from '../api/exportApi'
 import { buildConfig, parseConfig, ConfigError } from '../utils/analysisConfig'
 import { toast } from '../store/useToast'
+import { normalizeSel } from '../utils/channels'
 import { useT } from '../i18n'
 
 /** Saves the analysis set-up to a .json file and loads it back (view, metric, options, batch limits, comparison, calibration and section per file). */
@@ -56,6 +57,7 @@ export default function ConfigMenu() {
           } catch { calFailed++ }
         }
         if (fs.section) useStore.getState().setSection(f.audio_id, fs.section)
+        if (fs.channels && f.channels > 1) useStore.getState().setChannelSel(f.audio_id, normalizeSel(fs.channels, f.channels))
       }
       // The comparison: the reference is selected and the other files are compared with it (those that are in the list)
       const st = useStore.getState()

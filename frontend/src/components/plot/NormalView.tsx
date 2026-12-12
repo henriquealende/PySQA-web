@@ -7,6 +7,8 @@ import { useCompare } from '../../hooks/useCompare'
 import { useMultiFetch, slotData } from '../../hooks/useMultiFetch'
 import { deltaOnAxis } from '../../utils/compare'
 import { useT } from '../../i18n'
+import { channelLabel } from '../../utils/channels'
+import { channelStamp } from '../../utils/channelState'
 import { LEGEND_INSIDE } from '../plotLegend'
 import type { WaveformData, SpectrumData, Section } from '../../types'
 import SectionBar, { sectionKey, toSection } from '../SectionBar'
@@ -96,7 +98,7 @@ export default function NormalView({ sessionId, audioId, section }: {
   useEffect(() => { setSpPins([]); setWfPins([]) }, [sessionId, audioId])
 
   // Every file of the comparison is loaded in parallel; each one keeps its own calibration and its own section
-  const calStamp = (id: string) => `${sessionId}|${calibrations[id] ?? ''}|${fsVoltages[id] ?? ''}`
+  const calStamp = (id: string) => `${sessionId}|${calibrations[id] ?? ''}|${fsVoltages[id] ?? ''}|${channelStamp(id)}`
   const wfSlots = useMultiFetch(cmp.ids, calStamp, (id, signal) => fetchWaveform(sessionId, id, signal))
   const spSlots = useMultiFetch(cmp.ids, id => `${calStamp(id)}|${sectionKey(cmp.byId[id]?.section ?? null)}|${spKey}`,
     (id, signal) => fetchSpectrum(sessionId, id, cmp.byId[id]?.section ?? null, spectrumParams, signal))
@@ -117,13 +119,13 @@ export default function NormalView({ sessionId, audioId, section }: {
   const wfTraces = (f: typeof cmp.list[number], d: WaveformData): Plotly.Data[] => {
     const stereo = !!d.channels && d.channels.length > 1
     const curves = stereo
-      ? d.channels!.map((c, i) => ({ y: c.amplitude, color: i === 0 ? C_TEAL : C_VIOLET, tag: i === 0 ? 'L' : 'R', dot: i === 1 }))
-      : [{ y: d.amplitude, color: C_TEAL, tag: '', dot: false }]
+      ? d.channels!.map((c, i) => ({ y: c.amplitude, color: i === 0 ? C_TEAL : C_VIOLET, tag: c.name, dot: i === 1 }))
+      : [{ y: d.amplitude, color: C_TEAL, tag: d.channel_name ?? '', dot: false }]
     return curves.map(c => ({
       x: d.t, y: c.y, type: 'scatter' as const, mode: 'lines' as const,
       line: cmp.multi ? { color: f.color, width: 1, ...(c.dot ? { dash: 'dot' as const } : {}) } : { color: c.color, width: 1 },
       opacity: cmp.multi ? 0.6 : 1,
-      name: cmp.multi ? `${f.letter} · ${f.short}${c.tag ? ` · ${c.tag}` : ''}` : c.tag ? t(c.tag === 'L' ? 'plot.trace.left' : 'plot.trace.right') : t('plot.trace.waveform'),
+      name: cmp.multi ? `${f.letter} · ${f.short}${c.tag ? ` · ${c.tag}` : ''}` : c.tag ? channelLabel(c.tag, t) : t('plot.trace.waveform'),
       hovertemplate: '%{x:.3f} s — %{y:.4f}<extra></extra>',
     }))
   }
@@ -141,8 +143,8 @@ export default function NormalView({ sessionId, audioId, section }: {
   // A file with two channels draws one curve each (left orange, right blue); a mono file draws one.
   const stereo = !!sp.channels && sp.channels.length > 1
   const spCurves = stereo
-    ? sp.channels!.map((c, i) => ({ y: c.magnitude_db, color: i === 0 ? C_ORANGE : C_RIGHT, name: t(i === 0 ? 'plot.trace.left' : 'plot.trace.right') }))
-    : [{ y: sp.magnitude_db, color: C_ORANGE, name: t('plot.trace.spectrum') }]
+    ? sp.channels!.map((c, i) => ({ y: c.magnitude_db, color: i === 0 ? C_ORANGE : C_RIGHT, name: channelLabel(c.name, t) }))
+    : [{ y: sp.magnitude_db, color: C_ORANGE, name: sp.channel_name ? channelLabel(sp.channel_name, t) : t('plot.trace.spectrum') }]
   const firstCurve = (d: SpectrumData) => (d.channels && d.channels.length > 1 ? d.channels[0].magnitude_db : d.magnitude_db)
   const spUnits = new Set(cmp.list.flatMap(f => { const d = slotData(spSlots[f.id]); return d ? [d.unit ?? (d.calibrated ? 'dB SPL' : 'dBFS')] : [] }))
   const mixedUnits = cmp.multi && spUnits.size > 1
@@ -163,7 +165,7 @@ export default function NormalView({ sessionId, audioId, section }: {
           const diff = deltaOnAxis(sp.freqs, firstCurve(sp), d.freqs, firstCurve(d))
           return [{ ...base, x: sp.freqs, y: diff, name: `${f.letter} − A`, hovertemplate: spHover('dB') }]
         }
-        const chans = d.channels && d.channels.length > 1 ? d.channels.map((c, i) => ({ y: c.magnitude_db, tag: i === 0 ? ' · L' : ' · R', dot: i === 1 })) : [{ y: d.magnitude_db, tag: '', dot: false }]
+        const chans = d.channels && d.channels.length > 1 ? d.channels.map((c, i) => ({ y: c.magnitude_db, tag: ` · ${c.name}`, dot: i === 1 })) : [{ y: d.magnitude_db, tag: d.channel_name ? ` · ${d.channel_name}` : '', dot: false }]
         return chans.map(c => ({ ...base, ...(c.dot ? { line: { ...base.line, dash: 'dot' as const } } : {}), x: d.freqs, y: c.y, name: `${f.letter} · ${f.short}${c.tag}`, hovertemplate: spHover(d.unit ?? (d.calibrated ? 'dB SPL' : 'dBFS')) }))
       })
 
@@ -173,7 +175,7 @@ export default function NormalView({ sessionId, audioId, section }: {
     const chans = data.channels && data.channels.length > 1 ? data.channels : null
     return chans
       ? chans.flatMap((c, i) => c.stats ? [{ name: `${name} · ${c.name}`, color: colors[i] ?? colors[0], stats: c.stats }] : [])
-      : data.stats ? [{ name, color: colors[0], stats: data.stats }] : []
+      : data.stats ? [{ name: data.channel_name ? `${name} · ${data.channel_name}` : name, color: colors[0], stats: data.stats }] : []
   }
   const fileName = cmp.ref?.name ?? ''
   const waveStatRows = cmp.multi

@@ -36,6 +36,34 @@ const flat = S.linearFit([1, 2, 3], [4, 4, 4])
 check('constant y fitted exactly: R2 = 1, slope 0', flat.slope === 0 && flat.r2 === 1)
 check('perfect negative line: r = -1', close(S.pearson([1, 2, 3, 4], [8, 6, 4, 2]), -1, 1e-12))
 
+// ── p-values and confidence intervals ──
+// Constants from a one-off scipy script (scipy.stats.pearsonr(...).pvalue and .confidence_interval(0.95), spearmanr(...).pvalue, 2*t.sf(|t|, df)).
+// Spearman's p in scipy is the same t approximation used here.
+const relClose = (a, b, tol) => Math.abs(a - b) <= tol * Math.abs(b)
+for (const [t, df, ref] of [[0.5, 1, 0.7048327646991335], [2.0, 5, 0.10193947882985835], [-1.3, 10, 0.2227658172068446], [3.5, 30, 0.0014768074376442532], [10, 3, 0.0021283990584141503], [0.1, 2, 0.9294654384141402]])
+  check(`two-sided t p (t=${t}, df=${df}) = scipy ${ref}`, relClose(S.tTwoSidedP(t, df), ref, 1e-9), S.tTwoSidedP(t, df))
+const tp = S.correlationTest(S.pearson(x, y), x.length, 'pearson')
+check('pearson p (scipy 8.090111318318679e-06)', relClose(tp.p, 8.090111318318679e-06, 1e-8), tp.p)
+check('pearson CI (scipy 0.9172362285685758, 0.9974120451237696)', close(tp.ci[0], 0.9172362285685758, 1e-8) && close(tp.ci[1], 0.9974120451237696, 1e-8), tp.ci)
+const sp = S.correlationTest(S.spearman(x, y), x.length, 'spearman')
+check('spearman p (scipy 0.000260400024387251)', relClose(sp.p, 0.000260400024387251, 1e-8), sp.p)
+check('spearman has no CI', sp.ci === null)
+const tt = S.correlationTest(S.pearson(a, b), a.length, 'pearson')
+check('pearson with ties p (4.218655328732482e-09)', relClose(tt.p, 4.218655328732482e-09, 1e-7), tt.p)
+check('pearson with ties CI (0.9756710541807072, 0.9987286453373666)', close(tt.ci[0], 0.9756710541807072, 1e-8) && close(tt.ci[1], 0.9987286453373666, 1e-8), tt.ci)
+check('spearman with ties p (4.852260132613185e-07)', relClose(S.correlationTest(S.spearman(a, b), a.length, 'spearman').p, 4.852260132613185e-07, 1e-7))
+const uv = S.correlationTest(S.pearson(u, v), u.length, 'pearson')
+check('u/v p (0.0006620372102587688) and CI (0.8141915890220783, 0.9977860620814323)', relClose(uv.p, 0.0006620372102587688, 1e-8) && close(uv.ci[0], 0.8141915890220783, 1e-8) && close(uv.ci[1], 0.9977860620814323, 1e-8))
+const wx = [1, 2, 3, 4, 5, 6, 7], wy = [3, 1, 4, 1, 5, 9, 2]
+const wk = S.correlationTest(S.pearson(wx, wy), 7, 'pearson')
+check('weak correlation: p 0.3963884814333045, CI (-0.520032596174709, 0.8817502956105201)', close(wk.p, 0.3963884814333045, 1e-9) && close(wk.ci[0], -0.520032596174709, 1e-8) && close(wk.ci[1], 0.8817502956105201, 1e-8), wk)
+check('weak spearman p (0.477885479739931)', close(S.correlationTest(S.spearman(wx, wy), 7, 'spearman').p, 0.477885479739931, 1e-9))
+check('n < 3: no test; r = 1: p = 0', S.correlationTest(0.5, 2) === null && S.correlationTest(null, 10) === null && S.correlationTest(1, 5).p === 0)
+check('n = 3: p only, no CI', S.correlationTest(0.9, 3).ci === null && S.correlationTest(0.9, 3).p > 0)
+check('incomplete beta symmetry I_x(a,b) = 1 - I_(1-x)(b,a)', close(S.incompleteBeta(0.3, 2.5, 4), 1 - S.incompleteBeta(0.7, 4, 2.5), 1e-12))
+check('Bonferroni: 0.05 / 10 = 0.005', close(S.bonferroniAlpha(10), 0.005, 1e-15))
+check('formatP', S.formatP(0.00004) === '< 0.001' && S.formatP(0.0456) === '0.046')
+
 // ── Matrix (np.corrcoef and scipy.stats.spearmanr of a 6 x 4 table) ──
 const M = [[12.041, 14.889, 6.254, 0.716], [9.547, 19.569, -1.06, 0.884], [9.135, 26.646, 5.677, 0.824], [9.719, 18.664, 1.835, 0.805], [10.482, 19.523, 7.873, 0.9], [10.024, 23.092, 6.635, 0.747]]
 const cols = [0, 1, 2, 3].map(j => M.map(r => r[j]))

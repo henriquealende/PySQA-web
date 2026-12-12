@@ -7,6 +7,8 @@ import { clearCalibration as apiClearCalibration, deleteAudio, measureCalibrator
 import { analysisFiles, calibratorFiles } from '../utils/fileRoles'
 import { applyCalibration } from '../utils/applyCalibration'
 import type { AudioFile } from '../types'
+import { metricChannel } from '../utils/channelState'
+import { AUDIO_ACCEPT, AUDIO_EXT_RE, isAudioName } from '../utils/audioFormats'
 
 const inputCls = 'w-full min-w-0 bg-panel border border-field rounded px-2 py-0.5 text-xs text-white placeholder:text-muted/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal'
 const num = (s: string) => { const v = parseFloat(s.replace(',', '.')); return Number.isFinite(v) ? v : NaN }
@@ -39,7 +41,7 @@ export default function CalibrationSection({ onUpload }: { onUpload: (files: Fil
   if (!selectedId) return null
   const current = calibrations[selectedId] ?? null
   const currentFs = fsVoltages[selectedId] ?? 1
-  const selName = files.find(f => f.audio_id === selectedId)?.name.replace(/\.wav$/i, '') ?? ''
+  const selName = files.find(f => f.audio_id === selectedId)?.name.replace(AUDIO_EXT_RE, '') ?? ''
   const srcId = allFiles.some(f => f.audio_id === src) ? src : selectedId
   const levelDb = preset === 'other' ? num(level) : Number(preset)
 
@@ -86,13 +88,13 @@ export default function CalibrationSection({ onUpload }: { onUpload: (files: Fil
     const f = num(freq), v = num(fsv)
     if (!(levelDb > 0) || !(f > 0) || !(v > 0)) { setMeasErr(t('pp.cal.fromCalBad')); return }
     setBusy(true); setMeasErr(''); setMeas(null)
-    try { setMeas(await measureCalibrator(sessionId, srcId, { levelDb, freqHz: f, fsVoltage: v })) }
+    try { setMeas(await measureCalibrator(sessionId, srcId, { levelDb, freqHz: f, fsVoltage: v, channel: metricChannel(srcId) })) }
     catch (e: any) { setMeasErr(e.message) }
     finally { setBusy(false) }
   }
 
   const upload = async (list: FileList | null) => {
-    const wavs = Array.from(list ?? []).filter(f => f.name.toLowerCase().endsWith('.wav')).slice(0, 1)
+    const wavs = Array.from(list ?? []).filter(f => isAudioName(f.name)).slice(0, 1)
     if (!wavs.length) return
     const up = await onUpload(wavs, { role: 'calibrator' })     // not an analysis file: kept out of the list, Batch and the exports
     if (up[0]) { setSrc(up[0].audio_id); setMeas(null); setMeasErr('') }
@@ -155,16 +157,16 @@ export default function CalibrationSection({ onUpload }: { onUpload: (files: Fil
               <select value={srcId} onChange={e => { setSrc(e.target.value); setMeas(null) }} className={inputCls} aria-label={t('pp.cal.fromFile')} data-testid="cal-src">
                 {calibrators.length > 0 && (
                   <optgroup label={t('pp.cal.calRecordings')}>
-                    {calibrators.map(f => <option key={f.audio_id} value={f.audio_id}>{f.name.replace(/\.wav$/i, '')}</option>)}
+                    {calibrators.map(f => <option key={f.audio_id} value={f.audio_id}>{f.name.replace(AUDIO_EXT_RE, '')}</option>)}
                   </optgroup>
                 )}
                 <optgroup label={t('pp.cal.analysisFiles')}>
-                  {files.map(f => <option key={f.audio_id} value={f.audio_id}>{f.name.replace(/\.wav$/i, '')}</option>)}
+                  {files.map(f => <option key={f.audio_id} value={f.audio_id}>{f.name.replace(AUDIO_EXT_RE, '')}</option>)}
                 </optgroup>
               </select>
               <label className="btn btn-secondary btn-sm !px-2 cursor-pointer" title={t('pp.cal.upload')}>
                 <Upload size={13} aria-hidden="true" /><span className="sr-only">{t('pp.cal.upload')}</span>
-                <input ref={fileInput} type="file" accept=".wav" className="hidden" onChange={e => void upload(e.target.files)} data-testid="cal-upload" />
+                <input ref={fileInput} type="file" accept={AUDIO_ACCEPT} className="hidden" onChange={e => void upload(e.target.files)} data-testid="cal-upload" />
               </label>
             </div>
           </div>
@@ -176,7 +178,7 @@ export default function CalibrationSection({ onUpload }: { onUpload: (files: Fil
                   <li key={f.audio_id} className="flex items-center gap-1.5 rounded border border-border bg-panel px-2 py-1 text-[11px]">
                     <button onClick={() => { setSrc(f.audio_id); setMeas(null) }} aria-pressed={srcId === f.audio_id} title={f.name}
                       className={`min-w-0 flex-1 truncate text-left ${srcId === f.audio_id ? 'text-teal' : 'text-slate-200 hover:text-white'}`}>
-                      {f.name.replace(/\.wav$/i, '')}
+                      {f.name.replace(AUDIO_EXT_RE, '')}
                     </button>
                     <span className="shrink-0 text-muted tabular-nums">{f.duration_s.toFixed(1)} s</span>
                     <button onClick={() => void removeCalibrator(f.audio_id)} aria-label={t('pp.list.remove')} title={t('pp.list.remove')}

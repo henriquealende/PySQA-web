@@ -20,6 +20,7 @@ import HeadphoneSection from './HeadphoneSection'
 import LevelSection from './LevelSection'
 import NoiseSection from './NoiseSection'
 import ScenesBar from './ScenesBar'
+import { AUDIO_EXT_RE } from '../../utils/audioFormats'
 
 const STEPS: StepId[] = ['environment', 'hrtf', 'noise', 'headphone', 'level']
 
@@ -233,7 +234,7 @@ export default function AuralizationPage() {
                     className={clsx('w-full text-left rounded px-3 py-2 border text-xs transition-colors',
                       f.audio_id === sourceId ? 'bg-teal/15 border-teal/40' : 'bg-panel border-border hover:border-teal/30')}
                   >
-                    <span className="block font-semibold truncate" title={f.name}>{f.name.replace(/\.wav$/i, '')}</span>
+                    <span className="block font-semibold truncate" title={f.name}>{f.name.replace(AUDIO_EXT_RE, '')}</span>
                     <span className="text-[11px] text-muted">
                       {fmt(f.duration_s)} s · {f.sample_rate / 1000} kHz · {f.channels === 1 ? 'Mono' : t('pp.list.stereo')}
                     </span>
@@ -249,7 +250,7 @@ export default function AuralizationPage() {
       <main className="flex-1 flex flex-col overflow-hidden">
         <div className="flex-1 overflow-y-auto">
         <div className="mx-auto max-w-5xl p-6 space-y-5">
-          <Stepper phases={[source ? 'ok' : 'on', source ? 'on' : 'off', lastRender ? 'ok' : 'off']} sourceName={source ? source.name.replace(/\.wav$/i, '') : undefined} />
+          <Stepper phases={[source ? 'ok' : 'on', source ? 'on' : 'off', lastRender ? 'ok' : 'off']} sourceName={source ? source.name.replace(AUDIO_EXT_RE, '') : undefined} />
 
           {!source && (
             <section className="mx-auto max-w-xl pt-10 space-y-4 text-center" aria-labelledby="aur-empty">

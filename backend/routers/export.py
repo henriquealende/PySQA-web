@@ -4,14 +4,14 @@ from __future__ import annotations
 import csv
 import io
 from pathlib import Path
-from typing import List, Optional
+from typing import Dict, List, Optional
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel
 
 from services.session_store import get_entry
-from utils import limits, provenance
+from utils import audio_io, limits, provenance
 from utils.lang import msg
 
 router = APIRouter()
@@ -24,9 +24,9 @@ def export_wav(session_id: str, audio_id: str):
         raise HTTPException(404, msg("Áudio não encontrado", "Audio not found"))
     return FileResponse(
         path=str(entry.raw_path),
-        media_type="audio/wav",
-        filename=entry.name,
-        headers={"Content-Disposition": f'attachment; filename="{entry.name}"'},
+        media_type=audio_io.media_type(entry.raw_path),
+        filename=audio_io.download_name(entry.name, entry.raw_path),
+        headers={"Content-Disposition": f'attachment; filename="{audio_io.download_name(entry.name, entry.raw_path)}"'},
     )
 
 
@@ -36,6 +36,7 @@ class MetaRequest(BaseModel):
     metric_keys: Optional[List[str]] = None        # Batch: several metrics
     view: Optional[str] = None                     # "octave" adds the octave method
     extra: Optional[List[List[str]]] = None        # [[label, value], ...] already translated (section, field type, statistic ...)
+    channels: Optional[Dict[str, List[int]]] = None   # audio_id → the channels (from 0) the exported numbers come from
 
 
 class MetadataRequest(MetaRequest):
@@ -54,7 +55,7 @@ def _entries(session_id: str, audio_ids: List[str]) -> list:
 
 def _meta_rows(session_id: str, audio_ids: List[str], meta: Optional[MetaRequest]) -> List[List[str]]:
     m = meta or MetaRequest()
-    return provenance.metadata_rows(_entries(session_id, audio_ids), m.metric_key, m.view, m.extra, m.metric_keys)
+    return provenance.metadata_rows(_entries(session_id, audio_ids), m.metric_key, m.view, m.extra, m.metric_keys, m.channels)
 
 
 @router.post("/metadata")

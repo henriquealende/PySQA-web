@@ -24,7 +24,6 @@ import numpy as np
 
 from utils import limits
 from utils.lang import msg
-from utils.samples import normalise_samples
 
 # Cache keys of metrics that no longer exist (see audio_service.REMOVED_METRICS); a session saved by an older version may hold them
 _REMOVED_CACHE_PREFIXES = ("metric_fluctuation_strength_",)
@@ -60,7 +59,7 @@ class AudioEntry:
     channels: int
     duration_s: float
     data: np.ndarray        # float64, normalised to [-1, 1]
-    raw_path: Path          # WAV on disk (for streaming / export)
+    raw_path: Path          # the audio on disk (WAV, or the FLAC that was uploaded) for streaming / export
     calibration_pa: Optional[float] = None
     sensitivity_mv_pa: Optional[float] = None   # as typed by the user (kept for the export metadata)
     fs_voltage: Optional[float] = None
@@ -143,7 +142,7 @@ def persist_session(session_id: str) -> None:
 
 def load_all_sessions() -> None:
     """On backend startup: reload all sessions from disk."""
-    from scipy.io import wavfile  # local import to avoid circular at module level
+    from utils import audio_io
 
     loaded = 0
     max_age_s = (limits.SESSION_IDLE_MIN or 0) * 60
@@ -161,8 +160,7 @@ def load_all_sessions() -> None:
                 if not raw_path.exists():
                     continue  # WAV deleted — skip this entry
 
-                sr, data = wavfile.read(str(raw_path))
-                norm = normalise_samples(data)
+                norm, sr = audio_io.read_audio(str(raw_path))       # WAV or FLAC: the copy keeps the format of the upload
 
                 entry = AudioEntry(
                     audio_id      = meta["audio_id"],

@@ -138,6 +138,7 @@ try:
     h = s.heavy()
     check("the running calculation is named in /api/health", h["running_job"] == "jobA" and h["running_kind"] == "loudness_zwk", h)
     B = Pending(s, base, metric_key="loudness_zwk", t0=1, t1=4, job="jobB")
+    time.sleep(0.3)                         # B must reach the server first: sent back to back, the two threads could arrive in either order (seen on CI)
     C = Pending(s, base, metric_key="loudness_zwk", t0=2, t1=5, job="jobC")
     time.sleep(0.4)
     h = s.heavy()

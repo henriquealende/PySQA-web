@@ -15,6 +15,8 @@ all of them must end with `FAILS: 0 []`.
 
 `test_limits_estimate` (starts servers on 8351-8353): the what-fits estimate (`GET /api/limits/estimate` and `/table`) must say "fits" exactly when the compute call is not refused with 413, for several metrics on both sides of the limit, on a 2 GB and a 400 MB server (time bound and memory bound), at 96 kHz, and with limits off. `test_field_type_metrics` (no server): the list of metrics the sidebar says use the field type is the set the backend dispatcher really passes it to.
 
+`test_shortcuts.js` (Node): the keyboard shortcuts of Post-Processing as a pure decision (`utils/shortcuts.ts`): each key does its action; nothing while typing in a box, with a dialog open, with Ctrl/Alt/Cmd, on a held key or during IME composition; Space on a focused button is the button's; the listening keys A, B, 1-8 stay free; the view cycle and the previous/next file; the help lists every shortcut.
+
 `test_fits.js` (Node): the same decisions in the browser (`utils/fits.ts`) on a table in the server's format.
 
 `test_frf` (System Analysis) needs no server: it builds a system with known modes and checks the FRF estimators,
@@ -22,6 +24,10 @@ coherence, impact averaging, mode detection and damping, and the UFF/WAV/CSV rea
 
 `test_static_paths` (no server, `TestClient` with a fake `frontend/dist` set through `PYSQA_DIST_DIR`): the SPA fallback must not serve files outside the
 dist folder (encoded `..` segments), normal files, `/assets` and SPA routes still work, and a 500 response carries an error id and no traceback.
+
+`test_formats` (no server, `TestClient`): the upload reads WAV, FLAC and AIFF with one reader (`utils/audio_io.py`): bit-for-bit the numbers of the previous scipy reader for 8/16/24/32-bit integer and 32/64-bit float WAV (extreme samples included); FLAC 16/24-bit equals the WAV of the same samples (waveform, spectrum, metric), is stored and streamed as it came; AIFF is rewritten as float WAV; MP3/Ogg (also renamed to .wav) and damaged files are refused with a readable 400; the limits act from the header; a FLAC session survives a restart and the re-upload of the stored original; 64-bit PCM WAV still loads through the scipy fallback.
+
+`test_multichannel` (no server, `TestClient`): a 4-channel file with a tone per channel: spectrum, spectrogram, 1/3 octave, envelope and waveform of channel k show tone k, pairs of channels, names L/R for stereo and 1..N otherwise; a metric (TNR, loudness) on channel k sees tone k, the cache keeps one result per channel (channel 0 keeps the old key); an invalid channel is a translated 400 on every endpoint that takes one (and a skipped Batch item); the memory budget counts every channel; filter/window/weighting/loudness adjustment keep four independent channels; playback of >2 channels, the export metadata and a restart.
 
 `test_channels` (no server): filter, window, weighting and loudness adjustment keep both channels of a stereo file independent (the loudness gain comes from
 the louder channel and is the same on both, so the interaural level difference stays), and metric results carry the `calibrated` flag.
@@ -41,7 +47,7 @@ Every script must exit non-zero when it has a FAIL.
 
 Other files:
 - `test_aweight.js` and `test_worklet.js` (Node, from `frontend/`: `node ../dev-tests/test_aweight.js public/recorder-processor.js`): the A-weighting filter of the recorder against IEC 61672 (fails above 1 dB) and the clipping report of the worklet.
-- `test_stats.js` (Node, `node ../dev-tests/test_stats.js`): Pearson, Spearman with ties, least-squares line and R², pairwise correlation matrix and column ranks of the Batch charts, against constants computed with numpy/scipy.
+- `test_stats.js` (Node, `node ../dev-tests/test_stats.js`): Pearson, Spearman with ties, least-squares line and R², pairwise correlation matrix, p-values and Fisher intervals (scipy constants) and column ranks of the Batch charts, against constants computed with numpy/scipy.
 - `test_config.js` and `test_compare.js` (Node, from `frontend/`: `node ../dev-tests/test_compare.js`): saved configuration (calibration voltage, comparison, old files), comparison palette (contrast and colour-blind distances), resampling and delta, listening keys, merged export sheets. They bundle the TypeScript with esbuild (`ts_load.js`).
 - `archive/` (`docker-test/`, `drive.py`, `stress.py`, `memexp.py`, `probe_wav.py`, `recv.py`, `seed_fidelity.py`, `check_exports.py`; one-off diagnostics, kept for reference): reproduce the old Render Starter plan (512 MB, 0.5 CPU) in Docker; for the current Standard plan (2 GB, 1 CPU) use `--memory=2g --cpus=1` and measure memory.
 - `edits.py`: exact-once text replacement; the Edit tool has truncated files on the OneDrive folder.

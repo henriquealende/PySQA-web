@@ -64,6 +64,9 @@ METRIC_STANDARDS: Dict[str, Tuple[str, Sequence[str]]] = {
     "tnr_ecma": ("ECMA-74 Annex D, tone-to-noise ratio", ("mosqito",)),
     "pr_ecma": ("ECMA-74 Annex D, prominence ratio", ("mosqito",)),
     "sii_ansi": ("ANSI S3.5 Speech Intelligibility Index", ("mosqito",)),
+    "level_laf": ("IEC 61672-1:2013 sound level meter: A weighting, time weighting F (125 ms); LAeq, LAFmax/min, LN, LCpeak, SEL", ("scipy",)),
+    "level_las": ("IEC 61672-1:2013 sound level meter: A weighting, time weighting S (1 s); LAeq, LASmax/min, LN, LCpeak, SEL", ("scipy",)),
+    "modulation_spectrum": ("Modulation spectrum per critical band (Zwicker bands, envelope by complex demodulation); not a standardized metric", ("scipy",)),
 }
 
 OCTAVE_METHOD = ("IEC 61260-1:2014, class 1 filters, base-10 ratio, 6th-order Butterworth band-pass, forward-only, multirate; "
@@ -95,10 +98,17 @@ def calibration_text(entry) -> str:
     return msg(f"calibrado (fundo de escala = {pa:.5g} Pa)", f"calibrated (full scale = {pa:.5g} Pa)")
 
 
+def _channel_label(index: int, n: int) -> str:
+    """The way channels are named on screen: L and R for a stereo file, the number (from 1) otherwise."""
+    return ("L", "R")[index] if n == 2 and index in (0, 1) else str(index + 1)
+
+
 def metadata_rows(entries: Sequence = (), metric_key: Optional[str] = None, view: Optional[str] = None,
-                  extra: Optional[Sequence[Sequence]] = None, metric_keys: Optional[Sequence[str]] = None) -> List[List[str]]:
+                  extra: Optional[Sequence[Sequence]] = None, metric_keys: Optional[Sequence[str]] = None,
+                  channels: Optional[dict] = None) -> List[List[str]]:
     """Rows [label, value] of the Metadata sheet / CSV header: application, libraries, date, files, metric, then the
-    rows the browser adds (section, field type, statistic, spectrum parameters ...)."""
+    rows the browser adds (section, field type, statistic, spectrum parameters ...). `channels` is {audio_id: [channels used, from 0]}:
+    a file with more than one channel then states which one(s) the numbers come from."""
     libs = library_versions()
     rows: List[List[str]] = [
         [msg("Aplicativo", "Application"), f"{APP_NAME} {__version__}"],
@@ -111,6 +121,10 @@ def metadata_rows(entries: Sequence = (), metric_key: Optional[str] = None, view
         rows.append([msg(f"Arquivo{p}", f"File{p}"), str(e.name)])
         rows.append([msg(f"Taxa de amostragem{p}", f"Sample rate{p}"), f"{e.sample_rate} Hz"])
         rows.append([msg(f"Canais{p}", f"Channels{p}"), str(e.channels)])
+        used = (channels or {}).get(getattr(e, "audio_id", None))
+        if e.channels > 1 and used:
+            names = ", ".join(_channel_label(int(c), e.channels) for c in used)
+            rows.append([msg(f"Canal usado{p}", f"Channel used{p}"), f"{names} " + msg(f"(de {e.channels})", f"(of {e.channels})")])
         rows.append([msg(f"Duração{p}", f"Duration{p}"), f"{e.duration_s:.3f} s"])
         rows.append([msg(f"Calibração{p}", f"Calibration{p}"), calibration_text(e)])
     keys = list(metric_keys or ([metric_key] if metric_key else []))

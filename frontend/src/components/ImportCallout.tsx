@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 import { Upload, ArrowLeft } from 'lucide-react'
 import clsx from 'clsx'
 import { useT } from '../i18n'
+import { AUDIO_EXTENSIONS } from '../utils/audioFormats'
 
 interface Props {
   onFiles: (files: File[]) => void
@@ -18,7 +19,7 @@ interface Props {
 
 /** Large, centred "start here" call to action shown while a page has nothing loaded yet. */
 export default function ImportCallout({
-  onFiles, disabled, title, what, extensions = ['.wav'], hintLeft = true,
+  onFiles, disabled, title, what, extensions = [...AUDIO_EXTENSIONS], hintLeft = true,
 }: Props) {
   const t = useT()
   const titleText = title ?? t('pp.import.title')

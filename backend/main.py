@@ -12,8 +12,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from routers import audio, processing, export, frf, feedback, auralization, limits_info
-from services.audio_service import SectionError
+from routers import audio, processing, export, frf, feedback, auralization, limits_info, reference_sounds
+from services.audio_service import ChannelError, SectionError
 from services.session_store import InvalidIdError, audio_ram_mb, load_all_sessions, start_janitor
 from utils import limits, provenance
 from version import __version__
@@ -82,6 +82,11 @@ async def section_handler(request: Request, exc: SectionError):
     return JSONResponse(status_code=400, content={"detail": str(exc)})
 
 
+@app.exception_handler(ChannelError)
+async def channel_handler(request: Request, exc: ChannelError):
+    return JSONResponse(status_code=400, content={"detail": str(exc)})
+
+
 @app.exception_handler(limits.ResourceLimitError)
 async def resource_limit_handler(request: Request, exc: limits.ResourceLimitError):
     return JSONResponse(status_code=413, content={"detail": str(exc)})
@@ -104,6 +109,7 @@ app.include_router(frf.router,        prefix="/api/frf",        tags=["frf"])
 app.include_router(feedback.router,   prefix="/api/feedback",   tags=["feedback"])
 app.include_router(auralization.router, prefix="/api/auralization", tags=["auralization"])
 app.include_router(limits_info.router, prefix="/api/limits", tags=["limits"])
+app.include_router(reference_sounds.router, prefix="/api/reference-sounds", tags=["reference"])
 
 
 @app.get("/api/health")

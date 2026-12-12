@@ -8,6 +8,7 @@ import { judge, type Verdict } from '../../utils/batchLimits'
 import { isModelKey } from '../../utils/batchModels'
 import { isAnnoyanceColumn, isMetricColumn } from './config'
 import type { Column } from './useBatchTable'
+import { AUDIO_EXT_RE } from '../../utils/audioFormats'
 
 export interface SortState { key: string; dir: 'asc' | 'desc' }
 
@@ -78,7 +79,8 @@ export default function ResultsTable({ rows, columns, failedKeys, verdicts, sort
             <tr key={row.audio_id} className={clsx(i % 2 === 0 ? 'bg-surface' : 'bg-dark', 'hover:bg-teal/5 transition-colors')}>
               {showRank && <td className="px-2 py-2 text-right text-muted tabular-nums border-b border-border/50">{ranks![i] ?? '—'}</td>}
               <td className="px-3 py-2 text-white border-b border-border/50" title={row.name} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {row.name.replace(/\.wav$/i, '')}
+                {row.name.replace(AUDIO_EXT_RE, '')}
+                {row.channel && <span className="ml-1 rounded border border-border px-1 text-[10px] text-muted" data-testid="row-channel">{t('pp.ch.chip', { name: row.channel })}</span>}
                 {row.uncalibrated && <span className="ml-1 text-amber-400" title={t('pp.batch.uncalibratedTip')} aria-label={t('pp.batch.notCalibrated')}>*</span>}
                 {row.section && <span className="block text-[11px] text-teal/80">{t('pp.batch.section', { a: row.section[0], b: row.section[1] })}</span>}
               </td>

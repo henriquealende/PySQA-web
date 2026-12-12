@@ -20,6 +20,7 @@ import { useBatchTable } from './useBatchTable'
 import { exportBatchXlsx } from './exportBatch'
 import FitPlan from './FitPlan'
 import { batchEstimate, buildPlan, shortenedSection } from './fitPlan'
+import { AUDIO_EXT_RE } from '../../utils/audioFormats'
 
 const BatchCharts = lazy(() => import('./charts/BatchCharts'))   // Plotly is only loaded when there are results to draw
 
@@ -145,7 +146,7 @@ export default function BatchPage() {
             <Link to="/post-processing" className="text-[11px] text-muted hover:text-teal underline">{t('batch.backToPostProcessing')}</Link>
           </div>
 
-          {selectedFiles.some(f => f.channels > 1) && <ChannelNotice />}
+          {selectedFiles.some(f => f.channels > 1) && <ChannelNotice batch />}
 
           <Controls busy={run.busy} actions={actions} />
 
@@ -187,7 +188,7 @@ export default function BatchPage() {
                   {t(failed ? (list.length > 1 ? 'pp.batch.failedMany' : 'pp.batch.failedOne') : (list.length > 1 ? 'pp.batch.skippedMany' : 'pp.batch.skippedOne'), { n: list.length })}
                 </p>
                 {list.slice(0, 4).map((s, i) => (
-                  <p key={i} className="text-amber-300/80">{s.name.replace(/\.wav$/i, '')} · {table.keyLabel(s.metric)}: {s.reason}</p>
+                  <p key={i} className="text-amber-300/80">{s.name.replace(AUDIO_EXT_RE, '')} · {table.keyLabel(s.metric)}: {s.reason}</p>
                 ))}
                 {list.length > 4 && <p className="text-amber-300/60">{t('pp.batch.more', { n: list.length - 4 })}</p>}
               </div>

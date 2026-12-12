@@ -8,6 +8,7 @@ import type {
 } from '../types'
 import { metricLabel } from '../components/MetricSelector'
 import { t as tr } from '../i18n'
+import { selOf } from '../utils/channelState'
 import type { ExportMeta, MetaRow } from './provenance'
 import {
   fetchEnvelope, fetchMetric, fetchOctave, fetchSpectrogram, fetchSpectrum, fetchWaveform,
@@ -46,23 +47,24 @@ function splitMinMax(t: number[], y: number[]) {
   return { time, lo, hi }
 }
 
-/** A file with two channels exports one set of columns per channel, tagged (L) and (R). */
-const tagged = (name: string, stereo: boolean, i: number) => (stereo ? `${name} (${i === 0 ? 'L' : 'R'})` : name)
+/** A file with two channels shown exports one set of columns per channel, tagged with the channel: (L) (R), or (1) (3) ... */
+const tagged = (name: string, tag: string | null) => (tag ? `${name} (${tag})` : name)
 
 function waveformSheet(wf: WaveformData): Sheet {
   const unit = wf.calibrated ? 'Pa' : tr('pp.export.fullScale')
-  const chans = wf.channels && wf.channels.length > 1 ? wf.channels : [{ amplitude: wf.amplitude }]
+  const chans = wf.channels && wf.channels.length > 1 ? wf.channels : [{ amplitude: wf.amplitude, name: wf.channel_name ?? '' }]
   const stereo = chans.length > 1
   const columns: Record<string, Column> = {}
   chans.forEach((c, i) => {
+    const tag = stereo ? c.name : null
     if (wf.reduced) {
       const m = splitMinMax(wf.t, c.amplitude)
       if (i === 0) columns[tr('pp.export.colTime')] = m.time
-      columns[tagged(tr('pp.export.colMinimum', { unit }), stereo, i)] = m.lo
-      columns[tagged(tr('pp.export.colMaximum', { unit }), stereo, i)] = m.hi
+      columns[tagged(tr('pp.export.colMinimum', { unit }), tag)] = m.lo
+      columns[tagged(tr('pp.export.colMaximum', { unit }), tag)] = m.hi
     } else {
       if (i === 0) columns[tr('pp.export.colTime')] = wf.t
-      columns[tagged(tr('pp.export.colAmplitude', { unit }), stereo, i)] = c.amplitude
+      columns[tagged(tr('pp.export.colAmplitude', { unit }), tag)] = c.amplitude
     }
   })
   return { id: 'waveform', name: tr('pp.export.sheetWaveform'), columns }
@@ -95,7 +97,23 @@ function spectrumRows(sp: SpectrumData): MetaRow[] {
   ]
 }
 
+/** The channels the numbers of the view come from (from 0): the one the metric used, or the ones the chart shows. Nothing for a mono file. */
+function usedChannels(req: ExportRequest, aid: string): number[] | null {
+  const sel = selOf(aid)
+  if (!sel) return null
+  if (req.viewMode === 'normal' && req.metricKey !== 'none') return [sel.metric]
+  if (req.viewMode === 'spectrogram') return [sel.view[Math.min(Math.max(req.spectrogramParams.channel ?? 0, 0), sel.view.length - 1)]]
+  return sel.view
+}
+
 async function buildSheets(req: ExportRequest, one: ExportFile | null = null): Promise<ExportData> {
+  const data = await buildSheetsFor(req, one)
+  const aid = one?.audioId ?? req.audioId
+  const used = usedChannels(req, aid)
+  return used ? { ...data, meta: { ...data.meta, channels: { [aid]: used } } } : data
+}
+
+async function buildSheetsFor(req: ExportRequest, one: ExportFile | null = null): Promise<ExportData> {
   const sid = req.sessionId
   const aid = one?.audioId ?? req.audioId
   const section = one ? one.section : req.section ?? null
@@ -141,9 +159,9 @@ async function buildSheets(req: ExportRequest, one: ExportFile | null = null): P
     const unit = d.calibrated
       ? (w === 'A' ? 'dB(A) SPL' : w === 'C' ? 'dB(C) SPL' : 'dB SPL re 20 µPa')
       : (w === 'A' ? 'dB(A)' : w === 'C' ? 'dB(C)' : 'dBFS')
-    const chans = d.channels && d.channels.length > 1 ? d.channels : [{ levels_db: d.levels_db }]
+    const chans = d.channels && d.channels.length > 1 ? d.channels : [{ levels_db: d.levels_db, name: d.channel_name ?? '' }]
     const columns: Record<string, Column> = { [tr('pp.export.colBandCentre')]: d.centres_hz }
-    chans.forEach((c, i) => { columns[tagged(tr('pp.export.colRms', { unit }), chans.length > 1, i)] = c.levels_db })
+    chans.forEach((c) => { columns[tagged(tr('pp.export.colRms', { unit }), chans.length > 1 ? c.name : null)] = c.levels_db })
     return {
       label: tr('pp.export.labelOctave'),
       sheets: [{ id: 'octave', name: tr('pp.export.sheetThirdOctave'), columns }],
@@ -153,24 +171,25 @@ async function buildSheets(req: ExportRequest, one: ExportFile | null = null): P
 
   if (req.viewMode === 'envelope') {
     const d = await fetchEnvelope(sid, aid, req.envelopeParams, section)
-    const chans = d.channels && d.channels.length > 1 ? d.channels : [{ signal: d.signal, envelope: d.envelope, f_env: d.f_env, env_spec_db: d.env_spec_db }]
+    const chans = d.channels && d.channels.length > 1 ? d.channels : [{ signal: d.signal, envelope: d.envelope, f_env: d.f_env, env_spec_db: d.env_spec_db, name: d.channel_name ?? '' }]
     const stereo = chans.length > 1
     const sigCols: Record<string, Column> = {}
     const specCols: Record<string, Column> = {}
     chans.forEach((c, i) => {
+      const tag = stereo ? c.name : null
       const env = d.reduced ? c.envelope.filter((_, k) => k % 2 === 0) : c.envelope   // the reduced envelope repeats each value twice
       if (d.reduced) {
         const m = splitMinMax(d.t, c.signal)
         if (i === 0) sigCols[tr('pp.export.colTime')] = m.time
-        sigCols[tagged(tr('pp.export.colSignalMin'), stereo, i)] = m.lo
-        sigCols[tagged(tr('pp.export.colSignalMax'), stereo, i)] = m.hi
+        sigCols[tagged(tr('pp.export.colSignalMin'), tag)] = m.lo
+        sigCols[tagged(tr('pp.export.colSignalMax'), tag)] = m.hi
       } else {
         if (i === 0) sigCols[tr('pp.export.colTime')] = d.t
-        sigCols[tagged(tr('pp.export.colSignal'), stereo, i)] = c.signal
+        sigCols[tagged(tr('pp.export.colSignal'), tag)] = c.signal
       }
-      sigCols[tagged(tr('pp.export.colEnvelope'), stereo, i)] = env
+      sigCols[tagged(tr('pp.export.colEnvelope'), tag)] = env
       if (i === 0) specCols[tr('pp.export.colFrequency')] = c.f_env
-      specCols[tagged(tr('pp.export.colMagnitudeDb'), stereo, i)] = c.env_spec_db
+      specCols[tagged(tr('pp.export.colMagnitudeDb'), tag)] = c.env_spec_db
     })
     return {
       label: tr('pp.export.labelEnvelope'),
@@ -210,7 +229,7 @@ export async function buildExport(req: ExportRequest): Promise<ExportData> {
       ...skipped.map((p): MetaRow => [tr('pp.meta.notExported', { letter: p.file.letter }), `${p.file.name}: ${(p as { error?: string }).error ?? ''}`]),
       ...parts.map((p): MetaRow => [`${sectionLabel} [${p.file.letter}]`, p.file.section ? tr('pp.meta.sectionValue', { a: p.file.section[0], b: p.file.section[1] }) : tr('pp.export.wholeFile')]),
     ]
-    data = { label: base.label, sheets: mergeSheetsPure(tr('pp.export.colFile'), parts.map((p) => ({ file: p.file, sheets: p.built.sheets }))), meta: { ...base.meta, extra } }
+    data = { label: base.label, sheets: mergeSheetsPure(tr('pp.export.colFile'), parts.map((p) => ({ file: p.file, sheets: p.built.sheets }))), meta: { ...base.meta, extra, ...(parts.some((p) => p.built.meta.channels) ? { channels: Object.assign({}, ...parts.map((p) => p.built.meta.channels ?? {})) } : {}) } }
   }
   const section = files ? null : req.section
   if (!section) return data

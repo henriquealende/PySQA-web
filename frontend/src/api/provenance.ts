@@ -41,6 +41,7 @@ export interface ExportMeta {
   metric_keys?: string[]        // Batch: several metrics
   view?: string                 // 'octave' adds the octave method
   extra?: MetaRow[]
+  channels?: Record<string, number[]>   // audio_id → the channels (from 0) the numbers of the export come from; the server writes them for files with more than one channel
 }
 
 /** Rows [label, value] of the metadata block, ready for a sheet or for CSV comment lines. */

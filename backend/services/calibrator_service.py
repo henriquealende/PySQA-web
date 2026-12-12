@@ -40,8 +40,18 @@ def _band(x: np.ndarray, fs: int, f0: float) -> np.ndarray:
     return sosfiltfilt(sos, x)
 
 
+PEAK_SEGMENT_S = 4.0          # s read (from the middle) to find the frequency of the tone
+
+
 def _peak_frequency(x: np.ndarray, fs: int, f0: float) -> float:
-    """Frequency of the strongest line within +-5 % of the nominal one (the generator is never exactly on it)."""
+    """Frequency of the strongest line within +-5 % of the nominal one (the generator is never exactly on it).
+
+    Read on at most 4 s from the middle of the recording: the 4x zero-padded FFT of a whole 240 s file took over 1 GB for a moment,
+    outside the compute slot, while 4 s give a 0.06 Hz grid, far finer than the +-5 % search and the band-pass that follows.
+    """
+    seg = int(min(len(x), round(PEAK_SEGMENT_S * fs)))
+    start = (len(x) - seg) // 2
+    x = x[start:start + seg]
     n = len(x)
     spec = np.abs(np.fft.rfft(x * np.hanning(n), n=max(n, 1) * 4))
     freqs = np.fft.rfftfreq(max(n, 1) * 4, 1.0 / fs)

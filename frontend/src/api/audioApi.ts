@@ -1,7 +1,9 @@
 import { AudioFile, WaveformData, SpectrumData, SpectrumParams, SpectrogramData, OctaveData, EnvelopeData, MetricResult, MetricKey, Section, ServerLoad, SpectrogramParams, EnvelopeParams, FieldType, TonalityPrecision } from '../types'
 import { apiFetch, checkResponse, newClientId, SessionExpiredError, watched } from './http'
 import * as recovery from './recovery'
+import { useStore } from '../store/useStore'
 import { cachedFetch, invalidateAudio } from './viewCache'
+import { metricChannel, selOf, viewParams } from '../utils/channelState'
 
 export { SessionExpiredError }
 export { isAbort } from './viewCache'
@@ -29,8 +31,12 @@ export async function deleteAudio(sessionId: string, audioId: string): Promise<v
   await recovery.recordDelete(sessionId, audioId)
 }
 
+/** What is played: the file as stored; a file with more than two channels is played as the one or two channels the charts show. */
 export function getStreamUrl(sessionId: string, audioId: string): string {
-  return `${BASE}/${sessionId}/${audioId}/stream`
+  const sel = selOf(audioId)
+  const n = useStore.getState().files.find((f) => f.audio_id === audioId)?.channels ?? 1
+  const q = sel && n > 2 ? `?channel=${sel.view[0]}${sel.view[1] != null ? `&channel2=${sel.view[1]}` : ''}` : ''
+  return `${BASE}/${sessionId}/${audioId}/stream${q}`
 }
 
 // ── Analysis results ──────────────────────────────────────────────────────────
@@ -59,11 +65,20 @@ function withSection(q: URLSearchParams, section?: Section | null): URLSearchPar
   return q
 }
 
+/** The channels the charts show for this file (a mono file sends nothing). */
+function withChannels(q: URLSearchParams, audioId: string): URLSearchParams {
+  const c = viewParams(audioId)
+  if (c.channel != null) q.set('channel', String(c.channel))
+  if (c.channel2 != null) q.set('channel2', String(c.channel2))
+  return q
+}
+
 const cacheKey = (sessionId: string, audioId: string, kind: string, detail = '') => `${sessionId}|${audioId}|${kind}|${detail}`
 
 export function fetchWaveform(sessionId: string, audioId: string, signal?: AbortSignal): Promise<WaveformData> {
-  return cachedFetch(audioId, cacheKey(sessionId, audioId, 'waveform'),
-    (s) => getJson<WaveformData>(sessionId, `${BASE}/${sessionId}/${audioId}/waveform`, s), signal)
+  const qs = withChannels(new URLSearchParams(), audioId).toString()
+  return cachedFetch(audioId, cacheKey(sessionId, audioId, 'waveform', qs),
+    (s) => getJson<WaveformData>(sessionId, `${BASE}/${sessionId}/${audioId}/waveform${qs ? '?' + qs : ''}`, s), signal)
 }
 
 export function fetchSpectrum(
@@ -78,7 +93,7 @@ export function fetchSpectrum(
   if (params?.nperseg != null) q.set('nperseg', String(params.nperseg))
   if (params?.overlap != null) q.set('overlap', String(params.overlap))
   if (params?.window) q.set('window', params.window)
-  const qs = withSection(q, section).toString()      // the cache key carries every parameter
+  const qs = withChannels(withSection(q, section), audioId).toString()      // the cache key carries every parameter
   return cachedFetch(audioId, cacheKey(sessionId, audioId, 'spectrum', qs),
     (s) => getJson<SpectrumData>(sessionId, `${BASE}/${sessionId}/${audioId}/spectrum${qs ? '?' + qs : ''}`, s), signal)
 }
@@ -99,7 +114,10 @@ export function fetchSpectrogram(
   if (params?.freq_scale!= null) q.set('freq_scale', params.freq_scale)
   if (params?.fmax      != null) q.set('fmax',       String(params.fmax))
   if (params?.dyn_range != null) q.set('dyn_range',  String(params.dyn_range))
-  if (params?.channel   != null) q.set('channel',    String(params.channel))
+  // params.channel is the position among the channels shown (0: the first, 1: the second); the server wants the channel of the file
+  const shown = selOf(audioId)?.view ?? [0]
+  const real = shown[Math.min(Math.max(params?.channel ?? 0, 0), shown.length - 1)]
+  if (real) q.set('channel', String(real))
   const qs = withSection(q, section).toString()
   return cachedFetch(audioId, cacheKey(sessionId, audioId, 'spectrogram', qs),
     (s) => getJson<SpectrogramData>(sessionId, `${BASE}/${sessionId}/${audioId}/spectrogram${qs ? '?' + qs : ''}`, s), signal)
@@ -112,7 +130,7 @@ export function fetchOctave(
   section?: Section | null,
   signal?: AbortSignal,
 ): Promise<OctaveData> {
-  const qs = withSection(new URLSearchParams({ weighting }), section).toString()
+  const qs = withChannels(withSection(new URLSearchParams({ weighting }), section), audioId).toString()
   return cachedFetch(audioId, cacheKey(sessionId, audioId, 'octave', qs),
     (s) => getJson<OctaveData>(sessionId, `${BASE}/${sessionId}/${audioId}/octave?${qs}`, s), signal)
 }
@@ -127,7 +145,7 @@ export function fetchEnvelope(
   const q = new URLSearchParams()
   if (params?.smoothing_ms != null) q.set('smoothing_ms', String(params.smoothing_ms))
   if (params?.lpf_hz       != null) q.set('lpf_hz',       String(params.lpf_hz))
-  const qs = withSection(q, section).toString()
+  const qs = withChannels(withSection(q, section), audioId).toString()
   return cachedFetch(audioId, cacheKey(sessionId, audioId, 'envelope', qs),
     (s) => getJson<EnvelopeData>(sessionId, `${BASE}/${sessionId}/${audioId}/envelope${qs ? '?' + qs : ''}`, s), signal)
 }
@@ -147,10 +165,11 @@ export function fetchMetric(
 ): Promise<MetricResult> {
   // only Tonality ECMA-418-2 has a fast mode; the others ignore it, so it must not split their cached results
   const precision = metricKey === 'tonality_ecma' && opts?.precision === 'fast' ? 'fast' : 'exact'
-  const detail = `${metricKey}|${fieldType}|${section ? section.join('-') : ''}${precision === 'fast' ? '|fast' : ''}`
+  const channel = metricChannel(audioId)
+  const detail = `${metricKey}|${fieldType}|${section ? section.join('-') : ''}${precision === 'fast' ? '|fast' : ''}${channel ? `|c${channel}` : ''}`
   return cachedFetch(audioId, cacheKey(sessionId, audioId, 'metric', detail),
     (s) => postJson<MetricResult>(sessionId, `${BASE}/${sessionId}/${audioId}/metrics`, {
-      metric_key: metricKey, field_type: fieldType, precision,
+      metric_key: metricKey, field_type: fieldType, precision, ...(channel ? { channel } : {}),
       ...(section ? { t0: section[0], t1: section[1] } : {}),
       ...(opts?.job ? { job: opts.job } : {}),
     }, s), opts?.signal)
@@ -181,7 +200,10 @@ export async function fetchBatch(
   const res = await apiFetch(sessionId, `${BASE}/${sessionId}/batch`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ audio_ids: audioIds, metric_keys: metricKeys, field_type: fieldType, precision, ...(sections && Object.keys(sections).length ? { sections } : {}) }),
+    body: JSON.stringify({
+      audio_ids: audioIds, metric_keys: metricKeys, field_type: fieldType, precision, ...(sections && Object.keys(sections).length ? { sections } : {}),
+      channels: Object.fromEntries(audioIds.map((id) => [id, metricChannel(id)])),
+    }),
   })
   await checkResponse(res)
   return res.json()

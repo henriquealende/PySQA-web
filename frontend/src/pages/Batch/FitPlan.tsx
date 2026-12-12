@@ -5,6 +5,7 @@ import type { LimitsTable } from '../../utils/fits'
 import { whyText } from '../../components/FitNotice'
 import type { PlanFile } from './fitPlan'
 import { shortenedSection } from './fitPlan'
+import { AUDIO_EXT_RE } from '../../utils/audioFormats'
 
 const fmt = (x: number) => String(Math.round(x * 10) / 10)
 
@@ -38,7 +39,7 @@ export default function FitPlan({ plan, metricKeys, labelOf, table, shorten, onS
           <tbody>
             {files.map(p => (
               <tr key={p.file.audio_id} className="border-t border-amber-400/20">
-                <td className="pr-4 py-1 text-white">{p.file.name.replace(/\.wav$/i, '')}</td>
+                <td className="pr-4 py-1 text-white">{p.file.name.replace(AUDIO_EXT_RE, '')}</td>
                 <td className="pr-4 py-1 text-right tabular-nums">{fmt(p.workS)} s</td>
                 {cols.map(k => {
                   const c = p.cells[k]

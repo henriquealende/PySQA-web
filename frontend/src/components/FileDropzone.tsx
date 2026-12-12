@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 import { Upload } from 'lucide-react'
 import clsx from 'clsx'
 import { useT } from '../i18n'
+import { AUDIO_ACCEPT, isAudioName } from '../utils/audioFormats'
 
 interface Props {
   onFiles: (files: File[]) => void
@@ -17,7 +18,7 @@ export default function FileDropzone({ onFiles, disabled, highlight }: Props) {
   const handleFiles = useCallback(
     (list: FileList | null) => {
       if (!list) return
-      const wavs = Array.from(list).filter((f) => f.name.toLowerCase().endsWith('.wav'))
+      const wavs = Array.from(list).filter((f) => isAudioName(f.name))
       if (wavs.length) onFiles(wavs)
     },
     [onFiles]
@@ -42,7 +43,7 @@ export default function FileDropzone({ onFiles, disabled, highlight }: Props) {
       </span>
       <input
         type="file"
-        accept=".wav"
+        accept={AUDIO_ACCEPT}
         multiple
         className="hidden"
         onChange={(e) => handleFiles(e.target.files)}

@@ -13,4 +13,11 @@ export default {
   'srv.tFluctuation': 'Fluctuation strength F(t)',
   'srv.tTonality': 'Tonalidade T(t)',
   'srv.tIpm': 'IPM(t)',
+  'srv.tLaf': 'Nível sonoro LAF(t)',
+  'srv.tLas': 'Nível sonoro LAS(t)',
+  'srv.exceededLaf': 'Nível excedido LAF (dB)',
+  'srv.exceededLas': 'Nível excedido LAS (dB)',
+  'srv.percentExceeded': 'Porcentagem do tempo excedida (%)',
+  'srv.modFrequency': 'Frequência de modulação (Hz)',
+  'srv.modDepth': 'Profundidade de modulação m',
 } as Record<string, string>

@@ -32,6 +32,7 @@ export interface RecoveryRecord {
   parents: string[]                   // audio ids this file was made from
   calibration: Calibration | null
   deleted?: boolean                   // removed by the user but still needed to rebuild a descendant
+  channels?: { metric: number; view: number[] } | null   // the channel choice of the file (see utils/channels.ts), so a reload keeps it
   role?: 'calibrator'                 // a recording of an acoustic calibrator (not an analysis file); kept so a restore does not turn it into one
 }
 
@@ -172,6 +173,19 @@ export async function recordCalibration(sessionId: string, audioId: string, cali
   } catch (e) { console.warn('[recovery] calibration not saved:', e) }
 }
 
+export async function recordChannels(sessionId: string, audioId: string, channels: { metric: number; view: number[] } | null): Promise<void> {
+  const db = await openDb()
+  if (!db) return
+  try {
+    const id = keyOf(sessionId, audioId)
+    const rec = await reqP(db.transaction('records', 'readonly').objectStore('records').get(id)) as RecoveryRecord | undefined
+    if (!rec) return
+    const t = db.transaction('records', 'readwrite')
+    t.objectStore('records').put({ ...rec, channels, updatedAt: Date.now() })
+    await done(t)
+  } catch (e) { console.warn('[recovery] channel choice not saved:', e) }
+}
+
 export async function recordDelete(sessionId: string, audioId: string): Promise<void> {
   const db = await openDb()
   if (!db) return
@@ -261,7 +275,7 @@ export async function restoreRecords(
         const form = new FormData()
         form.append('session_id', sessionId)
         form.append('audio_ids', rec.audioId)
-        form.append('files', new File([blob], rec.name, { type: 'audio/wav' }))
+        form.append('files', new File([blob], rec.name, { type: blob.type }))
         await send('/api/audio/upload', { method: 'POST', body: form })
       } else {
         await send(rec.path!, {

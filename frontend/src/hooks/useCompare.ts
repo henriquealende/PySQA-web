@@ -4,6 +4,7 @@ import { analysisFiles } from '../utils/fileRoles'
 import { assignColors, FILE_COLORS, FILE_DASH, letterOf } from '../utils/compare'
 import type { FileDash } from '../utils/compare'
 import type { Section } from '../types'
+import { AUDIO_EXT_RE } from '../utils/audioFormats'
 
 /** A file taking part in the comparison: A is the selected file, B, C ... the files compared with it. */
 export interface CmpFile {
@@ -39,7 +40,7 @@ export function useCompare(): CompareSet {
       const f = files.find((x) => x.audio_id === id)
       if (!f) return []
       const slot = slots[id] ?? 0
-      return [{ id, name: f.name, short: f.name.replace(/\.wav$/i, ''), letter: letterOf(index), index, color: FILE_COLORS[slot], dash: FILE_DASH[slot], section: sections[id] ?? null }]
+      return [{ id, name: f.name, short: f.name.replace(AUDIO_EXT_RE, ''), letter: letterOf(index), index, color: FILE_COLORS[slot], dash: FILE_DASH[slot], section: sections[id] ?? null }]
     })
     return { list, ref: list[0] ?? null, multi: list.length > 1, ids: list.map((f) => f.id), byId: Object.fromEntries(list.map((f) => [f.id, f])) }
   }, [files, selectedId, compareIds, sections])

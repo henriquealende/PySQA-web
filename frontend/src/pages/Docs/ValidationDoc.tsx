@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import clsx from 'clsx'
 import { Callout, K, P, Section, UL } from './ui'
 import { useLang } from '../../i18n'
+import ReferenceSounds from '../../components/ReferenceSounds'
 
 interface Case {
   group: string
@@ -40,6 +41,9 @@ const GROUPS: Record<string, { pt: string; en: string }> = {
   '1/3-octave IEC 61260-1': { pt: '1/3 de oitava (IEC 61260-1)', en: '1/3-octave (IEC 61260-1)' },
   'Spectrum': { pt: 'Espectro', en: 'Spectrum' },
   'Sound pressure levels': { pt: 'Níveis de pressão sonora', en: 'Sound pressure levels' },
+  'Time-weighted levels': { pt: 'Níveis com ponderação temporal (IEC 61672-1)', en: 'Time-weighted levels (IEC 61672-1)' },
+  'Modulation spectrum': { pt: 'Espectro de modulação', en: 'Modulation spectrum' },
+  'Reference sounds': { pt: 'Biblioteca de sons de referência', en: 'Library of reference sounds' },
 }
 
 const fmt = (v: number | null) => (v == null ? '–' : Number(v.toPrecision(5)).toString())
@@ -157,6 +161,15 @@ export default function ValidationDoc() {
               <li>{L ? <>A ponderação aplicada ao sinal é conferida com o valor nominal da tabela da IEC 61672-1; a tabela é arredondada e difere da fórmula analítica em até 0,13 dB.</>
                 : <>The weighting applied to the signal is checked against the nominal values of the IEC 61672-1 table; the table is rounded and differs from the analytic formula by up to 0.13 dB.</>}</li>
             </UL>
+          </Section>
+
+          <Section id="sons-referencia" title={L ? 'Sons de referência' : 'Reference sounds'}>
+            <P>
+              {L
+                ? 'Os sinais que definem as unidades da psicoacústica e da medição de nível, para ouvir e para conferir o aplicativo: abra um deles no Pós-Processamento e compare o valor obtido com o esperado. Os mesmos arquivos passam pelo teste automático (grupo “Biblioteca de sons de referência” abaixo).'
+                : 'The signals that define the units of psychoacoustics and of level measurement, to listen to and to check the app with: open one in Post-Processing and compare the value obtained with the expected one. The same files go through the automatic test (group “Library of reference sounds” below).'}
+            </P>
+            <ReferenceSounds />
           </Section>
 
           <Section id="casos" title={L ? 'Casos' : 'Cases'}>

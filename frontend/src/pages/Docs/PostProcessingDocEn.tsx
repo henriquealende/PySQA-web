@@ -27,15 +27,67 @@ export default function PostProcessingDocEn() {
       <Section id="visao-geral" title="Overview">
         <P>The typical workflow has five steps:</P>
         <ol className="text-sm text-slate-200 leading-relaxed list-decimal pl-5 flex flex-col gap-1 max-w-[72ch]">
-          <li><strong>Import:</strong> drag WAV files onto the import area or click to choose them. You can upload several at once.</li>
+          <li><strong>Import:</strong> drag WAV or FLAC files onto the import area or click to choose them. You can upload several at once.</li>
           <li><strong>Choose the view:</strong> Time & Frequency (waveform + spectrum), Spectrogram, 1/3 Octave or Envelope. For a psychoacoustic metric, pick it in <K>Metric</K>.</li>
           <li><strong>Process (optional):</strong> the edit button of each file opens filters, windows, weightings and loudness adjustment. The result becomes a <em>new file</em>; the original is never changed.</li>
           <li><strong>Compare and analyze in batch:</strong> overlay up to eight files (<K>Compare with</K>, with the Δ mode) or use <K>Batch</K> to compute several metrics on several files.</li>
           <li><strong>Export:</strong> WAV, spreadsheet (XLSX) or table (CSV).</li>
         </ol>
-        <Callout kind="info" title="One channel at a time">
-          In stereo files the waveform, spectrum, 1/3-octave and envelope show <strong>both channels</strong> (time charts: left in green, right in violet; frequency charts: left in orange, right in blue), and the spectrogram has an <strong>L / R</strong> switch. The <strong>metrics</strong> use only the <strong>left channel</strong>: computing both would double the processing time, and the screen warns you when this applies. To get metrics for the right channel, first split it into a mono file.
+        <Callout kind="info" title="One channel for the metrics, up to two in the charts">
+          In files with more than one channel the waveform, spectrum, 1/3-octave and envelope show <strong>two channels</strong> (time charts: the first in green, the second in violet; frequency charts: orange and blue), and the spectrogram has a switch between the channels shown. The <strong>metrics</strong> are computed on <strong>one channel</strong>: computing all of them would multiply the processing time. You choose which channel, and which ones to show, under <K>Channels</K> (see <em>File formats and channels</em>).
         </Callout>
+      </Section>
+
+      {/* ── 1b ── */}
+      <Section id="formatos" title="File formats and channels">
+        <P>
+          The server reads <strong>WAV</strong> (8, 16, 24 or 32-bit integer; 32 or 64-bit float; extended header; A-law and μ-law), <strong>FLAC</strong> (16 or 24 bits) and <strong>AIFF</strong> with a single library
+          (libsndfile, through <em>soundfile</em>). Every format becomes the same internal signal: 64-bit floating-point numbers with full scale at 1.0 (the integer divided by 2<sup>bits−1</sup>),
+          so a FLAC gives results identical, number for number, to the WAV of the same samples.
+        </P>
+        <UL>
+          <li><strong>FLAC</strong> is lossless compression: the original file is kept and played as it came (every current browser plays FLAC).</li>
+          <li><strong>AIFF</strong> is accepted but rewritten as a 32-bit float WAV (Chrome and Firefox do not play AIFF). No sample is lost.</li>
+          <li><strong>MP3, Ogg Vorbis and Opus are not accepted</strong>: they are lossy, and a sound-quality measurement on them would measure the codec. The content is checked, not only the name: an MP3 renamed to <K>.wav</K> is refused too.</li>
+          <li>Duration and memory limits are checked from the header, before decoding, for every format. The copy kept in the browser (to restore the session after a server restart) is the original file and is uploaded again as it is.</li>
+        </UL>
+        <Section id="canais" title="Several channels and choosing the channel" level={3}>
+          <P>
+            A file can have as many channels as you like (a binaural recording, a 16-microphone measurement). The list shows the channel count and, when the file has more than one, the <K>Channels</K> section of the side panel
+            offers two choices per file: the <strong>channels shown in the charts</strong> (one or two; by default the first two) and the <strong>channel the metrics use</strong> (by default the first). Channels are numbered from 1; a stereo file is L and R.
+          </P>
+          <UL>
+            <li>The metrics use a single channel, so time and memory do not grow with the number of channels. To analyse the right ear of a binaural recording, choose R under <K>Metrics use</K>. The result card and the export say which channel was used.</li>
+            <li>Each file keeps its own choice, in the comparison too (each compared file has its row) and in the Batch (the channel appears beside the name and becomes a column of the spreadsheet). The choice goes into the setup file and into the browser's copy.</li>
+            <li>The player plays the channels shown. A file with more than two channels is played as a 32-bit float WAV with the two chosen channels, because browsers play two channels reliably, not sixteen.</li>
+            <li>Filters, windows, weightings and loudness adjustment still apply to <strong>every</strong> channel, each on its own; the loudness adjustment computes a single gain, from the loudest channel, and applies it to all of them.</li>
+            <li>Memory counts every channel (64 bits per sample): a 16-channel file weighs 16 times a one-channel file, and the server refuses, before decoding, what does not fit.</li>
+          </UL>
+        </Section>
+      </Section>
+
+      {/* ── shortcuts ── */}
+      <Section id="atalhos" title="Keyboard shortcuts">
+        <P>
+          Post-Processing has shortcuts for what you repeat all day. Press <K>?</K> (or the keyboard button in the top bar) to see the list on screen; <K>Esc</K> closes it. They do not work while you type
+          in a box or a list, or while a window is open, and they use no Ctrl, Alt or Cmd combination, which stay with the browser.
+        </P>
+        <Table
+          head={['Key', 'What it does']}
+          widths={['150px']}
+          rows={[
+            [<K>Space</K>, 'Play / pause the file being heard (with a button in focus, Space presses the button).'],
+            [<><K>←</K> <K>→</K></>, 'Previous / next file in the list. At the ends nothing changes.'],
+            [<K>V</K>, 'Next view: Time & Frequency, Spectrogram, 1/3 Octave, Envelope and back. With a metric open, it goes to the Spectrogram.'],
+            [<K>M</K>, 'Go to the metric selector (opens the side panel if it is closed).'],
+            [<K>C</K>, 'Turn the Δ vs A mode on / off. Needs at least one compared file.'],
+            [<K>Esc</K>, 'Clear the section of the selected file and the pins on the charts. Inside a box it gives the value up; in a menu it closes it.'],
+            [<K>?</K>, 'Show the list of shortcuts.'],
+            [<><K>A</K> <K>B</K> <K>1</K>…<K>8</K></>, 'Hear file A, B ... (1 is A, 2 is B ...), when files are compared. These already existed and still work.'],
+            [<K>Enter</K>, 'In the section start and end boxes: apply the value.'],
+            [<><K>↑</K> <K>↓</K></>, 'In the right-click menu of a chart: move through the options.'],
+          ]}
+        />
       </Section>
 
       {/* ── 2 ── */}
@@ -55,7 +107,7 @@ export default function PostProcessingDocEn() {
             ['Windowing', 'Multiplies a section by a window (Rectangular, Hanning, Hamming, Blackman, Bartlett, Kaiser)', 'Start, end, type'],
             ['Weighting', 'A or C frequency weighting', 'Curve'],
             ['Loudness adjustment', 'Adjusts the level of one file to match the loudness of another', 'Reference file'],
-            ['Metrics', 'Loudness (ISO 532-1 and ECMA-418-2), sharpness, roughness (D&W and ECMA), fluctuation strength, tonality, TNR/PR, IPM, SII', 'Free field or diffuse field'],
+            ['Metrics', 'Loudness (ISO 532-1 and ECMA-418-2), sharpness, roughness (D&W and ECMA), fluctuation strength, tonality, TNR/PR, IPM, SII, LAF/LAS levels (IEC 61672-1), modulation spectrum', 'Free field or diffuse field'],
             ['Mic Calibration', 'Converts the digital signal to pascals (dB SPL); for one file or all; can be measured on a calibrator recording', 'Sensitivity in mV/Pa, full scale (V), calibrator level'],
             ['Result card', 'Main value, standard, secondary values, calibration, field and section; with Compare with, a row per file and the difference from A', 'Method (ISO 532-1 loudness)'],
             ['Batch', 'A page of its own: several metrics on several files, annoyance models (SIL and ZWK), limits, charts (bars, scatter, correlation) and ranking', 'Files, metrics, sections'],
@@ -657,6 +709,50 @@ export default function PostProcessingDocEn() {
           </P>
         </Section>
 
+        <Section id="m-levels" title="Time-weighted levels – IEC 61672-1 (LAF and LAS)" level={3}>
+          <P>
+            <strong>What it is:</strong> what a sound level meter shows. The signal is A-weighted and goes through the <strong>exponential time weighting</strong> of the standard <Cite ids={['iec61672']} />:
+            the mean square of the pressure with a memory that fades with time constant τ = <strong>125 ms (F, Fast)</strong> or <strong>1 s (S, Slow)</strong>,
+          </P>
+          <P><em>p²<sub>τ</sub>(t) = (1/τ) ∫ p²<sub>A</sub>(ξ) e<sup>−(t−ξ)/τ</sup> dξ,   L<sub>AF</sub>(t) = 10·log₁₀(p²<sub>τ</sub>(t) / p₀²)</em></P>
+          <P>
+            <strong>How to read it:</strong> the time view has the curve LAF(t) or LAS(t) (read every 10 ms, like the meter's display) and, as dotted steps, the <strong>LAeq per interval</strong>
+            (1 s, or 0.125 s for sounds shorter than 5 s). The other view is the <strong>statistical distribution</strong>: the level exceeded in N % of the time, from L1 to L99, the classic chart of environmental noise.
+            The result card shows <strong>LAeq</strong> (the energy mean, the same with F and S), LAFmax and LAFmin, L10, L50, L90, <strong>LCpeak</strong>, the sound exposure level
+            <strong> LAE (SEL)</strong> = LAeq + 10·log₁₀(T/1 s) and LCeq. LN is a percentile of the curve: L10 is the level exceeded 10 % of the time (the peaks), L90 the background.
+          </P>
+          <UL>
+            <li>The first 5τ (0.6 s with F, 5 s with S) are the rise of the meter from silence: the minimum and the LN leave them out (for a sound shorter than 10τ, only the first τ).</li>
+            <li>In digital silence the time-weighted level decays without end (34.7 dB/s with F); the curve, the minimum and the LN stop at −20 dB, far below the hearing threshold and the self-noise of any microphone.</li>
+            <li>The arithmetic mean of dB values has no physical meaning, so the statistics table of this metric does not show it: the mean is LAeq.</li>
+            <li>The frequency weighting is applied with zero phase (the exact response of the standard); on a very impulsive sound the peak can differ slightly from that of a causal meter.</li>
+            <li>Without a calibration, full scale stands for 1 Pa and the levels are relative to that (the “uncalibrated” badge says so). In Batch, the column shows LAeq, L5, L10 or the maximum of the curve.</li>
+          </UL>
+          <P>
+            To see the time weighting at work, open the <strong>4 kHz bursts</strong> of the library of reference sounds (Documentation &gt; Validation): with F, a 100 ms burst reaches 2.6 dB
+            below the level of the steady tone; with S, about 10 dB below. The tone-burst response and the decay rates (34.7 dB/s with F and 4.3 dB/s with S) are on the Validation page.
+          </P>
+        </Section>
+
+        <Section id="m-modulation" title="Modulation spectrum per critical band" level={3}>
+          <P>
+            <strong>What it is:</strong> how much the envelope of each critical band fluctuates, against the modulation frequency. It is the diagnosis behind <strong>roughness</strong>
+            (modulations near 70 Hz) and <strong>fluctuation strength</strong> (near 4 Hz): it shows <em>which band</em> is modulated, <em>at what rate</em> and <em>how deeply</em>
+            <Cite ids={['fastl2007', 'dau1997']} />. It is an analysis, not a standardized metric.
+          </P>
+          <UL>
+            <li>Each of Zwicker's 24 critical bands <Cite ids={['zwicker1961']} /> is isolated by <strong>complex demodulation</strong>: the signal is multiplied by e<sup>−j2πf<sub>c</sub>t</sup> and low-passed (4th order, cut-off at half the critical bandwidth), which is a band-pass filter one critical band wide centred at f<sub>c</sub>. The magnitude of the result is the Hilbert envelope of the band.</li>
+            <li>The envelope is resampled to 1 kHz and its amplitude spectrum is taken with a flat-top window over 4 s blocks (50 % overlap) and divided by the mean of the envelope. For an amplitude-modulated band, A·(1 + m·cos 2πf<sub>m</sub>t), the value at f<sub>m</sub> is the <strong>modulation depth m</strong> (0 to 1 for AM; it can exceed 1 for very irregular envelopes).</li>
+            <li>The <strong>map</strong> shows m per band (vertical axis, in Bark) and per modulation frequency (horizontal axis, 0.5 to 300 Hz, logarithmic). Bands more than 40 dB below the strongest are left blank: their envelope is only noise.</li>
+            <li>The <strong>global value</strong> is the peak of the modulation depth of the whole signal, the mean of the bands weighted by their power, with the frequency of the peak. The card also gives the most modulated band and its m. A band at the skirt of a strong tone sees the carrier and one side band unequally and reads a deeper modulation than the signal has; the weighted mean is not fooled by it, the peak of a single band can be.</li>
+            <li>The filter is one critical band wide, like the ear's: a modulation faster than about half the bandwidth (above some 50 Hz under 500 Hz) has its side bands attenuated and reads lower. A random noise has a modulation spectrum of its own (its envelope fluctuates): about 0.2 per band for white noise, the floor against which a modulation stands out.</li>
+          </UL>
+          <P>
+            It needs at least 1 s of audio; under 8 s, the resolution in f<sub>m</sub> is that of the whole stretch. It depends on neither the calibration nor the field type. With files compared, the chart shows
+            each file's whole-signal curve (and the Δ mode); with one file, the map. The 1 asper and 1 vacil sounds of the library of reference sounds are good first examples.
+          </P>
+        </Section>
+
         <Section id="m-ipm" title="IPM – Impulsive Prominence Metric" level={3}>
           <P>
             <strong>What it is:</strong> a measure of how much <em>impulsive</em> sounds (clicks, bangs, compressor start-ups) stand out from the rest.
@@ -691,7 +787,7 @@ export default function PostProcessingDocEn() {
           A microphone measures the pressure at a point; the ear, however, receives sound differently depending on the environment. In a <strong>free field</strong>,
           the sound comes from one direction (anechoic room, open air); in a <strong>diffuse field</strong>, it arrives equally from all directions (reverberant room).
           The models correct the response of the ear according to this choice. In the sidebar, <K>Field Type</K> applies to: ISO 532-1 loudness,
-          sharpness (DIN, Aures, Bismarck and Fastl), ECMA-418-2 loudness, ECMA-418-2 roughness, ECMA-418-2 fluctuation strength and tonality. The other metrics (D&amp;W roughness, IPM, TNR, PR and SII)
+          sharpness (DIN, Aures, Bismarck and Fastl), ECMA-418-2 loudness, ECMA-418-2 roughness, ECMA-418-2 fluctuation strength and tonality. The other metrics (D&amp;W roughness, IPM, TNR, PR, SII, LAF/LAS levels and modulation spectrum)
           do not depend on the field. The default is free field.
         </P>
       </Section>
@@ -786,14 +882,24 @@ export default function PostProcessingDocEn() {
           <Eq n={8} where={<>Ordinary least squares. R² is the share of the variance of y that the line explains (with one explanatory variable, R² = r²).</>}>
             y = a·x + b,  a = Σ (x<sub>i</sub> − x̄)(y<sub>i</sub> − ȳ) / Σ (x<sub>i</sub> − x̄)²,  b = ȳ − a·x̄,  R² = 1 − Σ (y<sub>i</sub> − a·x<sub>i</sub> − b)² / Σ (y<sub>i</sub> − ȳ)²
           </Eq>
-          <Callout kind="warn" title="Few files, and correlation is not causation">
+          <Eq n={9} where={<>Two-sided p-value of "no correlation", from Student's t distribution with n − 2 degrees of freedom (n = files with both values). For Spearman's ρ the same formula is the usual approximation (the one scipy uses), rough below about 10 files; ties are not corrected.</>}>
+            t = r · √[ (n − 2) / (1 − r²) ],  p = P( |T<sub>n−2</sub>| ≥ |t| )
+          </Eq>
+          <Eq n={10} where={<>95 % confidence interval of Pearson's r by the Fisher z transform (needs n ≥ 4). Spearman's ρ gets no interval, because the transform is only exact for Pearson.</>}>
+            z = atanh(r),  SE = 1 / √(n − 3),  r<sub>low,high</sub> = tanh( z ∓ 1.96 · SE )
+          </Eq>
+          <P>
+            The scatter shows p and the interval beside r (and p beside ρ). In the matrix, cells with <strong>p ≥ 0.05 are faded</strong>, and hovering a cell shows n, p and, for Pearson, the interval.
+          </P>
+          <Callout kind="warn" title="Few files, many pairs, and correlation is not causation">
             With few files a correlation says little: with 4 files that have no relation at all, |r| &gt; 0.8 appears by chance in about 1 case in 5. That is why PySQA
-            warns when there are fewer than 5 files, and it <strong>does not compute a p-value or a confidence interval</strong>: use the matrix to <em>look for</em> relations and
-            confirm them with more samples. A high correlation between two metrics can also come from their measuring almost the same thing (for example, SIL contains the loudness, sharpness and roughness)
+            warns when there are fewer than 5 files: use the matrix to <em>look for</em> relations and confirm them with more samples. <strong>Multiple comparisons:</strong> a matrix of k columns
+            tests k(k−1)/2 pairs at once, and at p &lt; 0.05 about 1 pair in 20 looks significant by chance even when nothing is related. The matrix states the number of pairs and the Bonferroni threshold
+            (0.05 divided by the number of pairs; strict, but safe); it does not adjust the fading, so read the faded cells as a first filter, not as proof. A high correlation between two metrics can also come from their measuring almost the same thing (for example, SIL contains the loudness, sharpness and roughness)
             or from a third cause; it does not show that one quantity causes the other.
           </Callout>
           <P>
-            The Batch XLSX gets a <K>Correlation</K> sheet (Pearson, Spearman and the number of files of each pair) when there are at least 3 files and 2 columns with values, besides the <K>Metadata</K> sheet.
+            The Batch XLSX gets a <K>Correlation</K> sheet (Pearson, Spearman, the number of files of each pair, the p-values and the 95 % interval of Pearson's r) when there are at least 3 files and 2 columns with values, besides the <K>Metadata</K> sheet.
           </P>
         </Section>
       </Section>
@@ -838,7 +944,7 @@ export default function PostProcessingDocEn() {
       <Section id="limites" title="Limits and good practices">
         <UL>
           <li><strong>Calibrate whenever possible.</strong> Without calibration, the metrics are only useful to compare files recorded in the same way.</li>
-          <li><strong>One channel at a time for metrics.</strong> Stereo and multichannel files use the left channel; the charts show both.</li>
+          <li><strong>One channel at a time for metrics.</strong> Stereo and multichannel files use the channel chosen under <K>Channels</K> (the first, if you do not choose); the charts show up to two.</li>
           <li><strong>Stationary or short segments.</strong> The slow metrics (the three ECMA-418-2 ones, ISO 532-1 loudness and Daniel and Weber roughness) take a lot of time; the hosted site immediately refuses a computation that would take more than 75 s or does not fit in memory, and says which segment does fit. Select a segment and calculate again.</li>
           <li><strong>Sampling rate.</strong> Frequencies above half the sampling rate do not exist in the file; for the metrics, 44.1 and 48 kHz are adequate.</li>
           <li><strong>Zero-phase filters</strong> preserve the waveform, but apply the response twice; plan the cutoff frequencies taking the −6 dB into account.</li>
