@@ -8,6 +8,8 @@ export interface BugReport {
   context?: string
   session_id?: string
   viewport?: string
+  /** The event log as text, when the user leaves it attached (issue #82). */
+  log?: string
 }
 
 /** Sends a bug report to the server, which stores it and forwards it to the maintainer. */

@@ -45,7 +45,12 @@ If something goes wrong, every page has a **Report a bug** button at the bottom 
 The address `/` opens a home page: what PySQA does, one card per page, the steps of a sound quality study and the quantities
 (loudness, sharpness, roughness, fluctuation strength, tonality, level), each with its reference sound to play. Every page has a header
 with where you are, the files open and calibrated, the microphone and server state, the documentation of the page, the language and
-**Settings** (reduced animations, open straight in Post-Processing, side menu width).
+**Settings** (reduced animations, open straight in Post-Processing, side menu width, show closed notices again).
+
+Every notice can be closed (×, for this tab; it comes back when its content changes), and informative ones hidden for good in this browser.
+The **Event log** button in the header keeps what the app said: notifications (also the ones that fade), server and browser errors, each
+metric calculation with its value and time, the Batch summary and the closed notices. Filter, copy, download as .txt, clear; it lives only
+in this browser (last 500 events, localStorage `pysqa.log`).
 
 ### Post-Processing
 
@@ -360,7 +365,7 @@ the same `t0` / `t1` (seconds) on the view endpoints and in the body of `/metric
 
 ## Bug reports
 
-Every page has a **Report a bug** button at the bottom of the left column. The report (text, optional contact, page, open file, view and browser; never the audio) is appended to `backend/feedback/reports.jsonl` and, when configured, forwarded so it reaches you even though the hosted disk is temporary:
+Every page has a **Report a bug** button at the bottom of the left column. The report (text, optional contact, page, open file, view and browser, and the event log while its box is checked; never the audio) is appended to `backend/feedback/reports.jsonl` and, when configured, forwarded so it reaches you even though the hosted disk is temporary:
 
 | Variable | Effect |
 |---|---|
@@ -489,6 +494,7 @@ PySQA web/
 | Continuous integration (GitHub Actions: backend tests, validation, `tsc` with zero errors, build, Node tests) | Done |
 | Listening test (`/listening-test`): paired comparison, 0–10 scale, semantic differential; headphone check, consent, practice, randomised order; Bradley–Terry, Kendall ζ / u / W; XLSX and CSV in the browser; nothing sent to the server | Done |
 | Jury scores as a Batch column and multiple linear regression on the metrics (p, intervals, R², F, VIF, leave-one-out Q²), saved as a user model with each metric's statistic; `Jury regression` sheet in the XLSX | Done |
+| Notices that can be closed (or hidden for good when only informative) and an event log in the header (filters, copy, .txt, optional attachment to a bug report) | Done |
 | Home page (`/`) with cards for every page, the steps of a study and the quantities with their reference sounds; header on every page (where you are, session state, page documentation, language, Settings) | Done |
 | Roadmap page (`/roadmap`): features of each module today, phases ahead with the live state of each GitHub issue, work in progress | Done |
 | Project registry: issue forms, PR template, labels and milestones, `CONTRIBUTING.md`, `CHANGELOG.md`, automatic tag and release per version, deploy only after CI passes | Done |

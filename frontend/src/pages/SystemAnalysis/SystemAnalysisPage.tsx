@@ -6,6 +6,7 @@ import { toast } from '../../store/useToast'
 import type { FrfResult, RespType } from '../../api/frfApi'
 import type { FrfView } from './FrfPlots'
 import ImportCallout from '../../components/ImportCallout'
+import Notice from '../../components/Notice'
 import { useT } from '../../i18n'
 import BugReportButton from '../../components/BugReportButton'
 import { provenanceLines, type MetaRow } from '../../api/provenance'
@@ -406,9 +407,9 @@ export default function SystemAnalysisPage() {
           </div>
         )}
         {result && result.warnings.length > 0 && (
-          <div className="mx-3 mt-1 text-[11px] text-amber bg-amber/10 border border-amber/30 rounded px-3 py-1.5 space-y-0.5 shrink-0">
-            {result.warnings.map((w, i) => <p key={i}>{w}</p>)}
-          </div>
+          <Notice id="frf.warnings" signature={result.warnings.join('\n')} className="mx-3 mt-1 shrink-0">
+            <div className="space-y-0.5">{result.warnings.map((w, i) => <p key={i}>{w}</p>)}</div>
+          </Notice>
         )}
 
         <div className="flex-1 min-h-0 p-2 flex flex-col gap-2 lg:overflow-y-auto">

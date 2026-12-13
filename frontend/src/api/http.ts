@@ -12,6 +12,7 @@
 import type { AudioFile } from '../types'
 import { useStore } from '../store/useStore'
 import { toast } from '../store/useToast'
+import { logEvent } from '../store/useEventLog'
 import { t } from '../i18n'
 import * as recovery from './recovery'
 import { errorText, SessionExpiredError } from './errors'
@@ -51,6 +52,7 @@ async function probeServer() {
   try {
     while (slowCount > 0) {
       if (await pingHealth(4000)) break          // it answers: the request is only heavy, not a cold start
+      if (!useStore.getState().serverWaking) logEvent('info', t('log.serverWaking'))
       useStore.getState().setServerWaking(true)
       await new Promise((r) => setTimeout(r, 3000))
     }

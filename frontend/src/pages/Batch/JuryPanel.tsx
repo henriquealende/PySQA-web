@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { FileUp, ListChecks, Save, X } from 'lucide-react'
 import clsx from 'clsx'
+import Notice from '../../components/Notice'
 import { useStore } from '../../store/useStore'
 import { toast } from '../../store/useToast'
 import { useT, useLocale } from '../../i18n'
@@ -241,9 +242,9 @@ export default function JuryPanel({ reg, statOf }: { reg: JuryRegression; statOf
           </div>
 
           {result && 'error' in result && (
-            <p className="text-[11px] text-amber-300 bg-amber-400/10 border border-amber-400/30 rounded px-3 py-2">
+            <Notice id="jury.regression" signature={`${result.error}|${predictors.length}|${withScore}`}>
               {t('bj.err.' + result.error, { k: predictors.length, need: predictors.length + 2, n: withScore })}
-            </p>
+            </Notice>
           )}
 
           {isRegression(result) && (

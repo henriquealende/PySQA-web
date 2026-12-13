@@ -1,4 +1,4 @@
-import { Info } from 'lucide-react'
+import Notice from './Notice'
 import { useT } from '../i18n'
 import { useStore } from '../store/useStore'
 import { channelName, normalizeSel } from '../utils/channels'
@@ -16,9 +16,6 @@ export default function ChannelNotice({ audioId, batch = false, className = '' }
     ? t('pp.channels.batch')
     : t('pp.channels.notice', { n, ch: channelName(sel.metric, n), shown: sel.view.map((c) => channelName(c, n)).join(', ') })
   return (
-    <p role="note" className={`flex gap-1.5 rounded border border-teal/30 bg-teal/5 px-2 py-1.5 text-[11px] leading-snug text-muted ${className}`}>
-      <Info size={12} className="mt-0.5 shrink-0 text-teal" aria-hidden="true" />
-      <span>{text}</span>
-    </p>
+    <Notice id={batch ? 'channels.batch' : 'channels.post'} signature={text} tone="info" hideable className={className}>{text}</Notice>
   )
 }

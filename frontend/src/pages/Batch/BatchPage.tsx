@@ -9,6 +9,8 @@ import { modelNeeds } from '../../utils/batchModels'
 import { rankColumn } from '../../utils/stats'
 import { loadLimits, useLimits } from '../../api/limitsApi'
 import ChannelNotice from '../../components/ChannelNotice'
+import Notice from '../../components/Notice'
+import { useEventLog } from '../../store/useEventLog'
 import type { MetricKey, Section } from '../../types'
 import { ANNOYANCE_NEEDS, modelsWithDomain } from './config'
 import BatchProgress from './BatchProgress'
@@ -200,7 +202,8 @@ export default function BatchPage() {
             const list = skipped.filter(s => !!s.failed === failed)
             if (!list.length) return null
             return (
-              <div key={String(failed)} className="text-[11px] text-amber-300 bg-amber-400/10 border border-amber-400/30 rounded px-3 py-2 space-y-1">
+              <Notice key={String(failed)} id={failed ? 'batch.failed' : 'batch.skipped'} signature={list.map(s => `${s.audio_id}|${s.metric}|${s.reason}`).join('\n')}
+                actions={<button type="button" onClick={() => useEventLog.getState().setOpen(true)} className="underline text-muted hover:text-white whitespace-nowrap">{t('notice.seeLog')}</button>}>
                 <p className="font-semibold">
                   {t(failed ? (list.length > 1 ? 'pp.batch.failedMany' : 'pp.batch.failedOne') : (list.length > 1 ? 'pp.batch.skippedMany' : 'pp.batch.skippedOne'), { n: list.length })}
                 </p>
@@ -208,24 +211,24 @@ export default function BatchPage() {
                   <p key={i} className="text-amber-300/80">{s.name.replace(AUDIO_EXT_RE, '')} · {table.keyLabel(s.metric)}: {s.reason}</p>
                 ))}
                 {list.length > 4 && <p className="text-amber-300/60">{t('pp.batch.more', { n: list.length - 4 })}</p>}
-              </div>
+              </Notice>
             )
           })}
 
           {rows && !run.busy && (['zwk', 'more', 'di'] as const).some(a => annoyance.includes(a) && rows.some(r => r[`annoyance_${a}`] == null)) && (
-            <p className="text-[11px] text-amber-400 bg-amber-400/10 border border-amber-400/30 rounded px-3 py-2">{t('pp.batch.zwkEmpty')}</p>
+            <Notice id="batch.zwkEmpty">{t('pp.batch.zwkEmpty')}</Notice>
           )}
           {hasRows && modelsWithDomain(annoyance).length > 0 && (
-            <p className="text-[11px] text-amber-300/90 bg-amber-400/5 border border-amber-400/20 rounded px-3 py-2" data-testid="batch-domain">
+            <Notice id="batch.domain" tone="info" hideable testId="batch-domain">
               <span className="font-semibold text-amber-400">{t('pp.batch.domainTitle')}</span>{' '}
               {modelsWithDomain(annoyance).map(k => t('pp.batch.domain.' + k)).join('; ')}{t('pp.batch.domainNote')}
-            </p>
+            </Notice>
           )}
           {unexplainedFailures.length > 0 && !run.busy && (
-            <p className="text-[11px] text-amber-400 bg-amber-400/10 border border-amber-400/30 rounded px-3 py-2">{t('pp.batch.noResult', { list: unexplainedFailures.map(table.keyLabel).join(', ') })}</p>
+            <Notice id="batch.noResult" signature={unexplainedFailures.join(',')}>{t('pp.batch.noResult', { list: unexplainedFailures.map(table.keyLabel).join(', ') })}</Notice>
           )}
           {calibrationChanged && !run.busy && (
-            <p className="text-[11px] text-amber-400 bg-amber-400/10 border border-amber-400/30 rounded px-3 py-2">{t('batch.calChanged')}</p>
+            <Notice id="batch.calChanged">{t('batch.calChanged')}</Notice>
           )}
 
           {hasRows && (
@@ -238,7 +241,10 @@ export default function BatchPage() {
             </p>
           )}
           {hasRows && rows!.some(r => r.uncalibrated) && (
-            <p className="text-[11px] text-amber-300/90 shrink-0"><span className="text-amber-400">*</span> {t('pp.batch.uncalibratedLegend')}</p>
+            <Notice id="batch.uncalibrated" tone="info" hideable className="shrink-0"
+              actions={<Link to="/post-processing" className="underline text-muted hover:text-white whitespace-nowrap">{t('notice.calibrate')}</Link>}>
+              <span className="text-amber-400">*</span> {t('pp.batch.uncalibratedLegend')}
+            </Notice>
           )}
 
           {hasRows && (
