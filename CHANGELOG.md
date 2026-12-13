@@ -9,6 +9,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 
 ## [Unreleased]
 
+### Fixed
+- Typing or reloading `/docs` opens the Documentation instead of the API's Swagger page (#90): the API docs moved to `/api/docs`,
+  `/api/redoc` and `/api/openapi.json`.
+
 ### Changed
 - System Analysis, Audio Preparation and Listening test, with content loaded, follow the same look (#88). System Analysis: no repeated
   title, a one-line "add records" box, section labels in the shared style with the input/output help in an "i", the result summary
