@@ -27,6 +27,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   new files. Two validation cases (126 in all).
 
 ### Fixed
+- Uploading a file when the connection drops before the server answers (Safari's "Load failed", e.g. while the server restarts
+  after an update): the browser now waits for the server and sends the file once more, and a second failure says what to check
+  (internet; on an iPhone, that the file is on the device and not only in iCloud).
 - Typing or reloading `/docs` opens the Documentation instead of the API's Swagger page (#90): the API docs moved to `/api/docs`,
   `/api/redoc` and `/api/openapi.json`.
 
