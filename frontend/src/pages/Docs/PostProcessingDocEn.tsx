@@ -1073,7 +1073,7 @@ export default function PostProcessingDocEn() {
           rows={[
             ['Tonality ECMA-418-2 (Exact / Fast)', '2.3 / 1.5', 'about 23 s'],
             ['Loudness ECMA-418-2', '2.2', 'about 22 s'],
-            ['Roughness ECMA-418-2', '2.1', 'about 10 s'],
+            ['Roughness ECMA-418-2', 'about 1 (estimated)', 'about 60 s'],
             ['Loudness ISO 532-1', '2.4', 'about 28 s'],
             ['Roughness (Daniel and Weber)', '2.4', 'about 30 s'],
             ['Fluctuation strength ECMA-418-2', '1.5', 'about 48 s'],

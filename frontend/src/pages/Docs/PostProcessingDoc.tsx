@@ -1076,7 +1076,7 @@ export default function PostProcessingDoc() {
           rows={[
             ['Tonalidade ECMA-418-2 (Exato / Rápido)', '2,3 / 1,5', 'cerca de 23 s'],
             ['Loudness ECMA-418-2', '2,2', 'cerca de 22 s'],
-            ['Roughness ECMA-418-2', '2,1', 'cerca de 10 s'],
+            ['Roughness ECMA-418-2', 'cerca de 1 (estimado)', 'cerca de 60 s'],
             ['Loudness ISO 532-1', '2,4', 'cerca de 28 s'],
             ['Roughness (Daniel e Weber)', '2,4', 'cerca de 30 s'],
             ['Fluctuation strength ECMA-418-2', '1,5', 'cerca de 48 s'],
