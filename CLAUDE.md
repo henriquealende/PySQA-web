@@ -59,6 +59,17 @@ checked (`log` in `routers/feedback.py`, max 20 000). Texts `notice.*`, `log.*` 
 
 `/` is `pages/Home/HomePage.tsx` (lazy; `Start` in `App.tsx` sends the first page of a visit to Post-Processing when Settings say so). Cards, steps and quantities are data in `pages/Home/content.ts`; `Art.tsx` draws SVG placeholders until real screenshots (`image` field, `public/home/`). `components/AppHeader.tsx` (tablet/desktop; phones keep their top bar) reads `components/pageInfo.ts` (one entry per page: label, `hdr.desc.*`, documentation link): **a new page goes there and in the side menu**. Settings live in `store/usePrefs.ts` (`html[data-motion=reduce]` stops decorative animation, rules in `index.css`). Texts in `locales/*/home.ts`. `dev-tests/test_home.js` checks routes, doc anchors, reference sounds and keys.
 
+## Order and RPM analysis (#45, stage 1)
+
+View `orders` of Post-Processing (`components/plot/OrderView.tsx`, settings `OrderSettings` in `plot/Settings.tsx`, store `orderParams`,
+texts `ord.*` in `locales/*/orders.ts`), one file (A) on its metric channel. `GET /api/audio/{s}/{a}/orders` (`services/order_service.py`)
+on `processing/order_analysis.py`: RPM from a tachometer channel (Schmitt trigger, one value per revolution, intervals > 20 % off the
+running median dropped) or from the sound (Viterbi ridge of a named order in [rpm_min, rpm_max]); RPM × frequency (Hann STFT binned
+by RPM step); RPM × order by angle resampling (spr up to 4096, low-pass at 0.45·spr·rpm_min/60 before it, cells above it left empty),
+blocks of 1/Δorder revolutions; a cut = its line and the two next / ENBW (exact on a line), so cut orders must sit on a line and
+pairs < 3 lines apart are flagged (`close_cuts`). Levels dB SPL or dBFS (0 dBFS = full-scale sine). `dev-tests/test_orders.py`,
+validation group "Order analysis". Next stages: metrics against RPM, Vold-Kalman.
+
 ## Comparison of files
 
 The store keeps `selectedId` (A, the reference) and `compareIds` (up to 7 others: `MAX_COMPARED_FILES = 8` counts A), `deltaMode` ("Δ vs A") and `resultCardOpen` (card fold, folded on phones by default). `hooks/useCompare.ts` gives
@@ -129,7 +140,7 @@ resampled on A's time axis and specific curves on the Bark axis (no delta for st
 
 ## Tests (`dev-tests/`, see its README)
 
-`dev-tests/run_all.sh` runs every backend check (what CI runs). **Validation:** `dev-tests/validation.py` (reference signals of the standards, expected values and tolerances, 113 cases; groups "Time-weighted levels", "Modulation spectrum" and "Reference sounds" came with Phase 3A, "Aures tonality", "Tonal audibility" and "Binaural ECMA-418-2" with Phase 3B, "TNR and PR (ECMA-74)" and "Speech Intelligibility Index (ANSI S3.5)" with #35/#36) writes `frontend/src/pages/Docs/validation.json`,
+`dev-tests/run_all.sh` runs every backend check (what CI runs). **Validation:** `dev-tests/validation.py` (reference signals of the standards, expected values and tolerances, 119 cases; groups "Time-weighted levels", "Modulation spectrum" and "Reference sounds" came with Phase 3A, "Aures tonality", "Tonal audibility" and "Binaural ECMA-418-2" with Phase 3B, "TNR and PR (ECMA-74)" and "Speech Intelligibility Index (ANSI S3.5)" with #35/#36, "Order analysis" with #45) writes `frontend/src/pages/Docs/validation.json`,
 rendered by `pages/Docs/ValidationDoc.tsx` (Documentation > Validation, loaded lazily). A new metric with a published reference value gets a case there (reference values must be definitions from the standard, never numbers copied from
 the code's own output; a doubtful reference is left out or marked `source_checked: false`). Commit the regenerated JSON whenever a metric, filter or pinned library changes.
 

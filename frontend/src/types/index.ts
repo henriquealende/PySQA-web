@@ -8,7 +8,7 @@ export interface AudioFile {
   role?: 'calibrator'
 }
 
-export type ViewMode = 'normal' | 'spectrogram' | 'octave' | 'envelope'
+export type ViewMode = 'normal' | 'spectrogram' | 'octave' | 'envelope' | 'orders'
 
 export type FieldType = 'free' | 'diffuse'
 /** Tonality ECMA-418-2: the exact calculation, or a faster one that is a little approximate. */
@@ -49,6 +49,24 @@ export interface SpectrogramParams {
   fmax: number | null
   dyn_range: number
   channel?: number        // which of the channels shown: 0 = the first (default), 1 = the second
+}
+
+/** Order and RPM analysis (#45). Channels are channels of the file (from 0). */
+export interface OrderParams {
+  rpm_source: 'tacho' | 'sound'
+  tacho_channel: number | null     // null: the last channel of the file
+  ppr: number                      // tachometer pulses per revolution
+  ref_order: number                // the order whose ridge gives the RPM (source 'sound')
+  rpm_min: number
+  rpm_max: number
+  max_order: number
+  order_resolution: number         // 1, 0.5, 0.25, 0.125 or 0.0625
+  nfft: number
+  fmax: number | null
+  rpm_step: number | null          // null: automatic
+  dyn_range: number
+  cuts: string                     // orders to cut, comma-separated
+  cmap: string
 }
 
 export interface EnvelopeParams {
@@ -207,6 +225,26 @@ export interface SpectrogramData {
   reduced?: boolean      // the time axis was reduced: each column is the per-frequency maximum of a group of frames
   cmap?: string
   freq_scale?: string
+  section?: Section | null
+  channel?: number; channel_name?: string
+}
+
+export interface OrderData {
+  rpm_curve: { t: number[]; rpm: number[] }
+  rpm_info: { source: 'tacho' | 'sound'; tacho_channel?: number; tacho_channel_name?: string; ppr?: number; n_pulses?: number; n_dropped?: number
+              ref_order?: number; rpm_min?: number; rpm_max?: number; strength_db?: number; at_edge?: number; jumps?: number }
+  rpm_axis: number[]
+  rpm_step: number
+  rows_with_data: boolean[]
+  freq_map: { f: number[]; level_db: (number | null)[][]; df: number }
+  order_map: { order: number[]; level_db: (number | null)[][]; order_resolution: number; samples_per_rev: number; lowpass_hz: number }
+  cuts: { order: number; level_db: (number | null)[] }[]
+  close_cuts?: [number, number][]     // pairs of cut orders less than 3 lines apart: each leaks into the other's cut
+  overall_db: (number | null)[]
+  z_min: number
+  z_max: number
+  unit: string
+  calibrated: boolean
   section?: Section | null
   channel?: number; channel_name?: string
 }

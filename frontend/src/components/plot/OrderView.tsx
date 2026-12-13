@@ -1,0 +1,147 @@
+import { useEffect, useState } from 'react'
+import Plot from '../Plot'
+import { useStore } from '../../store/useStore'
+import { SessionExpiredError, isAbort, fetchOrders } from '../../api/audioApi'
+import { useT } from '../../i18n'
+import { channelStamp } from '../../utils/channelState'
+import type { OrderData, Section } from '../../types'
+import { sectionKey } from '../SectionBar'
+import { PLOT_CONFIG, BASE_LAYOUT, C_TEAL, C_ORANGE, C_AMBER, C_RIGHT, C_VIOLET, C_PINK } from './common'
+import { Spinner, ErrorMsg, SessionExpiredMsg, SettingsOverlay, GearButton } from './parts'
+import { OrderSettings } from './Settings'
+import Chip from '../ui/Chip'
+import InfoTip from '../ui/InfoTip'
+
+export type OrderChart = 'order' | 'freq' | 'cuts' | 'rpm'
+const CHARTS: OrderChart[] = ['order', 'freq', 'cuts', 'rpm']
+const CUT_COLORS = [C_TEAL, C_ORANGE, C_AMBER, C_RIGHT, C_VIOLET, C_PINK, '#a3e635', '#e2e8f0']
+const CMAP: Record<string, string> = { magma: 'Magma', viridis: 'Viridis', inferno: 'Inferno', plasma: 'Plasma', hot: 'Hot', jet: 'Jet', greys: 'Greys' }
+
+/** Order and RPM analysis (#45): RPM from a tachometer channel or from the sound, RPM x order and RPM x frequency maps, order
+ *  cuts and the RPM curve. One file at a time (A), on its metric channel. */
+export default function OrderView({ sessionId, audioId, section }: { sessionId: string; audioId: string; section: Section | null }) {
+  const t = useT()
+  const { orderParams, setOrderParams, calibrations, fsVoltages, files } = useStore()
+  const nCh = files.find((f) => f.audio_id === audioId)?.channels ?? 1
+  const calKey = `${calibrations[audioId] ?? ''}|${fsVoltages[audioId] ?? ''}|${channelStamp(audioId)}`
+  const secKey = sectionKey(section)
+  const [data, setData] = useState<OrderData | null>(null)
+  const [err, setErr] = useState('')
+  const [chart, setChart] = useState<OrderChart>('order')
+  const [showSettings, setShowSettings] = useState(false)
+  const [pending, setPending] = useState(orderParams)
+  // A tachometer needs a second channel: a mono file always uses the sound
+  const params = nCh < 2 && orderParams.rpm_source === 'tacho' ? { ...orderParams, rpm_source: 'sound' as const } : orderParams
+  const pKey = JSON.stringify(params)
+
+  useEffect(() => {
+    let alive = true
+    const ctrl = new AbortController()
+    setData(null); setErr('')
+    fetchOrders(sessionId, audioId, params, section, ctrl.signal).then((d) => { if (alive) setData(d) })
+      .catch((e) => { if (alive && !isAbort(e)) setErr(e instanceof SessionExpiredError ? '__session_expired__' : e.message) })
+    return () => { alive = false; ctrl.abort() }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionId, audioId, pKey, secKey, calKey])
+
+  const apply = () => { setOrderParams(pending); setShowSettings(false) }
+  const openSettings = () => { setPending({ ...params }); setShowSettings(!showSettings) }
+
+  if (err === '__session_expired__') return <SessionExpiredMsg />
+
+  return (
+    <div className="plot-fill w-full flex flex-col" data-testid="order-view">
+      <GearButton onClick={openSettings} />
+      <div className="flex flex-wrap items-center gap-2 px-1 pr-8 pb-1 shrink-0">
+        <div className="seg" role="group" aria-label={t('ord.chartPick')}>
+          {CHARTS.map((c) => (
+            <button key={c} onClick={() => setChart(c)} aria-pressed={chart === c} data-testid={`ord-chart-${c}`}>{t(`ord.chart.${c}`)}</button>
+          ))}
+        </div>
+        {data && <Summary data={data} />}
+        <InfoTip label={t('ord.title')}>{t('ord.help')}</InfoTip>
+      </div>
+      {showSettings && (
+        <SettingsOverlay onClose={() => setShowSettings(false)}>
+          <OrderSettings params={pending} nChannels={nCh} onChange={(p) => setPending((prev) => ({ ...prev, ...p }))} />
+          <button onClick={apply} className="btn btn-primary btn-sm mt-2 w-full" data-testid="ord-apply">{t('plot.apply')}</button>
+        </SettingsOverlay>
+      )}
+      <div className="relative flex-1 min-h-0">
+        {err ? (
+          <div className="flex h-full flex-col items-center justify-center gap-3 px-4 text-center">
+            <ErrorMsg msg={err} />
+            <button className="btn btn-secondary btn-sm" onClick={openSettings}>{t('ord.openSettings')}</button>
+          </div>
+        ) : !data ? <Spinner /> : <OrderChartPlot data={data} chart={chart} cmap={params.cmap} />}
+      </div>
+    </div>
+  )
+}
+
+function Summary({ data }: { data: OrderData }) {
+  const t = useT()
+  const i = data.rpm_info
+  const rpm = data.rpm_curve.rpm
+  const lo = Math.min(...rpm), hi = Math.max(...rpm)
+  return (
+    <div className="flex flex-wrap items-center gap-1.5" data-testid="ord-summary">
+      <Chip tone="accent">{i.source === 'tacho'
+        ? t('ord.sum.tacho', { ch: i.tacho_channel_name ?? '', ppr: i.ppr ?? 1 })
+        : t('ord.sum.sound', { order: i.ref_order ?? 1 })}</Chip>
+      <Chip>{`${Math.round(lo)}–${Math.round(hi)} rpm`}</Chip>
+      <Chip>{t('ord.sum.res', { o: data.order_map.order_resolution, df: data.freq_map.df.toFixed(1) })}</Chip>
+      {(data.close_cuts?.length ?? 0) > 0 && <Chip tone="warn" title={t('ord.sum.closeHelp')} testId="ord-close">
+        {t('ord.sum.close', { a: data.close_cuts![0][0], b: data.close_cuts![0][1] })}</Chip>}
+      {i.source === 'tacho' && (i.n_dropped ?? 0) > 0 && <Chip tone="warn">{t('ord.sum.dropped', { n: i.n_dropped ?? 0 })}</Chip>}
+      {i.source === 'sound' && (i.strength_db ?? 99) < 6 && <Chip tone="warn" title={t('ord.sum.weakHelp')}>{t('ord.sum.weak')}</Chip>}
+      {i.source === 'sound' && (i.jumps ?? 0) > 0 && <Chip tone="warn" title={t('ord.sum.jumpsHelp')} testId="ord-jumps">{t('ord.sum.jumps')}</Chip>}
+      {i.source === 'sound' && (i.at_edge ?? 0) > 0.1 && <Chip tone="warn" title={t('ord.sum.edgeHelp')} testId="ord-edge">{t('ord.sum.edge')}</Chip>}
+    </div>
+  )
+}
+
+export function OrderChartPlot({ data, chart, cmap }: { data: OrderData; chart: OrderChart; cmap: string }) {
+  const t = useT()
+  const unit = data.unit
+  const rpmLabel = t('ord.axis.rpm')
+  const layout = (x: string, y: string, extra: Partial<Plotly.Layout> = {}): Partial<Plotly.Layout> => ({
+    ...BASE_LAYOUT, margin: { l: 60, r: 64, t: 12, b: 48 },
+    xaxis: { ...BASE_LAYOUT.xaxis, title: { text: x } }, yaxis: { ...BASE_LAYOUT.yaxis, title: { text: y } }, ...extra,
+  })
+  const colorbar = { title: { text: unit }, thickness: 12, len: 0.8, tickfont: { size: 10, color: '#8ab4c9' } }
+  const cuts = data.cuts.map((c) => c.order)
+
+  let traces: any[] = []
+  let lay: Partial<Plotly.Layout>
+  if (chart === 'order') {
+    traces = [{ type: 'heatmap', x: data.order_map.order, y: data.rpm_axis, z: data.order_map.level_db, colorscale: CMAP[cmap] ?? 'Magma',
+      zmin: data.z_min, zmax: data.z_max, colorbar, hoverongaps: false,
+      hovertemplate: `${t('ord.axis.orderShort')} %{x:.2f} — %{y:.0f} rpm — %{z:.1f} ${unit}<extra></extra>` }]
+    lay = layout(t('ord.axis.order'), rpmLabel)
+  } else if (chart === 'freq') {
+    const rpmLo = data.rpm_axis[0], rpmHi = data.rpm_axis[data.rpm_axis.length - 1]
+    traces = [{ type: 'heatmap', x: data.freq_map.f, y: data.rpm_axis, z: data.freq_map.level_db, colorscale: CMAP[cmap] ?? 'Magma',
+      zmin: data.z_min, zmax: data.z_max, colorbar, hoverongaps: false,
+      hovertemplate: `%{x:.1f} Hz — %{y:.0f} rpm — %{z:.1f} ${unit}<extra></extra>` },
+      // the cut orders drawn on the frequency map: f = order x rpm / 60
+      ...cuts.map((o, k) => ({ type: 'scatter', mode: 'lines', x: [o * rpmLo / 60, o * rpmHi / 60], y: [rpmLo, rpmHi], hoverinfo: 'skip',
+        name: t('ord.orderN', { o }), showlegend: false, line: { color: CUT_COLORS[k % CUT_COLORS.length], width: 1, dash: 'dot' } }))]
+    const fMax = data.freq_map.f[data.freq_map.f.length - 1]
+    lay = layout(t('plot.axis.frequency'), rpmLabel, { xaxis: { ...BASE_LAYOUT.xaxis, title: { text: t('plot.axis.frequency') }, range: [0, fMax] } })
+  } else if (chart === 'cuts') {
+    traces = [
+      ...data.cuts.map((c, k) => ({ type: 'scatter', mode: 'lines', x: data.rpm_axis, y: c.level_db, connectgaps: false,
+        name: t('ord.orderN', { o: c.order }), line: { color: CUT_COLORS[k % CUT_COLORS.length], width: 2 },
+        hovertemplate: `${t('ord.orderN', { o: c.order })}: %{y:.1f} ${unit} — %{x:.0f} rpm<extra></extra>` })),
+      { type: 'scatter', mode: 'lines', x: data.rpm_axis, y: data.overall_db, name: t('ord.overall'), connectgaps: false,
+        line: { color: '#94a3b8', width: 1.5, dash: 'dash' }, hovertemplate: `${t('ord.overall')}: %{y:.1f} ${unit} — %{x:.0f} rpm<extra></extra>` },
+    ]
+    lay = layout(rpmLabel, t('ord.axis.level', { unit }), { showlegend: true, legend: { orientation: 'h', y: 1.08, x: 0, font: { size: 11, color: '#cbd5e1' } }, margin: { l: 60, r: 16, t: 28, b: 48 } })
+  } else {
+    traces = [{ type: 'scatter', mode: 'lines', x: data.rpm_curve.t, y: data.rpm_curve.rpm, line: { color: C_TEAL, width: 2 },
+      hovertemplate: `%{x:.3f} s — %{y:.0f} rpm<extra></extra>` }]
+    lay = layout(t('plot.axis.time'), rpmLabel, { margin: { l: 60, r: 16, t: 12, b: 48 } })
+  }
+  return <Plot data={traces} layout={lay} config={PLOT_CONFIG} className="w-full h-full" useResizeHandler style={{ width: '100%', height: '100%' }} />
+}

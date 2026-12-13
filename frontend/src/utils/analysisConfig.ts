@@ -62,7 +62,7 @@ export class ConfigError extends Error {
   constructor(public code: ConfigErrorCode) { super(code) }
 }
 
-const VIEW_MODES: ViewMode[] = ['normal', 'spectrogram', 'octave', 'envelope']
+const VIEW_MODES: ViewMode[] = ['normal', 'spectrogram', 'octave', 'envelope', 'orders']
 const METRICS: MetricKey[] = [
   'none', 'loudness_zwk', 'loudness_ecma', 'sharpness_din', 'roughness_dw', 'roughness_ecma', 'tonality_ecma', 'ipm',
   'sharpness_aures', 'sharpness_bismarck', 'sharpness_fastl', 'tnr_ecma', 'pr_ecma', 'sii_ansi', 'fluctuation_ecma',

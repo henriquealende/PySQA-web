@@ -28,7 +28,7 @@ export default function PostProcessingDocEn() {
         <P>The typical workflow has five steps:</P>
         <ol className="text-sm text-slate-200 leading-relaxed list-decimal pl-5 flex flex-col gap-1 max-w-[72ch]">
           <li><strong>Import:</strong> drag WAV or FLAC files onto the import area or click to choose them. You can upload several at once.</li>
-          <li><strong>Choose the view:</strong> Time & Frequency (waveform + spectrum), Spectrogram, 1/3 Octave or Envelope. For a psychoacoustic metric, pick it in <K>Metric</K>.</li>
+          <li><strong>Choose the view:</strong> Time & Frequency (waveform + spectrum), Spectrogram, 1/3 Octave, Envelope or Orders (RPM). For a psychoacoustic metric, pick it in <K>Metric</K>.</li>
           <li><strong>Process (optional):</strong> the edit button of each file opens filters, windows, weightings and loudness adjustment. The result becomes a <em>new file</em>; the original is never changed.</li>
           <li><strong>Compare and analyze in batch:</strong> overlay up to eight files (<K>Compare with</K>, with the Δ mode) or use <K>Batch</K> to compute several metrics on several files.</li>
           <li><strong>Export:</strong> WAV, spreadsheet (XLSX), table (CSV) or report (HTML / PDF).</li>
@@ -78,7 +78,7 @@ export default function PostProcessingDocEn() {
           rows={[
             [<K>Space</K>, 'Play / pause the file being heard (with a button in focus, Space presses the button).'],
             [<><K>←</K> <K>→</K></>, 'Previous / next file in the list. At the ends nothing changes.'],
-            [<K>V</K>, 'Next view: Time & Frequency, Spectrogram, 1/3 Octave, Envelope and back. With a metric open, it goes to the Spectrogram.'],
+            [<K>V</K>, 'Next view: Time & Frequency, Spectrogram, 1/3 Octave, Envelope, Orders and back. With a metric open, it goes to the Spectrogram.'],
             [<K>M</K>, 'Go to the metric selector (opens the side panel if it is closed).'],
             [<K>C</K>, 'Turn the Δ vs A mode on / off. Needs at least one compared file.'],
             [<K>Esc</K>, 'Clear the section of the selected file and the pins on the charts. Inside a box it gives the value up; in a menu it closes it.'],
@@ -102,6 +102,7 @@ export default function PostProcessingDocEn() {
             ['Spectrogram', 'How the spectrum changes over time', 'NFFT, overlap, window, colormap, scale, max. frequency, dynamic range'],
             ['1/3 Octave', 'Level per 1/3-octave band (31 bands)', 'Z (none) or A weighting'],
             ['Envelope', 'Amplitude contour of the signal and its spectrum', 'Smoothing (ms), low-pass filter (Hz)'],
+            ['Orders (RPM)', 'RPM from a tachometer or from the sound itself; RPM × order and RPM × frequency maps; order cuts', 'RPM source, pulses/rev, orders to cut, order resolution, RPM step'],
             ['Compare with', 'Overlays up to 8 files on the selected one (A), with fixed colours, a Δ mode and A/B/1–8 listening', 'The uploaded analysis files'],
             ['Filtering', 'Low-pass, high-pass, band-pass, band-reject, 1/3-octave equalizer, harmonic notch', 'Cutoff frequencies, order, Q, gains'],
             ['Windowing', 'Multiplies a section by a window (Rectangular, Hanning, Hamming, Blackman, Bartlett, Kaiser)', 'Start, end, type'],
@@ -323,6 +324,31 @@ export default function PostProcessingDocEn() {
             <li><strong>LPF (Hz):</strong> optional 4th-order low-pass filter on the envelope, applied in both directions.</li>
             <li>The <strong>envelope spectrum</strong> shows at which frequencies the volume oscillates (the modulation frequencies).</li>
           </UL>
+        </Section>
+
+        <Section id="v-ordens" title="Order analysis (RPM)" level={3}>
+          <P>
+            In rotating machines (engines, compressors, fans, gears) much of the sound follows the speed. An <strong>order</strong> is a
+            multiple of the shaft's rotation frequency: order <em>k</em> at <em>n</em> rpm is at <em>k</em>·<em>n</em>/60 Hz (order 2
+            of an engine at 3000 rpm is at 100 Hz). The <K>Orders</K> view shows four charts.
+          </P>
+          <UL>
+            <li><strong>RPM × order:</strong> the signal is resampled at constant steps of shaft angle (the angle is the integral of the RPM curve), cut into blocks of 1/Δorder revolutions with 50 % overlap and a Hann window. Each order stays on a straight line, even in a fast run-up, without the smearing of an ordinary spectrum <Cite ids={['fyfe1997']} />. Before resampling, a low-pass removes what would fold onto the orders at the lowest speed; where that cut a high order at high speed, the cell is left empty.</li>
+            <li><strong>RPM × frequency:</strong> the spectrum (Hann, NFFT) of each frame, placed at the frame's mean RPM; frames of the same RPM step are averaged in power. The cut orders are drawn as dotted lines.</li>
+            <li><strong>Order cuts:</strong> the RMS level of each chosen order against RPM (power of the order's line and its two neighbours, divided by the window's noise bandwidth: exact for an order on a line, −0.1 dB half a line off), with the overall level dashed. Orders less than three lines apart (3 × Δorder) leak into each other's cut; the summary warns, and a finer resolution solves it. The default resolution is 0.125 order (blocks of 8 revolutions), and an order to cut must fall on a line (a multiple of the resolution).</li>
+            <li><strong>RPM × time:</strong> the RPM curve used, to check it.</li>
+          </UL>
+          <P>The RPM can come from two sources, chosen under the gear:</P>
+          <UL>
+            <li><strong>Tachometer:</strong> a channel of the same file with pulses (optical or magnetic sensor, encoder). Rising edges are found with hysteresis (two levels, halfway between the low and high states of the signal), the time of each is interpolated between samples, and RPM = 60/(Δt · pulses per revolution) comes once per revolution. A missed or extra pulse (an interval more than 20 % away from the median of its neighbours) is ignored and counted in the summary.</li>
+            <li><strong>From the sound:</strong> with no tachometer, the RPM is the ridge of an order you name (for example order 2 of a four-stroke four-cylinder engine) within an RPM range. The ridge is followed frame by frame along the path of highest level with a penalty for jumps, as in the spectrogram-based tacholess methods <Cite ids={['peeters2019']} />. The chosen order must be the strongest in the range: if another order is stronger, the RPM comes out multiplied by the ratio between them. The <em>Weak ridge</em> warning appears when the ridge barely stands out of the noise, <em>Jumps in the RPM</em> when the RPM leaves its trend by more than 10 % between two frames (the ridge switched orders) and <em>RPM at the edge of the range</em> when it sticks to an end of the range (the wrong order, or a range that does not hold the speed); always check the RPM × time chart. Each frame lasts a few tenths of a second, so in a very abrupt change of speed (thousands of rpm per second) the ridge misses the corners: prefer the tachometer there.</li>
+          </UL>
+          <P>
+            Levels are in dB SPL with a calibrated file (dBFS without calibration), as in the spectrogram. The analysis uses the metric
+            channel and one file at a time (A). The export has the cuts, the order map and the RPM curve. The validation with a synthetic
+            run-up of known RPM is in <em>Documentation &gt; Validation</em>. There are no psychoacoustic metrics against RPM yet, nor the
+            Vold-Kalman filter (next stages).
+          </P>
         </Section>
 
         <Section id="v-comparar" title="Comparing several files" level={3}>

@@ -3,7 +3,7 @@
  * server endpoints the plots use (metrics are cached on the server, so this is cheap).
  */
 import type {
-  EnvelopeParams, FieldType, TonalityPrecision, MetricKey, Section, SpectrogramParams, SpectrumParams, ViewMode,
+  EnvelopeParams, FieldType, TonalityPrecision, MetricKey, Section, SpectrogramParams, SpectrumParams, ViewMode, OrderParams,
   WaveformData, SpectrumData, LoudnessMethod,
 } from '../types'
 import { metricLabel } from '../components/MetricSelector'
@@ -11,8 +11,9 @@ import { t as tr } from '../i18n'
 import { selOf } from '../utils/channelState'
 import type { ExportMeta, MetaRow } from './provenance'
 import {
-  fetchEnvelope, fetchMetric, fetchOctave, fetchSpectrogram, fetchSpectrum, fetchWaveform,
+  fetchEnvelope, fetchMetric, fetchOctave, fetchOrders, fetchSpectrogram, fetchSpectrum, fetchWaveform,
 } from './audioApi'
+import { DEFAULT_ORDERS } from '../store/useStore'
 
 import { mergeSheets as mergeSheetsPure, type Column, type Sheet } from '../utils/mergeSheets'
 export type { Column, Sheet }
@@ -34,6 +35,7 @@ export interface ExportRequest {
   spectrogramParams: SpectrogramParams
   spectrumParams?: SpectrumParams
   envelopeParams: EnvelopeParams
+  orderParams?: OrderParams     // the Orders view (#45); absent: the defaults
   section?: Section | null      // analyse only this part of the file (the waveform is always the whole file)
 }
 
@@ -103,6 +105,7 @@ function usedChannels(req: ExportRequest, aid: string): number[] | null {
   if (!sel) return null
   if (req.viewMode === 'normal' && req.metricKey !== 'none') return [sel.metric]
   if (req.viewMode === 'spectrogram') return [sel.view[Math.min(Math.max(req.spectrogramParams.channel ?? 0, 0), sel.view.length - 1)]]
+  if (req.viewMode === 'orders') return [sel.metric]
   return sel.view
 }
 
@@ -152,6 +155,30 @@ async function buildSheetsFor(req: ExportRequest, one: ExportFile | null = null)
     const p = req.spectrogramParams
     const extra: MetaRow[] = [sectionRow(section), [tr('pp.meta.spectrogram'), tr('pp.meta.spectrogramValue', { nfft: p.nfft, overlap: p.overlap, window: p.window, dyn: p.dyn_range, unit })]]
     return { label: tr('pp.export.labelSpectrogram'), sheets: [{ id: 'spectrogram', name: tr('pp.export.sheetSpectrogram'), columns }], meta: { view: 'spectrogram', extra } }
+  }
+
+  if (req.viewMode === 'orders') {
+    const p = req.orderParams ?? DEFAULT_ORDERS
+    const d = await fetchOrders(sid, aid, p, section)
+    const unit = d.unit
+    const cutCols: Record<string, Column> = { [tr('pp.export.colRpm')]: d.rpm_axis }
+    d.cuts.forEach((c) => { cutCols[tr('pp.export.colOrderLevel', { o: c.order, unit })] = c.level_db as Column })
+    cutCols[tr('pp.export.colOverall', { unit })] = d.overall_db as Column
+    const mapCols: Record<string, Column> = { [tr('pp.export.colRpm')]: d.rpm_axis }
+    d.order_map.order.forEach((o, j) => { mapCols[`${o} (${unit})`] = d.order_map.level_db.map((row) => row[j]) as Column })
+    const i = d.rpm_info
+    const how = i.source === 'tacho'
+      ? tr('pp.meta.ordersTacho', { ch: i.tacho_channel_name ?? '', ppr: i.ppr ?? 1, o: d.order_map.order_resolution, max: p.max_order, step: d.rpm_step })
+      : tr('pp.meta.ordersSound', { order: i.ref_order ?? 1, lo: i.rpm_min ?? '', hi: i.rpm_max ?? '', o: d.order_map.order_resolution, max: p.max_order, step: d.rpm_step })
+    return {
+      label: tr('pp.export.labelOrders'),
+      sheets: [
+        { id: 'ordercuts', name: tr('pp.export.sheetOrderCuts'), columns: cutCols },
+        { id: 'ordermap', name: tr('pp.export.sheetOrderMap'), columns: mapCols },
+        { id: 'rpm', name: tr('pp.export.sheetRpm'), columns: { [tr('pp.export.colTime')]: d.rpm_curve.t, [tr('pp.export.colRpm')]: d.rpm_curve.rpm } },
+      ],
+      meta: { view: 'orders', extra: [sectionRow(section), [tr('pp.meta.orders'), how]] },
+    }
   }
 
   if (req.viewMode === 'octave') {
@@ -213,7 +240,7 @@ export async function buildExport(req: ExportRequest): Promise<ExportData> {
   let data: ExportData
   if (!files) {
     data = await buildSheets(req)
-  } else if (req.viewMode === 'spectrogram') {
+  } else if (req.viewMode === 'spectrogram' || req.viewMode === 'orders') {
     data = await buildSheets(req, files[0])          // one spectrogram per time-frequency matrix: A's only (the view shows one file at a time)
   } else {
     // A must work; a compared file that cannot be calculated (a metric it refuses, for example) is left out and said so

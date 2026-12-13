@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-12 22:55:09 UTC",
+ "generated": "2026-12-13 21:54:50 UTC",
  "app_version": "0.6.0",
  "libraries": {
   "python": "3.12.3",
@@ -11,8 +11,8 @@
   "openpyxl": "3.1.5",
   "libsndfile": "1.2.2"
  },
- "n_cases": 113,
- "n_pass": 113,
+ "n_cases": 119,
+ "n_pass": 119,
  "n_pending_source": 12,
  "command": "python dev-tests/validation.py",
  "cases": [
@@ -2102,6 +2102,138 @@
    "note": {
     "pt": "O MoSQITo 1.2.1 compara o nível do ruído na banda (aqui 36 a 50 dB) com o espectro da fala em dB/Hz: o SII deste ruído saía 0,04 em vez de 0,50 (issue #36).",
     "en": "MoSQITo 1.2.1 compares the noise band level (36 to 50 dB here) with the speech spectrum in dB/Hz: the SII of this noise came out 0.04 instead of 0.50 (issue #36)."
+   }
+  },
+  {
+   "group": "Order analysis",
+   "case": {
+    "pt": "RPM do tacômetro (1 pulso(s)/rotação): maior erro",
+    "en": "RPM from the tachometer (1 pulse(s)/rev): largest error"
+   },
+   "source": "Definition of the signal: an order k of a shaft turning at n rpm is a sine of frequency k·n/60 Hz; its RMS value is the stated amplitude",
+   "signal": {
+    "pt": "Aceleração linear de 600 a 6000 rpm em 10 s; ordens 1, 2 e 4,5 com 1, 0,5 e 0,25 RMS; ruído branco 0,01 RMS; tacômetro: onda quadrada de 1 pulso(s) por rotação",
+    "en": "Linear run-up from 600 to 6000 rpm in 10 s; orders 1, 2 and 4.5 of 1, 0.5 and 0.25 RMS; white noise 0.01 RMS; tachometer: square wave of 1 pulse(s) per revolution"
+   },
+   "expected": 0.0,
+   "obtained": 0.18690742386698878,
+   "mode": "abs",
+   "tolerance": 0.5,
+   "tolerance_text": "±0.5 %",
+   "unit": "%",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Order analysis",
+   "case": {
+    "pt": "RPM do tacômetro (60 pulso(s)/rotação): maior erro",
+    "en": "RPM from the tachometer (60 pulse(s)/rev): largest error"
+   },
+   "source": "Definition of the signal: an order k of a shaft turning at n rpm is a sine of frequency k·n/60 Hz; its RMS value is the stated amplitude",
+   "signal": {
+    "pt": "Aceleração linear de 600 a 6000 rpm em 10 s; ordens 1, 2 e 4,5 com 1, 0,5 e 0,25 RMS; ruído branco 0,01 RMS; tacômetro: onda quadrada de 60 pulso(s) por rotação",
+    "en": "Linear run-up from 600 to 6000 rpm in 10 s; orders 1, 2 and 4.5 of 1, 0.5 and 0.25 RMS; white noise 0.01 RMS; tachometer: square wave of 60 pulse(s) per revolution"
+   },
+   "expected": 0.0,
+   "obtained": 0.17118441527073092,
+   "mode": "abs",
+   "tolerance": 0.5,
+   "tolerance_text": "±0.5 %",
+   "unit": "%",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Order analysis",
+   "case": {
+    "pt": "RPM pelo som (crista da ordem 1): maior erro",
+    "en": "RPM from the sound (ridge of order 1): largest error"
+   },
+   "source": "Definition of the signal: an order k of a shaft turning at n rpm is a sine of frequency k·n/60 Hz; its RMS value is the stated amplitude",
+   "signal": {
+    "pt": "Aceleração linear de 600 a 6000 rpm em 10 s; ordens 1, 2 e 4,5 com 1, 0,5 e 0,25 RMS; ruído branco 0,01 RMS",
+    "en": "Linear run-up from 600 to 6000 rpm in 10 s; orders 1, 2 and 4.5 of 1, 0.5 and 0.25 RMS; white noise 0.01 RMS"
+   },
+   "expected": 0.0,
+   "obtained": 0.02268153610875956,
+   "mode": "abs",
+   "tolerance": 1.0,
+   "tolerance_text": "±1 %",
+   "unit": "%",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Order analysis",
+   "case": {
+    "pt": "Corte da ordem 1 ao longo da aceleração (pior passo)",
+    "en": "Cut of order 1 along the run-up (worst step)"
+   },
+   "source": "Definition of the signal: an order k of a shaft turning at n rpm is a sine of frequency k·n/60 Hz; its RMS value is the stated amplitude",
+   "signal": {
+    "pt": "Aceleração linear de 600 a 6000 rpm em 10 s; ordens 1, 2 e 4,5 com 1, 0,5 e 0,25 RMS; ruído branco 0,01 RMS",
+    "en": "Linear run-up from 600 to 6000 rpm in 10 s; orders 1, 2 and 4.5 of 1, 0.5 and 0.25 RMS; white noise 0.01 RMS"
+   },
+   "expected": 0.0,
+   "obtained": 0.008523704223416717,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 dB re 1",
+   "unit": "dB re 1",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "Mapa de ordens por reamostragem angular, janela Hann, Δordem 0,25; entre 900 e 5700 rpm.",
+    "en": "Order map by angle resampling, Hann window, Δorder 0.25; from 900 to 5700 rpm."
+   }
+  },
+  {
+   "group": "Order analysis",
+   "case": {
+    "pt": "Corte da ordem 2 ao longo da aceleração (pior passo)",
+    "en": "Cut of order 2 along the run-up (worst step)"
+   },
+   "source": "Definition of the signal: an order k of a shaft turning at n rpm is a sine of frequency k·n/60 Hz; its RMS value is the stated amplitude",
+   "signal": {
+    "pt": "Aceleração linear de 600 a 6000 rpm em 10 s; ordens 1, 2 e 4,5 com 1, 0,5 e 0,25 RMS; ruído branco 0,01 RMS",
+    "en": "Linear run-up from 600 to 6000 rpm in 10 s; orders 1, 2 and 4.5 of 1, 0.5 and 0.25 RMS; white noise 0.01 RMS"
+   },
+   "expected": -6.020599913279624,
+   "obtained": -6.006147369200946,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 dB re 1",
+   "unit": "dB re 1",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "Mapa de ordens por reamostragem angular, janela Hann, Δordem 0,25; entre 900 e 5700 rpm.",
+    "en": "Order map by angle resampling, Hann window, Δorder 0.25; from 900 to 5700 rpm."
+   }
+  },
+  {
+   "group": "Order analysis",
+   "case": {
+    "pt": "Corte da ordem 4.5 ao longo da aceleração (pior passo)",
+    "en": "Cut of order 4.5 along the run-up (worst step)"
+   },
+   "source": "Definition of the signal: an order k of a shaft turning at n rpm is a sine of frequency k·n/60 Hz; its RMS value is the stated amplitude",
+   "signal": {
+    "pt": "Aceleração linear de 600 a 6000 rpm em 10 s; ordens 1, 2 e 4,5 com 1, 0,5 e 0,25 RMS; ruído branco 0,01 RMS",
+    "en": "Linear run-up from 600 to 6000 rpm in 10 s; orders 1, 2 and 4.5 of 1, 0.5 and 0.25 RMS; white noise 0.01 RMS"
+   },
+   "expected": -12.041199826559248,
+   "obtained": -12.00805559915054,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 dB re 1",
+   "unit": "dB re 1",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "Mapa de ordens por reamostragem angular, janela Hann, Δordem 0,25; entre 900 e 5700 rpm.",
+    "en": "Order map by angle resampling, Hann window, Δorder 0.25; from 900 to 5700 rpm."
    }
   },
   {

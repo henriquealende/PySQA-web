@@ -7,8 +7,9 @@ import SpectrogramView from './plot/SpectrogramView'
 import OctaveView from './plot/OctaveView'
 import Card from './ui/Card'
 import EnvelopeView from './plot/EnvelopeView'
+import OrderView from './plot/OrderView'
 
-const VIEW_TITLE: Partial<Record<string, string>> = { spectrogram: 'pp.page.viewSpectrogram', octave: 'pp.page.viewOctave', envelope: 'pp.page.viewEnvelope' }
+const VIEW_TITLE: Partial<Record<string, string>> = { spectrogram: 'pp.page.viewSpectrogram', octave: 'pp.page.viewOctave', envelope: 'pp.page.viewEnvelope', orders: 'pp.page.viewOrders' }
 
 /** The dispatcher: picks the view for the current mode. Each view lives in `plot/`; shared colours, layout and helpers are in `plot/common.ts`. */
 export default function PlotPanel() {
@@ -37,6 +38,8 @@ export default function PlotPanel() {
     view = <OctaveView sessionId={sessionId} audioId={selectedId} section={section} />
   } else if (viewMode === 'envelope') {
     view = <EnvelopeView sessionId={sessionId} audioId={selectedId} section={section} />
+  } else if (viewMode === 'orders') {
+    view = <OrderView sessionId={sessionId} audioId={selectedId} section={section} />
   }
 
   // Views with one chart sit in a card titled with the view (issue #84); Time & frequency makes its own two cards, a metric has its result card

@@ -30,7 +30,7 @@ The four modules sit in the bar at the top of the page. The **PT / EN** buttons 
 
 1. Open **Post-Processing** and drop one or more `.wav` files on the box at the top left.
 2. Click a file in the list: you see its waveform (top) and spectrum (bottom).
-3. Switch the view (Spectrogram, 1/3 Octave, Envelope) with the buttons above the plot.
+3. Switch the view (Spectrogram, 1/3 Octave, Envelope, Orders) with the buttons above the plot.
 4. Pick a metric in the **Metric** menu (for example *Loudness ISO 532-1*). A progress bar shows the calculation.
 5. Open **Batch** (menu, or the button in Post-Processing) to compute several metrics for several files at once, see them in charts and export the table to Excel.
 
@@ -69,6 +69,7 @@ The main workbench. Load WAV or FLAC files, look at them in four ways, compute p
 | **Spectrogram** | Frequency (vertical) against time (horizontal), colour = level | Seeing how a sound changes: engine run-up, whistles, clicks |
 | **1/3 Octave** | Level in 31 bands, IEC 61260-1 class 1 filters (base 10), with optional A- or C-weighting | Comparing with standards, noise reports |
 | **Envelope** | The slow "outline" of the signal's amplitude | Beating, modulation, impulsive events |
+| **Orders** | RPM (from a tachometer channel or from the sound itself), RPM × order and RPM × frequency maps, order cuts | Rotating machines: engines, compressors, fans, gears in a run-up or coast-down |
 
 ![Spectrogram](docs/img/post-spectrogram.png)
 
@@ -453,6 +454,7 @@ PySQA web/
 | Spectrogram (STFT heatmap) | Done |
 | 1/3-Octave bands (Z / A / C weighting), IEC 61260-1 class 1 filters | Done |
 | Signal envelope | Done |
+| Order and RPM analysis: RPM from a tachometer channel or from the ridge of an order, RPM × order map (angle resampling), RPM × frequency map, order cuts, export | Done (stage 1 of #45; metrics against RPM and Vold-Kalman next) |
 | Loudness ISO 532-1 Zwicker | Done |
 | Sharpness DIN 45692 | Done |
 | Sharpness Aures, von Bismarck, Fastl | Done (MoSQITo) |

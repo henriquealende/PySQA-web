@@ -36,7 +36,7 @@ export default function ExportModal({ sessionId, audioId, audioName, onClose }: 
     return {
       files,
       viewMode: s.viewMode, metricKey: s.metricKey, fieldType: s.fieldType, loudnessMethod: s.loudnessMethod, precision: s.precision, octaveWeighting: s.octaveWeighting,
-      spectrogramParams: s.spectrogramParams, spectrumParams: s.spectrumParams, envelopeParams: s.envelopeParams,
+      spectrogramParams: s.spectrogramParams, spectrumParams: s.spectrumParams, envelopeParams: s.envelopeParams, orderParams: s.orderParams,
       section: s.sections[audioId] ?? null,
     }
   })
@@ -48,7 +48,8 @@ export default function ExportModal({ sessionId, audioId, audioName, onClose }: 
   const [report, setReport]       = useState(false)
   const base = audioName.replace(AUDIO_EXT_RE, '')
   const ids = view.files.map((f) => f.audioId)                                  // A first, then the compared files
-  const suffix = ids.length > 1 && view.viewMode !== 'spectrogram' ? `_vs-${ids.length - 1}` : ''
+  const oneFile = view.viewMode === 'spectrogram' || view.viewMode === 'orders'      // views that show A only
+  const suffix = ids.length > 1 && !oneFile ? `_vs-${ids.length - 1}` : ''
 
   // Collect the tables behind the plot that is on screen
   useEffect(() => {
@@ -123,7 +124,7 @@ export default function ExportModal({ sessionId, audioId, audioName, onClose }: 
 
         <div className="p-4 space-y-2">
           <p className="text-xs text-muted mb-3">{t('pp.export.from')} <em className="text-white">{audioName}</em>
-            {view.files.length > 1 && <span> {view.viewMode === 'spectrogram' ? t('pp.export.spectrogramOnlyA') : t('pp.export.withCompared', { n: view.files.length - 1 })}</span>}</p>
+            {view.files.length > 1 && <span> {oneFile ? t(view.viewMode === 'orders' ? 'pp.export.ordersOnlyA' : 'pp.export.spectrogramOnlyA') : t('pp.export.withCompared', { n: view.files.length - 1 })}</span>}</p>
 
           <button onClick={handleWav} className={optionCls}>
             <FileAudio size={18} className="text-teal shrink-0" />

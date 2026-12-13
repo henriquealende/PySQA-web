@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useMemo, lazy, Suspense } from 'react'
 import { Link } from 'react-router'
-import { Download, Keyboard, PanelLeftOpen, PanelLeftClose, BarChart3, Waves, LayoutGrid, BarChart2, TrendingUp } from 'lucide-react'
+import { Download, Keyboard, PanelLeftOpen, PanelLeftClose, BarChart3, Waves, LayoutGrid, BarChart2, TrendingUp, Gauge } from 'lucide-react'
 import clsx from 'clsx'
 import { useStore } from '../../store/useStore'
 import { toast } from '../../store/useToast'
@@ -49,6 +49,7 @@ const VIEW_MODES: { key: ViewMode; labelKey: string; Icon: React.ElementType }[]
   { key: 'spectrogram', labelKey: 'pp.page.viewSpectrogram', Icon: LayoutGrid },
   { key: 'octave',      labelKey: 'pp.page.viewOctave',      Icon: BarChart2 },
   { key: 'envelope',    labelKey: 'pp.page.viewEnvelope',    Icon: TrendingUp },
+  { key: 'orders',      labelKey: 'pp.page.viewOrders',      Icon: Gauge },
 ]
 
 export default function PostProcessingPage() {

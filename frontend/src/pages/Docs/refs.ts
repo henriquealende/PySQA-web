@@ -368,6 +368,14 @@ export const REFS: Record<string, Ref> = {
     id: 'efron1993', cite: 'EFRON; TIBSHIRANI, 1993', sort: 'EFRON',
     entry: 'EFRON, B.; TIBSHIRANI, R. J. **An introduction to the bootstrap**. New York: Chapman & Hall, 1993.',
   },
+  fyfe1997: {
+    id: 'fyfe1997', cite: 'FYFE; MUNCK, 1997', sort: 'FYFE',
+    entry: 'FYFE, K. R.; MUNCK, E. D. S. Analysis of computed order tracking. **Mechanical Systems and Signal Processing**, [s. l.], v. 11, n. 2, p. 187-205, 1997.',
+  },
+  peeters2019: {
+    id: 'peeters2019', cite: 'PEETERS et al., 2019', sort: 'PEETERS',
+    entry: 'PEETERS, C. et al. Review and comparison of tacholess instantaneous speed estimation methods on experimental vibration data. **Mechanical Systems and Signal Processing**, [s. l.], v. 129, p. 407-436, 2019.',
+  },
 }
 
 export const sortRefs = (ids: string[]): Ref[] =>

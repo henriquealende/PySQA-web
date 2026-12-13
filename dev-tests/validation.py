@@ -573,6 +573,39 @@ case(G, ("Nível espectral do ruído medido a partir do áudio (pior banda)", "N
      note=("O MoSQITo 1.2.1 compara o nível do ruído na banda (aqui 36 a 50 dB) com o espectro da fala em dB/Hz: o SII deste ruído saía 0,04 em vez de 0,50 (issue #36).",
            "MoSQITo 1.2.1 compares the noise band level (36 to 50 dB here) with the speech spectrum in dB/Hz: the SII of this noise came out 0.04 instead of 0.50 (issue #36)."))
 
+# ── Order analysis (#45) ──────────────────────────────────────────────────────
+G = "Order analysis"
+SRC_ORD = "Definition of the signal: an order k of a shaft turning at n rpm is a sine of frequency k·n/60 Hz; its RMS value is the stated amplitude"
+from processing import order_analysis as oa          # noqa: E402
+_T = 10.0
+_t = np.arange(int(FS * _T)) / FS
+_rev = 600.0 / 60.0 * _t + 5400.0 / 60.0 * _t ** 2 / (2 * _T)          # linear run-up 600 -> 6000 rpm, exact angle
+_amps = {1.0: 1.0, 2.0: 0.5, 4.5: 0.25}
+_x = sum(a * np.sqrt(2) * np.sin(2 * np.pi * o * _rev) for o, a in _amps.items()) + 0.01 * np.random.default_rng(0).standard_normal(_t.size)
+_sig = ("Aceleração linear de 600 a 6000 rpm em 10 s; ordens 1, 2 e 4,5 com 1, 0,5 e 0,25 RMS; ruído branco 0,01 RMS",
+        "Linear run-up from 600 to 6000 rpm in 10 s; orders 1, 2 and 4.5 of 1, 0.5 and 0.25 RMS; white noise 0.01 RMS")
+for _ppr in (1, 60):
+    _tach = np.where(np.mod(_rev * _ppr, 1.0) < 0.5, 1.0, -1.0)
+    _r = oa.rpm_from_tacho(_tach, FS, _ppr)
+    _err = float(np.max(np.abs(_r["rpm"] / (600.0 + 540.0 * _r["t"]) - 1)) * 100)
+    case(G, (f"RPM do tacômetro ({_ppr} pulso(s)/rotação): maior erro", f"RPM from the tachometer ({_ppr} pulse(s)/rev): largest error"), SRC_ORD,
+         (_sig[0] + f"; tacômetro: onda quadrada de {_ppr} pulso(s) por rotação", _sig[1] + f"; tachometer: square wave of {_ppr} pulse(s) per revolution"),
+         0.0, _err, 0.5, "%")
+_s = oa.rpm_from_sound(_x, FS, 1.0, 300, 7000)
+case(G, ("RPM pelo som (crista da ordem 1): maior erro", "RPM from the sound (ridge of order 1): largest error"), SRC_ORD, _sig,
+     0.0, float(np.max(np.abs(_s["rpm"] / (600.0 + 540.0 * _s["t"]) - 1)) * 100), 1.0, "%")
+_r = oa.rpm_from_tacho(np.where(np.mod(_rev, 1.0) < 0.5, 1.0, -1.0), FS, 1)
+_y, _spr, _ry, _fc = oa.angular_resample(_x, FS, _r["t"], _r["rpm"], 20.0)
+_b = oa.order_blocks(_y, _spr, _ry, 0.25, 20.0, 0.5, _fc)
+_in = (_b["rpm"] > 900) & (_b["rpm"] < 5700)
+for _o, _a in _amps.items():
+    _c = oa.level_db(oa.order_cut(_b, _o), 1.0)[_in]
+    _exp = 20 * np.log10(_a)
+    _worst = float(_c[np.nanargmax(np.abs(_c - _exp))])
+    case(G, (f"Corte da ordem {_o:g} ao longo da aceleração (pior passo)", f"Cut of order {_o:g} along the run-up (worst step)"), SRC_ORD, _sig,
+         _exp, _worst, 0.1, "dB re 1", note=("Mapa de ordens por reamostragem angular, janela Hann, Δordem 0,25; entre 900 e 5700 rpm.",
+                                              "Order map by angle resampling, Hann window, Δorder 0.25; from 900 to 5700 rpm."))
+
 # ── Reference sounds (the library of Documentation > Validation) ──────────────
 G = "Reference sounds"
 import io as _io                                     # noqa: E402

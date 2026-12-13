@@ -1,5 +1,6 @@
 import { useT } from '../../i18n'
-import type { SpectrogramParams, EnvelopeParams } from '../../types'
+import type { SpectrogramParams, EnvelopeParams, OrderParams } from '../../types'
+import { channelName } from '../../utils/channels'
 import { LabeledRow, inputCls, selectCls } from './parts'
 
 export function SpectrogramSettings({ params, onChange }: { params: SpectrogramParams; onChange: (p: Partial<SpectrogramParams>) => void }) {
@@ -72,6 +73,83 @@ export function EnvelopeSettings({ params, onChange }: { params: EnvelopeParams;
       <LabeledRow label={t('plot.env.lpf')}>
         <input className={inputCls} type="number" min={1} placeholder={t('plot.env.none')} value={params.lpf_hz ?? ''}
           onChange={e => onChange({ lpf_hz: e.target.value ? Number(e.target.value) : null })} />
+      </LabeledRow>
+    </div>
+  )
+}
+export function OrderSettings({ params, nChannels, onChange }: { params: OrderParams; nChannels: number; onChange: (p: Partial<OrderParams>) => void }) {
+  const t = useT()
+  const tacho = params.rpm_source === 'tacho' && nChannels > 1
+  const num = (v: string) => (v === '' ? null : Number(v))
+  return (
+    <div className="space-y-0.5" data-testid="ord-settings">
+      <LabeledRow label={t('ord.set.source')}>
+        <select className={selectCls} value={tacho ? 'tacho' : 'sound'} data-testid="ord-source"
+          onChange={(e) => onChange({ rpm_source: e.target.value as OrderParams['rpm_source'] })}>
+          <option value="sound">{t('ord.set.sourceSound')}</option>
+          <option value="tacho" disabled={nChannels < 2}>{t('ord.set.sourceTacho')}</option>
+        </select>
+      </LabeledRow>
+      {nChannels < 2 && <p className="text-[11px] text-muted pb-1">{t('ord.set.monoNote')}</p>}
+      {tacho ? (<>
+        <LabeledRow label={t('ord.set.tachoChannel')}>
+          <select className={selectCls} value={params.tacho_channel ?? nChannels - 1} data-testid="ord-tacho-ch"
+            onChange={(e) => onChange({ tacho_channel: Number(e.target.value) })}>
+            {Array.from({ length: nChannels }, (_, i) => <option key={i} value={i}>{channelName(i, nChannels)}</option>)}
+          </select>
+        </LabeledRow>
+        <LabeledRow label={t('ord.set.ppr')}>
+          <input className={inputCls} type="number" min={1} max={10000} step={1} value={params.ppr}
+            onChange={(e) => onChange({ ppr: Math.max(1, Math.round(Number(e.target.value) || 1)) })} />
+        </LabeledRow>
+      </>) : (<>
+        <LabeledRow label={t('ord.set.refOrder')}>
+          <input className={inputCls} type="number" min={0.5} step={0.5} value={params.ref_order}
+            onChange={(e) => onChange({ ref_order: Number(e.target.value) || 1 })} />
+        </LabeledRow>
+        <LabeledRow label={t('ord.set.rpmRange')}>
+          <div className="flex gap-1">
+            <input className={inputCls} type="number" min={1} step={100} value={params.rpm_min} aria-label={t('ord.set.rpmMin')}
+              onChange={(e) => onChange({ rpm_min: Number(e.target.value) || 1 })} />
+            <input className={inputCls} type="number" min={1} step={100} value={params.rpm_max} aria-label={t('ord.set.rpmMax')}
+              onChange={(e) => onChange({ rpm_max: Number(e.target.value) || 1 })} />
+          </div>
+        </LabeledRow>
+      </>)}
+      <LabeledRow label={t('ord.set.cuts')}>
+        <input className={inputCls} type="text" value={params.cuts} placeholder="1, 2, 4.5" data-testid="ord-cuts"
+          onChange={(e) => onChange({ cuts: e.target.value })} />
+      </LabeledRow>
+      <LabeledRow label={t('ord.set.maxOrder')}>
+        <input className={inputCls} type="number" min={1} max={200} step={1} value={params.max_order}
+          onChange={(e) => onChange({ max_order: Math.min(200, Math.max(1, Number(e.target.value) || 20)) })} />
+      </LabeledRow>
+      <LabeledRow label={t('ord.set.orderRes')}>
+        <select className={selectCls} value={params.order_resolution} onChange={(e) => onChange({ order_resolution: Number(e.target.value) })}>
+          {[1, 0.5, 0.25, 0.125, 0.0625].map((v) => <option key={v} value={v}>{v}</option>)}
+        </select>
+      </LabeledRow>
+      <LabeledRow label="NFFT">
+        <select className={selectCls} value={params.nfft} onChange={(e) => onChange({ nfft: Number(e.target.value) })}>
+          {[1024, 2048, 4096, 8192, 16384].map((v) => <option key={v} value={v}>{v}</option>)}
+        </select>
+      </LabeledRow>
+      <LabeledRow label={t('plot.spec.fmax')}>
+        <input className={inputCls} type="number" min={10} placeholder={t('plot.spec.auto')} value={params.fmax ?? ''}
+          onChange={(e) => onChange({ fmax: num(e.target.value) })} />
+      </LabeledRow>
+      <LabeledRow label={t('ord.set.rpmStep')}>
+        <input className={inputCls} type="number" min={1} placeholder={t('plot.spec.auto')} value={params.rpm_step ?? ''}
+          onChange={(e) => onChange({ rpm_step: num(e.target.value) })} />
+      </LabeledRow>
+      <LabeledRow label={t('plot.spec.dyn')}>
+        <input className={inputCls} type="number" min={20} max={160} step={10} value={params.dyn_range}
+          onChange={(e) => onChange({ dyn_range: Number(e.target.value) || 80 })} />
+      </LabeledRow>
+      <LabeledRow label={t('plot.spec.colormap')}>
+        <select className={selectCls} value={params.cmap} onChange={(e) => onChange({ cmap: e.target.value })}>
+          {['magma', 'viridis', 'inferno', 'plasma', 'hot', 'jet', 'greys'].map((v) => <option key={v} value={v}>{v}</option>)}
+        </select>
       </LabeledRow>
     </div>
   )

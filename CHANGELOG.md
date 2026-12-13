@@ -9,6 +9,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 
 ## [Unreleased]
 
+### Added
+- Order and RPM analysis, a new **Orders** view in Post-Processing (#45, stage 1). The RPM comes from a tachometer channel of the
+  file (edges with hysteresis, pulses per revolution, missed pulses dropped) or from the sound itself (the ridge of an order you
+  name, within an RPM range). Four charts: RPM × order (angle resampling, so an order stays on a straight line in a run-up),
+  RPM × frequency, order cuts with the overall level, and RPM × time. Export (cuts, order map, RPM curve), Documentation PT/EN and
+  six validation cases with a synthetic run-up (RPM within 0.2 %, order cuts within 0.05 dB). Metrics against RPM come next.
+
 ### Fixed
 - Typing or reloading `/docs` opens the Documentation instead of the API's Swagger page (#90): the API docs moved to `/api/docs`,
   `/api/redoc` and `/api/openapi.json`.
