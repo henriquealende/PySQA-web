@@ -21,7 +21,7 @@ export default function CorrelationCard({ rows, columns }: ChartProps) {
   const annotations = m.r.flatMap((line, i) => line.map((v, j) => ({
     x: labels[j], y: labels[i], xref: 'x' as const, yref: 'y' as const, showarrow: false,
     text: v == null ? '—' : v.toFixed(2).replace('-', '−'),
-    font: { size: usable.length > 8 ? 9 : 11, color: faded[i][j] ? 'rgba(226,232,240,0.45)' : v != null && Math.abs(v) > 0.55 ? '#0f1923' : '#e2e8f0' },
+    font: { size: usable.length > 8 ? 10 : 12, color: faded[i][j] ? 'rgba(226,232,240,0.45)' : v != null && Math.abs(v) > 0.55 ? '#0f1923' : '#e2e8f0' },
   })))
   const hover = m.r.map((line, i) => line.map((v, j) => {
     const tst = i === j ? null : correlationTest(v, m.n[i][j], method)
@@ -31,7 +31,7 @@ export default function CorrelationCard({ rows, columns }: ChartProps) {
     return parts.join('<br>')
   }))
   const pairsTested = (usable.length * (usable.length - 1)) / 2
-  const colorbar = { thickness: 12, len: 0.9, tickvals: [-1, -0.5, 0, 0.5, 1], tickfont: { size: 10 } } as any
+  const colorbar = { thickness: 12, len: 0.9, tickvals: [-1, -0.5, 0, 0.5, 1], tickfont: { size: 11 } } as any
   const heat = (keepFaded: boolean) => m.r.map((l, i) => l.map((v, j) => (v != null && faded[i][j] === keepFaded ? v : null)))
   const anyFaded = faded.some(l => l.some(Boolean))
   const h = Math.max(340, 70 + usable.length * 56)
@@ -60,8 +60,8 @@ export default function CorrelationCard({ rows, columns }: ChartProps) {
               hovertemplate: `%{y} × %{x}<br>${t('batch.corr.' + method)}: %{z:.3f}<br>%{customdata}<extra></extra>` } as Plotly.Data,
           ]}
           layout={{ ...BASE_LAYOUT, hovermode: 'closest', annotations, margin: { l: 96, r: 16, t: 12, b: 88 },
-            xaxis: { ...BASE_LAYOUT.xaxis, type: 'category', tickangle: -35, automargin: true, showgrid: false, tickfont: { size: 10 } },
-            yaxis: { ...BASE_LAYOUT.yaxis, type: 'category', autorange: 'reversed', automargin: true, showgrid: false, tickfont: { size: 10 } } }}
+            xaxis: { ...BASE_LAYOUT.xaxis, type: 'category', tickangle: -35, automargin: true, showgrid: false, tickfont: { size: 11 } },
+            yaxis: { ...BASE_LAYOUT.yaxis, type: 'category', autorange: 'reversed', automargin: true, showgrid: false, tickfont: { size: 11 } } }}
           config={{ ...PLOT_CONFIG, displayModeBar: 'hover' }} useResizeHandler style={{ width: '100%', height: '100%' }} />
       </div>
       <p className="text-[11px] text-muted flex items-start gap-2" data-testid="batch-corr-legend">

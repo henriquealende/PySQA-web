@@ -95,7 +95,7 @@ export function harmonicShapes(f0: number, fMax: number, color = C_ORANGE): any[
 export function harmonicLabels(f0: number, fMax: number, color = C_ORANGE): any[] {
   return Array.from({ length: Math.min(LABELLED_HARMONICS, harmonicCount(f0, fMax)) }, (_, i) => ({
     x: Math.log10(f0*(i+1)), xref: 'x', y: 1, yref: 'paper', yanchor: 'bottom', showarrow: false,
-    text: i === 0 ? 'f₀' : `${i+1}×`, font: { size: 9, color },
+    text: i === 0 ? 'f₀' : `${i+1}×`, font: { size: 10, color },
   }))
 }
 
@@ -132,7 +132,7 @@ export function makePinAnnotation(p: {x: number; y: number}, isLogX: boolean, xF
   return {
     x: xVal, y: p.y, xref: 'x' as const, yref: 'y' as const,
     text: label, showarrow: true, arrowhead: 2, arrowsize: 0.8, arrowcolor: '#8ab4c9',
-    font: { size: 9, color: '#e2e8f0' }, bgcolor: 'rgba(17,28,40,0.9)',
+    font: { size: 10, color: '#e2e8f0' }, bgcolor: 'rgba(17,28,40,0.9)',
     bordercolor: '#8ab4c9', borderwidth: 1, borderpad: 3,
     ax: 20, ay: -20,
   }

@@ -65,7 +65,7 @@ export default function WaveStatsTable({ rows, calibrated }: { rows: Row[]; cali
               ))}
             </tbody>
           </table>
-          <p className="text-[10px] text-muted mt-1">
+          <p className="text-[11px] text-muted mt-1">
             {t('plot.wstats.note', { unit: calibrated ? t('plot.wstats.unitPa') : t('plot.wstats.unitFs') })}
             {!calibrated && ` ${t('plot.wstats.noCal')}`}
           </p>

@@ -17,6 +17,9 @@ export default {
         muted:   '#8ab4c9',
       },
       fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+      // The root font is 13px (index.css), so Tailwind's rem-based text-xs would be 9.75px: too small to read.
+      // A fixed 11px matches the text-[11px] used elsewhere.
+      fontSize: { xs: ['11px', { lineHeight: '15px' }] },
       keyframes: {
         'glow-ring': {
           '0%, 100%': { boxShadow: '0 0 0 0 rgba(80,184,158,0.55)', borderColor: 'rgba(80,184,158,0.9)' },

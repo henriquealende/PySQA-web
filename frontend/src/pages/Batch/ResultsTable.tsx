@@ -34,14 +34,14 @@ export default function ResultsTable({ rows, columns, failedKeys, verdicts, sort
 
   return (
     <div className="overflow-auto rounded-lg border border-border max-h-[70vh] shrink-0" data-testid="batch-table">
-      <table className="text-xs border-collapse" style={{ tableLayout: 'fixed', width: '100%', minWidth: `${rankW + 180 + columns.length * 120 + (limited.length ? 110 : 0)}px` }}>
+      <table className="text-[12px] border-collapse" style={{ tableLayout: 'fixed', width: '100%', minWidth: `${rankW + 180 + columns.length * 130 + (limited.length ? 110 : 0)}px` }}>
         <colgroup>
           {showRank && <col style={{ width: `${rankW}px` }} />}
           <col style={{ width: '180px' }} />
           {columns.map(c => <col key={c.key} style={{ width: '120px' }} />)}
           {limited.length > 0 && <col style={{ width: '110px' }} />}
         </colgroup>
-        <thead>
+        <thead className="text-[11px]">
           <tr className="bg-panel sticky top-0 z-10">
             {showRank && <th className="text-right px-2 py-2.5 text-muted font-semibold border-b border-border align-top" title={t('batch.rankTitle')}>#</th>}
             <th className="text-left px-3 py-2.5 text-muted font-semibold border-b border-border align-top">
@@ -81,7 +81,7 @@ export default function ResultsTable({ rows, columns, failedKeys, verdicts, sort
               {showRank && <td className="px-2 py-2 text-right text-muted tabular-nums border-b border-border/50">{ranks![i] ?? '—'}</td>}
               <td className="px-3 py-2 text-white border-b border-border/50" title={row.name} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                 {row.name.replace(AUDIO_EXT_RE, '')}
-                {row.channel && <span className="ml-1 rounded border border-border px-1 text-[10px] text-muted" data-testid="row-channel">{t('pp.ch.chip', { name: row.channel })}</span>}
+                {row.channel && <span className="ml-1 rounded border border-border px-1 text-[11px] text-muted" data-testid="row-channel">{t('pp.ch.chip', { name: row.channel })}</span>}
                 {row.uncalibrated && <span className="ml-1 text-amber-400" title={t('pp.batch.uncalibratedTip')} aria-label={t('pp.batch.notCalibrated')}>*</span>}
                 {row.section && <span className="block text-[11px] text-teal/80">{t('pp.batch.section', { a: row.section[0], b: row.section[1] })}</span>}
               </td>

@@ -108,7 +108,7 @@ p{margin:6px 0}
 table{border-collapse:collapse;width:100%;font-size:12px}
 table.data th,table.data td{border-bottom:1px solid #e3e8ec;padding:4px 6px;text-align:left;vertical-align:top;overflow-wrap:break-word}
 table.data td{overflow-wrap:anywhere}
-table.data.wide{font-size:10.5px}
+table.data.wide{font-size:11px}
 table.data.wide th,table.data.wide td{padding:3px 4px}
 table.data thead th{background:#f2f6f5;color:#183a33;font-weight:600;border-bottom:2px solid #c9d8d4}
 table.kv th{width:34%;text-align:left;font-weight:600;color:#34495e;padding:3px 8px 3px 0;vertical-align:top}

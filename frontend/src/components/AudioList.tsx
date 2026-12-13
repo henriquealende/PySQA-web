@@ -55,12 +55,12 @@ export default function AudioList({ files, selectedId, onSelect, onRemove, onEdi
             {/* Calibration state: the number a result depends on */}
             {calibrations[f.audio_id] != null ? (
               <span data-testid="cal-badge" title={t('pp.list.calTip', { s: sens3(calibrations[f.audio_id]!), v: sens3(fsVoltages[f.audio_id] ?? 1) })}
-                className="mt-1 self-start inline-flex px-1.5 py-px rounded-full text-[10px] font-medium border border-teal/40 bg-teal/10 text-teal">
+                className="mt-1 self-start inline-flex px-1.5 py-px rounded-full text-[11px] font-medium border border-teal/40 bg-teal/10 text-teal">
                 {t('pp.list.cal', { s: sens3(calibrations[f.audio_id]!) })}
               </span>
             ) : (
               <span data-testid="cal-badge" title={t('pp.list.uncalTip')}
-                className="mt-1 self-start inline-flex px-1.5 py-px rounded-full text-[10px] font-medium border border-amber-700/50 bg-amber-900/40 text-amber-300">
+                className="mt-1 self-start inline-flex px-1.5 py-px rounded-full text-[11px] font-medium border border-amber-700/50 bg-amber-900/40 text-amber-300">
                 {t('pp.list.uncal')}
               </span>
             )}

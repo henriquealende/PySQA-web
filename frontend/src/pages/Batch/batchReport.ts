@@ -30,19 +30,19 @@ export function barFigure(rows: BatchRow[], col: Column, lim: BatchLimit | undef
   const many = rows.length > 8
   const shapes: Obj[] = []
   if (hasLimit(lim)) for (const v of [lim!.min, lim!.max]) if (v != null) shapes.push({ type: 'line', xref: 'paper', x0: 0, x1: 1, yref: 'y', y0: v, y1: v, line: { color: FAIL, width: 1.5, dash: 'dash' } })
-  const axis = { color: '#3b4a59', gridcolor: GRID, zerolinecolor: '#b9c4cd', linecolor: '#9aa7b2', tickfont: { size: 10, color: '#3b4a59' } }
+  const axis = { color: '#3b4a59', gridcolor: GRID, zerolinecolor: '#b9c4cd', linecolor: '#9aa7b2', tickfont: { size: 11, color: '#3b4a59' } }
   return {
     data: [{
       x: rows.map(fileName), y: rows.map((r) => value(r, col.key)), type: 'bar',
       marker: { color: verdicts.map((v) => (v === 'fail' ? FAIL : v === 'missing' ? MISS : base)), pattern: { shape: verdicts.map((v) => (v === 'fail' ? '/' : '')), fgcolor: '#ffffff', size: 6, solidity: 0.3 } },
-      text: rows.map((r) => { const v = value(r, col.key); return v == null ? '' : String(Number(v.toPrecision(4))) }), textposition: 'outside', textfont: { size: 9, color: TEXT }, cliponaxis: false,
+      text: rows.map((r) => { const v = value(r, col.key); return v == null ? '' : String(Number(v.toPrecision(4))) }), textposition: 'outside', textfont: { size: 11, color: TEXT }, cliponaxis: false,
     }],
     layout: {
-      paper_bgcolor: '#ffffff', plot_bgcolor: '#ffffff', font: { family: 'Inter, system-ui, sans-serif', size: 11, color: TEXT },
-      title: { text: title(col), font: { size: 13, color: TEXT }, x: 0, xanchor: 'left' },
+      paper_bgcolor: '#ffffff', plot_bgcolor: '#ffffff', font: { family: 'Inter, system-ui, sans-serif', size: 12, color: TEXT },
+      title: { text: title(col), font: { size: 14, color: TEXT }, x: 0, xanchor: 'left' },
       showlegend: false, shapes, bargap: 0.3, margin: { l: 60, r: 16, t: 40, b: many ? 100 : 50 },
       xaxis: { ...axis, type: 'category', tickangle: many ? -45 : 0, automargin: true },
-      yaxis: { ...axis, title: { text: title(col), font: { size: 11, color: TEXT } }, rangemode: 'tozero', automargin: true },
+      yaxis: { ...axis, title: { text: title(col), font: { size: 12, color: TEXT } }, rangemode: 'tozero', automargin: true },
     },
     height: many ? 380 : 320,
   }

@@ -144,7 +144,7 @@ function FitPlot({ observed, fitted, loo }: { observed: number[]; fitted: number
         <text x={(S + m) / 2} y={S - 1} fontSize={10} fill="#8ab4c9" textAnchor="middle">{t('bj.predicted')}</text>
         <text x={9} y={(S - m) / 2} fontSize={10} fill="#8ab4c9" textAnchor="middle" transform={`rotate(-90 9 ${(S - m) / 2})`}>{t('bj.observed')}</text>
       </svg>
-      <figcaption className="text-[10px] text-muted flex gap-3">
+      <figcaption className="text-[11px] text-muted flex gap-3">
         <span><span className="inline-block w-2 h-2 rounded-full bg-orange mr-1" />{t('bj.fit')}</span>
         <span><span className="inline-block w-2 h-2 rounded-full border border-amber mr-1" />{t('bj.loo')}</span>
       </figcaption>

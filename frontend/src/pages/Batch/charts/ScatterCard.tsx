@@ -45,7 +45,7 @@ export default function ScatterCard({ rows, columns }: ChartProps) {
 
   const traces: Plotly.Data[] = [{
     x: xs, y: ys, text: pts.map(p => p.name), type: 'scatter', mode: names ? 'markers+text' : 'markers', name: t('batch.scatter.files'),
-    textposition: 'top center', textfont: { size: 10, color: '#cbd5e1' },
+    textposition: 'top center', textfont: { size: 11, color: '#cbd5e1' },
     marker: { color: C_TEAL, size: 10, line: { color: '#0f1923', width: 1 } },
     hovertemplate: `<b>%{text}</b><br>${cx.short}: %{x:.4g}<br>${cy.short}: %{y:.4g}<extra></extra>`,
   } as Plotly.Data]

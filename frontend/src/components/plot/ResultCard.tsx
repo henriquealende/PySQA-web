@@ -203,7 +203,7 @@ export default function ResultCard({ metricKey, rows, isBark, isHMS }: { metricK
 
       {pair && (
         <div className="mt-1.5 overflow-x-auto">
-          <table className="text-[10px] sm:text-[11px] border-collapse w-full" data-testid="result-compare">
+          <table className="text-[11px] sm:text-[12px] border-collapse w-full" data-testid="result-compare">
             <thead>
               <tr className="text-muted">
                 <th className="py-0.5 pr-3 text-left font-medium" />
@@ -219,7 +219,7 @@ export default function ResultCard({ metricKey, rows, isBark, isHMS }: { metricK
                 const d = dPair(i), p = pPair(i)
                 return (
                   <tr key={i.key} className={clsx(big ? 'border-t border-border' : '')}>
-                    <td className="py-0.5 pr-3 text-muted whitespace-nowrap">{i.label}{big && <span className="ml-1 text-[10px]">({unit})</span>}</td>
+                    <td className="py-0.5 pr-3 text-muted whitespace-nowrap">{i.label}{big && <span className="ml-1 text-[11px]">({unit})</span>}</td>
                     <td className={clsx(td, big ? 'text-lg sm:text-2xl font-semibold' : 'text-slate-200')} style={big ? { color: fa.color } : undefined} data-testid={big ? 'result-value' : undefined}>{num(val(rows[0], i), locale)}</td>
                     <td className={clsx(td, big ? 'text-lg sm:text-2xl font-semibold' : 'text-slate-200')} style={big ? { color: pair.f.color } : undefined}>{num(val(pair, i), locale)}</td>
                     <td className={clsx(td, big ? 'text-xs sm:text-sm font-semibold text-white' : 'text-slate-200')}>{d === undefined ? '—' : signed(d, locale)}</td>
@@ -234,11 +234,11 @@ export default function ResultCard({ metricKey, rows, isBark, isHMS }: { metricK
 
       {several && (
         <div className="mt-1.5 overflow-x-auto">
-          <table className="text-[10px] sm:text-[11px] border-collapse w-full" data-testid="result-table">
+          <table className="text-[11px] sm:text-[12px] border-collapse w-full" data-testid="result-table">
             <thead>
               <tr className="text-muted">
                 <th className="py-0.5 pr-2 text-left font-medium">{t('plot.stats.file')}</th>
-                <th className={th}>{head.label} <span className="text-[10px]">({unit})</span></th>
+                <th className={th}>{head.label} <span className="text-[11px]">({unit})</span></th>
                 {rest.map(i => <th key={i.key} className={th}>{i.label}</th>)}
                 <th className={th} title={t('cmp.card.deltaTip')}>Δ (X − A)</th>
                 <th className={th} title={t('cmp.card.deltaTip')}>Δ %</th>

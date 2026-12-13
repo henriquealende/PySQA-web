@@ -165,7 +165,7 @@ function OctaveEq({ gains, onChange }: { gains: number[]; onChange: (g: number[]
       <div className="flex gap-1 min-w-max pb-1">
         {THIRD_OCT.map((fc, i) => (
           <div key={fc} className="flex flex-col items-center gap-0.5" style={{ width: 28 }}>
-            <span className="text-[8px] text-teal tabular-nums">{fmt(gains[i])}</span>
+            <span className="text-[10px] text-teal tabular-nums">{fmt(gains[i])}</span>
             <input
               type="range" min={-24} max={24} step={1}
               value={gains[i]}
@@ -173,7 +173,7 @@ function OctaveEq({ gains, onChange }: { gains: number[]; onChange: (g: number[]
               className="appearance-none h-20 cursor-pointer"
               style={{ writingMode: 'vertical-lr', direction: 'rtl', width: 16, accentColor: C_TEAL }}
             />
-            <span className="text-[8px] text-muted tabular-nums leading-none">
+            <span className="text-[10px] text-muted tabular-nums leading-none">
               {fc >= 1000 ? `${fc/1000}k` : fc}
             </span>
           </div>
@@ -512,7 +512,7 @@ export default function ProcessingModal({
                 )}
               </div>
               <div className="flex flex-col items-center gap-1 shrink-0">
-                <span className="text-[10px] text-muted uppercase tracking-wider">{t('pp.proc.response')}</span>
+                <span className="text-[11px] text-muted uppercase tracking-wider">{t('pp.proc.response')}</span>
                 <div className="border border-border rounded-lg p-2 bg-dark/40">
                   <FilterPreview type={filterType} />
                 </div>
@@ -554,7 +554,7 @@ export default function ProcessingModal({
                 )}
               </div>
               <div className="flex flex-col items-center gap-1 shrink-0">
-                <span className="text-[10px] text-muted uppercase tracking-wider">{t('pp.proc.shape')}</span>
+                <span className="text-[11px] text-muted uppercase tracking-wider">{t('pp.proc.shape')}</span>
                 <div className="border border-border rounded-lg p-2 bg-dark/40">
                   <WindowPreview type={windowType} />
                 </div>
@@ -579,7 +579,7 @@ export default function ProcessingModal({
                 </p>
               </div>
               <div className="flex flex-col items-center gap-1 shrink-0">
-                <span className="text-[10px] text-muted uppercase tracking-wider">{t('pp.proc.response')}</span>
+                <span className="text-[11px] text-muted uppercase tracking-wider">{t('pp.proc.response')}</span>
                 <div className="border border-border rounded-lg p-2 bg-dark/40">
                   <WeightingPreview curve={weightCurve} />
                 </div>

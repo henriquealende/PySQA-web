@@ -93,7 +93,7 @@ export default function ReportModal({ defaultTitle, build, onClose }: Props) {
             <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/gif,image/webp" className="hidden"
               onChange={(e) => { pickLogo(e.target.files?.[0]); e.target.value = '' }} />
           </div>
-          <p className="text-[10px] text-muted -mt-2">{t('rep.remembered')}</p>
+          <p className="text-[11px] text-muted -mt-2">{t('rep.remembered')}</p>
 
           <fieldset className="space-y-1">
             <legend className="text-[11px] text-muted mb-1">{t('rep.include')}</legend>

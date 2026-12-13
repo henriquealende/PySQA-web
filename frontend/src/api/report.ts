@@ -52,7 +52,7 @@ export interface ReportOptions {
 
 // ─── Charts ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const CHART_WIDTH = 860            // CSS pixels; drawn at twice that for print
+const CHART_WIDTH = 720            // CSS pixels = the report's text column, so a chart is shown at its own size (fonts not shrunk); drawn at twice that for print
 
 /** The Plotly charts visible inside `root`, drawn again on white and returned as PNG data URLs (in page order). */
 export async function captureCharts(root: Element | null): Promise<ReportBlock[]> {
