@@ -10,6 +10,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Changed
+- System Analysis, Audio Preparation and Listening test, with content loaded, follow the same look (#88). System Analysis: no repeated
+  title, a one-line "add records" box, section labels in the shared style with the input/output help in an "i", the result summary
+  as chips (estimator, quantity, averages, Δf) and the chart in a titled card. Audio Preparation: sections are cards and the
+  "starting values" warning is one short line with the full text in an "i". Listening test: the builder's long section help moved into
+  "i" buttons and every section is a card. No calculation changes.
 - One "Start here" card on every empty page (#84, stage 3): Post-Processing, System Analysis, Audio Preparation and Listening test show
   the same card (title, three numbered steps, main button, drop anywhere on the card; Post-Processing also *Open project*, the listening
   test keeps its privacy note). Documentation: the page list looks like the side menu and the repeated title is gone; Roadmap cards

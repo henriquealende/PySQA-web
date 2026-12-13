@@ -71,7 +71,7 @@ export default function Results({ test, sessions, refresh }: { test: JuryTest; s
       </div>
 
       {paired && (
-        <section className="rounded-lg border border-border bg-surface p-4 flex flex-col gap-2">
+        <section className="rounded-xl border border-border bg-surface p-4 flex flex-col gap-2">
           <h2 className="text-sm font-semibold">{t('jury.res.btTitle')}</h2>
           <p className="text-xs text-muted">{t('jury.res.btHelp')}</p>
           <table className="w-full text-xs" data-testid="jury-bt">
@@ -93,7 +93,7 @@ export default function Results({ test, sessions, refresh }: { test: JuryTest; s
       )}
 
       {ratings.map(({ name, max, r }) => (
-        <section key={name} className="rounded-lg border border-border bg-surface p-4 flex flex-col gap-2">
+        <section key={name} className="rounded-xl border border-border bg-surface p-4 flex flex-col gap-2">
           <h2 className="text-sm font-semibold">{test.method === 'scale' ? t('jury.res.scaleTitle') : name}</h2>
           <table className="w-full text-xs" data-testid="jury-ratings">
             <thead><tr className="text-muted text-left"><th className="py-1 pr-2">{t('jury.sound')}</th><th className="pr-2">{t('jury.x.file')}</th><th className="pr-2 text-right">{t('jury.x.mean')}</th><th className="pr-2 text-right">{t('jury.x.sd')}</th><th className="pr-2 text-right">{t('jury.x.ci')}</th><th className="w-1/3" /></tr></thead>
@@ -117,7 +117,7 @@ export default function Results({ test, sessions, refresh }: { test: JuryTest; s
         </section>
       ))}
 
-      <section className="rounded-lg border border-border bg-surface p-4 flex flex-col gap-2">
+      <section className="rounded-xl border border-border bg-surface p-4 flex flex-col gap-2">
         <h2 className="text-sm font-semibold">{t('jury.res.listenersTitle')}</h2>
         {test.method === 'paired' && <p className="text-xs text-muted">{t('jury.res.zetaHelp', { z: ZETA_FLAG })}</p>}
         <table className="w-full text-xs" data-testid="jury-listeners">

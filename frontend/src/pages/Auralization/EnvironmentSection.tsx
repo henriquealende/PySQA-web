@@ -70,7 +70,7 @@ export default function EnvironmentSection() {
   ]
 
   return (
-    <section className="rounded-lg border border-border bg-panel p-4 space-y-4" aria-labelledby="aur-env">
+    <section className="rounded-xl border border-border bg-surface p-4 space-y-4" aria-labelledby="aur-env">
       <h2 id="aur-env" className="text-sm font-semibold">{t('aur.env.title')}</h2>
       <div className="seg" role="radiogroup" aria-label={t('aur.env.title')}>
         {TYPES.map((ty) => (

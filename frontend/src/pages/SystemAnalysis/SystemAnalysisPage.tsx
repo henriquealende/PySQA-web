@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { Upload, Loader2, Download, X, Waves, Activity, CircleDot, LineChart, BarChart2 } from 'lucide-react'
+import { Upload, Loader2, Download, X, Waves, Activity, CircleDot, LineChart } from 'lucide-react'
 import clsx from 'clsx'
 import { useFrfStore } from '../../store/useFrfStore'
 import { toast } from '../../store/useToast'
@@ -7,7 +7,10 @@ import type { FrfResult, RespType } from '../../api/frfApi'
 import type { FrfView } from './FrfPlots'
 import ImportCallout from '../../components/ImportCallout'
 import Notice from '../../components/Notice'
-import { useT } from '../../i18n'
+import { useT, currentLocale } from '../../i18n'
+import Card from '../../components/ui/Card'
+import Chip from '../../components/ui/Chip'
+import InfoTip from '../../components/ui/InfoTip'
 import BugReportButton from '../../components/BugReportButton'
 import { provenanceLines, type MetaRow } from '../../api/provenance'
 
@@ -31,12 +34,11 @@ const RESP_LABEL: Record<RespType, string> = {
 
 const sel = 'w-full bg-panel border border-field rounded px-2 py-1 text-xs text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal disabled:opacity-50'
 const num = 'w-full bg-panel border border-field rounded px-2 py-1 text-xs text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal'
-const lab = 'text-xs font-semibold text-muted'
 
-function Group({ title, children }: { title: string; children: React.ReactNode }) {
+function Group({ title, help, children }: { title: string; help?: string; children: React.ReactNode }) {
   return (
     <div className="border-t border-border pt-5 flex flex-col gap-3">
-      <p className={lab}>{title}</p>
+      <p className="eyebrow flex items-center gap-1.5">{title}{help && <InfoTip label={title}>{help}</InfoTip>}</p>
       {children}
     </div>
   )
@@ -158,29 +160,27 @@ export default function SystemAnalysisPage() {
       {/* ── Settings column (only once something is loaded; before that the big box in the middle is the only way in) ── */}
       {(channels.length > 0 || s.files.length > 0) && (
       <aside className="shrink-0 lg:w-80 lg:border-r border-border p-4 flex flex-col gap-5 lg:overflow-y-auto">
-        <div className="flex items-center gap-2 px-1 pb-1">
-          <BarChart2 size={18} className="text-teal" aria-hidden="true" />
-          <h1 className="text-base font-semibold">{t('sa.page.title')}</h1>
-        </div>
+        <h1 className="sr-only">{t('sa.page.title')}</h1>
 
         <label
-          className={clsx('flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed cursor-pointer transition-colors py-5 px-4',
+          className={clsx('flex items-center justify-center gap-2 rounded-xl border-2 border-dashed cursor-pointer transition-colors px-4', channels.length ? 'flex-row py-2.5' : 'flex-col py-5',
             drag ? 'border-teal bg-teal/10' : channels.length ? 'border-border hover:border-teal/50' : 'border-teal/70 bg-teal/5 animate-glow-ring motion-reduce:animate-none')}
           onDragOver={(e) => { e.preventDefault(); setDrag(true) }}
           onDragLeave={() => setDrag(false)}
           onDrop={(e) => { e.preventDefault(); setDrag(false); onFiles(e.dataTransfer.files) }}>
-          <Upload size={20} className="text-teal" />
+          <Upload size={channels.length ? 15 : 20} className="text-teal shrink-0" />
+          {channels.length ? <span className="text-muted text-xs" title={t('sa.page.dropFiles')}>{t('sa.page.addMore')}</span> : (
           <span className="text-muted text-xs text-center">
-            {channels.length ? t('sa.page.addMore') : <span className="text-teal font-semibold">{t('sa.page.startHere')}</span>}<br />
+            <span className="text-teal font-semibold">{t('sa.page.startHere')}</span><br />
             {t('sa.page.dropFiles')}<br />{t('sa.page.or')} <span className="text-teal">{t('sa.page.clickBrowse')}</span>
-          </span>
+          </span>)}
           <input ref={inputRef} type="file" multiple accept=".uff,.unv,.wav,.csv,.txt,.dat,.tsv" className="hidden"
             onChange={(e) => { onFiles(e.target.files); e.target.value = '' }} />
         </label>
         {loading && <p className="text-[11px] text-teal text-center animate-pulse">{t('sa.page.reading')}</p>}
-        <label className="flex items-center gap-2 text-[11px] text-muted" title={t('sa.page.csvFsTitle')}>
+        <label className="flex flex-col gap-1 text-[11px] text-muted" title={t('sa.page.csvFsTitle')}>
           {t('sa.page.csvFs')}
-          <input type="number" className={clsx(num, 'w-24')} placeholder={t('sa.page.csvFsPlaceholder')} value={s.csvFs}
+          <input type="number" className={num} placeholder={t('sa.page.csvFsPlaceholder')} value={s.csvFs}
             onChange={(e) => s.setCsvFs(e.target.value)} />
         </label>
 
@@ -196,7 +196,7 @@ export default function SystemAnalysisPage() {
         )}
 
         {timeCh.length > 0 && (
-          <Group title={t('sa.page.channels')}>
+          <Group title={t('sa.page.channels')} help={t('sa.page.inputHelp')}>
             <div className="flex items-center text-[11px] text-muted gap-1 px-1">
               <span className="flex-1">{t('sa.page.record')}</span><span className="w-12 text-center">{t('sa.page.input')}</span><span className="w-12 text-center">{t('sa.page.output')}</span>
             </div>
@@ -216,7 +216,6 @@ export default function SystemAnalysisPage() {
                 </button>
               </div>
             ))}
-            <p className="text-[11px] text-muted">{t('sa.page.inputHelp')}</p>
           </Group>
         )}
 
@@ -398,12 +397,13 @@ export default function SystemAnalysisPage() {
         {error && <p className="m-3 text-xs text-red-300 bg-red-400/10 border border-red-400/30 rounded px-3 py-2">{error}</p>}
 
         {result && (
-          <div className="px-3 pt-2 text-[11px] text-muted flex flex-wrap gap-x-4 gap-y-0.5 shrink-0">
-            <span>{result.estimator === 'HV' ? 'Hv' : result.estimator} · {result.quantity}</span>
-            {result.n_averages > 0 && <span>{result.averaging === 'impact'
+          <div className="px-3 pt-2 flex flex-wrap gap-1.5 shrink-0" data-testid="frf-summary">
+            <Chip tone="accent">{result.estimator === 'HV' ? 'Hv' : result.estimator}</Chip>
+            <Chip>{result.quantity}</Chip>
+            {result.n_averages > 0 && <Chip>{result.averaging === 'impact'
               ? t(result.n_averages === 1 ? 'sa.page.impactOne' : 'sa.page.impactMany', { n: result.n_averages })
-              : t(result.n_averages === 1 ? 'sa.page.averageOne' : 'sa.page.averageMany', { n: result.n_averages })}</span>}
-            <span>Δf {result.df_hz.toFixed(3)} Hz</span>
+              : t(result.n_averages === 1 ? 'sa.page.averageOne' : 'sa.page.averageMany', { n: result.n_averages })}</Chip>}
+            <Chip>Δf {result.df_hz.toLocaleString(currentLocale(), { maximumFractionDigits: 3 })} Hz</Chip>
           </div>
         )}
         {result && result.warnings.length > 0 && (
@@ -434,14 +434,14 @@ export default function SystemAnalysisPage() {
             </div>
           )}
           {result && (
-            <>
+            <Card fill title={t(VIEWS.find((v) => v.key === view)?.label ?? 'sa.page.view.bode')} testId="card-frf">
               <div className={clsx(view === 'modes' ? 'h-[300px] shrink-0 min-h-[300px]' : clsx('plot-box sm:!min-h-[340px]', view === 'bode' && 'plot-tall'))}>
                 <Suspense fallback={<div className="flex h-full items-center justify-center text-xs text-teal animate-pulse">{t('sa.page.loadingCharts')}</div>}>
                   <FrfPlots result={result} view={view} xLog={view === 'nyquist' ? false : xLog} showModes={showModes} />
                 </Suspense>
               </div>
               {view === 'modes' && <ModesTable result={result} />}
-            </>
+            </Card>
           )}
         </div>
       </section>

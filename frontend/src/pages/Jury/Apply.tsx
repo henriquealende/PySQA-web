@@ -36,7 +36,7 @@ export default function Apply({ test, sessions, refresh }: { test: JuryTest; ses
       {!ready ? (
         <p className="text-sm text-amber-300 flex items-center gap-2"><AlertTriangle size={14} aria-hidden="true" />{t(test.method === 'paired' ? 'jury.needTwo' : 'jury.needOne')}</p>
       ) : (
-        <section className="rounded-lg border border-border bg-surface p-4 flex flex-col gap-3">
+        <section className="rounded-xl border border-border bg-surface p-4 flex flex-col gap-3">
           <h2 className="text-sm font-semibold">{t('jury.apply.title')}</h2>
           <ol className="text-xs text-muted list-decimal ml-5 space-y-1">
             <li>{t('jury.apply.s1')}</li>
@@ -54,7 +54,7 @@ export default function Apply({ test, sessions, refresh }: { test: JuryTest; ses
         </section>
       )}
 
-      <section className="rounded-lg border border-border bg-surface p-4 flex flex-col gap-2">
+      <section className="rounded-xl border border-border bg-surface p-4 flex flex-col gap-2">
         <h2 className="text-sm font-semibold">{t('jury.apply.listeners', { n: sessions.length })}</h2>
         {!sessions.length ? <p className="text-xs text-muted">{t('jury.apply.none')}</p> : (
           <table className="w-full text-xs">

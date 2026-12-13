@@ -8,6 +8,7 @@ import { toast } from '../../store/useToast'
 import { useLang, useT } from '../../i18n'
 import { Catalog, deleteAsset, fetchCatalog, NO_ENV, NO_NOISE, Scene } from '../../api/auralizationApi'
 import { applySyntheticRoom } from './synthRoom'
+import InfoTip from '../../components/ui/InfoTip'
 
 const ICONS: Record<string, LucideIcon> = { kitchen: ChefHat, living: Sofa, car: Car, aircraft: Plane }
 
@@ -62,7 +63,7 @@ export default function ScenesBar({ onOpenAdvanced }: { onOpenAdvanced?: () => v
 
   const active = catalog.scenes.find((s) => s.id === scene)
   return (
-    <section className="rounded-lg border border-border bg-panel p-4 space-y-3" aria-labelledby="aur-scenes">
+    <section className="rounded-xl border border-border bg-surface p-4 space-y-3" aria-labelledby="aur-scenes">
       <h2 id="aur-scenes" className="text-base font-semibold">{t('aur.scene.title')}</h2>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2" role="group" aria-label={t('aur.scene.title')}>
         {catalog.scenes.map((sc) => {
@@ -91,7 +92,7 @@ export default function ScenesBar({ onOpenAdvanced }: { onOpenAdvanced?: () => v
         </button>
       </div>
       <p className="text-xs text-muted">{active ? active.description[lang] : t('aur.scene.hint')}</p>
-      <p className="text-xs text-amber">{catalog.scenes_note[lang]}</p>
+      <p className="text-xs text-amber flex items-center gap-1.5" data-testid="scenes-note">{t('aur.scene.noteShort')}<InfoTip label={t('aur.scene.title')}>{catalog.scenes_note[lang]}</InfoTip></p>
     </section>
   )
 }

@@ -48,6 +48,7 @@ export default {
   'aur.empty.s1': 'Load a WAV or FLAC audio file',
   'aur.empty.s2': 'Choose where the sound plays: room, position around the head, headphones, background noise',
   'aur.empty.s3': 'Listen with headphones and send the result to Post-Processing',
+  'aur.scene.noteShort': 'Starting values, not measurements of a place.',
   'plot.card.overTime': 'Over time',
   'plot.card.specific': 'Per critical band',
   'plot.card.modMap': 'Modulation map',

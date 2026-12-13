@@ -17,7 +17,7 @@ export default function LevelSection({ gainDb, calibrated }: { gainDb: number | 
   const field = 'w-16 bg-dark border border-field rounded px-1.5 py-0.5 text-xs text-right focus:border-teal'
 
   return (
-    <section className="rounded-lg border border-border bg-panel p-4 space-y-3" aria-labelledby="aur-lv">
+    <section className="rounded-xl border border-border bg-surface p-4 space-y-3" aria-labelledby="aur-lv">
       <h2 id="aur-lv" className="text-sm font-semibold">{t('aur.lv.title')}</h2>
       <div className="seg flex-wrap" role="radiogroup" aria-label={t('aur.lv.title')}>
         {MODES.map((m) => {
