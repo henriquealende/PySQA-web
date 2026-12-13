@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from 'react'
-import { Plus, Pencil } from 'lucide-react'
+import { useCallback, useState, type ReactNode } from 'react'
+import { Plus, Pencil, X } from 'lucide-react'
 import clsx from 'clsx'
 import { useStore } from '../../store/useStore'
 import type { MetricKey, FieldType } from '../../types'
@@ -9,45 +9,87 @@ import { BINAURAL_METRICS } from '../../utils/channelState'
 import { useT } from '../../i18n'
 import { newModelId } from '../../utils/batchModels'
 import ModelEditor from './ModelEditor'
+import ColumnPicker from './ColumnPicker'
+import { applyPreset } from './columnGroups'
 import { ANNOYANCE_MODELS, BATCH_METRICS } from './config'
 
-/** Metrics, annoyance models, field type and the user's own models. `actions` (Compute, Export...) sit at the end of the second row. */
+/** Batch set-up: one row with the chosen columns (metrics, annoyance models, own models) and "+ Add column", which opens the picker; a second
+ *  row with the options, the field type and `actions` (Compute, Export...). */
 export default function Controls({ busy, actions }: { busy: boolean; actions: ReactNode }) {
   const t = useT()
   const { fieldType, setFieldType, batchMetrics: selected, batchAnnoyance: annoyance, batchModels: models, setBatchMetrics, setBatchAnnoyance, setBatchModels } = useStore()
   const [editingId, setEditingId] = useState<string | null>(null)
+  const [open, setOpen] = useState(false)
+  const close = useCallback(() => setOpen(false), [])
 
-  const toggle = (k: MetricKey) => setBatchMetrics(selected.includes(k) ? selected.filter(x => x !== k) : [...selected, k])
-  const toggleAnn = (k: string) => setBatchAnnoyance(annoyance.includes(k) ? annoyance.filter(x => x !== k) : [...annoyance, k])
   const editing = editingId ? models.find(x => x.id === editingId) : null
+  const labelOf = (k: MetricKey) => BATCH_METRICS.find(x => x.key === k)?.label ?? k
+  const setModelOn = (id: string, on: boolean) => setBatchModels(models.map(x => x.id === id ? { ...x, on } : x))
+  const newModel = () => {
+    const id = newModelId()
+    setBatchModels([...models, { id, name: t('pp.batch.modelDefaultName', { n: models.length + 1 }), unit: '', intercept: 0, weights: {}, on: true }])
+    setOpen(false); setEditingId(id)
+  }
+  const onModels = models.filter(m => m.on)
+  const empty = !selected.length && !annoyance.length && !onModels.length
+
+  const chip = 'inline-flex items-stretch rounded-full border text-xs overflow-hidden'
+  const xBtn = (label: string, onClick: () => void) => (
+    <button type="button" onClick={onClick} disabled={busy} aria-label={t('bp.remove', { name: label })} title={t('bp.remove', { name: label })}
+      className="pl-1 pr-2 opacity-70 hover:opacity-100 disabled:opacity-30"><X size={12} /></button>
+  )
 
   return (
     <>
-      {/* Row 1: metrics */}
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[11px] text-muted uppercase tracking-wider shrink-0 whitespace-nowrap">{t('pp.batch.metrics')}</span>
-        {BATCH_METRICS.map(({ key, label }) => (
-          <button key={key} onClick={() => toggle(key)} disabled={busy} aria-pressed={selected.includes(key)}
-            className={clsx('px-2.5 py-1 text-xs rounded border transition-colors disabled:opacity-40',
-              selected.includes(key) ? 'bg-teal/20 border-teal text-teal font-medium' : 'bg-panel border-border text-muted hover:text-white')}>
-            {label}
+      {/* Row 1: the columns of the table */}
+      <div className="relative">
+        <div className="flex flex-wrap items-center gap-2" data-testid="batch-columns">
+          <span className="text-[11px] text-muted uppercase tracking-wider shrink-0 whitespace-nowrap">{t('bp.columns')}</span>
+          {selected.map(k => (
+            <span key={k} className={clsx(chip, 'border-teal bg-teal/15 text-teal')} data-testid={`chip-${k}`}>
+              <span className="pl-3 pr-1 py-1 font-medium">{labelOf(k)}</span>
+              {xBtn(labelOf(k), () => setBatchMetrics(selected.filter(x => x !== k)))}
+            </span>
+          ))}
+          {ANNOYANCE_MODELS.filter(a => annoyance.includes(a.key)).map(a => (
+            <span key={a.key} className={clsx(chip, 'border-amber-500 bg-amber-500/15 text-amber-400')} title={t(a.tipKey)} data-testid={`chip-ann-${a.key}`}>
+              <span className="pl-3 pr-1 py-1 font-medium">{t(a.fullKey)}</span>
+              {xBtn(t(a.fullKey), () => setBatchAnnoyance(annoyance.filter(x => x !== a.key)))}
+            </span>
+          ))}
+          {onModels.map(m => (
+            <span key={m.id} className={clsx(chip, 'border-dashed border-amber-500 bg-amber-500/10 text-amber-400')}>
+              <span className="pl-3 pr-1 py-1 font-medium">{m.name || t('pp.batch.modelUnnamed')}</span>
+              <button type="button" onClick={() => setEditingId(editingId === m.id ? null : m.id)} aria-label={t('pp.batch.modelEdit')} title={t('pp.batch.modelEdit')}
+                className="px-1 opacity-70 hover:opacity-100"><Pencil size={11} /></button>
+              {xBtn(m.name, () => setModelOn(m.id, false))}
+            </span>
+          ))}
+          {empty && <span className="text-xs text-muted">{t('bp.empty')}</span>}
+          <button type="button" onClick={() => setOpen(o => !o)} disabled={busy} aria-expanded={open} aria-haspopup="dialog" data-picker-toggle data-testid="add-column"
+            className="flex items-center gap-1 px-3 py-1 text-xs font-semibold rounded-md border border-dashed border-teal text-teal bg-teal/5 hover:bg-teal/15 transition-colors disabled:opacity-40">
+            <Plus size={13} /> {t('bp.add')}
           </button>
-        ))}
+        </div>
+
+        {open && !busy && (
+          <ColumnPicker
+            metrics={selected} annoyance={annoyance} models={models}
+            onMetrics={setBatchMetrics} onAnnoyance={setBatchAnnoyance}
+            onPreset={id => { const r = applyPreset(selected, annoyance, id); setBatchMetrics(r.metrics); setBatchAnnoyance(r.annoyance) }}
+            onToggleModel={id => setModelOn(id, !models.find(m => m.id === id)?.on)}
+            onEditModel={id => { setOpen(false); setEditingId(id) }}
+            onNewModel={newModel}
+            onClear={() => { setBatchMetrics([]); setBatchAnnoyance([]); setBatchModels(models.map(m => ({ ...m, on: false }))) }}
+            onClose={close}
+          />
+        )}
       </div>
 
-      {/* Row 2: annoyance + field type + actions */}
+      {/* Row 2: options, field type and actions */}
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[11px] text-muted uppercase tracking-wider shrink-0 whitespace-nowrap">{t('pp.batch.annoyance')}</span>
-        {ANNOYANCE_MODELS.map(({ key, fullKey, tipKey }) => (
-          <button key={key} onClick={() => toggleAnn(key)} disabled={busy} title={t(tipKey)} aria-pressed={annoyance.includes(key)}
-            className={clsx('px-2.5 py-1 text-xs rounded border transition-colors disabled:opacity-40',
-              annoyance.includes(key) ? 'bg-amber-500/20 border-amber-500 text-amber-400 font-medium' : 'bg-panel border-border text-muted hover:text-white')}>
-            {t(fullKey)}
-          </button>
-        ))}
-
-        <div className="flex-1" />
-
+        {selected.includes('tonality_ecma') && <TonalityPrecisionSelect compact disabled={busy} />}
+        {selected.some(k => BINAURAL_METRICS.includes(k)) && <BinauralToggle compact disabled={busy} />}
         <div className="flex items-center gap-2">
           <span className="text-[11px] text-muted">{t('pp.batch.field')}</span>
           <div className="seg" role="group" aria-label={t('pp.batch.field')}>
@@ -58,43 +100,14 @@ export default function Controls({ busy, actions }: { busy: boolean; actions: Re
             ))}
           </div>
         </div>
-
-        {selected.includes('tonality_ecma') && <TonalityPrecisionSelect compact disabled={busy} />}
-        {selected.some(k => BINAURAL_METRICS.includes(k)) && <BinauralToggle compact disabled={busy} />}
-
-        {actions}
+        <div className="flex-1" />
+        <div className="flex flex-wrap items-center gap-2">{actions}</div>
       </div>
 
-      {/* Row 3: user-defined models */}
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[11px] text-muted uppercase tracking-wider shrink-0 whitespace-nowrap">{t('pp.batch.models')}</span>
-        {models.map(m => (
-          <span key={m.id} className={clsx('inline-flex items-stretch rounded border text-xs overflow-hidden',
-            m.on ? 'border-amber-500 bg-amber-500/20 text-amber-400' : 'border-border bg-panel text-muted')}>
-            <button onClick={() => setBatchModels(models.map(x => x.id === m.id ? { ...x, on: !x.on } : x))} disabled={busy}
-              aria-pressed={m.on} title={t('pp.batch.modelToggle')}
-              className={clsx('px-2.5 py-1 transition-colors disabled:opacity-40', m.on ? 'font-medium' : 'hover:text-white')}>
-              {m.name || t('pp.batch.modelUnnamed')}
-            </button>
-            <button onClick={() => setEditingId(editingId === m.id ? null : m.id)}
-              aria-label={t('pp.batch.modelEdit')} title={t('pp.batch.modelEdit')}
-              className="px-1.5 border-l border-current/30 hover:text-white transition-colors"><Pencil size={11} /></button>
-          </span>
-        ))}
-        <button onClick={() => {
-            const id = newModelId()
-            setBatchModels([...models, { id, name: t('pp.batch.modelDefaultName', { n: models.length + 1 }), unit: '', intercept: 0, weights: {}, on: true }])
-            setEditingId(id)
-          }}
-          disabled={busy || models.length >= 20}
-          className="flex items-center gap-1 px-2.5 py-1 text-xs rounded border border-dashed border-border text-muted hover:text-white transition-colors disabled:opacity-40">
-          <Plus size={12} /> {t('pp.batch.modelNew')}
-        </button>
-      </div>
       {editing && (
         <ModelEditor
           model={editing}
-          labelOf={k => BATCH_METRICS.find(x => x.key === k)?.label ?? k}
+          labelOf={labelOf}
           shortOf={k => BATCH_METRICS.find(x => x.key === k)?.short ?? k}
           onChange={patch => setBatchModels(models.map(x => x.id === editing.id ? { ...x, ...patch } : x))}
           onDelete={() => { setBatchModels(models.filter(x => x.id !== editing.id)); setEditingId(null) }}

@@ -872,8 +872,13 @@ export default function PostProcessingDoc() {
         <P>
           <K>Lote</K> calcula várias métricas em vários arquivos e junta tudo numa tabela. É uma página própria (item <K>Lote</K> do menu, ou o botão <K>Lote</K>
           do Pós-processamento), que compartilha com o Pós-processamento os arquivos, as calibrações e os trechos; o último resultado fica guardado enquanto você
-          visita outras páginas. Marque os arquivos na coluna da esquerda, escolha as métricas
-          e clique em <K>Calcular</K>. O cálculo é feito um arquivo e uma métrica por vez, com barra de progresso, estimativa de tempo e botão para cancelar
+          visita outras páginas. Marque os arquivos na coluna da esquerda, escolha as colunas
+          e clique em <K>Calcular</K>. A linha <K>Colunas</K> mostra só o que vai virar coluna da tabela (métricas em verde, índices de incômodo e modelos
+          próprios em âmbar), cada uma com um × para tirar. <K>Adicionar coluna</K> abre um painel com as métricas por grupo (loudness, sharpness, flutuação
+          rápida e lenta, nível sonoro, tonalidade, outras), cada uma com a unidade e uma dica, os índices de incômodo (com as métricas que cada um usa e as que
+          serão calculadas junto) e os seus modelos; há uma busca (por nome, norma ou unidade, sem precisar de acento) e <strong>conjuntos prontos</strong>
+          (psicoacústica clássica N, S, R, F; incômodo Zwicker–Fastl; tonalidade; nível sonoro; ECMA-418-2), que acrescentam as suas colunas às já escolhidas.
+          <K>Esc</K> ou um clique fora fecha o painel; no celular ele ocupa a tela. O cálculo é feito um arquivo e uma métrica por vez, com barra de progresso, estimativa de tempo e botão para cancelar
           (o que já foi calculado é mantido). Se um arquivo tem um trecho selecionado, só ele entra no cálculo. Cálculos que o servidor recusa por falta de
           memória aparecem numa lista de avisos. O resultado pode ser exportado em XLSX ou virar um relatório (botão <K>Relatório</K>: a tabela com as marcas de aprovação, a aprovação por limite, o ranking, os gráficos, a correlação, a regressão com o júri, as fórmulas e os cálculos que faltaram, ver <a href="#exportacao">Exportação</a>).
         </P>
