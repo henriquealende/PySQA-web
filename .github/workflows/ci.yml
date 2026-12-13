@@ -29,7 +29,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - name: Install
@@ -55,3 +55,4 @@ jobs:
           node ../dev-tests/test_roadmap.js
           node ../dev-tests/test_jury.js
           node ../dev-tests/test_home.js
+          node ../dev-tests/test_plot_titles.js

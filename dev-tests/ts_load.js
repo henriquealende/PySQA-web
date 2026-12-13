@@ -1,4 +1,4 @@
-// Loads a TypeScript module of the frontend under Node by bundling it with esbuild (a dependency of vite, so `npm ci` in frontend/ is enough).
+// Loads a TypeScript module of the frontend under Node by bundling it with esbuild (a devDependency of the frontend since Vite 8 dropped it, so `npm ci` in frontend/ is enough).
 // Only pure modules (no React, no store) can be loaded this way. Usage: const m = loadTs('utils/handoff.ts')
 const path = require('path'), Module = require('module')
 const root = path.resolve(__dirname, '..', 'frontend')

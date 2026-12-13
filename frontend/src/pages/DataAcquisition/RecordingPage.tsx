@@ -880,9 +880,6 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
   }, [])
 
   const clearAllTimers = () => {
-    [timerRef,maxDurRef,trigPollRef,clipTimerRef,silPollRef].forEach(r => {
-      if (r.current) { r.current instanceof Object && 'hasRef' in r ? clearInterval(r.current as any) : clearTimeout(r.current as any); r.current = null }
-    })
     if (timerRef.current)    { clearInterval(timerRef.current);  timerRef.current    = null }
     if (maxDurRef.current)   { clearTimeout(maxDurRef.current);  maxDurRef.current   = null }
     if (trigPollRef.current) { clearInterval(trigPollRef.current); trigPollRef.current = null }

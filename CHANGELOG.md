@@ -11,6 +11,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 
 ### Changed
 - Home page: the big cube plays its animation on every click, like the one of the side menu (#70).
+- Frontend build (#39): Vite 5 → 8 (Rolldown), Plotly 2 → 4 (`plotly.js-cartesian-dist-min` 4.3, `react-plotly.js` 4.1). Building now needs
+  Node ^20.19 or ≥ 22.12 (CI and Render use 22). Since Plotly 3 only `title: { text }` is drawn: `components/Plot.tsx` converts the short form
+  (`components/plotTitles.ts`, `dev-tests/test_plot_titles.js`) and hides the new "Share chart" button. The chart toolbar is now one horizontal
+  row, as configured (Plotly 2 stacked it over the plot). Before/after screenshots of every view show no other difference.
 
 ### Fixed
 - **SII (ANSI S3.5)** is now computed by `psychoacoustics/sii.py`, written from the standard (one-third octave procedure, Table 3), and checked
