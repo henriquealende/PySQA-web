@@ -125,8 +125,13 @@ export async function apiFetch(sessionId: string, url: string, init?: RequestIni
 let rehydrating: Promise<void> | null = null
 
 async function doRehydrate() {
+  void recovery.pruneOldSessions(useStore.getState().sessionId)
+  await syncFiles()
+}
+
+/** The file list from this browser's copy and the server: what is missing on the server is put back first. Also used when a project is opened. */
+export async function syncFiles(): Promise<void> {
   const { sessionId } = useStore.getState()
-  void recovery.pruneOldSessions(sessionId)
 
   const records = await recovery.recordsFor(sessionId)
   let files = await listServerFiles(sessionId)

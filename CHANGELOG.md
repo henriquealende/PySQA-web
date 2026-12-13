@@ -10,6 +10,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Added
+- Project file `.pysqa` (#53): *Save project* / *Open project* in *Analysis setup* (and on the empty Post-Processing screen). A stored ZIP with
+  `project.json` (set-up, files with their processing steps, calibration, section and channels, comparison, the metric results on screen, the
+  Batch result and jury scores) and, optionally, the original audio. Opening replaces the files in the list, uploads them again with their
+  ids, remakes the processed ones and puts the results back without calculating again; without the audio, the originals are asked for (same
+  name and size). Everything in the file is checked (ids, only processing endpoints, result keys). `utils/project.ts`, `api/project.ts`,
+  `components/ProjectMenu.tsx`, `api/applyConfig.ts` (shared with the `.json` set-up); `dev-tests/test_project.js`.
 - Report of an analysis (#52): *Export > Report (HTML / PDF)* in Post-Processing and a *Report* button in Batch. One self-contained HTML file
   (or PDF through the browser's print dialog, A4) with title, author, organisation, notes and a logo (PNG/JPEG/GIF/WebP, kept in the browser),
   the results with their standard, the N5 … N95 / L5 … L95 statistics and the sound level meter values, the charts on screen drawn again on white

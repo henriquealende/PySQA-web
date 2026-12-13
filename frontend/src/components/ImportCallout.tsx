@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useState, type ReactNode } from 'react'
 import { Upload, ArrowLeft } from 'lucide-react'
 import clsx from 'clsx'
 import { useT } from '../i18n'
@@ -15,11 +15,13 @@ interface Props {
   extensions?: string[]
   /** Show "or use the box in the left panel" (only when the page has such a box) */
   hintLeft?: boolean
+  /** Shown under the box (Post-Processing: open a project) */
+  footer?: ReactNode
 }
 
 /** Large, centred "start here" call to action shown while a page has nothing loaded yet. */
 export default function ImportCallout({
-  onFiles, disabled, title, what, extensions = [...AUDIO_EXTENSIONS], hintLeft = true,
+  onFiles, disabled, title, what, extensions = [...AUDIO_EXTENSIONS], hintLeft = true, footer,
 }: Props) {
   const t = useT()
   const titleText = title ?? t('pp.import.title')
@@ -36,7 +38,7 @@ export default function ImportCallout({
   )
 
   return (
-    <div className="flex h-full items-center justify-center p-4">
+    <div className="flex h-full flex-col items-center justify-center gap-4 p-4">
       <label
         data-testid="import-callout"
         className={clsx(
@@ -70,6 +72,7 @@ export default function ImportCallout({
           disabled={disabled}
         />
       </label>
+      {footer}
     </div>
   )
 }

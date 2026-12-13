@@ -233,6 +233,29 @@ export async function pruneOldSessions(keepSessionId: string): Promise<void> {
   } catch (e) { console.warn('[recovery] pruning failed:', e) }
 }
 
+/** The original bytes of an uploaded file, as this browser keeps them (undefined when there is no copy). */
+export async function originalOf(sessionId: string, audioId: string): Promise<Blob | undefined> {
+  const db = await openDb()
+  if (!db) return undefined
+  try { return await reqP(db.transaction('blobs', 'readonly').objectStore('blobs').get(keyOf(sessionId, audioId))) as Blob | undefined } catch { return undefined }
+}
+
+/** Files read from a project (issue #53) become this session's copy, so a reload or a server restart puts them back as well. */
+export async function importRecords(sessionId: string, recs: Omit<RecoveryRecord, 'id' | 'sessionId' | 'updatedAt'>[], blobs: Map<string, Blob>): Promise<void> {
+  const db = await openDb()
+  if (!db) return
+  try {
+    const t = db.transaction(['records', 'blobs'], 'readwrite')
+    for (const r of recs) {
+      const id = keyOf(sessionId, r.audioId)
+      t.objectStore('records').put({ ...r, id, sessionId, seq: nextSeq(), updatedAt: Date.now() })
+      const b = blobs.get(r.audioId)
+      if (b) t.objectStore('blobs').put(b, id)
+    }
+    await done(t)
+  } catch (e) { storageProblem(e) }
+}
+
 // ── Putting it back ───────────────────────────────────────────────────────────
 
 const failedThisLoad = new Set<string>()      // do not retry, within this page load, what already failed
@@ -258,6 +281,7 @@ const JSON_HEADERS = { 'Content-Type': 'application/json' }
 
 export async function restoreRecords(
   sessionId: string, steps: RecoveryRecord[], onProgress: (done: number) => void,
+  blobOf?: (rec: RecoveryRecord) => Blob | undefined,     // a project brings its own originals (issue #53)
 ): Promise<RestoreResult> {
   const db = await openDb()
   const result: RestoreResult = { restored: 0, failed: [] }
@@ -270,7 +294,7 @@ export async function restoreRecords(
       if (rec.parents.some((p) => failedIds.has(p))) throw new Error(t('cal.api.dependsOn'))
 
       if (rec.kind === 'upload') {
-        const blob = db ? await reqP(db.transaction('blobs', 'readonly').objectStore('blobs').get(rec.id)) as Blob | undefined : undefined
+        const blob = blobOf?.(rec) ?? (db ? await reqP(db.transaction('blobs', 'readonly').objectStore('blobs').get(rec.id)) as Blob | undefined : undefined)
         if (!blob) throw new Error(t('cal.api.noOriginal'))
         const form = new FormData()
         form.append('session_id', sessionId)

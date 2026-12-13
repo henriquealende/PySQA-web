@@ -1017,7 +1017,7 @@ export default function PostProcessingDocEn() {
         </Section>
       </Section>
 
-      <Section id="configuracao" title="Saving and loading the setup">
+      <Section id="configuracao" title="Setup and project">
         <P>
           To repeat an analysis with the same settings, use <K>Save</K> under <K>Analysis setup</K>, in the left column. PySQA downloads a
           <K>.json</K> file with the view and metric chosen, the field type, the tonality precision, the options of the spectrogram, the envelope and the 1/3-octave weighting, the
@@ -1028,11 +1028,27 @@ export default function PostProcessingDocEn() {
           <li><strong>The audio is not in the file.</strong> Only the settings. Upload the same WAV files and load the setup: the calibration and the section go to the files
             with the <strong>same name</strong>. If a file of the setup is not in the list, PySQA tells you how many are missing.</li>
           <li><strong>What the file does not mention stays as it is.</strong> Loading does not remove a calibration you have already set on a file.</li>
-          <li><strong>Processing is not saved.</strong> Filters, windows, weighting and loudness adjustment make a new file; redo that step or upload the processed file.</li>
+          <li><strong>Processing is not saved.</strong> Filters, windows, weighting and loudness adjustment make a new file; redo that step, upload the processed file or save a <strong>project</strong> (below).</li>
           <li>A file that is not JSON, is not from PySQA or was saved by a newer version is refused with a message, changing nothing.</li>
         </UL>
         <P>
           Keep the setup with the study data and cite the PySQA version in the method: it is what lets someone else repeat the analysis.
+        </P>
+        <P>
+          <strong>Project (.pysqa).</strong> To keep the whole work, use <K>Save project</K>, in the same place. The project holds the setup above and also
+          <strong> the files</strong> (processed ones as the list of steps that made them, done again from the original when opening), the calibration, section and channels of each,
+          file A and the compared files, <strong>the results already calculated</strong> (the metrics shown on screen and the Batch result, with the jury scores). Two options:
+        </P>
+        <UL>
+          <li><K>Include the audio</K> (default): the file is as large as the audio, but opens on its own on any computer. Without it, the project keeps the name and size of
+            each original, and when opening it you choose those files (<K>Open</K> is enabled only when all of them were found).</li>
+          <li><K>Include the calculated results</K> (default): the metrics come back without calculating again, which saves minutes with the ECMA-418-2 metrics. Without them, each metric is calculated again when it is shown.</li>
+        </UL>
+        <P>
+          <K>Open project</K> (also on the Post-Processing start screen, before any audio is imported) <strong>replaces the files in the list</strong> with those of the project and puts the screen
+          back as it was: view, metric, options, comparison, calibration, sections, Batch. The project becomes the browser's copy, so reloading the page keeps it too. It is a ZIP file
+          (<code>project.json</code> and the <code>audio/</code> folder), read only in the browser; a damaged file, one from another program or from a newer PySQA version is refused without
+          changing anything. The saved results are those of the version that calculated them (shown when opening): after updating PySQA, calculate again if the <K>CHANGELOG</K> says a number changed.
         </P>
       </Section>
 

@@ -19,6 +19,7 @@ import BinauralToggle from '../../components/BinauralToggle'
 import { BINAURAL_METRICS } from '../../utils/channelState'
 import BugReportButton from '../../components/BugReportButton'
 import ConfigMenu from '../../components/ConfigMenu'
+import ProjectMenu from '../../components/ProjectMenu'
 import SideSection from '../../components/SideSection'
 import AudioList from '../../components/AudioList'
 import CompareSelect from '../../components/CompareSelect'
@@ -259,7 +260,7 @@ export default function PostProcessingPage() {
           <div className="flex flex-col flex-1 overflow-hidden p-2 gap-1">
             <div className="flex-1 overflow-hidden">
               {files.length === 0
-                ? <ImportCallout onFiles={handleFiles} disabled={uploading} hintLeft={false} />
+                ? <ImportCallout onFiles={handleFiles} disabled={uploading} hintLeft={false} footer={<ProjectMenu variant="empty" />} />
                 : <Suspense fallback={<ChartFallback />}><PlotPanel /></Suspense>}
             </div>
             {selectedFile && (
