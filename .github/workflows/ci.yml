@@ -61,3 +61,4 @@ jobs:
           node ../dev-tests/test_batch_picker.js
           node ../dev-tests/test_event_log.js
           node ../dev-tests/test_project.js
+          node ../dev-tests/test_order_metric.js

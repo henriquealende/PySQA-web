@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import Plot from '../Plot'
 import { useStore } from '../../store/useStore'
-import { SessionExpiredError, isAbort, fetchOrders } from '../../api/audioApi'
+import { SessionExpiredError, isAbort, fetchOrders, fetchMetric } from '../../api/audioApi'
 import { useT } from '../../i18n'
 import { channelStamp } from '../../utils/channelState'
-import type { OrderData, Section } from '../../types'
+import type { MetricResult, OrderData, Section } from '../../types'
+import { metricByRpm } from '../../utils/orderMetric'
+import MetricSelector, { metricLabel } from '../MetricSelector'
 import { sectionKey } from '../SectionBar'
 import { PLOT_CONFIG, BASE_LAYOUT, C_TEAL, C_ORANGE, C_AMBER, C_RIGHT, C_VIOLET, C_PINK } from './common'
 import { Spinner, ErrorMsg, SessionExpiredMsg, SettingsOverlay, GearButton } from './parts'
@@ -12,8 +14,8 @@ import { OrderSettings } from './Settings'
 import Chip from '../ui/Chip'
 import InfoTip from '../ui/InfoTip'
 
-export type OrderChart = 'order' | 'freq' | 'cuts' | 'rpm'
-const CHARTS: OrderChart[] = ['order', 'freq', 'cuts', 'rpm']
+export type OrderChart = 'order' | 'freq' | 'cuts' | 'rpm' | 'metric'
+const CHARTS: OrderChart[] = ['order', 'freq', 'cuts', 'metric', 'rpm']
 const CUT_COLORS = [C_TEAL, C_ORANGE, C_AMBER, C_RIGHT, C_VIOLET, C_PINK, '#a3e635', '#e2e8f0']
 const CMAP: Record<string, string> = { magma: 'Magma', viridis: 'Viridis', inferno: 'Inferno', plasma: 'Plasma', hot: 'Hot', jet: 'Jet', greys: 'Greys' }
 
@@ -73,10 +75,69 @@ export default function OrderView({ sessionId, audioId, section }: { sessionId: 
             <ErrorMsg msg={err} />
             <button className="btn btn-secondary btn-sm" onClick={openSettings}>{t('ord.openSettings')}</button>
           </div>
-        ) : !data ? <Spinner /> : <OrderChartPlot data={data} chart={chart} cmap={params.cmap} />}
+        ) : !data ? <Spinner /> : chart === 'metric'
+          ? <MetricRpm data={data} sessionId={sessionId} audioId={audioId} section={section} calKey={calKey} />
+          : <OrderChartPlot data={data} chart={chart} cmap={params.cmap} />}
       </div>
     </div>
   )
+}
+
+/** Metrics against RPM (#45, stage 2): the time curve of the metric chosen above the chart (store `orderMetric`), grouped by the RPM steps of the analysis
+ *  (mean of each step, energy mean for a level in dB, and the largest value). Same file, channel and section as the order analysis. */
+function MetricRpm({ data, sessionId, audioId, section, calKey }: { data: OrderData; sessionId: string; audioId: string; section: Section | null; calKey: string }) {
+  const t = useT()
+  const { orderMetric: metricKey, setOrderMetric, fieldType, precision } = useStore()
+  const [res, setRes] = useState<MetricResult | null>(null)
+  const [err, setErr] = useState('')
+  useEffect(() => {
+    if (metricKey === 'none') return
+    let alive = true
+    const ctrl = new AbortController()
+    setRes(null); setErr('')
+    fetchMetric(sessionId, audioId, metricKey, fieldType, section, { signal: ctrl.signal, precision }).then((r) => { if (alive) setRes(r) })
+      .catch((e) => { if (alive && !isAbort(e)) setErr(e.message) })
+    return () => { alive = false; ctrl.abort() }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionId, audioId, metricKey, fieldType, precision, sectionKey(section), calKey])
+
+  return (
+    <div className="flex h-full w-full flex-col">
+      <div className="flex items-center gap-2 px-1 pb-1 shrink-0">
+        <span className="eyebrow shrink-0">{t('ord.metric.label')}</span>
+        <div className="w-72 max-w-full"><MetricSelector value={metricKey} onChange={setOrderMetric} shortcut={false} testId="ord-metric" /></div>
+      </div>
+      <div className="relative flex-1 min-h-0">{body()}</div>
+    </div>
+  )
+
+  function body() {
+  const note = (text: string) => <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted" data-testid="ord-metric-note">{text}</div>
+  if (metricKey === 'none') return note(t('ord.metric.pick'))
+  if (err) return <ErrorMsg msg={err} />
+  if (!res) return <Spinner />
+  if (res.error) return <ErrorMsg msg={res.error} />
+  const name = metricLabel(metricKey)
+  const td = res.time_data
+  if (!td || td.t.length < 2) return note(t('ord.metric.noCurve', { metric: name }))
+  const b = metricByRpm(td.t, td.values, data.rpm_curve.t, data.rpm_curve.rpm, data.rpm_axis, data.rpm_step, res.unit)
+  if (!b.count.some((c) => c > 0)) return note(t('ord.metric.noOverlap'))
+  const unit = res.unit ?? ''
+  const traces = [
+    { type: 'scatter', mode: 'lines+markers', x: b.rpm, y: b.mean, customdata: b.count, connectgaps: false, name: t('ord.metric.mean'),
+      line: { color: C_TEAL, width: 2 }, marker: { size: 4 },
+      hovertemplate: `${t('ord.metric.mean')}: %{y:.3g} ${unit} — %{x:.0f} rpm (n = %{customdata})<extra></extra>` },
+    { type: 'scatter', mode: 'lines', x: b.rpm, y: b.max, connectgaps: false, name: t('ord.metric.max'),
+      line: { color: C_AMBER, width: 1.5, dash: 'dot' }, hovertemplate: `${t('ord.metric.max')}: %{y:.3g} ${unit} — %{x:.0f} rpm<extra></extra>` },
+  ]
+  const lay: Partial<Plotly.Layout> = {
+    ...BASE_LAYOUT, margin: { l: 60, r: 16, t: 28, b: 48 }, showlegend: true,
+    legend: { orientation: 'h', y: 1.08, x: 0, font: { size: 11, color: '#cbd5e1' } },
+    xaxis: { ...BASE_LAYOUT.xaxis, title: { text: t('ord.axis.rpm') } },
+    yaxis: { ...BASE_LAYOUT.yaxis, title: { text: unit ? `${name} (${unit})` : name } },
+  }
+  return <div className="h-full w-full" data-testid="ord-metric-plot"><Plot data={traces as any[]} layout={lay} config={PLOT_CONFIG} className="w-full h-full" useResizeHandler style={{ width: '100%', height: '100%' }} /></div>
+  }
 }
 
 function Summary({ data }: { data: OrderData }) {

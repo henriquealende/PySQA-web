@@ -68,7 +68,10 @@ running median dropped) or from the sound (Viterbi ridge of a named order in [rp
 by RPM step); RPM × order by angle resampling (spr up to 4096, low-pass at 0.45·spr·rpm_min/60 before it, cells above it left empty),
 blocks of 1/Δorder revolutions; a cut = its line and the two next / ENBW (exact on a line), so cut orders must sit on a line and
 pairs < 3 lines apart are flagged (`close_cuts`). Levels dB SPL or dBFS (0 dBFS = full-scale sine). `dev-tests/test_orders.py`,
-validation group "Order analysis". Next stages: metrics against RPM, Vold-Kalman.
+validation group "Order analysis". Stage 2 (metric × RPM): a fifth chart of the view with its own metric selector (store `orderMetric`: choosing
+the sidebar metric opens the metric view), its `time_data` (`fetchMetric`, same section and channel)
+grouped by the RPM steps in `utils/orderMetric.ts` (pure; energy mean for dB units; `dev-tests/test_order_metric.js`), also an export sheet.
+Next stage: Vold-Kalman.
 
 ## Comparison of files
 

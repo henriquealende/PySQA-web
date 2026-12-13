@@ -14,6 +14,7 @@ import {
   fetchEnvelope, fetchMetric, fetchOctave, fetchOrders, fetchSpectrogram, fetchSpectrum, fetchWaveform,
 } from './audioApi'
 import { DEFAULT_ORDERS } from '../store/useStore'
+import { metricByRpm } from '../utils/orderMetric'
 
 import { mergeSheets as mergeSheetsPure, type Column, type Sheet } from '../utils/mergeSheets'
 export type { Column, Sheet }
@@ -36,6 +37,7 @@ export interface ExportRequest {
   spectrumParams?: SpectrumParams
   envelopeParams: EnvelopeParams
   orderParams?: OrderParams     // the Orders view (#45); absent: the defaults
+  orderMetric?: MetricKey       // its Metric x RPM chart (#45 stage 2); absent or 'none': no such sheet
   section?: Section | null      // analyse only this part of the file (the waveform is always the whole file)
 }
 
@@ -170,10 +172,25 @@ async function buildSheetsFor(req: ExportRequest, one: ExportFile | null = null)
     const how = i.source === 'tacho'
       ? tr('pp.meta.ordersTacho', { ch: i.tacho_channel_name ?? '', ppr: i.ppr ?? 1, o: d.order_map.order_resolution, max: p.max_order, step: d.rpm_step })
       : tr('pp.meta.ordersSound', { order: i.ref_order ?? 1, lo: i.rpm_min ?? '', hi: i.rpm_max ?? '', o: d.order_map.order_resolution, max: p.max_order, step: d.rpm_step })
+    // Metric x RPM (#45 stage 2): the chosen metric's time curve grouped by the RPM steps, as the view draws it
+    const sheets: ExportData['sheets'] = []
+    const om = req.orderMetric ?? 'none'
+    if (om !== 'none') {
+      const r = await fetchMetric(sid, aid, om, req.fieldType, section, { precision: req.precision }).catch(() => null)
+      const td = r && !r.error ? r.time_data : undefined
+      if (td && td.t.length > 1) {
+        const b = metricByRpm(td.t, td.values, d.rpm_curve.t, d.rpm_curve.rpm, d.rpm_axis, d.rpm_step, r!.unit)
+        const metric = metricLabel(om), mu = r!.unit ?? ''
+        sheets.push({ id: 'metricrpm', name: tr('pp.export.sheetMetricRpm'), columns: {
+          [tr('pp.export.colRpm')]: b.rpm, [tr('pp.export.colMetricMean', { metric, unit: mu })]: b.mean as Column,
+          [tr('pp.export.colMetricMax', { metric, unit: mu })]: b.max as Column, [tr('pp.export.colCount')]: b.count } })
+      }
+    }
     return {
       label: tr('pp.export.labelOrders'),
       sheets: [
         { id: 'ordercuts', name: tr('pp.export.sheetOrderCuts'), columns: cutCols },
+        ...sheets,
         { id: 'ordermap', name: tr('pp.export.sheetOrderMap'), columns: mapCols },
         { id: 'rpm', name: tr('pp.export.sheetRpm'), columns: { [tr('pp.export.colTime')]: d.rpm_curve.t, [tr('pp.export.colRpm')]: d.rpm_curve.rpm } },
       ],

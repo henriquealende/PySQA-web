@@ -14,7 +14,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   file (edges with hysteresis, pulses per revolution, missed pulses dropped) or from the sound itself (the ridge of an order you
   name, within an RPM range). Four charts: RPM × order (angle resampling, so an order stays on a straight line in a run-up),
   RPM × frequency, order cuts with the overall level, and RPM × time. Export (cuts, order map, RPM curve), Documentation PT/EN and
-  six validation cases with a synthetic run-up (RPM within 0.2 %, order cuts within 0.05 dB). Metrics against RPM come next.
+  six validation cases with a synthetic run-up (RPM within 0.2 %, order cuts within 0.05 dB).
+- **Metric × RPM**, a fifth chart of the Orders view (#45, stage 2): the time curve of a metric (chosen above the chart) grouped by
+  the RPM steps of the analysis (mean of each step, energy mean for levels in dB, and the maximum), also in the export.
 
 ### Fixed
 - Typing or reloading `/docs` opens the Documentation instead of the API's Swagger page (#90): the API docs moved to `/api/docs`,
