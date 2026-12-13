@@ -138,9 +138,19 @@ try:
     h = s.heavy()
     check("the running calculation is named in /api/health", h["running_job"] == "jobA" and h["running_kind"] == "loudness_zwk", h)
     B = Pending(s, base, metric_key="loudness_zwk", t0=1, t1=4, job="jobB")
-    time.sleep(0.3)                         # B must reach the server first: sent back to back, the two threads could arrive in either order (seen on CI)
+    # B must be in the queue before C is sent. A fixed sleep was not enough on a slow CI runner (a health call took ~3 s
+    # while A ran, and C reached the queue first), so wait until the server lists B.
+    def wait_queue(want, timeout=30.0):
+        end = time.time() + timeout
+        while time.time() < end:
+            q = s.heavy()["queue"]
+            if all(j in q for j in want):
+                return q
+            time.sleep(0.1)
+        return s.heavy()["queue"]
+    check("B is queued behind A", "jobB" in wait_queue(["jobB"]))
     C = Pending(s, base, metric_key="loudness_zwk", t0=2, t1=5, job="jobC")
-    time.sleep(0.4)
+    wait_queue(["jobB", "jobC"])
     h = s.heavy()
     check("the waiting ones are listed in order", h["queue"] == ["jobB", "jobC"], h)
     check("how long the running one has been going is reported", h["running_for_s"] is not None and h["running_for_s"] >= 0.3, h.get("running_for_s"))
