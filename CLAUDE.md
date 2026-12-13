@@ -76,7 +76,11 @@ demodulating and decimating to ~40·B samples/s; r from the -3 dB bandwidth B; 1
 `compute_vold_kalman` (levels every 10 ms and per RPM step, the first and last 1/B s and the span before the first tacho pulse
 left out of the steps) on `GET .../orders/vk`, and `vold_kalman_data` on `POST /api/processing/order-filter` (a derived file with
 only the cut orders or without them, every channel but the tachometer's). Chart `vk` of `OrderView`, settings `vk_bandwidth`,
-`vk_poles` in `orderParams`; `dev-tests/test_vold_kalman.py`, five validation cases. Next: joint multi-order extraction, metrics on VK.
+`vk_poles` in `orderParams`; `dev-tests/test_vold_kalman.py`, five validation cases. Stage 4: joint extraction (default, `vk_joint`):
+`vk.joint` = block Gauss-Seidel over the single-order solver (each order on the signal minus the others, stop at a change of 0.5 % of
+the signal RMS, at most `VK_MAX_SWEEPS` = 12; order signals kept as float32, envelopes handed to a callback in the last sweep); time
+checked as orders x 12 solves (`TIME["vold_kalman"]` is per solve), memory x (1 + 0.25 per order). Two more validation cases.
+Next: metrics on the extracted orders.
 
 ## Comparison of files
 
@@ -148,7 +152,7 @@ resampled on A's time axis and specific curves on the Bark axis (no delta for st
 
 ## Tests (`dev-tests/`, see its README)
 
-`dev-tests/run_all.sh` runs every backend check (what CI runs). **Validation:** `dev-tests/validation.py` (reference signals of the standards, expected values and tolerances, 124 cases; groups "Time-weighted levels", "Modulation spectrum" and "Reference sounds" came with Phase 3A, "Aures tonality", "Tonal audibility" and "Binaural ECMA-418-2" with Phase 3B, "TNR and PR (ECMA-74)" and "Speech Intelligibility Index (ANSI S3.5)" with #35/#36, "Order analysis" with #45) writes `frontend/src/pages/Docs/validation.json`,
+`dev-tests/run_all.sh` runs every backend check (what CI runs). **Validation:** `dev-tests/validation.py` (reference signals of the standards, expected values and tolerances, 126 cases; groups "Time-weighted levels", "Modulation spectrum" and "Reference sounds" came with Phase 3A, "Aures tonality", "Tonal audibility" and "Binaural ECMA-418-2" with Phase 3B, "TNR and PR (ECMA-74)" and "Speech Intelligibility Index (ANSI S3.5)" with #35/#36, "Order analysis" with #45) writes `frontend/src/pages/Docs/validation.json`,
 rendered by `pages/Docs/ValidationDoc.tsx` (Documentation > Validation, loaded lazily). A new metric with a published reference value gets a case there (reference values must be definitions from the standard, never numbers copied from
 the code's own output; a doubtful reference is left out or marked `source_checked: false`). Commit the regenerated JSON whenever a metric, filter or pinned library changes.
 

@@ -198,6 +198,15 @@ def _explain(text: str) -> str:
 
 # ── Vold-Kalman order tracking (#45, stage 3) ─────────────────────────────────────────────────────────────────────────
 
+VK_MAX_SWEEPS = 12        # joint extraction: Gauss-Seidel sweeps at most (it usually settles in 4 to 8)
+
+
+def _vk_check_time(duration_s: float, sr: int, n_orders: int, joint: bool) -> None:
+    """The time of the worst case: every order solved in every sweep (plus the last one), counted as audio seconds."""
+    solves = n_orders * (VK_MAX_SWEEPS if joint and n_orders > 1 else 1)
+    limits.check_time("vold_kalman", duration_s * solves, sr)
+
+
 def _vk_settings(p: Dict[str, Any]) -> tuple[List[float], float, int]:
     orders = _parse_orders(p.get("vk_orders") or p.get("cuts", "1,2"), 200.0)
     if not orders:
@@ -224,7 +233,11 @@ def compute_vold_kalman(entry: AudioEntry, p: Dict[str, Any], t0: Optional[float
     sec = _section(entry, t0, t1, as_float64=False)
     e = sec.entry
     sr = e.sample_rate
-    limits.check_budget("vold_kalman", e.duration_s, sr, audio_ram_mb())
+    joint = bool(p.get("vk_joint", True)) and len(orders) > 1
+    _vk_check_time(e.duration_s, sr, len(orders), joint)
+    # memory: one solve, plus the order signals kept in float32 while they are extracted together (measured away from Render:
+    # +125 MB for 3 orders over 60 s, about a quarter of one solve per order)
+    limits.check_budget("vold_kalman", e.duration_s * (1 + (0.25 * len(orders) if joint else 0)), sr, audio_ram_mb(), time_kind="")
     x = _mono(e.data, ch if e.data.ndim > 1 else 0)
     calibrated = entry.calibration_pa is not None
     if calibrated:
@@ -254,15 +267,21 @@ def compute_vold_kalman(entry: AudioEntry, p: Dict[str, Any], t0: Optional[float
     def blocks(ms: np.ndarray) -> np.ndarray:
         return ms[:nb * hop].reshape(nb, hop).mean(axis=1)
 
-    out = []
+    out: List[Optional[Dict[str, Any]]] = [None] * len(orders)
+
+    def keep(k: int, z: np.ndarray) -> None:
+        ms = blocks(2.0 * (z.real ** 2 + z.imag ** 2))
+        per_rpm = oa._bin_power(rpm_out[inner], ms[inner, None], centres, step)[:, 0]
+        out[k] = {"order": orders[k], "level_db": _db_list(ms, ref, -300.0), "rpm_level_db": _db_list(per_rpm, ref, -300.0),
+                  "overall_db": _db_list(np.array([np.mean(ms[inner])]), ref, -300.0)[0]}
+
+    sweeps, change = 1, 0.0
     try:
-        for o in orders:
-            z = vk.envelope(x, sr, rev, o, bw, poles)
-            ms = blocks(2.0 * (z.real ** 2 + z.imag ** 2))
-            del z
-            per_rpm = oa._bin_power(rpm_out[inner], ms[inner, None], centres, step)[:, 0]
-            out.append({"order": o, "level_db": _db_list(ms, ref, -300.0), "rpm_level_db": _db_list(per_rpm, ref, -300.0),
-                        "overall_db": _db_list(np.array([np.mean(ms[inner])]), ref, -300.0)[0]})
+        if joint:
+            _, _, sweeps, change = vk.joint(x, sr, rev, orders, bw, poles, VK_MAX_SWEEPS, on_envelope=keep)
+        else:
+            for k, o in enumerate(orders):
+                keep(k, vk.envelope(x, sr, rev, o, bw, poles))
     except ValueError as ex:
         raise OrderError(_explain(str(ex))) from None
     # the overall level over the same time as the filter's (about 1/B), not every 10 ms, which would follow each low period
@@ -278,6 +297,9 @@ def compute_vold_kalman(entry: AudioEntry, p: Dict[str, Any], t0: Optional[float
         "total_rpm_db": _db_list(oa._bin_power(rpm_out[inner], total[inner, None], centres, step)[:, 0], ref, -300.0),
         "bandwidth": bw,
         "poles": poles,
+        "joint": joint,
+        "sweeps": sweeps,
+        "converged": bool(not joint or change <= 5e-3),
         "edge_s": round(edge, 3),
         "rpm_info": info,
         "unit": "dB SPL" if calibrated else "dBFS",
@@ -296,7 +318,11 @@ def vold_kalman_data(entry: AudioEntry, p: Dict[str, Any]) -> tuple[np.ndarray, 
     ch = check_channel(entry, p.get("channel", 0))
     orders, bw, poles = _vk_settings(p)
     sr = entry.sample_rate
-    limits.check_budget("vold_kalman", entry.duration_s * max(1, n_channels(entry)), sr, audio_ram_mb())
+    nch = max(1, n_channels(entry))
+    joint = bool(p.get("vk_joint", True)) and len(orders) > 1
+    _vk_check_time(entry.duration_s * nch, sr, len(orders), joint)
+    limits.check_budget("vold_kalman", entry.duration_s * nch * (1 + (0.25 * len(orders) if joint else 0)), sr, audio_ram_mb(),
+                        can_select=False, time_kind="")
     x = _mono(entry.data, ch if entry.data.ndim > 1 else 0)
     t_rpm, rpm, info = _rpm_curve(entry, entry, x, p, ch, sr)
     high = _above_nyquist(orders, rpm, bw, sr)
@@ -313,9 +339,12 @@ def vold_kalman_data(entry: AudioEntry, p: Dict[str, Any]) -> tuple[np.ndarray, 
             if c == tch:
                 new[:, c] = xc
                 continue
-            part = np.zeros_like(xc)
-            for o in orders:
-                part += vk.order_signal(vk.envelope(xc, sr, rev, o, bw, poles), rev, o)
+            if joint:
+                part = vk.joint(xc, sr, rev, orders, bw, poles, VK_MAX_SWEEPS)[0]
+            else:
+                part = np.zeros_like(xc)
+                for o in orders:
+                    part += vk.order_signal(vk.envelope(xc, sr, rev, o, bw, poles), rev, o)
             new[:, c] = part if mode == "extract" else xc - part
     except ValueError as ex:
         raise OrderError(_explain(str(ex))) from None

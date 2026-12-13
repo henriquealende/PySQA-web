@@ -1,5 +1,6 @@
 import { AudioFile, WaveformData, SpectrumData, SpectrumParams, SpectrogramData, OrderData, OrderParams, VkData, OctaveData, EnvelopeData, MetricResult, MetricKey, Section, ServerLoad, SpectrogramParams, EnvelopeParams, FieldType, TonalityPrecision } from '../types'
-import { apiFetch, checkResponse, newClientId, SessionExpiredError, watched } from './http'
+import { apiFetch, checkResponse, isNetworkError, newClientId, SessionExpiredError, waitForServer, watched } from './http'
+import { t } from '../i18n'
 import * as recovery from './recovery'
 import { useStore } from '../store/useStore'
 import { logEvent } from '../store/useEventLog'
@@ -18,7 +19,22 @@ export async function uploadFiles(sessionId: string, files: File[], role?: 'cali
   form.append('session_id', sessionId)
   ids.forEach((id) => form.append('audio_ids', id))
   files.forEach((f) => form.append('files', f))
-  const res = await apiFetch(sessionId, `${BASE}/upload`, { method: 'POST', body: form }, false)
+  let res: Response
+  try {
+    res = await apiFetch(sessionId, `${BASE}/upload`, { method: 'POST', body: form }, false)
+  } catch (e) {
+    // The connection dropped before an answer (Safari: "Load failed"): the server may be restarting after an update or waking up.
+    // Wait for it and send once more, with the same ids (a file that did arrive is simply replaced).
+    if (!isNetworkError(e)) throw e
+    logEvent('warn', `upload: ${(e as Error).message}; waiting for the server and sending again`)
+    if (!(await waitForServer())) throw new Error(t('pp.page.uploadNoAnswer'))
+    try {
+      res = await apiFetch(sessionId, `${BASE}/upload`, { method: 'POST', body: form }, false)
+    } catch (e2) {
+      if (isNetworkError(e2)) throw new Error(t('pp.page.uploadNoAnswer'))
+      throw e2
+    }
+  }
   await checkResponse(res)
   const uploaded: AudioFile[] = (await res.json()).map((u: AudioFile) => (role ? { ...u, role } : u))
   // Keep a copy in this browser so the file can be put back if the server forgets it
@@ -148,6 +164,7 @@ export function fetchOrderVk(sessionId: string, audioId: string, params: OrderPa
   q.set('vk_orders', params.cuts.replace(/\s+/g, ''))
   q.set('vk_bandwidth', String(params.vk_bandwidth))
   q.set('vk_poles', String(params.vk_poles))
+  q.set('vk_joint', String(params.vk_joint !== false))
   const qs = withSection(q, section).toString()
   return cachedFetch(audioId, cacheKey(sessionId, audioId, 'ordervk', qs),
     (s) => getJson<VkData>(sessionId, `${BASE}/${sessionId}/${audioId}/orders/vk?${qs}`, s), signal)

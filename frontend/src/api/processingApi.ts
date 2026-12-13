@@ -83,7 +83,7 @@ export async function applyWeighting(
 export async function applyOrderFilter(sessionId: string, audioId: string, mode: 'extract' | 'remove', params: OrderParams): Promise<AudioFile> {
   const q = orderRpmQuery(audioId, params)
   return post(sessionId, `${BASE}/order-filter`, {
-    audio_id: audioId, mode, vk_orders: params.cuts.replace(/\s+/g, ''), vk_bandwidth: params.vk_bandwidth, vk_poles: params.vk_poles,
+    audio_id: audioId, mode, vk_orders: params.cuts.replace(/\s+/g, ''), vk_bandwidth: params.vk_bandwidth, vk_poles: params.vk_poles, vk_joint: params.vk_joint !== false,
     channel: Number(q.channel), rpm_source: q.rpm_source,
     ...(q.tacho_channel != null ? { tacho_channel: Number(q.tacho_channel), ppr: Number(q.ppr) }
       : { ref_order: Number(q.ref_order), rpm_min: Number(q.rpm_min), rpm_max: Number(q.rpm_max) }),

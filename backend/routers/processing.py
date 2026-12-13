@@ -68,6 +68,7 @@ class OrderFilterRequest(BaseModel):
     vk_orders: str = "1,2"
     vk_bandwidth: float = 5.0
     vk_poles: int = 2
+    vk_joint: bool = True                # extract the orders together (else one at a time)
     channel: int = 0                     # the channel whose sound gives the RPM (rpm_source "sound")
     rpm_source: str = "tacho"
     tacho_channel: Optional[int] = None

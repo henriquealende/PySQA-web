@@ -23,6 +23,7 @@ export default {
   'pp.page.uploadedOne': '{n} file uploaded',
   'pp.page.uploadedMany': '{n} files uploaded',
   'pp.page.uploadFailed': 'Upload failed: {msg}',
+  'pp.page.uploadNoAnswer': 'the connection dropped twice before the server answered. Check the internet and try again; on an iPhone, check that the file is downloaded to the device (not only in iCloud).',
   'pp.page.calPositive': 'Enter a positive number',
   'pp.page.calApplied': 'Calibration applied',
   'pp.page.calCleared': 'Calibration cleared',

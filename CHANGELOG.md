@@ -21,8 +21,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   its Vold-Kalman envelope (bandwidth 1-50 Hz, 1 or 2 poles), and two buttons that make a new file with **only the orders** or
   **without them** (whole file, the tachometer channel kept), to listen to and analyse. Also in the export; five validation cases
   (the −3 dB band at B/2 within 0.05 dB, the orders of a run-up within 0.1 dB).
+- **Joint Vold-Kalman extraction** (#45, stage 4), now the default: the orders share one data equation and are solved together by
+  block Gauss-Seidel sweeps (at most 12, the chart shows how many), so two orders closer than the band no longer add up (orders 4
+  and 4.5 at 2.5 Hz apart: 1.65 dB of leakage one at a time, 0.02 dB jointly). *One at a time* stays in the settings; also for the
+  new files. Two validation cases (126 in all).
 
 ### Fixed
+- Uploading a file when the connection drops before the server answers (Safari's "Load failed", e.g. while the server restarts
+  after an update): the browser now waits for the server and sends the file once more, and a second failure says what to check
+  (internet; on an iPhone, that the file is on the device and not only in iCloud).
 - Typing or reloading `/docs` opens the Documentation instead of the API's Swagger page (#90): the API docs moved to `/api/docs`,
   `/api/redoc` and `/api/openapi.json`.
 
