@@ -8,16 +8,17 @@ import { apiFetch } from '../../api/http'
 import { getStreamUrl } from '../../api/audioApi'
 import { analysisFiles } from '../../utils/fileRoles'
 import NumberInput from '../../components/NumberInput'
+import InfoTip from '../../components/ui/InfoTip'
 import { JURY_METHODS, QUESTION_PRESETS, countedTrials, earLevel, estimateMinutes, newId, soundNumber, type JuryMethod, type JuryTest, type Stimulus } from './model'
 import { Player, base64ToBytes, bytesToBase64, decodeStimuli, describeAudio } from './audio'
 
 const MAX_STIMULI = 24
 const MAX_TEST_MB = 200
 
-function Card({ title, children, step }: { title: string; children: React.ReactNode; step: number }) {
+function Card({ title, children, step, help }: { title: string; children: React.ReactNode; step: number; help?: string }) {
   return (
-    <section className="rounded-lg border border-border bg-surface p-4 flex flex-col gap-3">
-      <h2 className="text-sm font-semibold flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-teal/20 text-teal text-[11px] flex items-center justify-center">{step}</span>{title}</h2>
+    <section className="rounded-xl border border-border bg-surface p-4 flex flex-col gap-3">
+      <h2 className="text-sm font-semibold flex items-center gap-2"><span className="w-5 h-5 rounded-full border border-teal/60 text-teal text-[11px] flex items-center justify-center">{step}</span>{title}{help && <InfoTip label={title}>{help}</InfoTip>}</h2>
       {children}
     </section>
   )
@@ -119,8 +120,7 @@ export default function Builder({ test, update, locked, onDuplicate }: {
         <input value={test.title} onChange={(e) => update({ title: e.target.value })} className={input} data-testid="jury-title" />
       </label>
 
-      <Card step={1} title={t('jury.step.stimuli')}>
-        <p className="text-xs text-muted">{t('jury.stimuliHelp')}</p>
+      <Card step={1} title={t('jury.step.stimuli')} help={t('jury.stimuliHelp')}>
         <div className="flex flex-wrap items-center gap-2">
           <select value={pick} onChange={(e) => setPick(e.target.value)} disabled={dis || busy || !usable.length} className={clsx(input, 'min-w-[14rem]')} aria-label={t('jury.fromPp')}>
             <option value="">{usable.length ? t('jury.fromPpPick') : t('jury.fromPpNone')}</option>
@@ -208,8 +208,7 @@ export default function Builder({ test, update, locked, onDuplicate }: {
         )}
       </Card>
 
-      <Card step={3} title={t('jury.step.order')}>
-        <p className="text-xs text-muted">{t('jury.orderHelp')}</p>
+      <Card step={3} title={t('jury.step.order')} help={t('jury.orderHelp')}>
         {test.method === 'paired' ? (
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={test.bothOrders} disabled={dis} onChange={(e) => update({ bothOrders: e.target.checked })} />{t('jury.bothOrders')}</label>
         ) : (
@@ -241,8 +240,7 @@ export default function Builder({ test, update, locked, onDuplicate }: {
         <p className="text-[11px] text-muted">{t('jury.ethics')}</p>
       </Card>
 
-      <Card step={5} title={t('jury.step.level')}>
-        <p className="text-xs text-muted">{t('jury.levelHelp')}</p>
+      <Card step={5} title={t('jury.step.level')} help={t('jury.levelHelp')}>
         <div className="flex flex-wrap items-center gap-4 text-sm">
           <label className="flex items-center gap-2">{t('jury.fsDbSpl')}
             <NumberInput value={test.fsDbSpl} onChange={(v) => update({ fsDbSpl: v })} title={t('jury.fsDbSpl')} disabled={dis} className="w-20" />

@@ -48,6 +48,7 @@ export default {
   'aur.empty.s1': 'Carregue um áudio WAV ou FLAC',
   'aur.empty.s2': 'Escolha onde o som toca: sala, posição em torno da cabeça, fone, ruído de fundo',
   'aur.empty.s3': 'Ouça com fones e envie o resultado ao Pós-processamento',
+  'aur.scene.noteShort': 'Valores de partida, não medições de um local.',
   'plot.card.overTime': 'Ao longo do tempo',
   'plot.card.specific': 'Por banda crítica',
   'plot.card.modMap': 'Mapa de modulação',

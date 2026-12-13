@@ -269,7 +269,7 @@ export default function AuralizationPage() {
 
               {/* ── Fine adjustments (optional) ───────────────────────── */}
               <section className="space-y-4" aria-labelledby="aur-fine">
-                <div className="flex items-center gap-2 flex-wrap rounded-lg border border-border bg-surface px-4 py-3">
+                <div className="flex items-center gap-2 flex-wrap rounded-xl border border-border bg-surface px-4 py-3">
                   <h2 id="aur-fine" className="text-sm font-semibold mr-1">{t('aur.guide.fine')}</h2>
                   {!adv && chips.map((c, i) => <span key={i} className="rounded bg-panel px-2 py-0.5 text-xs text-muted">{c}</span>)}
                   <button
@@ -294,7 +294,7 @@ export default function AuralizationPage() {
                       {step === 'environment' && <EnvironmentSection />}
 
         {step === 'hrtf' && (
-        <section className={clsx('rounded-lg border border-border bg-panel p-4 space-y-4', envEff.type === 'brir' && 'opacity-50')} aria-labelledby="aur-hrtf">
+        <section className={clsx('rounded-xl border border-border bg-surface p-4 space-y-4', envEff.type === 'brir' && 'opacity-50')} aria-labelledby="aur-hrtf">
           <h2 id="aur-hrtf" className="text-sm font-semibold">{t('aur.hrtf.title')}</h2>
           <div className="flex flex-wrap items-center gap-2">
             <label className="text-xs text-muted" htmlFor="aur-set">{t('aur.hrtf.set')}</label>

@@ -83,7 +83,7 @@ export default function Runner({ test, session: initial, onClose }: { test: Jury
           {step === 'consent' && (
             <>
               <h1 className="text-2xl font-semibold">{t('jury.run.welcome')}</h1>
-              <div className="rounded-lg border border-border bg-surface p-4 text-sm whitespace-pre-wrap max-h-[50vh] overflow-y-auto" data-testid="jury-consent">{test.consent}</div>
+              <div className="rounded-xl border border-border bg-surface p-4 text-sm whitespace-pre-wrap max-h-[50vh] overflow-y-auto" data-testid="jury-consent">{test.consent}</div>
               <div className="flex gap-3">
                 <button onClick={() => setStep('info')} className="btn btn-primary" data-testid="jury-agree"><Check size={14} aria-hidden="true" />{t('jury.run.agree')}</button>
                 <button onClick={() => onClose(latest.current)} className="btn btn-secondary">{t('jury.run.disagree')}</button>

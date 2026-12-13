@@ -69,7 +69,7 @@ export default function HeadphoneSection() {
   }
 
   return (
-    <section className="rounded-lg border border-border bg-panel p-4 space-y-4" aria-labelledby="aur-hp">
+    <section className="rounded-xl border border-border bg-surface p-4 space-y-4" aria-labelledby="aur-hp">
       <h2 id="aur-hp" className="text-sm font-semibold">{t('aur.hp.title')}</h2>
       <div className="seg flex-wrap" role="radiogroup" aria-label={t('aur.hp.title')}>
         {MODES.map((m) => (
