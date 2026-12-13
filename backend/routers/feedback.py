@@ -51,6 +51,7 @@ class Report(BaseModel):
     user_agent: Optional[str] = Field(default=None, max_length=300)
     viewport: Optional[str] = Field(default=None, max_length=30)
     session_id: Optional[str] = Field(default=None, max_length=64)
+    log: Optional[str] = Field(default=None, max_length=20000)       # the browser's event log, when the user leaves it attached (#82)
 
 
 TRUSTED_PROXY_HOPS = max(0, int(os.environ.get("PYSQA_TRUSTED_PROXY_HOPS", "1") or 0))
@@ -82,6 +83,8 @@ def _text(r: dict) -> str:
     for k in ("contact", "page", "context", "lang", "viewport", "session_id", "user_agent"):
         if r.get(k):
             lines.append(f"{k}: {r[k]}")
+    if r.get("log"):
+        lines += ["", "--- event log ---", r["log"]]
     return "\n".join(lines)
 
 

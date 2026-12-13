@@ -142,6 +142,9 @@ function AboutPt() {
           Um resultado que não bate, um botão confuso, um texto que não ficou claro: conte. É assim que a ferramenta melhora. Use o botão <strong>Reportar um bug</strong>, no fim da coluna da esquerda de qualquer página: o texto chega até nós junto com a tela, o arquivo aberto e o navegador (o áudio não é enviado).
         </Callout>
         <P>
+          <strong>Avisos e registro de eventos.</strong> Todo aviso tem um <strong>×</strong> que o fecha nesta aba; ele volta se o que diz mudar (outro arquivo, outro cálculo). Avisos só informativos têm também <em>Não mostrar de novo</em>, que vale para este navegador; em <strong>Configurações</strong>, <em>Mostrar de novo os avisos fechados ou ocultos</em> traz todos de volta. Nada se perde: o botão de <strong>Registro de eventos</strong> no cabeçalho (com um número quando há erros ou avisos novos) guarda as notificações, inclusive as que somem sozinhas, os erros do servidor e do navegador, cada cálculo de métrica com o valor e o tempo, o resumo de cada Lote e os avisos fechados. Dá para filtrar (erros, avisos, cálculos, info), copiar, baixar em .txt e limpar. O registro fica só neste navegador (os últimos 500 eventos); ao reportar um bug, ele vai junto apenas se a caixa <em>Anexar o registro de eventos</em> estiver marcada, e dá para ver antes o que será enviado.
+        </P>
+        <P>
           O que vem a seguir está na página <Link to="/roadmap" className="text-teal underline">Roadmap</Link> (menu lateral, acima da Documentação): as fases do projeto, o que está em andamento agora e, para cada tarefa, a issue no GitHub onde ela é discutida. Para sugerir uma funcionalidade ou relatar um número que não bate com a norma, abra uma issue pelo formulário certo; o passo a passo está no <a href={`${REPO}/blob/main/CONTRIBUTING.md`} target="_blank" rel="noreferrer" className="text-teal underline">guia de contribuição</a>.
         </P>
       </Section>
@@ -249,6 +252,9 @@ function AboutEn() {
         <Callout kind="tip" title="Found something odd?">
           A result that does not add up, a confusing button, a text that is not clear: tell us. That is how the tool gets better. Use the <strong>Report a bug</strong> button at the bottom of the left column on any page: your text reaches us together with the current page, the open file and your browser (the audio itself is not sent).
         </Callout>
+        <P>
+          <strong>Notices and event log.</strong> Every notice has a <strong>×</strong> that closes it in this tab; it comes back when what it says changes (another file, another calculation). Notices that only inform also have <em>Don't show again</em>, which holds in this browser; in <strong>Settings</strong>, <em>Show closed or hidden notices again</em> brings them all back. Nothing is lost: the <strong>Event log</strong> button in the header (with a number when there are new errors or warnings) keeps the notifications, also the ones that fade away, server and browser errors, every metric calculation with its value and time, the summary of each Batch and the notices you closed. You can filter it (errors, warnings, calculations, info), copy it, download it as .txt and clear it. The log stays in this browser (the last 500 events); a bug report carries it only while the box <em>Attach the event log</em> is checked, and you can see beforehand what will be sent.
+        </P>
         <P>
           What comes next is on the <Link to="/roadmap" className="text-teal underline">Roadmap</Link> page (side menu, above Documentation): the phases of the project, what is being worked on now and, for each task, the GitHub issue where it is discussed. To suggest a feature or report a number that does not match the standard, open an issue with the right form; the steps are in the <a href={`${REPO}/blob/main/CONTRIBUTING.md`} target="_blank" rel="noreferrer" className="text-teal underline">contributing guide</a>.
         </P>

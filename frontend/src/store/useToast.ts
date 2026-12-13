@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { logEvent } from './useEventLog'
 
 export type ToastType = 'success' | 'error' | 'info'
 
@@ -18,6 +19,7 @@ export const useToast = create<ToastState>((set) => ({
   toasts: [],
   add: (type, message) => {
     const id = crypto.randomUUID()
+    logEvent(type === 'error' ? 'error' : 'info', message)     // a toast fades after 4 s; the log keeps it (issue #82)
     set((s) => ({ toasts: [...s.toasts, { id, type, message }] }))
     // Auto-dismiss after 4s
     setTimeout(() => {

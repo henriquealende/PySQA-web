@@ -2,6 +2,7 @@ import { AudioFile, WaveformData, SpectrumData, SpectrumParams, SpectrogramData,
 import { apiFetch, checkResponse, newClientId, SessionExpiredError, watched } from './http'
 import * as recovery from './recovery'
 import { useStore } from '../store/useStore'
+import { logEvent } from '../store/useEventLog'
 import { cachedFetch, cachedValues, invalidateAudio, seedCache } from './viewCache'
 import { binauralFor, metricChannel, selOf, viewParams } from '../utils/channelState'
 
@@ -169,11 +170,24 @@ export function fetchMetric(
   const channel = binaural ? 0 : metricChannel(audioId)
   const detail = `${metricKey}|${fieldType}|${section ? section.join('-') : ''}${precision === 'fast' ? '|fast' : ''}${channel ? `|c${channel}` : ''}${binaural ? '|bin' : ''}`
   return cachedFetch(audioId, cacheKey(sessionId, audioId, 'metric', detail),
-    (s) => postJson<MetricResult>(sessionId, `${BASE}/${sessionId}/${audioId}/metrics`, {
-      metric_key: metricKey, field_type: fieldType, precision, ...(channel ? { channel } : {}), ...(binaural ? { binaural } : {}),
-      ...(section ? { t0: section[0], t1: section[1] } : {}),
-      ...(opts?.job ? { job: opts.job } : {}),
-    }, s), opts?.signal)
+    async (s) => {
+      const t0 = performance.now()
+      const res = await postJson<MetricResult>(sessionId, `${BASE}/${sessionId}/${audioId}/metrics`, {
+        metric_key: metricKey, field_type: fieldType, precision, ...(channel ? { channel } : {}), ...(binaural ? { binaural } : {}),
+        ...(section ? { t0: section[0], t1: section[1] } : {}),
+        ...(opts?.job ? { job: opts.job } : {}),
+      }, s)
+      logMetric(audioId, metricKey, section, res.data, (performance.now() - t0) / 1000)
+      return res
+    }, opts?.signal)
+}
+
+/** One line in the event log per calculation the server did (cached results are not calculations). */
+function logMetric(audioId: string, metricKey: MetricKey, section: Section | null | undefined, res: MetricResult, seconds: number) {
+  const name = useStore.getState().files.find((f) => f.audio_id === audioId)?.name ?? audioId
+  const where = `${name}${section ? ` [${section[0].toFixed(1)}–${section[1].toFixed(1)} s]` : ''} · ${metricKey}`
+  if (res.error && res.global == null) logEvent('warn', `${where}: ${res.error}`)
+  else logEvent('calc', `${where} = ${res.global == null ? '—' : +res.global.toPrecision(4)}${res.unit ? ' ' + res.unit : ''} (${seconds.toFixed(1)} s)`)
 }
 
 /** The metric results calculated in this session and still in memory (saved in a project, issue #53). */

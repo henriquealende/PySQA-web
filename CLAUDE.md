@@ -43,6 +43,17 @@ Deployed on Render as one FastAPI service that also serves the built frontend. `
 
 Page `/listening-test` (`pages/Jury/`, side menu below Audio Preparation, Documentation page `listening-test`). **Nothing goes to the server**: tests (with the stimuli, base64) and answers live in IndexedDB (`storage.ts`, database `pysqa-jury`); the test file is `.pysqa-teste` (JSON, `JURY_FORMAT_VERSION`); XLSX is written in the browser by `utils/xlsxLite.ts` (stored ZIP), CSV by `csvFromColumns`. Pure parts: `model.ts` (seeded trial order, validation, ear level = fs_db_spl + RMS dBFS + 3.01) and `juryStats.ts` (Bradley–Terry by MM, bootstrap CI over listeners with ≥ 3, Kendall ζ/u on first presentations, W with ties, Student CI), tested by `dev-tests/test_jury.js` against scipy. Decisions are in issue #25 (lab only, flag ζ < 0.5 without excluding, level shown but not required). A test with answers is locked (copy to edit). **Batch > Jury and regression** (#27): `pages/Batch/jury.ts` (pure: scores from a test or a CSV, ln π by default for paired, name matching) puts a `jury` column in `useBatchTable` (store `batchJury`, this session only); `useJuryRegression` + `utils/regression.ts` (OLS with p, CI, VIF, PRESS/Q², checked against statsmodels in `test_stats.js`, reference script `dev-tests/ref_regression.py`) feed `JuryPanel.tsx` and the XLSX sheet; *Save as a model* writes a `BatchModel` whose `stats` keep each metric's statistic (`modelInput` in `utils/batchModels.ts`).
 
+## Notices and event log (#82)
+
+Every notice box goes through `components/Notice.tsx` (`id`, `signature` = what it says now, `tone`, `hideable` for informative ones): × closes it
+for the tab (`store/useNotices.ts`, sessionStorage; back when the signature changes), *Don't show again* hides it in this browser, Settings bring
+them back. **A new notice uses `<Notice>`, not an amber box** (`test_event_log.js` checks the Batch page). Not converted: action panels
+(`FitNotice`, `FitPlan`), `StatusBanner`, form validation. The event log is `store/useEventLog.ts` (localStorage `pysqa.log`, 500 events;
+pure part `utils/eventLog.ts`): `errorText` logs every server error, `useToast.add` every toast, `fetchMetric` every calculation (value and
+time), `useBatchRun` the Batch summary, `http.ts` the cold start, and `window` error/unhandledrejection. Window and header button:
+`components/EventLog.tsx` (rendered once in `Layout`; `useEventLog.setOpen` opens it from a notice). A bug report attaches it while its box is
+checked (`log` in `routers/feedback.py`, max 20 000). Texts `notice.*`, `log.*` in `locales/*/eventlog.ts`.
+
 ## Home page and header (#65)
 
 `/` is `pages/Home/HomePage.tsx` (lazy; `Start` in `App.tsx` sends the first page of a visit to Post-Processing when Settings say so). Cards, steps and quantities are data in `pages/Home/content.ts`; `Art.tsx` draws SVG placeholders until real screenshots (`image` field, `public/home/`). `components/AppHeader.tsx` (tablet/desktop; phones keep their top bar) reads `components/pageInfo.ts` (one entry per page: label, `hdr.desc.*`, documentation link): **a new page goes there and in the side menu**. Settings live in `store/usePrefs.ts` (`html[data-motion=reduce]` stops decorative animation, rules in `index.css`). Texts in `locales/*/home.ts`. `dev-tests/test_home.js` checks routes, doc anchors, reference sounds and keys.

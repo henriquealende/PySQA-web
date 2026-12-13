@@ -13,6 +13,8 @@ import { usePrefs } from '../store/usePrefs'
 import { analysisFiles } from '../utils/fileRoles'
 import LanguageSwitch from './LanguageSwitch'
 import ShortcutsHelp from './ShortcutsHelp'
+import { EventLogButton } from './EventLog'
+import { useNotices } from '../store/useNotices'
 import { pageFor } from './pageInfo'
 
 const chip = 'inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full border text-xs whitespace-nowrap transition-colors'
@@ -80,6 +82,7 @@ function SettingsMenu({ wide, setWide }: { wide: boolean; setWide: (w: boolean) 
   const box = useRef<HTMLDivElement>(null)
   const btn = useRef<HTMLButtonElement>(null)
   const { motion, setMotion, startPage, setStartPage } = usePrefs()
+  const nHidden = useNotices((s) => s.hidden.length + s.closed.length)
   useEffect(() => {
     if (!open) return
     const down = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false) }
@@ -112,6 +115,13 @@ function SettingsMenu({ wide, setWide }: { wide: boolean; setWide: (w: boolean) 
             options={[{ v: 'home', label: t('set.startHome') }, { v: 'post-processing', label: t('set.startPost') }]} />
           <Seg label={t('set.menu')} value={wide ? 'wide' : 'narrow'} onChange={(v) => setWide(v === 'wide')}
             options={[{ v: 'wide', label: t('set.menuWide') }, { v: 'narrow', label: t('set.menuNarrow') }]} />
+          <div className="flex flex-col gap-1.5">
+            <span className="text-[11px] uppercase tracking-wider text-muted">{t('set.notices')}</span>
+            <button type="button" onClick={() => useNotices.getState().showHiddenAgain()} disabled={!nHidden} data-testid="set-notices"
+              className="btn btn-ghost btn-sm justify-start border border-border disabled:opacity-50">
+              {nHidden ? t('set.noticesShow', { n: nHidden }) : t('set.noticesNone')}
+            </button>
+          </div>
           <p className="text-[11px] text-muted border-t border-border pt-3">{t('set.local')}</p>
         </div>
       )}
@@ -166,6 +176,7 @@ export default function AppHeader({ wide, setWide }: { wide: boolean; setWide: (
             <Keyboard size={16} aria-hidden="true" />
           </button>
         )}
+        <EventLogButton />
         <LanguageSwitch className="hidden lg:inline-flex mx-1 [&>button]:px-2 [&>button]:text-xs" />
         <SettingsMenu wide={wide} setWide={setWide} />
       </div>

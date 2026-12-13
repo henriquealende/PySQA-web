@@ -10,6 +10,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Added
+- Notices that can be closed and an event log (#82). Every notice box (Batch, channels, jury regression, correlation, System Analysis) has a
+  ×: closed for this tab, back when its content changes; informative ones also have *Don't show again* (this browser), and Settings bring
+  them back. The **Event log** button in the header (badge = new errors and warnings) keeps toasts, server errors (status and address), browser
+  errors, every metric calculation with its value and time, the Batch summary and closed notices; filters, copy, download .txt, clear;
+  localStorage, last 500 events. A bug report can attach it (checked by default, with a preview); the server accepts a `log` field up to
+  20 000 characters.
 - Project file `.pysqa` (#53): *Save project* / *Open project* in *Analysis setup* (and on the empty Post-Processing screen). A stored ZIP with
   `project.json` (set-up, files with their processing steps, calibration, section and channels, comparison, the metric results on screen, the
   Batch result and jury scores) and, optionally, the original audio. Opening replaces the files in the list, uploads them again with their

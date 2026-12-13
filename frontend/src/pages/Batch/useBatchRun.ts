@@ -3,6 +3,7 @@ import { useStore } from '../../store/useStore'
 import { fetchMetric, fetchServerLoad, isAbort, SessionExpiredError } from '../../api/audioApi'
 import { newClientId } from '../../api/http'
 import { toast } from '../../store/useToast'
+import { logEvent } from '../../store/useEventLog'
 import { useT } from '../../i18n'
 import type { AudioFile, BatchRow, BatchSkip, MetricKey, Section } from '../../types'
 import { AUDIO_EXT_RE } from '../../utils/audioFormats'
@@ -57,6 +58,11 @@ export function useBatchRun() {
     }
     const out: BatchRow[] = []
     const skip: BatchSkip[] = []
+    const startedAt = Date.now()
+    // The Batch in the event log (issue #82): one summary line; each calculation that was not done is already there (fetchMetric and errorText log it)
+    const logBatch = (skipped: BatchSkip[], nFiles: number, nMetrics: number, since: number) => {
+      logEvent('calc', t('log.batchDone', { files: nFiles, metrics: nMetrics, s: ((Date.now() - since) / 1000).toFixed(1), skipped: skipped.length }))
+    }
     let step = 0
     try {
       for (const f of files) {
@@ -86,11 +92,13 @@ export function useBatchRun() {
         out.push(row)
       }
       setBatchResult({ rows: out, keys: metrics, skipped: skip })
+      logBatch(skip, out.length, metrics.length, startedAt)
       toast.success(t('pp.batch.complete'))
     } catch (e: any) {
       if (isAbort(e)) {
         // Keep what was finished: the rows already done are shown, the rest is left out
         if (out.length) setBatchResult({ rows: out, keys: metrics, skipped: skip })
+        logBatch(skip, out.length, metrics.length, startedAt)
         toast.info(t('pp.batch.cancelledAfter', { step, total }))
       } else if (e instanceof SessionExpiredError) {
         setError(t('pp.batch.sessionLost'))

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import Plot from '../../../components/Plot'
+import Notice from '../../../components/Notice'
 import { BASE_LAYOUT, PLOT_CONFIG, C_TEAL, C_ORANGE } from '../../../components/plot/common'
 import { useT } from '../../../i18n'
 import { correlationMatrix, correlationTest, formatP, bonferroniAlpha, MIN_FILES_CORRELATION, type CorrMethod } from '../../../utils/stats'
@@ -47,7 +48,7 @@ export default function CorrelationCard({ rows, columns }: ChartProps) {
         <span className="text-[11px] text-muted">{t('batch.corr.nFiles', { n: nFiles })}</span>
       </div>
       {nFiles < MIN_FILES_CORRELATION && (
-        <p className="text-[11px] text-amber-300 bg-amber-400/10 border border-amber-400/30 rounded px-3 py-2" role="alert">{t('batch.corr.fewFiles', { n: nFiles, min: MIN_FILES_CORRELATION })}</p>
+        <Notice id="batch.corrFew" signature={String(nFiles)}>{t('batch.corr.fewFiles', { n: nFiles, min: MIN_FILES_CORRELATION })}</Notice>
       )}
       <div style={{ height: h }} data-testid="batch-corr">
         <Plot

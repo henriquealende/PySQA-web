@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import Plot from '../../../components/Plot'
+import Notice from '../../../components/Notice'
 import { BASE_LAYOUT, PLOT_CONFIG, C_TEAL, C_ORANGE } from '../../../components/plot/common'
 import { useT } from '../../../i18n'
 import { linearFit, pairs, pearson, spearman, correlationTest, formatP, MIN_FILES_CORRELATION } from '../../../utils/stats'
@@ -72,7 +73,7 @@ export default function ScatterCard({ rows, columns }: ChartProps) {
       </div>
       {fit && f && <p className="text-xs text-white tabular-nums break-words" data-testid="batch-fit">{summary}</p>}
       {pts.length < 2 && <p className="text-[11px] text-amber-300">{t('batch.scatter.fewPoints')}</p>}
-      {pts.length >= 2 && pts.length < MIN_FILES_CORRELATION && <p className="text-[11px] text-amber-300 bg-amber-400/10 border border-amber-400/30 rounded px-3 py-2">{t('batch.corr.fewFiles', { n: pts.length, min: MIN_FILES_CORRELATION })}</p>}
+      {pts.length >= 2 && pts.length < MIN_FILES_CORRELATION && <Notice id="batch.scatterFew" signature={String(pts.length)}>{t('batch.corr.fewFiles', { n: pts.length, min: MIN_FILES_CORRELATION })}</Notice>}
       <p className="text-[11px] text-muted">{t('batch.scatter.note')}</p>
     </div>
   )
