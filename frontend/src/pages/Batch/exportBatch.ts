@@ -2,7 +2,7 @@ import { exportXlsx } from '../../api/exportApi'
 import { t } from '../../i18n'
 import { judge, describeLimit, hasLimit, type Verdict } from '../../utils/batchLimits'
 import { correlationMatrix, correlationTest, MIN_FILES_CORRELATION } from '../../utils/stats'
-import type { BatchLimit, BatchRow, FieldType, TonalityPrecision } from '../../types'
+import type { BatchLimit, BatchRow, BatchSkip, FieldType, TonalityPrecision } from '../../types'
 import { isMetricColumn, modelsWithDomain } from './config'
 import { useStore } from '../../store/useStore'
 import { BINAURAL_METRICS } from '../../utils/channelState'
@@ -62,6 +62,8 @@ export interface ExportContext {
   colHeader: (k: string) => string
   locale: string
   reg?: JuryRegression
+  sort?: { key: string; dir: 'asc' | 'desc' } | null   // the order of the table (the report ranks by it)
+  skipped?: BatchSkip[]                              // what was not calculated, and why (the report lists it)
 }
 
 /** The jury regression as a sheet: the coefficients with their statistics and the fit summary (issue #27). */

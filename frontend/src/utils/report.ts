@@ -70,9 +70,11 @@ function blockHtml(b: ReportBlock, locale: string): string {
       const cls = (j: number) => (numeric[j] ? ' class="num"' : '')
       const mark = (i: number, j: number) => {
         const m = b.marks?.[j]?.[i]
-        return m === 'pass' ? ' class="num pass"' : m === 'fail' ? ' class="num fail"' : cls(j)
+        const c = [numeric[j] ? 'num' : '', m === 'pass' || m === 'fail' ? m : ''].filter(Boolean).join(' ')
+        return c ? ` class="${c}"` : ''
       }
-      return `<section class="block">${b.title ? `<h3>${esc(b.title)}</h3>` : ''}<table class="data"><thead><tr>${
+      const wide = b.head.length > 7 ? ' wide' : ''
+      return `<section class="block">${b.title ? `<h3>${esc(b.title)}</h3>` : ''}<table class="data${wide}"><thead><tr>${
         b.head.map((h, j) => `<th${cls(j)}>${esc(h)}</th>`).join('')}</tr></thead><tbody>${
         b.rows.map((r, i) => `<tr>${b.head.map((_, j) => `<td${mark(i, j)}>${esc(cellText(r[j], locale))}</td>`).join('')}</tr>`).join('')
       }</tbody></table>${b.note ? `<p class="note">${esc(b.note)}</p>` : ''}</section>`
@@ -104,12 +106,16 @@ p{margin:6px 0}
 .muted,.note{color:#5b6b7b;font-size:12px}
 .block{margin:10px 0 16px;break-inside:avoid;page-break-inside:avoid}
 table{border-collapse:collapse;width:100%;font-size:12px}
-table.data th,table.data td{border-bottom:1px solid #e3e8ec;padding:4px 6px;text-align:left;vertical-align:top}
+table.data th,table.data td{border-bottom:1px solid #e3e8ec;padding:4px 6px;text-align:left;vertical-align:top;overflow-wrap:break-word}
+table.data td{overflow-wrap:anywhere}
+table.data.wide{font-size:10.5px}
+table.data.wide th,table.data.wide td{padding:3px 4px}
 table.data thead th{background:#f2f6f5;color:#183a33;font-weight:600;border-bottom:2px solid #c9d8d4}
 table.kv th{width:34%;text-align:left;font-weight:600;color:#34495e;padding:3px 8px 3px 0;vertical-align:top}
 table.kv td{padding:3px 0;word-break:break-word}
 table.kv tr+tr th,table.kv tr+tr td{border-top:1px solid #eef1f4}
-.num{text-align:right!important;font-variant-numeric:tabular-nums;white-space:nowrap}
+.num{text-align:right!important;font-variant-numeric:tabular-nums}
+td.num{white-space:nowrap}
 .pass{background:#e3f4ee;color:#145c45}
 .fail{background:#fbe5e1;color:#8c2a17}
 figure{margin:12px 0 18px;text-align:center}
@@ -157,6 +163,21 @@ ${doc.blocks.map((b) => blockHtml(b, locale)).join('\n')}
 </body>
 </html>
 `
+}
+
+/**
+ * Provenance rows numbered per file ("File 1", "Sample rate 1", ... "File 2" ...) as one table with a row per file; the other rows stay
+ * label/value pairs. Without numbered rows (one file) nothing is grouped.
+ */
+export function groupNumberedRows(rows: [string, string][]): { head: string[]; table: string[][]; rest: [string, string][] } | null {
+  const re = /^(.*\S) (\d+)$/
+  const numbered = rows.filter(([k]) => re.test(k))
+  const nums = [...new Set(numbered.map(([k]) => Number(k.match(re)![2])))]
+  if (nums.length < 2) return null
+  const head: string[] = []
+  numbered.forEach(([k]) => { const b = k.match(re)![1]; if (!head.includes(b)) head.push(b) })
+  const table = nums.sort((a, b) => a - b).map((n) => head.map((h) => rows.find(([k]) => k === `${h} ${n}`)?.[1] ?? ''))
+  return { head, table, rest: rows.filter(([k]) => !re.test(k)) }
 }
 
 // ─── Charts on paper ─────────────────────────────────────────────────────────────────────────────────────────────────

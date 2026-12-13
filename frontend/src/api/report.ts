@@ -10,10 +10,14 @@ import { metricLabel } from '../components/MetricSelector'
 import { letter as statLetter } from '../components/MetricStats'
 import { t, useLang } from '../i18n'
 import { FILE_COLORS, FILE_DASH } from '../utils/compare'
-import { isSafeImage, lightFigure, renderReportHtml, reportFileName, type Cell, type ReportBlock, type ReportDoc } from '../utils/report'
+import { groupNumberedRows, isSafeImage, lightFigure, renderReportHtml, reportFileName, type Cell, type ReportBlock, type ReportDoc } from '../utils/report'
 import { batchMeta, batchTable, correlationSheet, type ExportContext } from '../pages/Batch/exportBatch'
 import { isRegression } from '../utils/regression'
 import { juryUnit } from '../pages/Batch/useBatchTable'
+import { barFigure, correlationBlocks, formulaBlocks, limitBlocks, rankingBlocks, reportColumns, skippedBlocks } from '../pages/Batch/batchReport'
+import { useStore } from '../store/useStore'
+import { BATCH_METRICS } from '../pages/Batch/config'
+import type { MetricKey } from '../types'
 
 // ─── What the user fills once (kept in this browser) ─────────────────────────────────────────────────────────────
 
@@ -54,7 +58,7 @@ const CHART_WIDTH = 860            // CSS pixels; drawn at twice that for print
 export async function captureCharts(root: Element | null): Promise<ReportBlock[]> {
   if (!root) return []
   const nodes = Array.from(root.querySelectorAll<HTMLElement>('.js-plotly-plot'))
-    .filter((el) => el.offsetParent !== null && el.clientWidth > 50 && el.clientHeight > 50 && Array.isArray((el as any).data))
+    .filter((el) => !el.closest('[data-report-skip]') && el.offsetParent !== null && el.clientWidth > 50 && el.clientHeight > 50 && Array.isArray((el as any).data))
   if (!nodes.length) return []
   const Plotly = (await import('plotly.js-cartesian-dist-min')).default as any
   const out: ReportBlock[] = []
@@ -97,8 +101,13 @@ async function docFrame(opts: ReportOptions, subtitle: string, blocks: ReportBlo
   }
 }
 
-const provenanceBlock = (rows: MetaRow[]): ReportBlock[] =>
-  rows.length ? [{ kind: 'heading', text: t('rep.provenance') }, { kind: 'kv', rows }] : []
+function provenanceBlock(rows: MetaRow[]): ReportBlock[] {
+  if (!rows.length) return []
+  const g = groupNumberedRows(rows as [string, string][])
+  if (!g) return [{ kind: 'heading', text: t('rep.provenance') }, { kind: 'kv', rows }]
+  // The settings first, then one row per file (name, sample rate, channels, duration, calibration ...)
+  return [{ kind: 'heading', text: t('rep.provenance') }, { kind: 'kv', rows: g.rest }, { kind: 'table', title: t('rep.files'), head: g.head, rows: g.table, numeric: g.head.map(() => false) }]
+}
 
 const STAT_KEYS = ['5', '10', '50', '90', '95'] as const
 const LEVEL_KEYS = ['laeq', 'lceq', 'lzeq', 'lmax', 'lmin', 'l5', 'l10', 'l50', 'l90', 'l95', 'lcpeak', 'lzpeak', 'sel'] as const
@@ -208,6 +217,27 @@ export async function buildBatchReport(c: ExportContext, root: Element | null, o
       note: tb.notes.join(' ') || undefined,
     },
   ]
+  const tr = (k: string, v?: Record<string, string | number>) => t(k, v)
+  blocks.push(...limitBlocks(c.rows, c.columns, c.limits, c.limited, c.locale, tr))
+  blocks.push(...rankingBlocks(c.rows, c.columns, c.sort, tr))
+
+  if (opts.charts) {
+    // One bar chart per column, drawn for paper whatever chart is open on screen; then the other charts on screen (scatter, matrix)
+    const Plotly = (await import('plotly.js-cartesian-dist-min')).default as any
+    const bars: ReportBlock[] = []
+    for (const col of reportColumns(c.rows, c.columns)) {
+      const fig = barFigure(c.rows, col, c.limits[col.key])
+      try {
+        const src: string = await Plotly.toImage({ data: fig.data, layout: { ...fig.layout, width: CHART_WIDTH, height: fig.height } }, { format: 'png', width: CHART_WIDTH, height: fig.height, scale: 2 })
+        bars.push({ kind: 'image', src, alt: col.label, width: CHART_WIDTH, height: fig.height })
+      } catch { /* left out */ }
+    }
+    const screen = await captureCharts(root)
+    if (bars.length || screen.length) blocks.push({ kind: 'heading', text: t('rep.charts') }, ...bars, ...screen)
+  }
+
+  blocks.push(...correlationBlocks(c.rows, c.columns, tr, c.locale))
+
   const reg = c.reg?.result
   if (c.reg?.jury && isRegression(reg)) {
     blocks.push({ kind: 'heading', text: t('rep.regression') })
@@ -217,10 +247,9 @@ export async function buildBatchReport(c: ExportContext, root: Element | null, o
       note: `${t('bj.xlsx.target', { label: c.reg.jury.label, unit: juryUnit(c.reg.jury) || '—' })} n = ${reg.n}; R² = ${reg.r2}; ${t('bj.r2adj')} = ${reg.r2adj}; ${t('bj.q2')} = ${reg.q2}.`,
     })
   }
-  if (opts.charts) {
-    const charts = await captureCharts(root)
-    if (charts.length) blocks.push({ kind: 'heading', text: t('rep.charts') }, ...charts)
-  }
+  const shortOf = (k: MetricKey) => BATCH_METRICS.find((m) => m.key === k)?.short ?? k
+  blocks.push(...formulaBlocks(c.columns, c.annoyance, useStore.getState().batchModels, shortOf, (s) => t('pp.batch.stat.' + s), c.locale, tr))
+  blocks.push(...skippedBlocks(c.skipped ?? [], c.keyLabel, tr))
   if (opts.provenance) {
     const md = await fetchMetadata(c.sessionId, c.rows.map((r) => r.audio_id), batchMeta(c, !!correlationSheet(c.rows, c.columns)))
     blocks.push(...provenanceBlock(md.rows))

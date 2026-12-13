@@ -14,7 +14,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   (or PDF through the browser's print dialog, A4) with title, author, organisation, notes and a logo (PNG/JPEG/GIF/WebP, kept in the browser),
   the results with their standard, the N5 … N95 / L5 … L95 statistics and the sound level meter values, the charts on screen drawn again on white
   (with the legend of the compared files), the small tables and the provenance of the exports. PT and EN. Built in the browser
-  (`utils/report.ts`, `api/report.ts`, `components/ReportModal.tsx`); `dev-tests/test_report.js`.
+  (`utils/report.ts`, `api/report.ts`, `components/ReportModal.tsx`); `dev-tests/test_report.js`. The Batch report adds a pass/fail summary
+  per limit, a ranking by the sort column, one bar chart per column with its limits (drawn for paper, independent of the screen), the
+  correlation table (Pearson r with p and 95 % CI, Spearman ρ with p), the formulas of the annoyance and user models, the calculations
+  that were skipped with their reason, and the provenance grouped one row per file (`pages/Batch/batchReport.ts`, `dev-tests/test_batch_report.js`).
 
 ### Changed
 - Project notes (`CLAUDE.md`): in Portuguese, *roughness* is "flutuação rápida", never "rugosidade".

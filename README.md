@@ -97,11 +97,11 @@ Two options matter for these numbers: **Field type** (*Free-field* or *Diffuse*)
 
 ![Processing window](docs/img/post-processing.png)
 
-**Batch** (its own page, `/batch`; files, calibrations and sections are shared with Post-Processing). Tick the files and the metrics, press **Compute**, and get one table you can sort (with a rank column), give pass/fail limits and export to Excel (XLSX) or to a report (HTML / PDF). Under the table, the **Charts** area has a bar chart per column (limits coloured), a metric × metric scatter plot with a least-squares line (equation, R², Pearson r, Spearman ρ) and a Pearson/Spearman correlation matrix (with a warning below 5 files); the XLSX then also has a *Correlation* sheet.
+**Batch** (its own page, `/batch`; files, calibrations and sections are shared with Post-Processing). Tick the files and the metrics, press **Compute**, and get one table you can sort (with a rank column), give pass/fail limits and export to Excel (XLSX) or to a report (HTML / PDF: the table, pass/fail summary per limit, ranking, a bar chart per column, the correlation table with p and 95 % CI, the jury regression, the formulas of the computed columns and the calculations that were skipped). Under the table, the **Charts** area has a bar chart per column (limits coloured), a metric × metric scatter plot with a least-squares line (equation, R², Pearson r, Spearman ρ) and a Pearson/Spearman correlation matrix (with a warning below 5 files); the XLSX then also has a *Correlation* sheet.
 
 ![Batch table](docs/img/post-batch.png)
 
-Other things you can do here: play a file, compare it with up to seven others (every view overlays them in fixed colours; *Δ vs A* shows the difference to the reference; the A/B player and keys A, B, 1-8 switch between them without stopping), analyse only a section, analyse only a section, export the processed sound as WAV or the data as XLSX / CSV, or make a report (HTML, or PDF through the browser's print dialog) with the results, the charts on white, the provenance and your logo.
+Other things you can do here: play a file, compare it with up to seven others (every view overlays them in fixed colours; *Δ vs A* shows the difference to the reference; the A/B player and keys A, B, 1-8 switch between them without stopping), analyse only a section, export the processed sound as WAV or the data as XLSX / CSV, or make a report (HTML, or PDF through the browser's print dialog) with the results, the charts on white, the provenance and your logo.
 
 ---
 

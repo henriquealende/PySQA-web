@@ -106,6 +106,7 @@ export default function BatchPage() {
   const exportContext = () => ({
     sessionId, rows: sortedRows, columns: table.columns, keys: table.keys, verdicts, limits: table.limits, limited: table.limited,
     fieldType, precision, annoyance, statOf: table.statOf, keyLabel: table.keyLabel, colHeader: table.colHeader, locale, reg,
+    sort, skipped,
   })
   const doExport = async () => {
     if (!rows || !hasRows) return

@@ -35,7 +35,7 @@ export default function BarCard({ rows, columns }: ChartProps) {
         <ColumnSelect label={t('batch.chart.metric')} value={col.key} columns={usable} onChange={setKey} />
         {hasLim && <span className="text-[11px] text-muted">{t('batch.bar.limitLegend', { pass: verdicts.filter(v => v === 'pass').length, fail: nFail })}</span>}
       </div>
-      <div className="h-[380px]" data-testid="batch-bar">
+      <div className="h-[380px]" data-testid="batch-bar" data-report-skip>
         <Plot
           data={[{ x: names, y: rows.map(r => valueOf(r, col.key)), type: 'bar', name: col.label,
             marker: { color: colours, pattern: { shape: verdicts.map(v => (v === 'fail' ? '/' : '')) as any, fgcolor: '#0f1923', size: 6, solidity: 0.35 } as any },
