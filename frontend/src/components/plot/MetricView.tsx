@@ -22,6 +22,7 @@ import FitNotice from '../FitNotice'
 import { useLimits } from '../../api/limitsApi'
 import { misfits } from '../../hooks/useFits'
 import { metricLabel } from '../MetricSelector'
+import Card from '../ui/Card'
 
 export default function MetricView({ sessionId, audioId, metricKey, section }: {
   sessionId: string; audioId: string; metricKey: string; section: Section|null
@@ -222,7 +223,8 @@ export default function MetricView({ sessionId, audioId, metricKey, section }: {
       {data.time_data && <ChartSwitch value={mv} onChange={setMv} />}
 
       {data.time_data && (
-        <div className={pickCls(mv === 'time')}>
+        <Card fill title={t('plot.card.overTime')} testId="card-metric-time" className={mv === 'time' ? '' : 'hidden sm:flex'}>
+        <div className={pickCls(true)}>
         <Plot data={[...timeTraces, ...intervalTrace]}
           layout={{ ...BASE_LAYOUT, margin: { ...BASE_LAYOUT.margin, t: 8 },
             xaxis: { ...BASE_LAYOUT.xaxis, title: { text: t('plot.axis.time') } },
@@ -230,10 +232,18 @@ export default function MetricView({ sessionId, audioId, metricKey, section }: {
             showlegend: intervalTrace.length > 0, legend: LEGEND_INSIDE }}
           config={PLOT_CONFIG} className="w-full h-full" useResizeHandler style={{ width:'100%', height:'100%' }} />
         </div>
+        </Card>
       )}
 
       {isHeat && cmp.multi && <p className="px-2 text-[11px] text-muted shrink-0">{t('plot.metric.heatmapCompare')}</p>}
-      <div className={pickCls(!data.time_data || mv === 'freq')}>
+      <Card fill testId="card-metric-freq" className={!data.time_data || mv === 'freq' ? '' : 'hidden sm:flex'}
+        title={isHeat ? t('plot.card.modMap') : isBark ? t('plot.card.specific') : t('plot.card.vsX', { x: data.x_label ?? '' })}
+        right={freqPins.length > 0 ? (
+          <button onClick={() => setFreqPins([])}
+            className="text-[11px] text-muted hover:text-white border border-border rounded px-2 py-0.5 transition-colors">
+            {t(freqPins.length > 1 ? 'plot.pins.clearMany' : 'plot.pins.clearOne', { n: freqPins.length })}
+          </button>) : undefined}>
+      <div className={pickCls(true)}>
       {heatSingle ? (
         <Plot data={heatTrace}
           layout={{ ...BASE_LAYOUT, margin: { ...BASE_LAYOUT.margin, t: 8 },
@@ -286,15 +296,7 @@ export default function MetricView({ sessionId, audioId, metricKey, section }: {
         style={{ width:'100%', height:'100%' }} />
       )}
       </div>
-
-      {freqPins.length > 0 && (
-        <div className="flex items-center px-2 shrink-0">
-          <button onClick={() => setFreqPins([])}
-            className="text-[11px] text-muted hover:text-white border border-border rounded px-2 py-0.5 transition-colors">
-            {t(freqPins.length > 1 ? 'plot.pins.clearMany' : 'plot.pins.clearOne', { n: freqPins.length })}
-          </button>
-        </div>
-      )}
+      </Card>
     </div>
   )
 }

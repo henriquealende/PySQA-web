@@ -9,6 +9,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 
 ## [Unreleased]
 
+### Changed
+- Post-Processing looks like the home page (#84, stage 1): each chart sits in a titled card (waveform, spectrum, spectrogram, 1/3 octave,
+  envelope, metric over time, per critical band); long help texts (field type, comparison, segment, statistics) moved into an "i" button;
+  the spectrum parameters are a line of chips in the card header, with *Adjust* to open the controls; the duplicate page title in the left
+  panel is gone. New shared pieces in `components/ui/` (Card, Chip, InfoTip) and the `.eyebrow` section label. No calculation changes.
+
 ### Added
 - Notices that can be closed and an event log (#82). Every notice box (Batch, channels, jury regression, correlation, System Analysis) has a
   ×: closed for this tab, back when its content changes; informative ones also have *Don't show again* (this browser), and Settings bring

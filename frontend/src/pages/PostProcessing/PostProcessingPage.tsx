@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useMemo, lazy, Suspense } from 'react'
 import { Link } from 'react-router'
-import { Download, Keyboard, PanelLeftOpen, PanelLeftClose, BarChart3, Waves, LayoutGrid, BarChart2, TrendingUp, Activity } from 'lucide-react'
+import { Download, Keyboard, PanelLeftOpen, PanelLeftClose, BarChart3, Waves, LayoutGrid, BarChart2, TrendingUp } from 'lucide-react'
 import clsx from 'clsx'
 import { useStore } from '../../store/useStore'
 import { toast } from '../../store/useToast'
@@ -21,6 +21,7 @@ import BugReportButton from '../../components/BugReportButton'
 import ConfigMenu from '../../components/ConfigMenu'
 import ProjectMenu from '../../components/ProjectMenu'
 import SideSection from '../../components/SideSection'
+import InfoTip from '../../components/ui/InfoTip'
 import AudioList from '../../components/AudioList'
 import CompareSelect from '../../components/CompareSelect'
 import { useCompare } from '../../hooks/useCompare'
@@ -126,10 +127,8 @@ export default function PostProcessingPage() {
         'fixed top-0 left-0 h-full w-72 z-30 bg-surface sm:bg-transparent',
         sidebarOpen ? 'translate-x-0' : '-translate-x-full sm:translate-x-0'
       )}>
-        <div className="flex items-center gap-2 px-1 pb-1">
-          <Activity size={18} className="text-teal" aria-hidden="true" />
-          <h1 className="text-base font-semibold">{t('pp.page.title')}</h1>
-        </div>
+        {/* The page title is in the header (and the phone top bar): the panel starts with the files (issue #84) */}
+        <h1 className="sr-only">{t('pp.page.title')}</h1>
 
         <SideSection id="files" title={t('pp.page.sectFiles')}>
           <FileDropzone onFiles={handleFiles} disabled={uploading} highlight={false} />
@@ -169,7 +168,10 @@ export default function PostProcessingPage() {
                 </button>
               ))}
             </div>
-            <p className="text-[11px] leading-snug text-muted">{t('pp.page.fieldHelp', { list: fieldTypeMetricList() })}</p>
+            <p className="flex items-center gap-1.5 text-[11px] leading-snug text-muted">
+              {t(fieldType === 'free' ? 'pp.page.fieldShortFree' : 'pp.page.fieldShortDiffuse')}
+              <InfoTip label={t('pp.page.fieldType')} testId="field-help">{t('pp.page.fieldHelp', { list: fieldTypeMetricList() })}</InfoTip>
+            </p>
           </div>
 
           {metricKey === 'tonality_ecma' && <TonalityPrecisionSelect />}

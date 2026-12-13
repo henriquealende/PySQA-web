@@ -5,6 +5,7 @@ import { analysisFiles } from '../utils/fileRoles'
 import { MAX_COMPARED_FILES, FILE_COLORS, assignColors } from '../utils/compare'
 import { useMemo } from 'react'
 import { useT } from '../i18n'
+import InfoTip from './ui/InfoTip'
 import { AUDIO_EXT_RE } from '../utils/audioFormats'
 
 /**
@@ -56,7 +57,10 @@ export default function CompareSelect() {
           )
         })}
       </ul>
-      <p className="text-[11px] leading-snug text-muted">{full ? t('cmp.maxReached', { n: MAX_COMPARED_FILES }) : t('cmp.help', { n: MAX_COMPARED_FILES })}</p>
+      <p className="flex items-center gap-1.5 text-[11px] leading-snug text-muted">
+        {full ? t('cmp.maxReached', { n: MAX_COMPARED_FILES }) : t('cmp.helpShort', { n: MAX_COMPARED_FILES })}
+        <InfoTip label={t('pp.page.compareWith')}>{t('cmp.help', { n: MAX_COMPARED_FILES })}</InfoTip>
+      </p>
     </div>
   )
 }

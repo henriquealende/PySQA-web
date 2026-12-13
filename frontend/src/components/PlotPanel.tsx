@@ -5,7 +5,10 @@ import NormalView from './plot/NormalView'
 import MetricView from './plot/MetricView'
 import SpectrogramView from './plot/SpectrogramView'
 import OctaveView from './plot/OctaveView'
+import Card from './ui/Card'
 import EnvelopeView from './plot/EnvelopeView'
+
+const VIEW_TITLE: Partial<Record<string, string>> = { spectrogram: 'pp.page.viewSpectrogram', octave: 'pp.page.viewOctave', envelope: 'pp.page.viewEnvelope' }
 
 /** The dispatcher: picks the view for the current mode. Each view lives in `plot/`; shared colours, layout and helpers are in `plot/common.ts`. */
 export default function PlotPanel() {
@@ -36,11 +39,19 @@ export default function PlotPanel() {
     view = <EnvelopeView sessionId={sessionId} audioId={selectedId} section={section} />
   }
 
+  // Views with one chart sit in a card titled with the view (issue #84); Time & frequency makes its own two cards, a metric has its result card
+  const cardTitle = metricKey === 'none' || viewMode !== 'normal' ? VIEW_TITLE[viewMode] : undefined
   return (
     <div className="flex flex-col h-full gap-1">
       <SectionBar key={selectedId} audioId={selectedId} duration={duration} />
       <div className="relative flex-1 min-h-0">
-        <div className="absolute inset-0" data-report-root="post">{view}</div>
+        {cardTitle ? (
+          <Card title={t(cardTitle)} testId="card-view" className="absolute inset-0" bodyClassName="relative flex-1 min-h-0">
+            <div className="absolute inset-0" data-report-root="post">{view}</div>
+          </Card>
+        ) : (
+          <div className="absolute inset-0" data-report-root="post">{view}</div>
+        )}
       </div>
     </div>
   )

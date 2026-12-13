@@ -13,7 +13,8 @@ import { LEGEND_INSIDE } from '../plotLegend'
 import type { WaveformData, SpectrumData, Section } from '../../types'
 import SectionBar, { sectionKey, toSection } from '../SectionBar'
 import WaveStatsTable from '../WaveStatsTable'
-import SpectrumBar from '../SpectrumBar'
+import SpectrumBar, { SpectrumSummary } from '../SpectrumBar'
+import Card from '../ui/Card'
 import PlotMenu, { type MenuItem } from '../PlotMenu'
 import { C_TEAL, C_ORANGE, C_RIGHT, C_VIOLET, PLOT_CONFIG, harmonicShapes, harmonicLabels, nearestPoint, nearestPeak, makePinAnnotation, useChartPick, pickCls, BASE_LAYOUT, rightButtonFree } from './common'
 import { Spinner, ErrorMsg, SessionExpiredMsg, ChartSwitch } from './parts'
@@ -30,6 +31,9 @@ export default function NormalView({ sessionId, audioId, section }: {
   const [hidden, toggleHidden] = useHiddenFiles()
   const [f0,    setF0]    = useState<number|null>(null)
   const [mv, setMv] = useChartPick()
+  // The spectrum's parameters: a line of chips, opened with "Adjust" (issue #84); remembered in this browser
+  const [spOpen, setSpOpen] = useState(() => { try { return localStorage.getItem('pysqa.spAdjust') === '1' } catch { return false } })
+  const toggleSp = () => setSpOpen(o => { try { localStorage.setItem('pysqa.spAdjust', o ? '0' : '1') } catch { /* not remembered */ } return !o })
   // Range of the spectrum's axes, kept here because every re-render hands Plotly a fresh layout (null: automatic)
   const [spX, setSpX] = useState<[number, number] | null>(null)
   const [spY, setSpY] = useState<[number, number] | null>(null)
@@ -235,14 +239,16 @@ export default function NormalView({ sessionId, audioId, section }: {
   }
 
   return (
-    <div className="flex flex-col h-full gap-1 overflow-y-auto sm:overflow-visible">
+    <div className="flex flex-col h-full gap-1.5 overflow-y-auto sm:overflow-visible">
       <WaveStatsTable rows={waveStatRows} calibrated={!!wf.calibrated} />
       <CompareLegend cmp={cmp} hidden={hidden} onToggle={toggleHidden} loading={loadingIds}
         delta={{ on: deltaMode, onChange: setDeltaMode, title: t('cmp.deltaTip.spectrum') }} />
       <FileErrors cmp={cmp} slots={{ ...wfSlots, ...spSlots }} />
       <MixedUnitsNote show={mixedUnits} />
       <ChartSwitch value={mv} onChange={setMv} />
-      <div className={`items-center gap-2 px-2 shrink-0 flex-wrap text-[11px] ${mv === 'time' ? 'flex' : 'hidden sm:flex'}`}>
+      <Card fill title={t('plot.card.waveform')} testId="card-waveform" className={mv === 'time' ? '' : 'hidden sm:flex'}
+        right={
+      <div className="flex items-center gap-2 flex-wrap justify-end">
         <span ref={cursorClock} className="font-mono tabular-nums text-orange shrink-0" style={{ display: 'none' }} />
         <div className="flex items-center gap-1" role="group" aria-label={t('plot.normal.dragAria')}>
           <span className="text-muted">{t('plot.normal.dragTo')}</span>
@@ -266,8 +272,8 @@ export default function NormalView({ sessionId, audioId, section }: {
             {t(wfPins.length > 1 ? 'plot.pins.clearMany' : 'plot.pins.clearOne', { n: wfPins.length })}
           </button>
         )}
-      </div>
-      <div className={pickCls(mv === 'time')} {...rightButtonFree}>
+      </div>}>
+      <div className={pickCls(true)} {...rightButtonFree}>
       <Plot data={wfData}
         layout={{ ...BASE_LAYOUT,
           xaxis: { ...BASE_LAYOUT.xaxis, title: t('plot.axis.time'), ...(wfRange.current ? { range: wfRange.current, autorange: false } : {}) },
@@ -294,14 +300,20 @@ export default function NormalView({ sessionId, audioId, section }: {
       <div ref={cursorLine} className="absolute left-0 w-[1.5px] bg-orange pointer-events-none"
         style={{ display: 'none', top: 0, height: 0 }} />
       </div>
-      <div className={mv === 'freq' ? '' : 'hidden sm:block'}>
-        <SpectrumBar
-          x={spX} y={spY} nyquist={sp.freqs[sp.freqs.length - 1] ?? 20000} unit={specUnit} f0={f0} pins={spPins.length}
-          onX={setSpX} onY={setSpY} onF0={setF0} onClearPins={() => setSpPins([])}
-          spectrum={spectrumParams} used={sp.params} onSpectrum={setSpectrumParams}
-        />
-      </div>
-      <div ref={spWrap} className={pickCls(mv === 'freq')} onContextMenu={openMenu} {...rightButtonFree}>
+      </Card>
+      <Card fill title={t('plot.card.spectrum')} testId="card-spectrum" className={mv === 'freq' ? '' : 'hidden sm:flex'}
+        right={<SpectrumSummary x={spX} f0={f0} pins={spPins.length} onF0={setF0} onClearPins={() => setSpPins([])}
+          spectrum={spectrumParams} used={sp.params} open={spOpen} onToggle={toggleSp} />}>
+      {spOpen && (
+        <div className="pb-1.5 pt-0.5 border-b border-border/60 mb-1">
+          <SpectrumBar
+            x={spX} y={spY} nyquist={sp.freqs[sp.freqs.length - 1] ?? 20000} unit={specUnit} f0={f0} pins={spPins.length}
+            onX={setSpX} onY={setSpY} onF0={setF0} onClearPins={() => setSpPins([])}
+            spectrum={spectrumParams} used={sp.params} onSpectrum={setSpectrumParams}
+          />
+        </div>
+      )}
+      <div ref={spWrap} className={pickCls(true)} onContextMenu={openMenu} {...rightButtonFree}>
         <Plot data={spData}
           layout={{ ...BASE_LAYOUT,
             xaxis: { ...BASE_LAYOUT.xaxis, title: t('plot.axis.frequency'), type: 'log',
@@ -331,6 +343,7 @@ export default function NormalView({ sessionId, audioId, section }: {
           <PlotMenu left={menu.left} top={menu.top} items={menuItems(menu)} label={t('plot.menu.label')} onClose={closeMenu} />
         )}
       </div>
+      </Card>
     </div>
   )
 }
