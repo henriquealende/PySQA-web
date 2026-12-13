@@ -9,7 +9,7 @@
  *            countdown visor, VU peak-hold, FFT average mode, silence stop (any mode)
  */
 
-import MobileFold from '../../components/MobileFold'
+import InfoTip from '../../components/ui/InfoTip'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Mic, Square, Send, Trash2, RefreshCw, Play, Pause,
@@ -1418,10 +1418,6 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
 
       {/* ── Graphics column ── */}
       <section aria-label={t('rec.section')} className="order-1 lg:order-2 flex flex-col flex-1 min-w-0 lg:overflow-y-auto">
-      <div className="flex items-center gap-2 px-4 pt-3 lg:hidden">
-        <Mic size={18} className="text-teal" />
-        <h1 className="text-base font-semibold">{t('rec.title')}</h1>
-      </div>
 
       {/* ── Transport bar: Record, Stop, time and level stay in reach while the column scrolls ── */}
       <div className="sticky top-0 z-20 px-4 py-2 bg-dark/95 backdrop-blur border-b border-border flex flex-col gap-1.5">
@@ -1492,7 +1488,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
           )}
 
           <div className="flex items-center gap-2 flex-1 min-w-[200px]">
-            <span className="text-xs font-semibold text-muted uppercase tracking-wider shrink-0">{t('rec.transport.level')}</span>
+            <span className="eyebrow shrink-0">{t('rec.transport.level')}</span>
             <div className="flex-1"><VUMeter analyser={analyser} onClip={handleClip} height={48}/></div>
             <ClipIndicator clipping={clipping}/>
             <WorkletBadge active={workletActive}/>
@@ -1511,15 +1507,15 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
 
         <div className="flex flex-col gap-4 p-4">
       {/* ── Live plots: always on screen, idle until the microphone opens ── */}
-      <div className="bg-surface border border-border rounded-lg p-4 flex flex-col gap-3">
+      <div className="bg-surface border border-border rounded-xl p-4 flex flex-col gap-3">
         <div className="flex flex-col gap-1">
-          <span className="text-xs font-semibold text-muted uppercase tracking-wider">{t('rec.live.waveform')}</span>
+          <span className="eyebrow">{t('rec.live.waveform')}</span>
           <LiveWaveform bufRef={waveBufRef} posRef={wavePosRef} sampleRate={sampleRate}
             idleMessage={isActive ? undefined : t('rec.live.idle')}/>
         </div>
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-3">
-            <span className="text-xs font-semibold text-muted uppercase tracking-wider">{t('rec.live.spectrum')}</span>
+            <span className="eyebrow">{t('rec.live.spectrum')}</span>
             <label className="flex items-center gap-1 text-xs cursor-pointer select-none">
               <input type="checkbox" checked={fftAvg} onChange={e=>setFftAvg(e.target.checked)} className="accent-teal w-3 h-3"/>
               <span className="text-muted">{t('rec.live.average')}</span>
@@ -1610,7 +1606,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
       {recordings.length > 0 && (
         <div className="bg-surface border border-border rounded-lg p-4 flex flex-col gap-2">
           <div className="flex items-center justify-between mb-1">
-            <span className="text-xs font-semibold text-muted uppercase tracking-wider">{t('rec.list.title', { n: recordings.length })}<span className="ml-2 normal-case font-normal tracking-normal text-muted/70">{t('rec.list.kept')}</span></span>
+            <span className="eyebrow">{t('rec.list.title', { n: recordings.length })}<span className="ml-2 normal-case font-normal tracking-normal text-muted/70">{t('rec.list.kept')}</span></span>
             <div className="flex items-center gap-1.5">
               <button onClick={()=>setPlayMuted(m=>!m)} className="text-muted hover:text-white transition-colors">
                 {playMuted?<VolumeX size={13}/>:<Volume2 size={13}/>}
@@ -1702,7 +1698,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
       )}
 
       {/* Help */}
-      <MobileFold title={t('rec.help.title')} className="text-xs text-muted bg-surface border border-border rounded-lg px-3 pb-3 leading-relaxed">
+      <HowFold>
         <strong className="text-white">{t('rec.help.workflow')}</strong> {t('rec.help.flow1')} <strong className="text-teal">{t('rec.transport.accept')}</strong> {t('rec.help.flow2')} <strong className="text-orange">{t('rec.transport.discard')}</strong> {t('rec.help.flow3')}
         {' '}{t('rec.help.badge1')} <span className="text-teal font-semibold">Worklet</span> {t('rec.help.badge2')}
         <br/><br/>
@@ -1711,22 +1707,19 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
         <strong className="text-white">{t('rec.help.trigger')}</strong> {t('rec.help.triggerText')}
         <br/><br/>
         <strong className="text-white">{t('rec.help.calibration')}</strong> {t('rec.help.calibrationText')}
-      </MobileFold>
+      </HowFold>
         </div>
       </section>
 
       {/* ── Settings column ── */}
       <aside className="order-2 lg:order-1 shrink-0 lg:w-80 lg:border-r border-border p-4 lg:overflow-y-auto flex flex-col">
-        <div className="hidden lg:flex items-center gap-2 px-1 pb-3">
-          <Mic size={18} className="text-teal" />
-          <h1 className="text-base font-semibold">{t('rec.title')}</h1>
-        </div>
+        <h1 className="sr-only">{t('rec.title')}</h1>
       {/* ── Device + Settings (fold away while the microphone is open) ── */}
       <div className="bg-surface border border-border rounded-lg lg:bg-transparent lg:border-0 lg:rounded-none">
         <button type="button" onClick={() => setSettingsOpen(o => !o)} aria-expanded={settingsOpen}
           className="flex w-full items-center gap-2 px-4 py-2.5 text-left lg:px-1 lg:pt-0 lg:pointer-events-none">
           <ChevronRight size={14} className={`shrink-0 text-muted transition-transform lg:hidden ${settingsOpen ? 'rotate-90' : ''}`}/>
-          <span className="text-xs font-semibold text-muted shrink-0">{t('rec.settings.title')}</span>
+          <span className="eyebrow shrink-0">{t('rec.settings.title')}</span>
           <span className="text-xs text-muted truncate lg:hidden">
             {(sampleRate/1000).toFixed(1)} kHz · {channels===1?t('rec.settings.mono'):t('rec.settings.stereoMono')} · {t('rec.list.bits', { n: bitDepth })} · {captureMode==='immediate'?t('rec.settings.immediate'):t('rec.settings.levelTrigger')}{durMode==='fixed'?` · ${durSeconds} s`:''}{avgEnabled?` · ${t('rec.settings.avgSummary', { n: avgTotal })}`:''}
           </span>
@@ -1879,7 +1872,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
 
         {/* Microphone calibration */}
         <div className="flex flex-col gap-2 p-3 bg-panel/50 rounded">
-          <span className="text-xs font-semibold text-muted">{t('rec.cal.title')}</span>
+          <span className="eyebrow">{t('rec.cal.title')}</span>
           {cal ? (
             <div className="flex items-center gap-2 flex-wrap text-xs">
               <CheckCircle size={13} className="text-teal shrink-0"/>
@@ -1897,7 +1890,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
             </div>
           ) : (
             <div className="flex items-center gap-2 flex-wrap text-xs">
-              <span className="text-muted">{t('rec.cal.none')}</span>
+              <span className="text-muted inline-flex items-center gap-1.5">{t('rec.cal.noneShort')}<InfoTip label={t('rec.cal.title')} testId="rec-cal-help">{t('rec.cal.none')}</InfoTip></span>
               <button onClick={()=>setWizardOpen(true)} disabled={isActive}
                 className="px-3 py-1 rounded bg-teal/20 text-teal font-medium hover:bg-teal/30 disabled:opacity-50 transition-colors">{t('rec.cal.calibrate')}</button>
             </div>
@@ -1906,7 +1899,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
 
         {/* Signal protection */}
         <div className="flex flex-col gap-2 p-3 bg-panel/50 rounded">
-          <span className="text-xs font-semibold text-muted">{t('rec.protect.title')}</span>
+          <span className="eyebrow">{t('rec.protect.title')}</span>
           <div className="flex gap-4 flex-wrap">
             <label className="flex items-center gap-2 text-xs cursor-pointer select-none">
               <input type="checkbox" checked={overloadOn} onChange={e=>setOverloadOn(e.target.checked)} disabled={isRecording}
@@ -1954,6 +1947,24 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
         />
       )}
 
+    </div>
+  )
+}
+
+/** "How it works": one line (the steps) until it is opened; the choice is kept in this browser (issue #84). */
+function HowFold({ children }: { children: React.ReactNode }) {
+  const t = useT()
+  const [open, setOpen] = useState(() => { try { return localStorage.getItem('pysqa.recHelp') === '1' } catch { return false } })
+  const toggle = () => setOpen(o => { try { localStorage.setItem('pysqa.recHelp', o ? '0' : '1') } catch { /* private mode */ } return !o })
+  return (
+    <div className="bg-surface border border-border rounded-xl text-xs text-muted leading-relaxed" data-testid="rec-help">
+      <button type="button" onClick={toggle} aria-expanded={open}
+        className="w-full flex items-center gap-3 px-4 min-h-[2.75rem] text-left hover:text-white transition-colors">
+        <span className="font-semibold text-white shrink-0">{t('rec.help.title')}</span>
+        <span className="truncate">{t('rec.help.steps')}</span>
+        <span className="ml-auto shrink-0 text-teal">{open ? t('rec.help.hide') : t('rec.help.show')}</span>
+      </button>
+      {open && <div className="px-4 pb-3">{children}</div>}
     </div>
   )
 }

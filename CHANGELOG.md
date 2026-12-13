@@ -10,6 +10,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Changed
+- Batch and Data Acquisition follow the same look (#84, stage 2). Batch: the summary is a row of chips (files, passed, failed, without a
+  value, uncalibrated with its explanation in an "i"), the limits legend of the bar chart is two chips, the table, charts and jury panel
+  are cards, section labels share one style; the jury lead text and the sorting/limits hints moved into "i" buttons. Data Acquisition:
+  *How it works* is one line until opened (kept in this browser), section labels share the same style, the calibration box says one
+  short sentence with the rest in an "i", and the duplicate page title is gone. No calculation changes.
 - Post-Processing looks like the home page (#84, stage 1): each chart sits in a titled card (waveform, spectrum, spectrogram, 1/3 octave,
   envelope, metric over time, per critical band); long help texts (field type, comparison, segment, statistics) moved into an "i" button;
   the spectrum parameters are a line of chips in the card header, with *Adjust* to open the controls; the duplicate page title in the left

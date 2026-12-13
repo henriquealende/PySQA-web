@@ -20,6 +20,7 @@ import type { JurySession, JuryTest } from '../Jury/model'
 import { autoMatch, parseScoresCsv, scoresFromTest, type JuryScores } from './jury'
 import { juryUnit } from './useBatchTable'
 import type { JuryRegression } from './useJuryRegression'
+import InfoTip from '../../components/ui/InfoTip'
 
 type TestRow = Awaited<ReturnType<typeof listTests>>[number]
 
@@ -200,10 +201,10 @@ export default function JuryPanel({ reg, statOf }: { reg: JuryRegression; statOf
   const scaleText = !jury ? '' : jury.kind === 'semantic' && jury.adjective ? `${t('bj.kind.semantic')} (${jury.adjective[0]} – ${jury.adjective[1]})` : t('bj.kind.' + jury.kind)
 
   return (
-    <section className="rounded-lg border border-orange/30 bg-panel/30 p-4 flex flex-col gap-4" aria-labelledby="bj-title" data-testid="jury-panel">
+    <section className="rounded-xl border border-orange/30 bg-surface p-4 flex flex-col gap-4" aria-labelledby="bj-title" data-testid="jury-panel">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h2 id="bj-title" className="text-sm font-semibold text-white flex items-center gap-2"><ListChecks size={15} className="text-orange" aria-hidden="true" />{t('bj.title')}</h2>
-        <p className="text-[11px] text-muted">{t('bj.lead')}</p>
+        <InfoTip label={t('bj.title')} testId="bj-help">{t('bj.lead')}</InfoTip>
       </div>
 
       {!jury ? <Source onUse={use} /> : (
@@ -228,7 +229,7 @@ export default function JuryPanel({ reg, statOf }: { reg: JuryRegression; statOf
       {jury && (
         <div className="flex flex-col gap-3 border-t border-border pt-3">
           <div className="flex flex-col gap-1.5">
-            <span className="text-[11px] uppercase tracking-wider text-muted">{t('bj.predictors')}</span>
+            <span className="eyebrow">{t('bj.predictors')}</span>
             {candidates.length ? (
               <div className="flex flex-wrap gap-1.5">
                 {candidates.map(c => (
