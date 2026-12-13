@@ -23,6 +23,7 @@ export default {
   'pp.page.uploadedOne': '{n} arquivo enviado',
   'pp.page.uploadedMany': '{n} arquivos enviados',
   'pp.page.uploadFailed': 'Falha no envio: {msg}',
+  'pp.page.uploadNoAnswer': 'a conexão caiu duas vezes antes de o servidor responder. Confira a internet e tente de novo; no iPhone, confira se o arquivo está baixado no aparelho (não só no iCloud).',
   'pp.page.calPositive': 'Digite um número positivo',
   'pp.page.calApplied': 'Calibração aplicada',
   'pp.page.calCleared': 'Calibração removida',

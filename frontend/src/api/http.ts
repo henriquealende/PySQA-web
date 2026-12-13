@@ -62,6 +62,25 @@ async function probeServer() {
   }
 }
 
+/** A request that never got an answer (connection dropped, server restarting, offline): fetch rejects with a TypeError,
+ *  "Load failed" in Safari, "Failed to fetch" in Chrome. An abort is not one. */
+export function isNetworkError(e: unknown): boolean {
+  return e instanceof TypeError
+}
+
+/** Wait until /api/health answers (a restart or a cold start of the server), at most `maxMs`. */
+export async function waitForServer(maxMs = 90_000, stepMs = 3000): Promise<boolean> {
+  const end = Date.now() + maxMs
+  while (Date.now() < end) {
+    try {
+      const res = await fetch('/api/health', { cache: 'no-store' })
+      if (res.ok) return true
+    } catch { /* not yet */ }
+    await new Promise((r) => setTimeout(r, stepMs))
+  }
+  return false
+}
+
 /** Run a request; if it is still pending after a few seconds, find out whether the server is asleep. */
 export async function watched<T>(run: () => Promise<T>): Promise<T> {
   let marked = false
