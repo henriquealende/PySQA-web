@@ -57,7 +57,10 @@ def binaural_metric(p: np.ndarray, fs: int, key: str, field_type: str = "free") 
         out = {"global": round(float(gb), 3), "unit": "sone", "x_label": "Bark HMS",
                "y_label": "Specific Loudness ECMA (sone/Bark HMS)", "ears": _ears(g)}
     elif key == "roughness_ecma":
-        from sottek_hearing_model import shm_roughness_ecma
+        try:
+            from psychoacoustics.ecma_fast.roughness_exact import shm_roughness_ecma
+        except ImportError:
+            from sottek_hearing_model import shm_roughness_ecma
         r = shm_roughness_ecma(p, fs, soundfield=soundfield, binaural=True, wait_bar=False)
         g, gb = _pick(r, "roughness90pc")
         _, spec_b = _pick(r, "spec_roughness_avg")

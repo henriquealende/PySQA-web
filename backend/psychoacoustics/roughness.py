@@ -2,10 +2,13 @@ import numpy as np
 
 from mosqito.sq_metrics import roughness_dw
 from mosqito.sq_metrics import roughness_ecma
-try:
-    from sottek_hearing_model import shm_roughness_ecma
+try:  # same results as the package with about a tenth of the memory (see ecma_fast/roughness_exact.py, issue #46)
+    from psychoacoustics.ecma_fast.roughness_exact import shm_roughness_ecma
 except ImportError:
-    shm_roughness_ecma = None
+    try:
+        from sottek_hearing_model import shm_roughness_ecma
+    except ImportError:
+        shm_roughness_ecma = None
 class Roughness():
     def __init__(self):
         super(Roughness, self).__init__()         

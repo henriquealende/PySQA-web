@@ -456,7 +456,7 @@ PySQA web/
 | Fluctuation Strength ECMA-418-2 | Done (NumPy port of ecma418-torch, MIT; checked against its fixtures) |
 | IPM (Impulsive Prominence Metric) | Done |
 | Loudness ECMA-418-2 | Done (requires sottek_hearing_model) |
-| Roughness ECMA-418-2 | Done (requires sottek_hearing_model) |
+| Roughness ECMA-418-2 | Done (requires sottek_hearing_model; lean copy in `ecma_fast/` with a tenth of the memory) |
 | Tonality ECMA-418-2 | Done (requires sottek_hearing_model) |
 | Tonality Aures (1985) | Done (NumPy port of SQAT Tonality_Aures1985, GPL-3.0; 1 kHz 60 dB = 1 t.u.) |
 | Tonal audibility ISO/TS 20065 | Done (written from the standard; distinctness criterion and uncertainty of clause 6 not applied) |

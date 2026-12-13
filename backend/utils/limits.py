@@ -182,7 +182,8 @@ COST: Dict[str, Tuple[float, float]] = {
     "fluctuation_ecma":     (30.0,  14.0),     # measured away from Render, not on it: +101 MB at 3 s, +181 at 10 s, +422 at 30 s, +771 at 60 s (12 MB/s, with a margin)
     "loudness_zwk":         (3.0,   50.0),
     "loudness_ecma":        (30.0,  62.0),     # on Render (lean tonality, 1 thread): +69 MB at 1 s, +116 at 2 s, +179 at 3 s (plus ~10 %); the package version used +1.75 GB at 2 s
-    "roughness_ecma":       (20.0,  135.0),    # on Render: +137 MB at 1 s, +260 MB at 2 s, +358 MB at 2.8 s (plus ~10 %); 650 MB at 5 s here
+    "roughness_ecma":       (20.0,  8.0),      # lean copy (ecma_fast/roughness_exact.py, #46), measured away from Render, 1 thread: +16 MB at 2 s, +61 at 10 s,
+                                               # +124 at 20 s, +246 at 40 s (6.1 MB/s, with a margin); the package used +137 MB at 1 s on Render
     "tonality_ecma":        (30.0,  60.0),     # on Render (1 CPU, 1 thread): +291 MB at 5 s, +562 MB at 10 s, plus ~10 %
     "level_laf":            (5.0,   2.5),      # measured away from Render, not on it: +12 MB at 10 s, +57 at 30 s, +97 at 60 s (1.6 MB/s, with a margin)
     "level_las":            (5.0,   2.5),      # the same calculation with another time constant
@@ -197,7 +198,8 @@ COST: Dict[str, Tuple[float, float]] = {
 TIME: Dict[str, Tuple[float, float]] = {
     "loudness_zwk":         (0.5, 2.5),        # 5.0 s for 2 s, 20.3 s for 8 s, 68.4 s for 28 s
     "loudness_ecma":        (4.0, 2.2),        # 16.4 s for 6 s, 30.3 s for 12 s, 50.4 s for 22 s
-    "roughness_ecma":       (1.5, 2.2),        # 15 to 22 s for 10 s
+    "roughness_ecma":       (1.5, 1.2),        # lean copy (#46): away from Render 3.4 s for 10 s, 17 s for 40 s (1 thread), 2.4x faster than the
+                                               # package there; the package took 15 to 22 s for 10 s on Render, so ~1 s/s is expected there
     "tonality_ecma":        (1.7, 2.3),        # 6.1 s for 2 s, 24.5 s for 10 s (Exact)
     "tonality_ecma_fast":   (1.4, 1.5),        # 4.1 s for 2 s, 15.6 s for 10 s (Fast)
     "roughness_dw":         (1.0, 2.5),        # 23 s for 10 s, 144 s for 60 s; far slower beyond that (120 s took over 15 minutes)

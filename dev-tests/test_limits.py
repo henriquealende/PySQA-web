@@ -123,12 +123,13 @@ try:
     st, d = s.metric(sess, aid, "ipm")
     check("light metric (ipm, 3 s) runs", st == 200 and "global" in d, st)
     st, d = s.metric(sess, aid, "roughness_ecma")
-    check("roughness_ecma refused before it can crash", st == 413 and "needs about" in str(d), d)
+    # the lean ECMA roughness (#46) needs about 8 MB per second: 3 s fits on 512 MB (the package version was refused here)
+    check("roughness_ecma 3 s fits on 512 MB (lean copy, #46)", st == 200 and "global" in d, d if st != 200 else "")
     # the lean Loudness ECMA needs about 60 MB per second, so on 512 MB it is a 6 s file that no longer fits (3 s does)
     st, d6 = s.upload(sess, wav_bytes(6))
     aid6 = d6[0]["audio_id"] if st == 200 else ""
     st, d = s.metric(sess, aid6, "loudness_ecma")
-    check("loudness_ecma 6 s refused with a section hint", st == 413 and "Select a section" in str(d), d)
+    check("loudness_ecma 6 s refused before it can crash, with a section hint", st == 413 and "needs about" in str(d) and "Select a section" in str(d), d)
     st, d = s.metric(sess, aid, "loudness_ecma")
     check("loudness_ecma 3 s fits on 512 MB now", st == 200 and d.get("global", 0) > 0, d.get("global") if st == 200 else d)
     sess2 = "t-" + uuid.uuid4().hex[:6]
@@ -136,9 +137,9 @@ try:
     aid12 = d[0]["audio_id"] if st == 200 else ""
     st, d = s.metric(sess2, aid12, "loudness_zwk")
     check("loudness_zwk on 12 s refused with a section hint", st == 413 and "Select a section" in str(d), d)
-    st, d = s.req("POST", f"/api/audio/{sess}/batch", json.dumps({"audio_ids": [aid], "metric_keys": ["ipm", "roughness_ecma"]}), {"Content-Type": "application/json"})
+    st, d = s.req("POST", f"/api/audio/{sess}/batch", json.dumps({"audio_ids": [aid6], "metric_keys": ["ipm", "loudness_ecma"]}), {"Content-Type": "application/json"})
     row = d["rows"][0] if st == 200 else {}
-    check("batch skips the heavy metric and says why", st == 200 and row.get("ipm") is not None and row.get("roughness_ecma") is None and len(d.get("skipped", [])) == 1, d.get("skipped"))
+    check("batch skips the heavy metric and says why", st == 200 and row.get("ipm") is not None and row.get("loudness_ecma") is None and len(d.get("skipped", [])) == 1, d.get("skipped"))
     st, d = s.req("GET", f"/api/audio/{sess}/{aid}/waveform")
     check("waveform still served", st == 200 and "peak" in d, st)
     st, h = s.req("GET", "/api/health")

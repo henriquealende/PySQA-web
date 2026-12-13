@@ -16,6 +16,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   (`components/plotTitles.ts`, `dev-tests/test_plot_titles.js`) and hides the new "Share chart" button. The chart toolbar is now one horizontal
   row, as configured (Plotly 2 stacked it over the plot). Before/after screenshots of every view show no other difference.
 
+- **Roughness ECMA-418-2** runs through a lean copy of the package (`psychoacoustics/ecma_fast/roughness_exact.py`): the 53 auditory
+  filters run band by band, the modulation spectra reuse two buffers and the envelope (every 32nd sample of the Hilbert envelope) comes
+  from a 512-point inverse FFT of the folded spectrum. Same results as the package (largest difference about 1e-13), about 6 MB instead of
+  about 110 MB per second of audio and 2.4x faster on one CPU. The longest stretch on the hosted site goes from about 12 s to about 60 s,
+  now limited by the 75 s compute time (`COST`/`TIME` measured away from Render; to confirm there with #37). Test
+  `dev-tests/test_roughness_lean.py` (#46).
+
 ### Security
 - React Router 6 → 7 (`react-router` 7.18.7 replaces `react-router-dom`): fixes the open redirect and ReDoS advisories `npm audit`
   reported as high; `npm audit fix` also updates `postcss-selector-parser` (moderate). `npm audit` now reports 0 vulnerabilities (#73).

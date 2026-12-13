@@ -130,7 +130,7 @@ try:
         "loudness_zwk", "loudness_ecma", "roughness_dw", "roughness_ecma", "tonality_ecma", "tonality_ecma_fast", "fluctuation_ecma", "ipm", "sharpness_din", "sii_ansi")), list(metrics))
     # both sides of the limit, per metric. The ones that fit are short enough to be calculated for real.
     for metric, short, long_ in [
-        ("loudness_zwk", 1.5, 45), ("loudness_ecma", 1.5, 40), ("roughness_ecma", 1.0, 25), ("roughness_dw", 2.0, 60),
+        ("loudness_zwk", 1.5, 45), ("loudness_ecma", 1.5, 40), ("roughness_ecma", 1.0, 90), ("roughness_dw", 2.0, 60),
         ("fluctuation_ecma", 1.2, 120), ("ipm", 5.0, None), ("sharpness_din", 3.0, None), ("tonality_ecma", 1.0, 40),
     ]:
         agree(s, sess, aid, metric, short, expect=True)
