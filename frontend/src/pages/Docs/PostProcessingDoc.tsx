@@ -31,7 +31,7 @@ export default function PostProcessingDoc() {
           <li><strong>Escolher a vista:</strong> Tempo e frequência (forma de onda + espectro), Espectrograma, 1/3 de oitava ou Envelope. Para uma métrica psicoacústica, escolha-a em <K>Métrica</K>.</li>
           <li><strong>Processar (opcional):</strong> o botão de edição de cada arquivo abre filtros, janelas, ponderações e ajuste de loudness. O resultado vira um <em>novo arquivo</em>; o original nunca é alterado.</li>
           <li><strong>Comparar e analisar em lote:</strong> sobreponha até oito arquivos (<K>Comparar com</K>, com o modo Δ) ou use <K>Lote</K> para calcular várias métricas em vários arquivos.</li>
-          <li><strong>Exportar:</strong> WAV, planilha (XLSX) ou tabela (CSV).</li>
+          <li><strong>Exportar:</strong> WAV, planilha (XLSX), tabela (CSV) ou relatório (HTML / PDF).</li>
         </ol>
         <Callout kind="info" title="Um canal para as métricas, até dois nos gráficos">
           Em arquivos com mais de um canal, a forma de onda, o espectro, o 1/3 de oitava e o envelope mostram <strong>dois canais</strong> (nos gráficos de tempo, o primeiro em verde e o segundo em violeta; nos de frequência, em laranja e azul), e o espectrograma tem uma chave entre os canais mostrados. As <strong>métricas</strong> são calculadas em <strong>um canal</strong>: calcular todos multiplicaria o tempo de processamento. Qual canal, e quais mostrar, você escolhe em <K>Canais</K> (veja <em>Formatos de arquivo e canais</em>).
@@ -111,7 +111,7 @@ export default function PostProcessingDoc() {
             ['Calibração do microfone', 'Converte o sinal digital em pascais (dB SPL); vale para um arquivo ou todos; pode ser medida numa gravação de calibrador', 'Sensibilidade em mV/Pa, fundo de escala (V), nível do calibrador'],
             ['Cartão de resultado', 'Valor principal, norma, valores secundários, calibração, campo e trecho; com Comparar com, uma linha por arquivo e a diferença em relação ao A', 'Método (loudness ISO 532-1)'],
             ['Lote', 'Página própria: várias métricas em vários arquivos, modelos de incômodo (SIL e ZWK), limites, gráficos (barras, dispersão, correlação) e ranking', 'Arquivos, métricas, trechos'],
-            ['Exportar', 'WAV, XLSX e CSV', 'Tabela escolhida'],
+            ['Exportar', 'WAV, XLSX, CSV e relatório (HTML / PDF)', 'Tabela escolhida; autor, organização e logotipo do relatório'],
           ]}
         />
       </Section>
@@ -875,7 +875,7 @@ export default function PostProcessingDoc() {
           visita outras páginas. Marque os arquivos na coluna da esquerda, escolha as métricas
           e clique em <K>Calcular</K>. O cálculo é feito um arquivo e uma métrica por vez, com barra de progresso, estimativa de tempo e botão para cancelar
           (o que já foi calculado é mantido). Se um arquivo tem um trecho selecionado, só ele entra no cálculo. Cálculos que o servidor recusa por falta de
-          memória aparecem numa lista de avisos. O resultado pode ser exportado em XLSX.
+          memória aparecem numa lista de avisos. O resultado pode ser exportado em XLSX ou virar um relatório (botão <K>Relatório</K>: a tabela com as marcas de aprovação, a aprovação por limite, o ranking, os gráficos, a correlação, a regressão com o júri, as fórmulas e os cálculos que faltaram, ver <a href="#exportacao">Exportação</a>).
         </P>
         <P>
           <strong>Estatística de cada coluna.</strong> Sob o nome de cada métrica que varia no tempo há um seletor com <em>global</em> (o valor da métrica para o trecho todo),
@@ -1045,6 +1045,7 @@ export default function PostProcessingDoc() {
           <li><strong>WAV:</strong> baixa o arquivo (o original ou o processado). Arquivos processados são salvos em ponto flutuante de 32 bits, sem perdas.</li>
           <li><strong>XLSX:</strong> planilha com as tabelas dos dados exibidos, uma aba por tabela (por exemplo, forma de onda, espectro e métricas).</li>
           <li><strong>CSV:</strong> uma tabela por vez, gerada no próprio navegador, sem limite de tamanho. Se o trecho foi selecionado, o nome do arquivo o indica.</li>
+          <li><strong>Relatório (HTML / PDF):</strong> um documento pronto para enviar ou arquivar, com título, autor, organização, observações e o seu logotipo (PNG, JPEG, GIF ou WebP de até 400 kB; autor, organização e logotipo ficam guardados no navegador para os próximos relatórios). Ele traz os <strong>resultados</strong> (valor global de cada arquivo com a norma, as estatísticas N5 … N95 ou L5 … L95 e, no medidor de nível, LAeq, LCpeak, SEL e os demais), os <strong>gráficos da tela</strong> redesenhados em fundo branco (com a legenda dos arquivos comparados), as tabelas pequenas (as longas, como as curvas no tempo, ficam para o XLSX) e a <strong>proveniência</strong> (as mesmas linhas da aba <K>Metadata</K>). <K>Baixar HTML</K> salva um arquivo único, sem dependências, que abre em qualquer navegador; <K>Imprimir / salvar PDF</K> abre a impressão do navegador, onde se escolhe “Salvar como PDF” (página A4). O relatório é montado no navegador: nada é enviado a outro serviço. No Lote, o botão <K>Relatório</K> monta o relatório da análise em lote: a <strong>tabela de resultados</strong> (com as marcas de aprovação), a <strong>aprovação por limite</strong> (quantos arquivos passam e quais reprovam em cada coluna com limite), o <strong>ranking</strong> pela coluna em que a tabela está ordenada, um <strong>gráfico de barras por coluna</strong> com os limites (feito para o papel, mesmo que os gráficos estejam fechados na tela), a <strong>correlação entre as colunas</strong> (r de Pearson com p e intervalo de 95 %, ρ de Spearman com p), a regressão com o júri, as <strong>fórmulas</strong> dos modelos de incômodo e dos seus modelos próprios usados nas colunas, os <strong>cálculos que não foram feitos</strong> com o motivo, e a proveniência com uma linha por arquivo.</li>
           <li><strong>Vários arquivos comparados:</strong> a exportação inclui todos eles. Cada tabela tem o eixo (frequência, tempo, banda) e <strong>uma coluna por arquivo</strong>, com a letra e o nome no título; um arquivo que não divide o eixo (outra taxa de amostragem ou duração) traz o seu próprio eixo. O resumo de uma métrica tem uma linha por arquivo, e os metadados listam cada arquivo com a sua calibração e o seu trecho. O espectrograma é exportado só para o A. O modo Δ não é exportado: subtraia as colunas na planilha.</li>
         </UL>
         <P>

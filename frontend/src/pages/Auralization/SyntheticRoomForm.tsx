@@ -46,7 +46,7 @@ export default function SyntheticRoomForm() {
           </label>
         </div>
         <div>
-          <p className="text-[10px] text-muted mb-1">{t('aur.synth.rt')}</p>
+          <p className="text-[11px] text-muted mb-1">{t('aur.synth.rt')}</p>
           <div className="flex flex-wrap gap-2">
             {BANDS.map((b) => (
               <label key={b} className="text-[11px] text-muted flex flex-col items-center gap-0.5">{b} Hz

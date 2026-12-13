@@ -41,7 +41,7 @@ function VideoThumb() {
         />
         <span className="absolute inset-0 bg-[#00161C]/0 group-hover:bg-[#00161C]/20 motion-safe:transition-colors" />
       </button>
-      <p className="text-[10px] text-[#9fb0b3]">{t('aur.ad.video.privacy')}</p>
+      <p className="text-[11px] text-[#9fb0b3]">{t('aur.ad.video.privacy')}</p>
       <dialog
         ref={dialog} aria-label={t('aur.ad.video.title')}
         onClick={(e) => { if (e.target === dialog.current) close() }}

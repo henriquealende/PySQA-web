@@ -94,7 +94,7 @@ export default function MetricStats({ rows, metricKey }: { rows: Row[]; metricKe
               ))}
             </tbody>
           </table>
-          <p className="text-[10px] text-muted mt-1">{t('plot.stats.note', { unit: rows[0].unit || '—', l: L })}</p>
+          <p className="text-[11px] text-muted mt-1">{t('plot.stats.note', { unit: rows[0].unit || '—', l: L })}</p>
         </div>
       )}
     </div>

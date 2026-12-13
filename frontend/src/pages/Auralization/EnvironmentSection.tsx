@@ -116,14 +116,14 @@ export default function EnvironmentSection() {
                 <dl className="grid grid-cols-3 gap-2">
                   {cells.map(([k, v]) => (
                     <div key={k} className="rounded bg-dark px-2 py-1.5 text-center">
-                      <dt className="text-[10px] text-muted" title={t(`aur.env.hint.${k}`)}>{k}</dt>
+                      <dt className="text-[11px] text-muted" title={t(`aur.env.hint.${k}`)}>{k}</dt>
                       <dd className="text-xs font-semibold tabular-nums">{v}</dd>
                     </div>
                   ))}
                 </dl>
                 {info && (
                   <div>
-                    <p className="text-[10px] text-muted mb-1">{t('aur.env.bands')}</p>
+                    <p className="text-[11px] text-muted mb-1">{t('aur.env.bands')}</p>
                     <div className="flex gap-1 flex-wrap">
                       {Object.entries(info.bands).map(([f, v]) => (
                         <span key={f} className="rounded bg-dark px-1.5 py-0.5 text-[11px] tabular-nums">

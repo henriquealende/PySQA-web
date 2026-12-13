@@ -40,7 +40,7 @@ export default function PlotPanel() {
     <div className="flex flex-col h-full gap-1">
       <SectionBar key={selectedId} audioId={selectedId} duration={duration} />
       <div className="relative flex-1 min-h-0">
-        <div className="absolute inset-0">{view}</div>
+        <div className="absolute inset-0" data-report-root="post">{view}</div>
       </div>
     </div>
   )

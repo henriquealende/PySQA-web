@@ -2,7 +2,7 @@ import { exportXlsx } from '../../api/exportApi'
 import { t } from '../../i18n'
 import { judge, describeLimit, hasLimit, type Verdict } from '../../utils/batchLimits'
 import { correlationMatrix, correlationTest, MIN_FILES_CORRELATION } from '../../utils/stats'
-import type { BatchLimit, BatchRow, FieldType, TonalityPrecision } from '../../types'
+import type { BatchLimit, BatchRow, BatchSkip, FieldType, TonalityPrecision } from '../../types'
 import { isMetricColumn, modelsWithDomain } from './config'
 import { useStore } from '../../store/useStore'
 import { BINAURAL_METRICS } from '../../utils/channelState'
@@ -10,6 +10,7 @@ import type { Column } from './useBatchTable'
 import { juryUnit } from './useBatchTable'
 import type { JuryRegression } from './useJuryRegression'
 import { isRegression } from '../../utils/regression'
+import type { ExportMeta } from '../../api/provenance'
 
 const num = (r: BatchRow, k: string): number | null => (typeof r[k] === 'number' && Number.isFinite(r[k]) ? r[k] : null)
 
@@ -61,6 +62,8 @@ export interface ExportContext {
   colHeader: (k: string) => string
   locale: string
   reg?: JuryRegression
+  sort?: { key: string; dir: 'asc' | 'desc' } | null   // the order of the table (the report ranks by it)
+  skipped?: BatchSkip[]                              // what was not calculated, and why (the report lists it)
 }
 
 /** The jury regression as a sheet: the coefficients with their statistics and the fit summary (issue #27). */
@@ -83,8 +86,8 @@ export function regressionSheet(reg: JuryRegression | undefined): Record<string,
   return { sheet_name: t('bj.xlsx.sheet'), columns: cols, notes }
 }
 
-/** The Excel file of the batch: the table, the Correlation sheet (when there are enough files and columns) and the Metadata sheet. */
-export async function exportBatchXlsx(c: ExportContext): Promise<void> {
+/** The table of the batch as columns (header → values), with the pass/fail marks of the cells and the notes under it: the Excel sheet and the report share it. */
+export function batchTable(c: ExportContext): { columns: Record<string, any[]>; marks: Record<string, ('pass' | 'fail' | null)[]> | null; notes: string[]; domainText: string } {
   const { rows, columns, verdicts, limits, limited } = c
   const cols: Record<string, any[]> = { [t('pp.batch.colFile')]: rows.map(r => r.name) }
   if (rows.some(r => r.section)) cols[t('pp.batch.colSection')] = rows.map(r => r.section ? `${r.section[0]}-${r.section[1]}` : t('pp.batch.wholeFile'))
@@ -95,31 +98,30 @@ export async function exportBatchXlsx(c: ExportContext): Promise<void> {
   if (rows.some(r => r.uncalibrated)) notes.push(t('pp.batch.uncalibratedNote'))
   const domainText = modelsWithDomain(c.annoyance).map(k => t('pp.batch.domain.' + k)).join('; ')
   if (domainText) notes.push(`${t('pp.batch.domainTitle')} ${domainText}${t('pp.batch.domainNote')}`)
-  const sheet: Record<string, any> = { sheet_name: t('pp.batch.sheetName'), columns: cols }
+  let marksOut: Record<string, ('pass' | 'fail' | null)[]> | null = null
   if (limited.length) {
     // Cells that pass or fail are coloured in the workbook; the Result column says it in words as well
-    const marks: Record<string, (string | null)[]> = {}
+    const marks: Record<string, ('pass' | 'fail' | null)[]> = {}
     limited.forEach(k => { marks[c.colHeader(k)] = rows.map(r => { const v = judge(r[k], limits[k]); return v === 'pass' || v === 'fail' ? v : null }) })
     const text = (v: Verdict) => v === 'pass' ? t('pp.batch.pass') : v === 'fail' ? t('pp.batch.fail') : v === 'missing' ? t('pp.batch.incomplete') : ''
     const mark = (v: Verdict) => v === 'pass' ? '✓' : v === 'fail' ? '✗' : ''
     const resultHeader = t('pp.batch.colResult')
     cols[resultHeader] = verdicts.map(v => [mark(v), text(v)].filter(Boolean).join(' '))
     marks[resultHeader] = verdicts.map(v => v === 'pass' || v === 'fail' ? v : null)
-    sheet.marks = marks
+    marksOut = marks
     const nPass = verdicts.filter(v => v === 'pass').length, nFail = verdicts.filter(v => v === 'fail').length, nMissing = verdicts.filter(v => v === 'missing').length
     notes.push(
       t('pp.batch.limitsNote', { list: limited.filter(k => hasLimit(limits[k])).map(k => `${c.keyLabel(k)} ${describeLimit(limits[k], c.locale)}`).join('; ') }),
       t('pp.batch.limitsSummary', { pass: nPass, fail: nFail, missing: nMissing }),
     )
   }
-  if (notes.length) sheet.notes = notes
-  const sheets = [sheet]
-  const corr = correlationSheet(rows, columns)
-  if (corr) sheets.push(corr)
-  const regSheet = regressionSheet(c.reg)
-  if (regSheet) sheets.push(regSheet)
+  return { columns: cols, marks: marksOut, notes, domainText }
+}
 
-  // Provenance sheet: versions, date, the files with their calibration, the standard of each metric and what each column shows
+/** What the batch tells the server for the metadata block (Excel sheet, report): versions, files, calibrations, standards and what each column shows. */
+export function batchMeta(c: ExportContext, hasCorrelation: boolean): ExportMeta {
+  const { rows } = c
+  const domainText = modelsWithDomain(c.annoyance).map(k => t('pp.batch.domain.' + k)).join('; ')
   const metricKeys = c.keys.filter(isMetricColumn)
   const extra: [string, string][] = [
     [t('pp.meta.view'), t('pp.batch.sheetName')],
@@ -132,10 +134,24 @@ export async function exportBatchXlsx(c: ExportContext): Promise<void> {
   if (domainText) extra.push([t('pp.batch.domainTitle').replace(/[:.]$/, ''), `${domainText}${t('pp.batch.domainNote')}`])
   const withSection = rows.filter(r => r.section)
   if (withSection.length) extra.push([t('pp.meta.section'), withSection.map(r => `${r.name}: ${t('pp.meta.sectionValue', { a: r.section![0], b: r.section![1] })}`).join('; ')])
-  if (corr) extra.push([t('batch.xlsx.sheet'), t('batch.xlsx.metaCorr', { n: rows.length })])
+  if (hasCorrelation) extra.push([t('batch.xlsx.sheet'), t('batch.xlsx.metaCorr', { n: rows.length })])
   if (c.reg?.jury) {
     const j = c.reg.jury
     extra.push([t('bj.column'), t('bj.xlsx.meta', { label: j.label, kind: t('bj.kind.' + j.kind), n: j.listeners ?? '—' })])
   }
-  await exportXlsx(c.sessionId, rows.map(r => r.audio_id), sheets, 'pysqa_export.xlsx', { metric_keys: metricKeys, view: 'batch', extra, channels: Object.fromEntries(rows.filter(r => r.channel).map(r => [r.audio_id, [r.channelIndex ?? 0]])) })
+  return { metric_keys: metricKeys, view: 'batch', extra, channels: Object.fromEntries(rows.filter(r => r.channel).map(r => [r.audio_id, [r.channelIndex ?? 0]])) }
+}
+
+/** The Excel file of the batch: the table, the Correlation sheet (when there are enough files and columns) and the Metadata sheet. */
+export async function exportBatchXlsx(c: ExportContext): Promise<void> {
+  const table = batchTable(c)
+  const sheet: Record<string, any> = { sheet_name: t('pp.batch.sheetName'), columns: table.columns }
+  if (table.marks) sheet.marks = table.marks
+  if (table.notes.length) sheet.notes = table.notes
+  const sheets = [sheet]
+  const corr = correlationSheet(c.rows, c.columns)
+  if (corr) sheets.push(corr)
+  const regSheet = regressionSheet(c.reg)
+  if (regSheet) sheets.push(regSheet)
+  await exportXlsx(c.sessionId, c.rows.map(r => r.audio_id), sheets, 'pysqa_export.xlsx', batchMeta(c, !!corr))
 }

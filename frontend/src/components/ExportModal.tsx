@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useDialog } from '../hooks/useDialog'
-import { X, FileAudio, Sheet as SheetIcon, FileText, Loader2 } from 'lucide-react'
+import { X, FileAudio, Sheet as SheetIcon, FileText, Loader2, FileBarChart } from 'lucide-react'
 import { useStore } from '../store/useStore'
 import { toast } from '../store/useToast'
 import { getWavUrl, exportXlsx, downloadCsv, slug } from '../api/exportApi'
@@ -9,6 +9,8 @@ import { letterOf } from '../utils/compare'
 import { fetchMetadata } from '../api/provenance'
 import { useT, currentLocale } from '../i18n'
 import { AUDIO_EXT_RE } from '../utils/audioFormats'
+import ReportModal from './ReportModal'
+import { buildPostReport } from '../api/report'
 
 interface Props {
   sessionId: string
@@ -43,6 +45,7 @@ export default function ExportModal({ sessionId, audioId, audioName, onClose }: 
   const [error, setError]         = useState('')
   const [csvSheet, setCsvSheet]   = useState('')
   const [busy, setBusy]           = useState<'xlsx' | 'csv' | null>(null)
+  const [report, setReport]       = useState(false)
   const base = audioName.replace(AUDIO_EXT_RE, '')
   const ids = view.files.map((f) => f.audioId)                                  // A first, then the compared files
   const suffix = ids.length > 1 && view.viewMode !== 'spectrogram' ? `_vs-${ids.length - 1}` : ''
@@ -99,6 +102,16 @@ export default function ExportModal({ sessionId, audioId, audioName, onClose }: 
   const loading = !data && !error
   const ready = !!data && data.sheets.length > 0
 
+  if (report) {
+    return (
+      <ReportModal
+        defaultTitle={t('rep.postTitle', { name: base })}
+        onClose={onClose}
+        build={(opts) => buildPostReport({ sessionId, audioId, ...view, root: document.querySelector('[data-report-root="post"]') }, opts)}
+      />
+    )
+  }
+
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={onClose}>
       <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('pp.export.title')}
@@ -117,6 +130,14 @@ export default function ExportModal({ sessionId, audioId, audioName, onClose }: 
             <div>
               <p className="text-xs font-semibold text-white">{t('pp.export.audio')}</p>
               <p className="text-[11px] text-muted">{t('pp.export.audioHint')}</p>
+            </div>
+          </button>
+
+          <button onClick={() => setReport(true)} disabled={!!error} className={optionCls} data-testid="export-report">
+            <FileBarChart size={18} className="text-teal shrink-0" />
+            <div>
+              <p className="text-xs font-semibold text-white">{t('rep.option')}</p>
+              <p className="text-[11px] text-muted">{t('rep.optionHint')}</p>
             </div>
           </button>
 

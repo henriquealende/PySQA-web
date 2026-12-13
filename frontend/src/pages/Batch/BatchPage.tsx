@@ -1,6 +1,6 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { Download, Loader2, Scissors } from 'lucide-react'
+import { Download, FileBarChart, Loader2, Scissors } from 'lucide-react'
 import { useStore } from '../../store/useStore'
 import { toast } from '../../store/useToast'
 import { useT, currentLocale } from '../../i18n'
@@ -23,6 +23,8 @@ import JuryPanel from './JuryPanel'
 import { useJuryRegression } from './useJuryRegression'
 import { batchEstimate, buildPlan, shortenedSection } from './fitPlan'
 import { AUDIO_EXT_RE } from '../../utils/audioFormats'
+import ReportModal from '../../components/ReportModal'
+import { buildBatchReport } from '../../api/report'
 
 const BatchCharts = lazy(() => import('./charts/BatchCharts'))   // Plotly is only loaded when there are results to draw
 
@@ -62,6 +64,7 @@ export default function BatchPage() {
   // What the server would refuse as the files are (said before Compute), and the option to calculate those files on the first stretch that fits
   const limitsTable = useLimits()
   const [shorten, setShorten] = useState(false)
+  const [reportOpen, setReportOpen] = useState(false)
   const plan = useMemo(() => buildPlan(limitsTable, selectedFiles, metricList, sectionOf, precision), [limitsTable, selectedFiles, metricList.join('|'), sections, precision])   // eslint-disable-line react-hooks/exhaustive-deps
   const est = useMemo(() => batchEstimate(limitsTable, plan, metricList, precision, shorten), [limitsTable, plan, metricList.join('|'), precision, shorten])   // eslint-disable-line react-hooks/exhaustive-deps
   const compute = async () => {
@@ -100,13 +103,15 @@ export default function BatchPage() {
   const calibrationChanged = !!rows?.some(r => (calibrations[r.audio_id] ?? null) !== (r.calSens ?? null))
   const hasRows = !!rows && rows.length > 0 && !run.busy
 
+  const exportContext = () => ({
+    sessionId, rows: sortedRows, columns: table.columns, keys: table.keys, verdicts, limits: table.limits, limited: table.limited,
+    fieldType, precision, annoyance, statOf: table.statOf, keyLabel: table.keyLabel, colHeader: table.colHeader, locale, reg,
+    sort, skipped,
+  })
   const doExport = async () => {
     if (!rows || !hasRows) return
     try {
-      await exportBatchXlsx({
-        sessionId, rows: sortedRows, columns: table.columns, keys: table.keys, verdicts, limits: table.limits, limited: table.limited,
-        fieldType, precision, annoyance, statOf: table.statOf, keyLabel: table.keyLabel, colHeader: table.colHeader, locale, reg,
-      })
+      await exportBatchXlsx(exportContext())
       toast.success(t('pp.batch.xlsxExported'))
     } catch { toast.error(t('pp.batch.exportFailed')) }
   }
@@ -134,11 +139,21 @@ export default function BatchPage() {
       {hasRows && (
         <button onClick={doExport} className="btn btn-secondary"><Download size={13} /> {t('pp.batch.exportXlsx')}</button>
       )}
+      {hasRows && (
+        <button onClick={() => setReportOpen(true)} className="btn btn-secondary" data-testid="batch-report"><FileBarChart size={13} /> {t('rep.batchButton')}</button>
+      )}
     </>
   )
 
   return (
     <div className="flex flex-col sm:flex-row flex-1 overflow-y-auto sm:overflow-hidden">
+      {reportOpen && hasRows && (
+        <ReportModal
+          defaultTitle={t('rep.batchTitle')}
+          onClose={() => setReportOpen(false)}
+          build={(opts) => buildBatchReport(exportContext(), document.querySelector('[data-report-root="batch"]'), opts)}
+        />
+      )}
       <FileColumn files={files} checked={checked} onToggle={toggleFile} onToggleAll={toggleAll} calibrations={calibrations} sections={sections} />
 
       <div className="flex flex-col sm:flex-1 sm:overflow-y-auto min-w-0">
@@ -231,6 +246,7 @@ export default function BatchPage() {
               sort={sort} onSort={onSort} ranks={ranks} statOf={table.statOf} />
           )}
 
+          <div className="contents" data-report-root="batch">
           {hasRows && table.columns.length > 0 && (
             <Suspense fallback={<p className="text-xs text-teal animate-pulse text-center py-6">{t('pp.page.loadingCharts')}</p>}>
               <BatchCharts rows={sortedRows} columns={table.columns} />
@@ -238,6 +254,7 @@ export default function BatchPage() {
           )}
 
           {hasRows && <JuryPanel reg={reg} statOf={table.statOf} />}
+          </div>
         </div>
       </div>
     </div>

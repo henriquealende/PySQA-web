@@ -1,0 +1,292 @@
+/**
+ * The analysis report (issue #52), browser side: collects what is on screen (results, small tables, the charts as
+ * images, the provenance block) into a `ReportDoc`, then saves it as one HTML file or prints it (the browser's print
+ * dialog saves a PDF). The HTML itself is written by the pure `utils/report.ts`.
+ */
+import { buildExport, rowCount, type ExportFile, type ExportRequest } from './exportData'
+import { fetchMetric } from './audioApi'
+import { fetchMetadata, getVersionInfo, type MetaRow } from './provenance'
+import { metricLabel } from '../components/MetricSelector'
+import { letter as statLetter } from '../components/MetricStats'
+import { t, useLang } from '../i18n'
+import { FILE_COLORS, FILE_DASH } from '../utils/compare'
+import { groupNumberedRows, isSafeImage, lightFigure, renderReportHtml, reportFileName, type Cell, type ReportBlock, type ReportDoc } from '../utils/report'
+import { batchMeta, batchTable, correlationSheet, type ExportContext } from '../pages/Batch/exportBatch'
+import { isRegression } from '../utils/regression'
+import { juryUnit } from '../pages/Batch/useBatchTable'
+import { barFigure, correlationBlocks, formulaBlocks, limitBlocks, rankingBlocks, reportColumns, skippedBlocks } from '../pages/Batch/batchReport'
+import { useStore } from '../store/useStore'
+import { BATCH_METRICS } from '../pages/Batch/config'
+import type { MetricKey } from '../types'
+
+// ─── What the user fills once (kept in this browser) ─────────────────────────────────────────────────────────────
+
+export interface ReportPrefs { author: string; organisation: string; logo: string | null }
+const PREFS_KEY = 'pysqa.report'
+export const MAX_LOGO_BYTES = 400_000
+
+export function readReportPrefs(): ReportPrefs {
+  const p: ReportPrefs = { author: '', organisation: '', logo: null }
+  try {
+    const s = JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}')
+    if (typeof s.author === 'string') p.author = s.author.slice(0, 200)
+    if (typeof s.organisation === 'string') p.organisation = s.organisation.slice(0, 200)
+    if (isSafeImage(s.logo)) p.logo = s.logo
+  } catch { /* storage blocked or damaged: empty */ }
+  return p
+}
+
+export function saveReportPrefs(p: ReportPrefs) {
+  try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)) } catch { /* too large or blocked: not remembered */ }
+}
+
+export interface ReportOptions {
+  title: string
+  author: string
+  organisation: string
+  notes: string
+  logo: string | null
+  charts: boolean
+  provenance: boolean
+}
+
+// ─── Charts ──────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const CHART_WIDTH = 720            // CSS pixels = the report's text column, so a chart is shown at its own size (fonts not shrunk); drawn at twice that for print
+
+/** The Plotly charts visible inside `root`, drawn again on white and returned as PNG data URLs (in page order). */
+export async function captureCharts(root: Element | null): Promise<ReportBlock[]> {
+  if (!root) return []
+  const nodes = Array.from(root.querySelectorAll<HTMLElement>('.js-plotly-plot'))
+    .filter((el) => !el.closest('[data-report-skip]') && el.offsetParent !== null && el.clientWidth > 50 && el.clientHeight > 50 && Array.isArray((el as any).data))
+  if (!nodes.length) return []
+  const Plotly = (await import('plotly.js-cartesian-dist-min')).default as any
+  const out: ReportBlock[] = []
+  for (const gd of nodes) {
+    const g = gd as any
+    const width = Math.min(CHART_WIDTH, Math.max(420, gd.clientWidth))
+    const height = Math.round(Math.max(240, Math.min(520, gd.clientHeight * (width / gd.clientWidth))))
+    const fig = lightFigure(g.data, { ...g.layout, width, height, autosize: false })
+    try {
+      const src: string = await Plotly.toImage(fig, { format: 'png', width, height, scale: 2 })
+      const title = (typeof g.layout?.title === 'object' ? g.layout.title.text : g.layout?.title) || ''
+      const axes = [g.layout?.yaxis?.title, g.layout?.xaxis?.title].map((x: any) => (typeof x === 'object' ? x?.text : x)).filter(Boolean)
+      out.push({ kind: 'image', src, alt: title || axes.join(' × ') || t('rep.chart'), title: title || undefined, width, height })
+    } catch { /* a chart that cannot be drawn is left out */ }
+  }
+  return out
+}
+
+// ─── Building the document ───────────────────────────────────────────────────────────────────────────────────────
+
+const MAX_TABLE_ROWS = 40
+const MAX_TABLE_COLS = 9
+
+async function docFrame(opts: ReportOptions, subtitle: string, blocks: ReportBlock[]): Promise<ReportDoc> {
+  const lang = useLang.getState().lang
+  const v = await getVersionInfo()
+  const now = new Date()
+  return {
+    lang,
+    title: opts.title.trim() || t('rep.defaultTitle'),
+    subtitle,
+    author: opts.author,
+    organisation: opts.organisation,
+    notes: opts.notes,
+    logo: opts.logo,
+    generated: `${now.toLocaleString(lang === 'pt' ? 'pt-BR' : 'en-GB')} (${now.toISOString().replace('T', ' ').slice(0, 16)} UTC)`,
+    footer: t('rep.footer', { app: v ? `${v.app} ${v.version}` : 'PySQA Web' }),
+    labels: { author: t('rep.author'), organisation: t('rep.organisation'), date: t('rep.date'), notes: t('rep.notes'), page: t('rep.page') },
+    blocks,
+  }
+}
+
+function provenanceBlock(rows: MetaRow[]): ReportBlock[] {
+  if (!rows.length) return []
+  const g = groupNumberedRows(rows as [string, string][])
+  if (!g) return [{ kind: 'heading', text: t('rep.provenance') }, { kind: 'kv', rows }]
+  // The settings first, then one row per file (name, sample rate, channels, duration, calibration ...)
+  return [{ kind: 'heading', text: t('rep.provenance') }, { kind: 'kv', rows: g.rest }, { kind: 'table', title: t('rep.files'), head: g.head, rows: g.table, numeric: g.head.map(() => false) }]
+}
+
+const STAT_KEYS = ['5', '10', '50', '90', '95'] as const
+const LEVEL_KEYS = ['laeq', 'lceq', 'lzeq', 'lmax', 'lmin', 'l5', 'l10', 'l50', 'l90', 'l95', 'lcpeak', 'lzpeak', 'sel'] as const
+
+export interface PostReportInput extends ExportRequest { files: ExportFile[]; root: Element | null }
+
+/** The report of the Post-Processing view on screen: A and the files compared with it. */
+export async function buildPostReport(req: PostReportInput, opts: ReportOptions): Promise<ReportDoc> {
+  const data = await buildExport(req)
+  const blocks: ReportBlock[] = []
+  const files = req.files
+  const isMetric = req.viewMode === 'normal' && req.metricKey !== 'none'
+
+  if (isMetric) {
+    const results = await Promise.all(files.map((f) => fetchMetric(req.sessionId, f.audioId, req.metricKey, req.fieldType, f.section, { precision: req.precision }).catch(() => null)))
+    const unit = results.find((r) => r?.unit)?.unit ?? ''
+    const label = metricLabel(req.metricKey)
+    blocks.push({ kind: 'heading', text: t('rep.results') })
+    const standard = (await getVersionInfo())?.standards?.[req.metricKey]
+    const head = [t('rep.file'), `${label}${unit ? ` (${unit})` : ''}`, t('rep.section'), t('rep.calibration')]
+    const anyEars = results.some((r) => r?.ears)
+    if (anyEars) head.push(t('rep.ears'))
+    blocks.push({
+      kind: 'table',
+      head,
+      rows: files.map((f, i) => {
+        const r = results[i]
+        const row: Cell[] = [
+          files.length > 1 ? `${f.letter}: ${f.name}` : f.name,
+          r?.error ? t('rep.notComputed') : r?.global ?? null,
+          f.section ? `${f.section[0]}–${f.section[1]} s` : t('pp.export.wholeFile'),
+          r?.calibrated === false ? t('rep.uncalibrated') : t('rep.calibrated'),
+        ]
+        if (anyEars) row.push(r?.ears ? `L ${r.ears.L} · R ${r.ears.R}` : '')
+        return row
+      }),
+      numeric: head.map((_, j) => j === 1),
+      note: standard ? t('rep.standard', { s: standard }) : undefined,
+    })
+    // Statistics over time (N5 ... N95, L5 ... L95)
+    const withStats = files.map((f, i) => ({ f, s: results[i]?.stats })).filter((x) => x.s)
+    if (withStats.length) {
+      const L = statLetter(req.metricKey)
+      const showMean = !req.metricKey.startsWith('level_')
+      const sh = [t('rep.file'), ...(showMean ? [t('rep.mean')] : []), t('rep.min'), t('rep.max'), ...STAT_KEYS.map((p) => `${L}${p}`)]
+      blocks.push({
+        kind: 'table', title: t('rep.statsTitle', { unit: unit || '–' }), head: sh,
+        rows: withStats.map(({ f, s }) => [files.length > 1 ? f.letter : f.name, ...(showMean ? [s!.mean] : []), s!.min, s!.max, ...STAT_KEYS.map((p) => s!.exceeded[p])]),
+        note: t('rep.statsNote', { L }),
+      })
+    }
+    // Sound level meter: the single values
+    const withLevels = files.map((f, i) => ({ f, lv: results[i]?.levels })).filter((x) => x.lv)
+    if (withLevels.length) {
+      const keys = LEVEL_KEYS.filter((k) => withLevels.some((x) => x.lv![k] != null))
+      blocks.push({
+        kind: 'table', title: t('rep.levelsTitle'), head: [t('rep.file'), ...keys.map((k) => t(`rep.level.${k}`))],
+        rows: withLevels.map(({ f, lv }) => [files.length > 1 ? f.letter : f.name, ...keys.map((k) => lv![k] ?? null)]),
+      })
+    }
+  } else {
+    blocks.push({ kind: 'heading', text: t('rep.results') })
+    blocks.push({ kind: 'kv', rows: [[t('rep.view'), data.label], [t('rep.files'), files.map((f) => (files.length > 1 ? `${f.letter}: ${f.name}` : f.name)).join('; ')]] })
+  }
+
+  if (opts.charts) {
+    const charts = await captureCharts(req.root)
+    if (charts.length) {
+      blocks.push({ kind: 'heading', text: t('rep.charts') })
+      // The app draws the file legend outside the chart: the report repeats it with the same colours and dashes
+      if (files.length > 1) blocks.push({ kind: 'legend', items: files.map((f) => {
+        const i = Math.max(0, f.letter.charCodeAt(0) - 65) % FILE_COLORS.length
+        return { label: `${f.letter}: ${f.name}`, color: FILE_COLORS[i], dashed: FILE_DASH[i] === 'dash' }
+      }) })
+      blocks.push(...charts)
+    }
+  }
+
+  // Small tables in full (bands, octave levels ...); the long ones are in the Excel export
+  const small = data.sheets.filter((s) => s.id !== 'summary' && rowCount(s) <= MAX_TABLE_ROWS && Object.keys(s.columns).length <= MAX_TABLE_COLS)
+  const long = data.sheets.filter((s) => s.id !== 'summary' && !small.includes(s))
+  if (small.length || long.length) blocks.push({ kind: 'heading', text: t('rep.data') })
+  small.forEach((s) => {
+    const head = Object.keys(s.columns)
+    const n = rowCount(s)
+    blocks.push({ kind: 'table', title: s.name, head, rows: Array.from({ length: n }, (_, i) => head.map((h) => s.columns[h][i] as Cell)) })
+  })
+  if (long.length) blocks.push({ kind: 'text', muted: true, text: t('rep.longTables', { list: long.map((s) => `${s.name} (${rowCount(s).toLocaleString(useLang.getState().lang === 'pt' ? 'pt-BR' : 'en-US')})`).join('; ') }) })
+
+  if (opts.provenance) {
+    const md = await fetchMetadata(req.sessionId, files.map((f) => f.audioId), data.meta)
+    blocks.push(...provenanceBlock(md.rows))
+  }
+  return docFrame(opts, data.label, blocks)
+}
+
+/** The report of the Batch table on screen, with its charts, the jury regression (when there is one) and the provenance block. */
+export async function buildBatchReport(c: ExportContext, root: Element | null, opts: ReportOptions): Promise<ReportDoc> {
+  const tb = batchTable(c)
+  const head = Object.keys(tb.columns)
+  const blocks: ReportBlock[] = [
+    { kind: 'heading', text: t('rep.results') },
+    {
+      kind: 'table', head,
+      rows: c.rows.map((_, i) => head.map((h) => tb.columns[h][i] as Cell)),
+      marks: tb.marks ? head.map((h) => tb.marks![h] ?? null) : undefined,
+      note: tb.notes.join(' ') || undefined,
+    },
+  ]
+  const tr = (k: string, v?: Record<string, string | number>) => t(k, v)
+  blocks.push(...limitBlocks(c.rows, c.columns, c.limits, c.limited, c.locale, tr))
+  blocks.push(...rankingBlocks(c.rows, c.columns, c.sort, tr))
+
+  if (opts.charts) {
+    // One bar chart per column, drawn for paper whatever chart is open on screen; then the other charts on screen (scatter, matrix)
+    const Plotly = (await import('plotly.js-cartesian-dist-min')).default as any
+    const bars: ReportBlock[] = []
+    for (const col of reportColumns(c.rows, c.columns)) {
+      const fig = barFigure(c.rows, col, c.limits[col.key])
+      try {
+        const src: string = await Plotly.toImage({ data: fig.data, layout: { ...fig.layout, width: CHART_WIDTH, height: fig.height } }, { format: 'png', width: CHART_WIDTH, height: fig.height, scale: 2 })
+        bars.push({ kind: 'image', src, alt: col.label, width: CHART_WIDTH, height: fig.height })
+      } catch { /* left out */ }
+    }
+    const screen = await captureCharts(root)
+    if (bars.length || screen.length) blocks.push({ kind: 'heading', text: t('rep.charts') }, ...bars, ...screen)
+  }
+
+  blocks.push(...correlationBlocks(c.rows, c.columns, tr, c.locale))
+
+  const reg = c.reg?.result
+  if (c.reg?.jury && isRegression(reg)) {
+    blocks.push({ kind: 'heading', text: t('rep.regression') })
+    blocks.push({
+      kind: 'table', head: [t('bj.term'), t('bj.coef'), t('bj.se'), 'p', t('bj.ciLow'), t('bj.ciHigh')],
+      rows: reg.terms.map((x, i) => [i === 0 ? t('bj.intercept') : c.reg!.predictors[i - 1].label, x.coef, x.se, x.p, x.ci[0], x.ci[1]]),
+      note: `${t('bj.xlsx.target', { label: c.reg.jury.label, unit: juryUnit(c.reg.jury) || '—' })} n = ${reg.n}; R² = ${reg.r2}; ${t('bj.r2adj')} = ${reg.r2adj}; ${t('bj.q2')} = ${reg.q2}.`,
+    })
+  }
+  const shortOf = (k: MetricKey) => BATCH_METRICS.find((m) => m.key === k)?.short ?? k
+  blocks.push(...formulaBlocks(c.columns, c.annoyance, useStore.getState().batchModels, shortOf, (s) => t('pp.batch.stat.' + s), c.locale, tr))
+  blocks.push(...skippedBlocks(c.skipped ?? [], c.keyLabel, tr))
+  if (opts.provenance) {
+    const md = await fetchMetadata(c.sessionId, c.rows.map((r) => r.audio_id), batchMeta(c, !!correlationSheet(c.rows, c.columns)))
+    blocks.push(...provenanceBlock(md.rows))
+  }
+  return docFrame(opts, t('rep.batchSubtitle', { n: c.rows.length }), blocks)
+}
+
+// ─── Output ──────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Saves the report as one HTML file. */
+export function saveReportHtml(doc: ReportDoc) {
+  const blob = new Blob([renderReportHtml(doc)], { type: 'text/html;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = reportFileName(doc.title)
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 10_000)
+}
+
+/** Opens the browser's print dialog on the report (choose "Save as PDF" there), from a hidden frame of this page. */
+export function printReport(doc: ReportDoc): Promise<void> {
+  return new Promise((resolve) => {
+    const frame = document.createElement('iframe')
+    frame.setAttribute('aria-hidden', 'true')
+    frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden'
+    frame.srcdoc = renderReportHtml(doc)
+    frame.onload = () => {
+      const w = frame.contentWindow
+      if (!w) { frame.remove(); resolve(); return }
+      const images = Array.from(w.document.images)
+      Promise.all(images.map((img) => (img.complete ? null : new Promise((r) => { img.onload = img.onerror = r })))).then(() => {
+        w.focus()
+        w.print()
+        setTimeout(() => { frame.remove(); resolve() }, 1000)
+      })
+    }
+    document.body.appendChild(frame)
+  })
+}

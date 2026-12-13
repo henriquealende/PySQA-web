@@ -9,6 +9,20 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 
 ## [Unreleased]
 
+### Added
+- Report of an analysis (#52): *Export > Report (HTML / PDF)* in Post-Processing and a *Report* button in Batch. One self-contained HTML file
+  (or PDF through the browser's print dialog, A4) with title, author, organisation, notes and a logo (PNG/JPEG/GIF/WebP, kept in the browser),
+  the results with their standard, the N5 … N95 / L5 … L95 statistics and the sound level meter values, the charts on screen drawn again on white
+  (with the legend of the compared files), the small tables and the provenance of the exports. PT and EN. Built in the browser
+  (`utils/report.ts`, `api/report.ts`, `components/ReportModal.tsx`); `dev-tests/test_report.js`. The Batch report adds a pass/fail summary
+  per limit, a ranking by the sort column, one bar chart per column with its limits (drawn for paper, independent of the screen), the
+  correlation table (Pearson r with p and 95 % CI, Spearman ρ with p), the formulas of the annoyance and user models, the calculations
+  that were skipped with their reason, and the provenance grouped one row per file (`pages/Batch/batchReport.ts`, `dev-tests/test_batch_report.js`).
+- Larger small text: `text-xs` was 9.75px because the root font is 13px; it is now a fixed 11px (`tailwind.config.js`), the 8–10px texts went
+  up to 10–11px, the Batch table values to 12px and the small chart labels to 10–11px. Report charts are drawn at the width of the report's text
+  column (720 px instead of 860), so their fonts are no longer shrunk, and the bar labels are 11px. Checked on every page at 1500, 1280 and 390 px:
+  no horizontal overflow and no text cut off (the Batch columns are 130 px wide instead of 120).
+
 ### Changed
 - Project notes (`CLAUDE.md`): in Portuguese, *roughness* is "flutuação rápida", never "rugosidade".
 - Home page: the big cube plays its animation on every click, like the one of the side menu (#70).
