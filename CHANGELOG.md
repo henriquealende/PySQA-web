@@ -24,6 +24,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   per limit, a ranking by the sort column, one bar chart per column with its limits (drawn for paper, independent of the screen), the
   correlation table (Pearson r with p and 95 % CI, Spearman ρ with p), the formulas of the annoyance and user models, the calculations
   that were skipped with their reason, and the provenance grouped one row per file (`pages/Batch/batchReport.ts`, `dev-tests/test_batch_report.js`).
+- `dev-tests/test_jobs.py`: waits until the second queued calculation is listed before sending the third, instead of a fixed 0.3 s sleep that a
+  slow CI runner did not honour (the queue came out as C, B).
+- Batch column picker (#80): the 25 buttons of metrics, annoyance models and own models became one *Columns* row with only what will be a
+  column (each with ×) and *Add column*, a panel with the metrics by group (unit and hint for each), the annoyance indices (what each uses and
+  what will be calculated as well), the user's models, a search (accents not needed) and ready-made sets that add their columns. Esc or a
+  click outside closes it; on a phone it fills the screen. `pages/Batch/ColumnPicker.tsx`, `columnGroups.ts`; `dev-tests/test_batch_picker.js`.
 - Larger small text: `text-xs` was 9.75px because the root font is 13px; it is now a fixed 11px (`tailwind.config.js`), the 8–10px texts went
   up to 10–11px, the Batch table values to 12px and the small chart labels to 10–11px. Report charts are drawn at the width of the report's text
   column (720 px instead of 860), so their fonts are no longer shrunk, and the bar labels are 11px. Checked on every page at 1500, 1280 and 390 px:

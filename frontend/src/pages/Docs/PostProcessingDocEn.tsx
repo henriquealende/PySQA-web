@@ -869,8 +869,13 @@ export default function PostProcessingDocEn() {
         <P>
           <K>Batch</K> computes several metrics on several files and gathers everything in a table. It is a page of its own (the <K>Batch</K> item of the menu, or the <K>Batch</K>
           button of Post-Processing) that shares the files, the calibrations and the sections with Post-Processing; the last result is kept while you
-          visit other pages. Tick the files in the left column, choose the metrics
-          and click <K>Compute</K>. The computation runs one file and one metric at a time, with a progress bar, a time estimate and a cancel button
+          visit other pages. Tick the files in the left column, choose the columns
+          and click <K>Compute</K>. The <K>Columns</K> row shows only what will become a column of the table (metrics in green, annoyance indices and your own
+          models in amber), each with a × to remove it. <K>Add column</K> opens a panel with the metrics by group (loudness, sharpness, roughness and
+          fluctuation, sound level, tonality, other), each with its unit and a hint, the annoyance indices (with the metrics each one uses and those that
+          will be calculated as well) and your models; there is a search (by name, standard or unit, accents not needed) and <strong>ready-made sets</strong>
+          (classic psychoacoustics N, S, R, F; Zwicker–Fastl annoyance; tonality; sound level; ECMA-418-2), which add their columns to the ones already chosen.
+          <K>Esc</K> or a click outside closes the panel; on a phone it fills the screen. The computation runs one file and one metric at a time, with a progress bar, a time estimate and a cancel button
           (what was already computed is kept). If a file has a selected segment, only that segment enters the computation. Calculations that the server refuses because of lack of
           memory appear in a list of warnings. The result can be exported as XLSX or turned into a report (button <K>Report</K>: the table with the pass/fail marks, the pass/fail summary, the ranking, the charts, the correlation, the regression on the jury, the formulas and the calculations that were skipped, see <a href="#exportacao">Export</a>).
         </P>
