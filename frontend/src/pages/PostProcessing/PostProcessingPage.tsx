@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useMemo, lazy, Suspense } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { Download, Keyboard, PanelLeftOpen, PanelLeftClose, BarChart3, Waves, LayoutGrid, BarChart2, TrendingUp, Activity } from 'lucide-react'
 import clsx from 'clsx'
 import { useStore } from '../../store/useStore'

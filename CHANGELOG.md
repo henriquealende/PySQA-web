@@ -16,6 +16,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   (`components/plotTitles.ts`, `dev-tests/test_plot_titles.js`) and hides the new "Share chart" button. The chart toolbar is now one horizontal
   row, as configured (Plotly 2 stacked it over the plot). Before/after screenshots of every view show no other difference.
 
+### Security
+- React Router 6 → 7 (`react-router` 7.18.7 replaces `react-router-dom`): fixes the open redirect and ReDoS advisories `npm audit`
+  reported as high; `npm audit fix` also updates `postcss-selector-parser` (moderate). `npm audit` now reports 0 vulnerabilities (#73).
+
 ### Fixed
 - **SII (ANSI S3.5)** is now computed by `psychoacoustics/sii.py`, written from the standard (one-third octave procedure, Table 3), and checked
   against the two test cases of the ASA working group's reference program (0.445 and 0.438). MoSQITo 1.2.1 compared the noise *band* level

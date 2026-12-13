@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect } from 'react'
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route, Navigate } from 'react-router'
 import Layout from './components/Layout'
 import { rehydrateSession } from './api/http'
 import PostProcessingPage from './pages/PostProcessing/PostProcessingPage'

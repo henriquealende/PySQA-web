@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { CheckCircle2, Circle, CircleDot, CirclePause, CircleHelp, ExternalLink, GitPullRequest, Milestone } from 'lucide-react'
 import clsx from 'clsx'
 import { useLang, useT } from '../../i18n'

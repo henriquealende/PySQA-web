@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { Callout, P, Section, UL } from './ui'
 import { useLang } from '../../i18n'
 import { useVersionInfo, librariesText } from '../../api/provenance'

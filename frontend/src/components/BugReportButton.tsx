@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Bug, X, Loader2 } from 'lucide-react'
-import { useLocation } from 'react-router-dom'
+import { useLocation } from 'react-router'
 import { useDialog } from '../hooks/useDialog'
 import { useStore } from '../store/useStore'
 import { toast } from '../store/useToast'
