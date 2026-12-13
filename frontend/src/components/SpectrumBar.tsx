@@ -1,6 +1,7 @@
 import clsx from 'clsx'
 import NumberInput from './NumberInput'
-import { useT } from '../i18n'
+import { useT, currentLocale } from '../i18n'
+import InfoTip from './ui/InfoTip'
 import type { SpectrumParams, SpectrumUsed } from '../types'
 
 type Range = [number, number] | null
@@ -123,12 +124,49 @@ export default function SpectrumBar({ x, y, nyquist, unit, f0, pins, onX, onY, o
         )}
       </div>
 
+    </div>
+  )
+}
+
+/**
+ * What the spectrum is drawn with, in one line of chips (issue #84): scaling, block, overlap, window, the frequency range and Δf; the fundamental and
+ * the marks when there are any; "Adjust" opens the whole SpectrumBar. The chart's right-click help is on demand.
+ */
+export function SpectrumSummary({ x, f0, pins, onF0, onClearPins, spectrum, used, open, onToggle }: {
+  x: Range; f0: number | null; pins: number; onF0: (v: number | null) => void; onClearPins: () => void
+  spectrum: SpectrumParams; used?: SpectrumUsed; open: boolean; onToggle: () => void
+}) {
+  const t = useT()
+  const locale = currentLocale()
+  const fmt = (v: number) => Number(v.toPrecision(3)).toLocaleString(locale)
+  const hz = (v: number) => (v >= 1000 ? `${fmt(v / 1000)} kHz` : `${fmt(v)} Hz`)
+  const pill = 'inline-flex items-center h-6 px-2.5 rounded-full border border-border text-slate-300 whitespace-nowrap tabular-nums'
+  const block = used ? (used.single_block ? t('plot.sp.sumWhole') : t('plot.sp.sumBlock', { n: used.nperseg })) : spectrum.nperseg == null ? t('plot.sp.auto') : String(spectrum.nperseg)
+  return (
+    <div className="flex items-center gap-1.5 flex-wrap justify-end text-[11px]" data-testid="spectrum-summary">
+      {!open && <>
+        <span className={pill}>{spectrum.scaling === 'psd' ? t('plot.sp.scalingPsd') : t('plot.sp.scalingSpectrum')}</span>
+        <span className={pill}>{block}</span>
+        {!used?.single_block && <span className={pill}>{(used?.overlap_pct ?? spectrum.overlap)} %</span>}
+        <span className={pill}>{used?.window ?? spectrum.window}</span>
+        {x && <span className={pill}>{hz(x[0])} – {hz(x[1])}</span>}
+        {used && <span className="text-muted/80 tabular-nums px-1">Δf {fmt(used.df_hz)} Hz{used.single_block ? '' : ` · ${t('plot.sp.sumAvg', { n: used.n_averages })}`}</span>}
+      </>}
+      {f0 != null && (
+        <span className={clsx(pill, 'border-orange/50 text-orange gap-1')}>f₀ {fmt(f0)} Hz
+          <button onClick={() => onF0(null)} aria-label={t('plot.sp.f0Clear')} className="info-tip hover:text-white">✕</button>
+        </span>
+      )}
       {pins > 0 && (
-        <button onClick={onClearPins} className="px-2 py-0.5 text-muted hover:text-white border border-border rounded transition-colors">
+        <button onClick={onClearPins} className="h-6 px-2 text-muted hover:text-white border border-border rounded transition-colors">
           {t(pins > 1 ? 'plot.pins.clearMany' : 'plot.pins.clearOne', { n: pins })}
         </button>
       )}
-      <span className="text-muted/80 ml-auto [@media(hover:none)]:hidden">{t('plot.sp.hint')}</span>
+      <button type="button" onClick={onToggle} aria-expanded={open} data-testid="spectrum-adjust"
+        className={clsx('h-6 px-2.5 rounded-md border transition-colors whitespace-nowrap', open ? 'border-teal/60 text-teal bg-teal/10' : 'border-border text-slate-200 hover:border-teal')}>
+        {open ? t('plot.sp.adjustClose') : t('plot.sp.adjust')}
+      </button>
+      <span className="[@media(hover:none)]:hidden"><InfoTip label={t('plot.sp.bar')} align="right">{t('plot.sp.hint')}</InfoTip></span>
     </div>
   )
 }

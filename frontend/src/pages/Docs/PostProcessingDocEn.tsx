@@ -206,7 +206,7 @@ export default function PostProcessingDocEn() {
             applies a window to each block, computes the fast Fourier transform (FFT) and <strong>averages the power</strong> of the blocks
             (Welch's method <Cite ids={['welch1967']} />). The frequency resolution is Δf = fs / N, and averaging <em>K</em> blocks reduces the scatter of
             broadband noise by about 1/√K, so the result no longer depends on the duration of the segment. The default is N = 8192 at 48 kHz (Δf = 5.86 Hz),
-            50 % overlap and a Hann window; a file shorter than one block uses a single FFT. In the controls row you choose the <strong>block</strong> (or
+            50 % overlap and a Hann window; a file shorter than one block uses a single FFT. The header of the spectrum card sums these parameters up in chips; <em>Adjust</em> opens the controls row, where you choose the <strong>block</strong> (or
             <em> Whole file</em>, a single FFT with the finest resolution), the <strong>overlap</strong>, the <strong>window</strong> (Hann, Hamming, Blackman, flat top,
             rectangular) and the <strong>scale</strong>; the caption below shows the Δf, the number of averages and the equivalent noise bandwidth (ENBW) actually used
             <Cite ids={['harris1978']} />.

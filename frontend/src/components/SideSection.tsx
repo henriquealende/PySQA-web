@@ -28,10 +28,10 @@ export default function SideSection({ id, title, defaultOpen = true, summary, ch
     <section className="border-t border-border first:border-t-0 pt-3">
       <button
         type="button" onClick={toggle} aria-expanded={open} aria-controls={panel}
-        className="w-full flex items-center gap-2 py-1 text-xs font-semibold text-muted hover:text-white transition-colors rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal"
+        className="eyebrow w-full flex items-center gap-2 py-1 hover:text-white transition-colors rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal"
       >
         <span>{title}</span>
-        {!open && summary && <span className="ml-auto font-normal text-[11px] text-teal truncate">{summary}</span>}
+        {!open && summary && <span className="ml-auto font-normal normal-case tracking-normal text-[11px] text-teal truncate">{summary}</span>}
         <ChevronDown size={14} aria-hidden="true" className={clsx('shrink-0 transition-transform', !open && '-rotate-90', !(!open && summary) && 'ml-auto')} />
       </button>
       {open && <div id={panel} className="pt-3 space-y-4">{children}</div>}

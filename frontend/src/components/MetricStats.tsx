@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Copy, Check, ChevronDown, ChevronRight } from 'lucide-react'
 import type { MetricStats as Stats } from '../types'
 import { useT, currentLocale } from '../i18n'
+import InfoTip from './ui/InfoTip'
 
 interface Row { name: string; color: string; stats: Stats; unit: string }
 
@@ -59,6 +60,7 @@ export default function MetricStats({ rows, metricKey }: { rows: Row[]; metricKe
           {open ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
           {t('plot.stats.title')}
         </button>
+        <InfoTip label={t('plot.stats.title')} testId="mstats-help">{t('plot.stats.note', { unit: rows[0]?.unit || '—', l: L })}</InfoTip>
         {open && (
           <button onClick={copy} title={t('plot.stats.copyTitle')}
             className="flex items-center gap-1 text-[11px] text-muted hover:text-white border border-border rounded px-1.5 py-0.5 transition-colors">
@@ -94,7 +96,6 @@ export default function MetricStats({ rows, metricKey }: { rows: Row[]; metricKe
               ))}
             </tbody>
           </table>
-          <p className="text-[11px] text-muted mt-1">{t('plot.stats.note', { unit: rows[0].unit || '—', l: L })}</p>
         </div>
       )}
     </div>

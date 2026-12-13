@@ -207,7 +207,7 @@ export default function PostProcessingDoc() {
             dos blocos (método de Welch <Cite ids={['welch1967']} />). A resolução em frequência é Δf = fs / N, e a média de <em>K</em> blocos
             reduz a dispersão do ruído de banda larga em cerca de 1/√K, de modo que o resultado deixa de depender da duração do trecho.
             O padrão é N = 8192 a 48 kHz (Δf = 5,86 Hz), 50 % de sobreposição e janela de Hanning; um arquivo mais curto que um bloco usa uma única FFT.
-            Na faixa de controles você escolhe o <strong>bloco</strong> (ou <em>Arquivo inteiro</em>, uma única FFT com a máxima resolução), a
+            O título do cartão do espectro resume esses parâmetros em etiquetas; <em>Ajustar</em> abre a faixa de controles, onde você escolhe o <strong>bloco</strong> (ou <em>Arquivo inteiro</em>, uma única FFT com a máxima resolução), a
             <strong>sobreposição</strong>, a <strong>janela</strong> (Hanning, Hamming, Blackman, flat top, retangular) e a <strong>escala</strong>;
             a legenda abaixo dela informa Δf, o número de médias e a largura de banda equivalente de ruído (ENBW) realmente usados
             <Cite ids={['harris1978']} />.

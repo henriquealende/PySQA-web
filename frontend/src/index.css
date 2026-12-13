@@ -72,6 +72,10 @@ a:hover .pysqa-logo .logo-right, button:hover .pysqa-logo .logo-right { transfor
       focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal disabled:opacity-40 disabled:pointer-events-none;
   }
   .icon-btn-primary { @apply bg-teal text-dark hover:bg-teal/85; }
+  /* Issue #84: the section label of the home page (small, spaced capitals) and the "i" of help on demand */
+  .eyebrow { @apply text-[11px] font-semibold uppercase tracking-[0.14em] text-muted; }
+  .info-tip { @apply relative focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal; }
+  .info-tip::after { content: ''; position: absolute; inset: -10px; }      /* a finger-sized target around a small mark */
   .icon-btn-ghost   { @apply text-muted hover:text-white hover:bg-panel; }
 
   /* a group of choices where exactly one is on; each button needs aria-pressed */
@@ -115,7 +119,7 @@ input[type=range]:disabled { opacity: 0.4; cursor: default; }
 
 /* Touch screens: controls need a comfortable target */
 @media (pointer: coarse) {
-  main button:not(.btn):not(.icon-btn):not(.seg > button), aside button:not(.btn):not(.icon-btn):not(.seg > button), main select, aside select,
+  main button:not(.btn):not(.icon-btn):not(.info-tip):not(.seg > button), aside button:not(.btn):not(.icon-btn):not(.info-tip):not(.seg > button), main select, aside select,
   main input:not([type=range]):not([type=checkbox]):not([type=file]), aside input:not([type=range]):not([type=checkbox]):not([type=file]) {
     min-height: 36px;
   }

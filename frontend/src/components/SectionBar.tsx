@@ -3,6 +3,7 @@ import { Scissors } from 'lucide-react'
 import { useStore } from '../store/useStore'
 import { toast } from '../store/useToast'
 import { useT } from '../i18n'
+import InfoTip from './ui/InfoTip'
 import type { Section } from '../types'
 
 export const MIN_SECTION_S = 0.05
@@ -97,8 +98,9 @@ export default function SectionBar({ audioId, duration }: { audioId: string; dur
       ) : (
         <>
           <span className="text-muted">{t('plot.section.whole', { total: duration.toFixed(2) })}</span>
-          <span className="ml-auto hidden md:inline text-[11px] text-muted/70">
-            {t('plot.section.hint')}
+          <span className="ml-auto hidden md:inline-flex items-center gap-1.5 text-[11px] text-muted/70">
+            {t('plot.section.hintShort')}
+            <InfoTip label={t('plot.section.label')} align="right">{t('plot.section.hint')}</InfoTip>
           </span>
         </>
       )}

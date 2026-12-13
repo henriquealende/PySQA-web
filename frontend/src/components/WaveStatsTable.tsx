@@ -3,6 +3,7 @@ import { ChevronDown, ChevronRight } from 'lucide-react'
 import type { WaveStats } from '../types'
 import { useT, currentLocale } from '../i18n'
 import { fmt } from './MetricStats'
+import InfoTip from './ui/InfoTip'
 
 interface Row { name: string; color: string; stats: WaveStats }
 
@@ -22,11 +23,18 @@ export default function WaveStatsTable({ rows, calibrated }: { rows: Row[]; cali
   const named = rows.length > 1
   return (
     <div className="px-2 shrink-0">
-      <button onClick={() => setOpen(o => !o)} aria-expanded={open}
-        className="flex items-center gap-1 text-[11px] text-muted hover:text-white transition-colors">
-        {open ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
-        {t('plot.wstats.title')}
-      </button>
+      <div className="flex items-center gap-1.5">
+        <button onClick={() => setOpen(o => !o)} aria-expanded={open}
+          className="flex items-center gap-1 text-[11px] text-muted hover:text-white transition-colors">
+          {open ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+          {t('plot.wstats.title')}
+        </button>
+        {/* What the columns are: on demand (issue #84) */}
+        <InfoTip label={t('plot.wstats.title')} testId="wstats-help">
+          {t('plot.wstats.note', { unit: calibrated ? t('plot.wstats.unitPa') : t('plot.wstats.unitFs') })}
+          {!calibrated && ` ${t('plot.wstats.noCal')}`}
+        </InfoTip>
+      </div>
       {open && (
         <div className="overflow-x-auto mt-1">
           <table className="text-[11px] border-collapse">
@@ -65,10 +73,6 @@ export default function WaveStatsTable({ rows, calibrated }: { rows: Row[]; cali
               ))}
             </tbody>
           </table>
-          <p className="text-[11px] text-muted mt-1">
-            {t('plot.wstats.note', { unit: calibrated ? t('plot.wstats.unitPa') : t('plot.wstats.unitFs') })}
-            {!calibrated && ` ${t('plot.wstats.noCal')}`}
-          </p>
         </div>
       )}
     </div>
