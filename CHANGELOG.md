@@ -9,6 +9,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 
 ## [Unreleased]
 
+### Added
+- Report of an analysis (#52): *Export > Report (HTML / PDF)* in Post-Processing and a *Report* button in Batch. One self-contained HTML file
+  (or PDF through the browser's print dialog, A4) with title, author, organisation, notes and a logo (PNG/JPEG/GIF/WebP, kept in the browser),
+  the results with their standard, the N5 … N95 / L5 … L95 statistics and the sound level meter values, the charts on screen drawn again on white
+  (with the legend of the compared files), the small tables and the provenance of the exports. PT and EN. Built in the browser
+  (`utils/report.ts`, `api/report.ts`, `components/ReportModal.tsx`); `dev-tests/test_report.js`.
+
 ### Changed
 - Project notes (`CLAUDE.md`): in Portuguese, *roughness* is "flutuação rápida", never "rugosidade".
 - Home page: the big cube plays its animation on every click, like the one of the side menu (#70).

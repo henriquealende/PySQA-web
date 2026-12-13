@@ -31,7 +31,7 @@ export default function PostProcessingDocEn() {
           <li><strong>Choose the view:</strong> Time & Frequency (waveform + spectrum), Spectrogram, 1/3 Octave or Envelope. For a psychoacoustic metric, pick it in <K>Metric</K>.</li>
           <li><strong>Process (optional):</strong> the edit button of each file opens filters, windows, weightings and loudness adjustment. The result becomes a <em>new file</em>; the original is never changed.</li>
           <li><strong>Compare and analyze in batch:</strong> overlay up to eight files (<K>Compare with</K>, with the Δ mode) or use <K>Batch</K> to compute several metrics on several files.</li>
-          <li><strong>Export:</strong> WAV, spreadsheet (XLSX) or table (CSV).</li>
+          <li><strong>Export:</strong> WAV, spreadsheet (XLSX), table (CSV) or report (HTML / PDF).</li>
         </ol>
         <Callout kind="info" title="One channel for the metrics, up to two in the charts">
           In files with more than one channel the waveform, spectrum, 1/3-octave and envelope show <strong>two channels</strong> (time charts: the first in green, the second in violet; frequency charts: orange and blue), and the spectrogram has a switch between the channels shown. The <strong>metrics</strong> are computed on <strong>one channel</strong>: computing all of them would multiply the processing time. You choose which channel, and which ones to show, under <K>Channels</K> (see <em>File formats and channels</em>).
@@ -111,7 +111,7 @@ export default function PostProcessingDocEn() {
             ['Mic Calibration', 'Converts the digital signal to pascals (dB SPL); for one file or all; can be measured on a calibrator recording', 'Sensitivity in mV/Pa, full scale (V), calibrator level'],
             ['Result card', 'Main value, standard, secondary values, calibration, field and section; with Compare with, a row per file and the difference from A', 'Method (ISO 532-1 loudness)'],
             ['Batch', 'A page of its own: several metrics on several files, annoyance models (SIL and ZWK), limits, charts (bars, scatter, correlation) and ranking', 'Files, metrics, sections'],
-            ['Export', 'WAV, XLSX and CSV', 'Chosen table'],
+            ['Export', 'WAV, XLSX, CSV and report (HTML / PDF)', 'Chosen table; author, organisation and logo of the report'],
           ]}
         />
       </Section>
@@ -872,7 +872,7 @@ export default function PostProcessingDocEn() {
           visit other pages. Tick the files in the left column, choose the metrics
           and click <K>Compute</K>. The computation runs one file and one metric at a time, with a progress bar, a time estimate and a cancel button
           (what was already computed is kept). If a file has a selected segment, only that segment enters the computation. Calculations that the server refuses because of lack of
-          memory appear in a list of warnings. The result can be exported as XLSX.
+          memory appear in a list of warnings. The result can be exported as XLSX or turned into a report (button <K>Report</K>: the table with the pass/fail marks, the charts and the regression on the jury, see <a href="#exportacao">Export</a>).
         </P>
         <P>
           <strong>Statistic of each column.</strong> Under the name of every metric that varies in time there is a selector with <em>global</em> (the value of the metric for the whole segment),
@@ -1042,6 +1042,7 @@ export default function PostProcessingDocEn() {
           <li><strong>WAV:</strong> downloads the file (the original or the processed one). Processed files are saved as lossless 32-bit floating point.</li>
           <li><strong>XLSX:</strong> spreadsheet with the tables of the displayed data, one sheet per table (for example, waveform, spectrum and metrics).</li>
           <li><strong>CSV:</strong> one table at a time, generated in the browser itself, with no size limit. If a segment was selected, the file name indicates it.</li>
+          <li><strong>Report (HTML / PDF):</strong> a document ready to send or file, with title, author, organisation, notes and your logo (PNG, JPEG, GIF or WebP up to 400 kB; author, organisation and logo are kept in the browser for the next reports). It holds the <strong>results</strong> (global value of each file with its standard, the N5 … N95 or L5 … L95 statistics and, for the sound level meter, LAeq, LCpeak, SEL and the others), the <strong>charts on screen</strong> drawn again on white (with the legend of the compared files), the small tables (long ones, such as time curves, are left to the XLSX) and the <strong>provenance</strong> (the same lines as the <K>Metadata</K> sheet). <K>Download HTML</K> saves one file with no dependencies that opens in any browser; <K>Print / save PDF</K> opens the browser's print dialog, where you choose “Save as PDF” (A4 page). The report is built in the browser: nothing is sent to another service. In Batch, the <K>Report</K> button does the same with the Batch table (with the pass/fail marks), the charts and the regression on the jury.</li>
           <li><strong>Several compared files:</strong> the export includes all of them. Each table has the axis (frequency, time, band) and <strong>one column per file</strong>, with the letter and the name in the heading; a file that does not share the axis (another sample rate or length) brings its own axis. The summary of a metric has a row per file, and the metadata list each file with its calibration and its section. The spectrogram is exported for A only. The Δ mode is not exported: subtract the columns in the spreadsheet.</li>
         </UL>
         <P>

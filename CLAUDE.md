@@ -54,6 +54,10 @@ the list with letter, colour and dash per file (`utils/compare.ts`: palette `FIL
 resampled on A's time axis and specific curves on the Bark axis (no delta for stem plots). Exports merge one column per file (`utils/mergeSheets.ts`); the saved configuration has `compare {reference, others, delta}` (old
 `compareName` becomes a list of one). `AudioPlayer` has one button per file (keys A, B, 1-8). Tests: `dev-tests/test_compare.js`, `test_config.js`, `test_stats.js` (Node, bundled with esbuild by `dev-tests/ts_load.js`).
 
+## Report (#52)
+
+*Export > Report* (Post-Processing) and *Report* (Batch) make one self-contained HTML file in the browser (PDF = the browser's print dialog of a hidden iframe). `utils/report.ts` is pure (HTML with inline CSS, `lightFigure` redraws a Plotly figure for white paper, `isSafeImage` lets only PNG/JPEG/GIF/WebP data URLs in: no SVG, no links), tested by `dev-tests/test_report.js`; `api/report.ts` collects the data (`buildExport`, `fetchMetric`, `fetchMetadata`; Batch: `batchTable`/`batchMeta` of `exportBatch.ts`, the same values as the XLSX) and captures the charts under `[data-report-root]`; `components/ReportModal.tsx` is the dialog (author, organisation, logo kept in localStorage `pysqa.report`). Texts `rep.*` in `locales/*/report.ts`.
+
 ## Version and provenance
 
 - **One version, one source:** `backend/version.py` (`__version__`). `GET /api/version` (and `/api/health`) return it with the library versions (`utils/provenance.py`);
