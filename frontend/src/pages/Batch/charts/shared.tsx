@@ -24,7 +24,7 @@ export const usableColumns = (rows: BatchRow[], columns: Column[]) => columns.fi
 export function ColumnSelect({ label, value, columns, onChange }: { label: string; value: string; columns: Column[]; onChange: (k: string) => void }) {
   return (
     <label className="flex items-center gap-1.5 text-[11px] text-muted">
-      <span className="uppercase tracking-wider">{label}</span>
+      <span className="eyebrow">{label}</span>
       <select value={value} onChange={e => onChange(e.target.value)} aria-label={label}
         className="bg-field border border-border rounded px-1.5 py-1 text-xs text-white max-w-[14rem]">
         {columns.map(c => <option key={c.key} value={c.key}>{c.label}{c.unit ? ` (${c.unit})` : ''}</option>)}

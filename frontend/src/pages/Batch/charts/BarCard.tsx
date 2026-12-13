@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import Plot from '../../../components/Plot'
 import { BASE_LAYOUT, PLOT_CONFIG, C_TEAL, C_AMBER } from '../../../components/plot/common'
 import { useT } from '../../../i18n'
+import Chip from '../../../components/ui/Chip'
+import InfoTip from '../../../components/ui/InfoTip'
 import { useStore } from '../../../store/useStore'
 import { judge } from '../../../utils/batchLimits'
 import { ColumnSelect, ChartProps, C_FAIL, C_MISS, axisTitle, fileName, usableColumns, valueOf } from './shared'
@@ -28,12 +30,19 @@ export default function BarCard({ rows, columns }: ChartProps) {
     for (const v of [lim!.min, lim!.max]) if (v != null) shapes.push({ type: 'line', xref: 'paper', x0: 0, x1: 1, yref: 'y', y0: v, y1: v, line: { color: C_FAIL, width: 1.5, dash: 'dash' } })
   }
   const nFail = verdicts.filter(v => v === 'fail').length
+  const nPass = verdicts.filter(v => v === 'pass').length
 
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-3">
         <ColumnSelect label={t('batch.chart.metric')} value={col.key} columns={usable} onChange={setKey} />
-        {hasLim && <span className="text-[11px] text-muted">{t('batch.bar.limitLegend', { pass: verdicts.filter(v => v === 'pass').length, fail: nFail })}</span>}
+        {hasLim && (
+          <span className="flex items-center gap-1.5" data-testid="bar-legend">
+            <Chip tone="ok">{t(nPass === 1 ? 'batch.bar.passOne' : 'batch.bar.pass', { n: nPass })}</Chip>
+            <Chip tone={nFail ? 'fail' : 'neutral'}>{t(nFail === 1 ? 'batch.bar.failOne' : 'batch.bar.fail', { n: nFail })}</Chip>
+            <InfoTip label={t('batch.chart.metric')}>{t('batch.bar.limitLegend', { pass: nPass, fail: nFail })}</InfoTip>
+          </span>
+        )}
       </div>
       <div className="h-[380px]" data-testid="batch-bar" data-report-skip>
         <Plot

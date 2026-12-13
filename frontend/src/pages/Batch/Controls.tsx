@@ -44,7 +44,7 @@ export default function Controls({ busy, actions }: { busy: boolean; actions: Re
       {/* Row 1: the columns of the table */}
       <div className="relative">
         <div className="flex flex-wrap items-center gap-2" data-testid="batch-columns">
-          <span className="text-[11px] text-muted uppercase tracking-wider shrink-0 whitespace-nowrap">{t('bp.columns')}</span>
+          <span className="eyebrow shrink-0 whitespace-nowrap">{t('bp.columns')}</span>
           {selected.map(k => (
             <span key={k} className={clsx(chip, 'border-teal bg-teal/15 text-teal')} data-testid={`chip-${k}`}>
               <span className="pl-3 pr-1 py-1 font-medium">{labelOf(k)}</span>

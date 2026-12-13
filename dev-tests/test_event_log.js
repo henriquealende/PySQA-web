@@ -62,6 +62,8 @@ for (const lang of ['pt', 'en']) {
 }
 
 // The Batch page has no amber box of its own any more: every notice can be closed
+// (5 since #84: the "uncalibrated" notice became a chip of the summary row, with its text in an "i")
 const batch = src('pages/Batch/BatchPage.tsx')
-check('Batch notices go through <Notice>', !/bg-amber-400\/(10|5) border/.test(batch) && (batch.match(/<Notice /g) || []).length >= 6)
+check('Batch notices go through <Notice>', !/bg-amber-400\/(10|5) border/.test(batch) && (batch.match(/<Notice /g) || []).length >= 5)
+check('Batch: uncalibrated files are a chip with its explanation', /testId="sum-uncal"/.test(batch) && /pp\.batch\.uncalibratedLegend/.test(batch))
 done()

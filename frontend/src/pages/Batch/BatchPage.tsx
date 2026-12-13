@@ -10,6 +10,8 @@ import { rankColumn } from '../../utils/stats'
 import { loadLimits, useLimits } from '../../api/limitsApi'
 import ChannelNotice from '../../components/ChannelNotice'
 import Notice from '../../components/Notice'
+import Chip from '../../components/ui/Chip'
+import InfoTip from '../../components/ui/InfoTip'
 import { useEventLog } from '../../store/useEventLog'
 import type { MetricKey, Section } from '../../types'
 import { ANNOYANCE_NEEDS, modelsWithDomain } from './config'
@@ -161,7 +163,7 @@ export default function BatchPage() {
       <div className="flex flex-col sm:flex-1 sm:overflow-y-auto min-w-0">
         <div className="shrink-0 border-b border-border px-4 py-3 flex flex-col gap-3 bg-surface/40">
           <div className="flex flex-wrap items-baseline gap-x-3">
-            <h1 className="text-base font-semibold">{t('batch.title')}</h1>
+            <h1 className="sr-only">{t('batch.title')}</h1>
             <Link to="/post-processing" className="text-[11px] text-muted hover:text-teal underline">{t('batch.backToPostProcessing')}</Link>
           </div>
 
@@ -232,19 +234,25 @@ export default function BatchPage() {
           )}
 
           {hasRows && (
-            <p className="text-[11px] text-muted">
-              {table.limited.length > 0
-                ? <><span className="text-teal font-semibold">{t('pp.batch.limitsSummary', { pass: nPass, fail: nFail, missing: nMissing })}</span>
-                    <button onClick={() => table.limited.forEach(k => setBatchLimit(k, { min: null, max: null }))} className="ml-3 underline hover:text-white">{t('pp.batch.limitsClear')}</button></>
-                : t('pp.batch.limitsHint')}
-              {' '}{t('batch.sortHint')}
-            </p>
-          )}
-          {hasRows && rows!.some(r => r.uncalibrated) && (
-            <Notice id="batch.uncalibrated" tone="info" hideable className="shrink-0"
-              actions={<Link to="/post-processing" className="underline text-muted hover:text-white whitespace-nowrap">{t('notice.calibrate')}</Link>}>
-              <span className="text-amber-400">*</span> {t('pp.batch.uncalibratedLegend')}
-            </Notice>
+            <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted" data-testid="batch-summary">
+              <Chip>{t(rows!.length === 1 ? 'batch.sum.filesOne' : 'batch.sum.filesMany', { n: rows!.length })}</Chip>
+              {table.limited.length > 0 && <>
+                <Chip tone="ok" testId="sum-pass">✓ {t(nPass === 1 ? 'batch.sum.passOne' : 'batch.sum.passMany', { n: nPass })}</Chip>
+                <Chip tone={nFail ? 'fail' : 'neutral'} testId="sum-fail">✗ {t(nFail === 1 ? 'batch.sum.failOne' : 'batch.sum.failMany', { n: nFail })}</Chip>
+                {nMissing > 0 && <Chip tone="warn">{t('batch.sum.missing', { n: nMissing })}</Chip>}
+                <button onClick={() => table.limited.forEach(k => setBatchLimit(k, { min: null, max: null }))} className="underline hover:text-white">{t('pp.batch.limitsClear')}</button>
+              </>}
+              {(() => { const n = rows!.filter(r => r.uncalibrated).length; return n > 0 && (
+                <span className="inline-flex items-center gap-1.5">
+                  <Chip tone="warn" testId="sum-uncal"><span aria-hidden="true">*</span> {t('batch.sum.uncal', { n })}</Chip>
+                  <InfoTip label={t('batch.sum.uncal', { n })} testId="uncal-help">{t('pp.batch.uncalibratedLegend')}</InfoTip>
+                  <Link to="/post-processing" className="underline hover:text-white">{t('notice.calibrate')}</Link>
+                </span>) })()}
+              <span className="ml-auto inline-flex items-center gap-1.5">
+                {t(table.limited.length > 0 ? 'batch.sortShort' : 'batch.limitsShort')}
+                <InfoTip label={t('batch.title')} align="right" testId="batch-help">{table.limited.length > 0 ? '' : t('pp.batch.limitsHint') + ' '}{t('batch.sortHint')}</InfoTip>
+              </span>
+            </div>
           )}
 
           {hasRows && (
