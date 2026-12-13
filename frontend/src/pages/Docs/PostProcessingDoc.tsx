@@ -102,7 +102,7 @@ export default function PostProcessingDoc() {
             ['Espectrograma', 'Como o espectro muda no tempo', 'NFFT, sobreposição, janela, mapa de cores, escala, fmáx., faixa dinâmica'],
             ['1/3 de oitava', 'Nível por banda de 1/3 de oitava (31 bandas)', 'Ponderação Z (nenhuma) ou A'],
             ['Envelope', 'Contorno de amplitude do sinal e seu espectro', 'Suavização (ms), filtro passa-baixa (Hz)'],
-            ['Ordens (RPM)', 'RPM de um tacômetro ou do próprio som; mapas RPM × ordem e RPM × frequência; cortes de ordem; métrica × RPM', 'Origem da RPM, pulsos/rotação, ordens a cortar, resolução de ordem, passo de RPM'],
+            ['Ordens (RPM)', 'RPM de um tacômetro ou do próprio som; mapas RPM × ordem e RPM × frequência; cortes de ordem; Vold-Kalman (nível e arquivo só com/sem as ordens); métrica × RPM', 'Origem da RPM, pulsos/rotação, ordens, banda e polos Vold-Kalman, resolução de ordem, passo de RPM'],
             ['Comparar com', 'Sobrepõe até 8 arquivos ao selecionado (A), com cores fixas, modo Δ e escuta A/B/1–8', 'Os arquivos de análise carregados'],
             ['Filtragem', 'Passa-baixa, passa-alta, passa-banda, rejeita-banda, equalizador de 1/3 de oitava, entalhe harmônico', 'Frequências de corte, ordem, Q, ganhos'],
             ['Janelamento', 'Multiplica um trecho por uma janela (Retangular, Hanning, Hamming, Blackman, Bartlett, Kaiser)', 'Início, fim, tipo'],
@@ -332,12 +332,13 @@ export default function PostProcessingDoc() {
           <P>
             Em máquinas rotativas (motores, compressores, ventiladores, engrenagens) boa parte do som acompanha a rotação. Uma{' '}
             <strong>ordem</strong> é um múltiplo da frequência de rotação do eixo: a ordem <em>k</em> a <em>n</em> rpm está em{' '}
-            <em>k</em>·<em>n</em>/60 Hz (a ordem 2 de um motor a 3000 rpm está em 100 Hz). A vista <K>Ordens</K> mostra cinco gráficos.
+            <em>k</em>·<em>n</em>/60 Hz (a ordem 2 de um motor a 3000 rpm está em 100 Hz). A vista <K>Ordens</K> mostra seis gráficos.
           </P>
           <UL>
             <li><strong>RPM × ordem:</strong> o sinal é reamostrado em passos constantes de ângulo do eixo (o ângulo é a integral da curva de RPM), cortado em blocos de 1/Δordem rotações com 50 % de sobreposição e janela Hann. Cada ordem fica numa linha reta, mesmo numa aceleração rápida, sem o espalhamento de um espectro comum <Cite ids={['fyfe1997']} />. Antes da reamostragem um passa-baixa retira o que dobraria sobre as ordens na menor rotação; onde isso cortou uma ordem alta em alta rotação, a célula fica vazia.</li>
             <li><strong>RPM × frequência:</strong> o espectro (Hann, NFFT) de cada quadro, colocado na RPM média do quadro; quadros do mesmo passo de RPM são promediados em potência. As ordens cortadas aparecem como retas pontilhadas.</li>
             <li><strong>Cortes de ordem:</strong> o nível RMS de cada ordem escolhida em função da RPM (potência da linha da ordem e das duas vizinhas, dividida pela largura de banda de ruído da janela: exato para uma ordem sobre uma linha, −0,1 dB a meia linha), com o nível global tracejado. Ordens a menos de três linhas uma da outra (3 × Δordem) vazam uma no corte da outra; o resumo avisa, e uma resolução mais fina resolve. A resolução padrão é 0,125 ordem (blocos de 8 rotações), e uma ordem a cortar precisa cair numa linha (um múltiplo da resolução).</li>
+            <li><strong>Vold-Kalman:</strong> o nível de cada ordem a cortar pelo filtro de Vold-Kalman <Cite ids={['vold1993', 'tuma2005']} />, em função da RPM ou do tempo. O sinal é multiplicado por e<sup>−jθ</sup>, com θ = 2π·ordem·(rotações do eixo), o que leva a ordem para perto de 0 Hz; a envoltória complexa <em>z</em> é a que minimiza o erro em relação a esse sinal mais <em>r</em>² vezes a energia da sua diferença de 1ª ou 2ª ordem (1 ou 2 polos), um sistema de bandas resolvido de uma vez (filtro de fase zero). O nível RMS da ordem é √2·|<em>z</em>|. O peso <em>r</em> sai da largura de banda B escolhida, a faixa de −3 dB em torno da ordem: <em>r</em>² = (√2 − 1)/(2 − 2·cos(π·B/fs))<sup>p</sup>. Para bandas estreitas o sinal demodulado é antes decimado para cerca de 40·B amostras por segundo. Diferente dos cortes, não há blocos de rotações: o nível acompanha variações rápidas de amplitude, limitado só pela banda. Banda estreita separa melhor ordens próximas, tons fixos e ruído; larga acompanha melhor variações rápidas. As ordens são extraídas uma a uma (não em conjunto): onde duas ordens, ou uma ordem e um tom fixo (uma ressonância), passam a menos de B uma da outra, as duas se somam no resultado. O primeiro e o último 1/B segundo (e o trecho antes do primeiro pulso do tacômetro) ficam fora das médias por passo de RPM e aparecem sombreados no eixo do tempo. Os botões <K>Só as ordens</K> e <K>Sem as ordens</K> criam um arquivo novo, do arquivo inteiro, com a soma das ordens extraídas ou com o sinal menos elas, em todos os canais menos o do tacômetro (mantido, para que o arquivo novo possa ser analisado de novo); ouça-o, compare com o original ou calcule métricas nele.</li>
             <li><strong>Métrica × RPM:</strong> uma métrica (loudness, sharpness, flutuação rápida, nível LAF&hellip;), escolhida no seletor acima do gráfico, em função da RPM. A curva da métrica no tempo é calculada como na vista da métrica (mesmo canal, trecho e calibração; o tipo de campo é o da barra lateral); cada ponto recebe a RPM do seu instante (interpolada na curva de RPM) e os pontos de um mesmo passo de RPM são agrupados: a linha cheia é a média do passo (média de energia para níveis em dB, como o LAF) e a pontilhada o máximo. O passo de RPM é o da análise de ordens, então os gráficos se alinham. Só vale para métricas com curva no tempo; as de valor único (TNR, PR, SII, IPM&hellip;) mostram um aviso. Numa aceleração lenta cada passo junta mais pontos; numa rápida, a média de um passo vem de poucos instantes, e o número de pontos aparece ao passar o mouse.</li>
             <li><strong>RPM × tempo:</strong> a curva de RPM usada, para conferir.</li>
           </UL>
@@ -348,9 +349,9 @@ export default function PostProcessingDoc() {
           </UL>
           <P>
             Os níveis estão em dB SPL com o arquivo calibrado (dBFS sem calibração), como no espectrograma. A análise usa o canal das
-            métricas e um arquivo por vez (o A). A exportação traz os cortes, o mapa de ordens, a curva de RPM e a métrica × RPM da métrica escolhida no gráfico (média, máximo e número de pontos por passo). A validação com uma
-            aceleração sintética de RPM conhecida está em <em>Documentação &gt; Validação</em>. O filtro de Vold-Kalman (extração de
-            uma ordem como sinal no tempo) é a próxima etapa.
+            métricas e um arquivo por vez (o A). A exportação traz os cortes, o mapa de ordens, a curva de RPM os níveis Vold-Kalman por passo de RPM e a métrica × RPM da métrica escolhida no gráfico (média, máximo e número de pontos por passo). A validação com uma
+            aceleração sintética de RPM conhecida está em <em>Documentação &gt; Validação</em>. A validação do filtro de Vold-Kalman
+            (banda de −3 dB, nível de uma ordem estável e de uma aceleração) também está lá.
           </P>
         </Section>
 

@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import Plot from '../Plot'
 import { useStore } from '../../store/useStore'
-import { SessionExpiredError, isAbort, fetchOrders, fetchMetric } from '../../api/audioApi'
+import { SessionExpiredError, isAbort, fetchOrders, fetchMetric, fetchOrderVk } from '../../api/audioApi'
+import { applyOrderFilter } from '../../api/processingApi'
+import { toast } from '../../store/useToast'
 import { useT } from '../../i18n'
 import { channelStamp } from '../../utils/channelState'
-import type { MetricResult, OrderData, Section } from '../../types'
+import type { MetricResult, OrderData, OrderParams, Section, VkData } from '../../types'
 import { metricByRpm } from '../../utils/orderMetric'
 import MetricSelector, { metricLabel } from '../MetricSelector'
 import { sectionKey } from '../SectionBar'
@@ -14,8 +16,8 @@ import { OrderSettings } from './Settings'
 import Chip from '../ui/Chip'
 import InfoTip from '../ui/InfoTip'
 
-export type OrderChart = 'order' | 'freq' | 'cuts' | 'rpm' | 'metric'
-const CHARTS: OrderChart[] = ['order', 'freq', 'cuts', 'metric', 'rpm']
+export type OrderChart = 'order' | 'freq' | 'cuts' | 'vk' | 'metric' | 'rpm'
+const CHARTS: OrderChart[] = ['order', 'freq', 'cuts', 'vk', 'metric', 'rpm']
 const CUT_COLORS = [C_TEAL, C_ORANGE, C_AMBER, C_RIGHT, C_VIOLET, C_PINK, '#a3e635', '#e2e8f0']
 const CMAP: Record<string, string> = { magma: 'Magma', viridis: 'Viridis', inferno: 'Inferno', plasma: 'Plasma', hot: 'Hot', jet: 'Jet', greys: 'Greys' }
 
@@ -55,7 +57,7 @@ export default function OrderView({ sessionId, audioId, section }: { sessionId: 
     <div className="plot-fill w-full flex flex-col" data-testid="order-view">
       <GearButton onClick={openSettings} />
       <div className="flex flex-wrap items-center gap-2 px-1 pr-8 pb-1 shrink-0">
-        <div className="seg" role="group" aria-label={t('ord.chartPick')}>
+        <div className="seg seg-grid grid-cols-3" role="group" aria-label={t('ord.chartPick')}>
           {CHARTS.map((c) => (
             <button key={c} onClick={() => setChart(c)} aria-pressed={chart === c} data-testid={`ord-chart-${c}`}>{t(`ord.chart.${c}`)}</button>
           ))}
@@ -77,6 +79,7 @@ export default function OrderView({ sessionId, audioId, section }: { sessionId: 
           </div>
         ) : !data ? <Spinner /> : chart === 'metric'
           ? <MetricRpm data={data} sessionId={sessionId} audioId={audioId} section={section} calKey={calKey} />
+          : chart === 'vk' ? <VoldKalman params={params} sessionId={sessionId} audioId={audioId} section={section} calKey={calKey} />
           : <OrderChartPlot data={data} chart={chart} cmap={params.cmap} />}
       </div>
     </div>
@@ -132,12 +135,94 @@ function MetricRpm({ data, sessionId, audioId, section, calKey }: { data: OrderD
   ]
   const lay: Partial<Plotly.Layout> = {
     ...BASE_LAYOUT, margin: { l: 60, r: 16, t: 28, b: 48 }, showlegend: true,
-    legend: { orientation: 'h', y: 1.08, x: 0, font: { size: 11, color: '#cbd5e1' } },
+    legend: { orientation: 'h', y: 1.02, yanchor: 'bottom', x: 0, font: { size: 11, color: '#cbd5e1' } },
     xaxis: { ...BASE_LAYOUT.xaxis, title: { text: t('ord.axis.rpm') } },
     yaxis: { ...BASE_LAYOUT.yaxis, title: { text: unit ? `${name} (${unit})` : name } },
   }
   return <div className="h-full w-full" data-testid="ord-metric-plot"><Plot data={traces as any[]} layout={lay} config={PLOT_CONFIG} className="w-full h-full" useResizeHandler style={{ width: '100%', height: '100%' }} /></div>
   }
+}
+
+/** Vold-Kalman order tracking (#45, stage 3): the RMS level of each cut order against RPM or time, from its envelope, and a
+ *  new file (whole file) with only those orders or without them. */
+function VoldKalman({ params, sessionId, audioId, section, calKey }: { params: OrderParams; sessionId: string; audioId: string; section: Section | null; calKey: string }) {
+  const t = useT()
+  const { addFiles, selectFile, calibrations, fsVoltages, setCalibration } = useStore()
+  const [d, setD] = useState<VkData | null>(null)
+  const [err, setErr] = useState('')
+  const [axis, setAxis] = useState<'rpm' | 'time'>('rpm')
+  const [busy, setBusy] = useState<'' | 'extract' | 'remove'>('')
+  const pKey = JSON.stringify(params)
+  useEffect(() => {
+    let alive = true
+    const ctrl = new AbortController()
+    setD(null); setErr('')
+    fetchOrderVk(sessionId, audioId, params, section, ctrl.signal).then((r) => { if (alive) setD(r) })
+      .catch((e) => { if (alive && !isAbort(e)) setErr(e.message) })
+    return () => { alive = false; ctrl.abort() }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionId, audioId, pKey, sectionKey(section), calKey])
+
+  const makeFile = async (mode: 'extract' | 'remove') => {
+    setBusy(mode)
+    try {
+      const f = await applyOrderFilter(sessionId, audioId, mode, params)
+      addFiles([f])
+      // the new file keeps the calibration of the one it was made from (the server copies it too)
+      const cal = calibrations[audioId]
+      if (cal != null) setCalibration(f.audio_id, cal, fsVoltages[audioId] ?? 1)
+      selectFile(f.audio_id)
+      toast.success(t('ord.vk.created', { name: f.name }))
+    } catch (e: any) {
+      toast.error(e.message)
+    } finally {
+      setBusy('')
+    }
+  }
+
+  const unit = d?.unit ?? ''
+  const byRpm = axis === 'rpm'
+  const x = d ? (byRpm ? d.rpm_axis : d.t) : []
+  const traces = d ? [
+    ...d.orders.map((o, k) => ({ type: 'scatter', mode: 'lines', x, y: byRpm ? o.rpm_level_db : o.level_db, connectgaps: false,
+      name: t('ord.orderN', { o: o.order }), line: { color: CUT_COLORS[k % CUT_COLORS.length], width: 2 },
+      hovertemplate: `${t('ord.orderN', { o: o.order })}: %{y:.1f} ${unit} — %{x:${byRpm ? '.0f' : '.2f'}} ${byRpm ? 'rpm' : 's'}<extra></extra>` })),
+    { type: 'scatter', mode: 'lines', x, y: byRpm ? d.total_rpm_db : d.total_db, name: t('ord.overall'), connectgaps: false,
+      line: { color: '#94a3b8', width: 1.5, dash: 'dash' }, hovertemplate: `${t('ord.overall')}: %{y:.1f} ${unit}<extra></extra>` },
+  ] : []
+  const lay: Partial<Plotly.Layout> = {
+    ...BASE_LAYOUT, margin: { l: 60, r: 16, t: 28, b: 48 }, showlegend: true,
+    legend: { orientation: 'h', y: 1.02, yanchor: 'bottom', x: 0, font: { size: 11, color: '#cbd5e1' } },
+    xaxis: { ...BASE_LAYOUT.xaxis, title: { text: byRpm ? t('ord.axis.rpm') : t('plot.axis.time') } },
+    yaxis: { ...BASE_LAYOUT.yaxis, title: { text: t('ord.axis.level', { unit }) } },
+    // the filter settles over about 1/B at each end: shaded on the time axis
+    ...(d && !byRpm && d.t.length ? { shapes: [
+      { type: 'rect', xref: 'x', yref: 'paper', x0: d.t[0], x1: d.t[0] + d.edge_s, y0: 0, y1: 1, fillcolor: '#64748b', opacity: 0.15, line: { width: 0 } },
+      { type: 'rect', xref: 'x', yref: 'paper', x0: d.t[d.t.length - 1] - d.edge_s, x1: d.t[d.t.length - 1], y0: 0, y1: 1, fillcolor: '#64748b', opacity: 0.15, line: { width: 0 } },
+    ] } : {}),
+  }
+  return (
+    <div className="flex h-full w-full flex-col" data-testid="ord-vk">
+      <div className="flex flex-wrap items-center gap-2 px-1 pb-1 shrink-0">
+        <div className="seg" role="group" aria-label={t('ord.vk.axis')}>
+          <button aria-pressed={byRpm} onClick={() => setAxis('rpm')} data-testid="ord-vk-rpm">{t('ord.vk.byRpm')}</button>
+          <button aria-pressed={!byRpm} onClick={() => setAxis('time')} data-testid="ord-vk-time">{t('ord.vk.byTime')}</button>
+        </div>
+        {d && <Chip>{t('ord.vk.settings', { bw: d.bandwidth, poles: d.poles })}</Chip>}
+        <span className="flex-1" />
+        <button className="btn btn-secondary btn-sm" disabled={!!busy || !d} onClick={() => makeFile('extract')} data-testid="ord-vk-extract"
+          title={t('ord.vk.extractHelp')}>{busy === 'extract' ? t('ord.vk.working') : t('ord.vk.extract')}</button>
+        <button className="btn btn-secondary btn-sm" disabled={!!busy || !d} onClick={() => makeFile('remove')} data-testid="ord-vk-remove"
+          title={t('ord.vk.removeHelp')}>{busy === 'remove' ? t('ord.vk.working') : t('ord.vk.remove')}</button>
+        <InfoTip label={t('ord.vk.title')}>{t('ord.vk.help')}</InfoTip>
+      </div>
+      <div className="relative flex-1 min-h-0">
+        {err ? <ErrorMsg msg={err} /> : !d ? <Spinner /> : (
+          <div className="h-full w-full" data-testid="ord-vk-plot"><Plot data={traces as any[]} layout={lay} config={PLOT_CONFIG} className="w-full h-full" useResizeHandler style={{ width: '100%', height: '100%' }} /></div>
+        )}
+      </div>
+    </div>
+  )
 }
 
 function Summary({ data }: { data: OrderData }) {
@@ -198,7 +283,7 @@ export function OrderChartPlot({ data, chart, cmap }: { data: OrderData; chart: 
       { type: 'scatter', mode: 'lines', x: data.rpm_axis, y: data.overall_db, name: t('ord.overall'), connectgaps: false,
         line: { color: '#94a3b8', width: 1.5, dash: 'dash' }, hovertemplate: `${t('ord.overall')}: %{y:.1f} ${unit} — %{x:.0f} rpm<extra></extra>` },
     ]
-    lay = layout(rpmLabel, t('ord.axis.level', { unit }), { showlegend: true, legend: { orientation: 'h', y: 1.08, x: 0, font: { size: 11, color: '#cbd5e1' } }, margin: { l: 60, r: 16, t: 28, b: 48 } })
+    lay = layout(rpmLabel, t('ord.axis.level', { unit }), { showlegend: true, legend: { orientation: 'h', y: 1.02, yanchor: 'bottom', x: 0, font: { size: 11, color: '#cbd5e1' } }, margin: { l: 60, r: 16, t: 28, b: 48 } })
   } else {
     traces = [{ type: 'scatter', mode: 'lines', x: data.rpm_curve.t, y: data.rpm_curve.rpm, line: { color: C_TEAL, width: 2 },
       hovertemplate: `%{x:.3f} s — %{y:.0f} rpm<extra></extra>` }]

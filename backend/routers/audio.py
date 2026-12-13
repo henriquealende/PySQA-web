@@ -249,6 +249,35 @@ def orders(
         raise HTTPException(400, str(exc)) from None
 
 
+@router.get("/{session_id}/{audio_id}/orders/vk")
+def orders_vold_kalman(
+    session_id: str, audio_id: str,
+    channel:          int   = Query(0, ge=0),
+    rpm_source:       str   = Query("tacho"),
+    tacho_channel:    Optional[int] = Query(None, ge=0),
+    ppr:              int   = Query(1, ge=1, le=10000),
+    tacho_level:      Optional[float] = Query(None),
+    ref_order:        float = Query(1.0, gt=0, le=200),
+    rpm_min:          float = Query(500.0, gt=0, le=200000),
+    rpm_max:          float = Query(6000.0, gt=0, le=200000),
+    rpm_step:         Optional[float] = Query(None, gt=0),
+    vk_orders:        str   = Query("1,2", max_length=200),   # the orders to track
+    vk_bandwidth:     float = Query(5.0, ge=0.1, le=200),     # -3 dB bandwidth (full width), Hz
+    vk_poles:         int   = Query(2, ge=1, le=2),
+    t0:               Optional[float] = Query(None, ge=0),
+    t1:               Optional[float] = Query(None, ge=0),
+):
+    """Vold-Kalman order tracking (#45, stage 3): each order's RMS level against time and RPM."""
+    from services.order_service import OrderError, compute_vold_kalman
+    params = dict(channel=channel, rpm_source=rpm_source, tacho_channel=tacho_channel, ppr=ppr, tacho_level=tacho_level,
+                  ref_order=ref_order, rpm_min=rpm_min, rpm_max=rpm_max, rpm_step=rpm_step, vk_orders=vk_orders,
+                  vk_bandwidth=vk_bandwidth, vk_poles=vk_poles)
+    try:
+        return compute_vold_kalman(_get(session_id, audio_id), params, t0=t0, t1=t1)
+    except OrderError as exc:
+        raise HTTPException(400, str(exc)) from None
+
+
 @router.get("/{session_id}/{audio_id}/octave")
 def octave(
     session_id: str, audio_id: str,

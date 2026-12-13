@@ -71,7 +71,12 @@ pairs < 3 lines apart are flagged (`close_cuts`). Levels dB SPL or dBFS (0 dBFS 
 validation group "Order analysis". Stage 2 (metric × RPM): a fifth chart of the view with its own metric selector (store `orderMetric`: choosing
 the sidebar metric opens the metric view), its `time_data` (`fetchMetric`, same section and channel)
 grouped by the RPM steps in `utils/orderMetric.ts` (pure; energy mean for dB units; `dev-tests/test_order_metric.js`), also an export sheet.
-Next stage: Vold-Kalman.
+Stage 3 (Vold-Kalman): `processing/vold_kalman.py` (one order's complex envelope, (I + r²DᵀD)z = y·e^{-jθ} solved banded after
+demodulating and decimating to ~40·B samples/s; r from the -3 dB bandwidth B; 1 or 2 poles; orders one at a time, not jointly),
+`compute_vold_kalman` (levels every 10 ms and per RPM step, the first and last 1/B s and the span before the first tacho pulse
+left out of the steps) on `GET .../orders/vk`, and `vold_kalman_data` on `POST /api/processing/order-filter` (a derived file with
+only the cut orders or without them, every channel but the tachometer's). Chart `vk` of `OrderView`, settings `vk_bandwidth`,
+`vk_poles` in `orderParams`; `dev-tests/test_vold_kalman.py`, five validation cases. Next: joint multi-order extraction, metrics on VK.
 
 ## Comparison of files
 
@@ -143,7 +148,7 @@ resampled on A's time axis and specific curves on the Bark axis (no delta for st
 
 ## Tests (`dev-tests/`, see its README)
 
-`dev-tests/run_all.sh` runs every backend check (what CI runs). **Validation:** `dev-tests/validation.py` (reference signals of the standards, expected values and tolerances, 119 cases; groups "Time-weighted levels", "Modulation spectrum" and "Reference sounds" came with Phase 3A, "Aures tonality", "Tonal audibility" and "Binaural ECMA-418-2" with Phase 3B, "TNR and PR (ECMA-74)" and "Speech Intelligibility Index (ANSI S3.5)" with #35/#36, "Order analysis" with #45) writes `frontend/src/pages/Docs/validation.json`,
+`dev-tests/run_all.sh` runs every backend check (what CI runs). **Validation:** `dev-tests/validation.py` (reference signals of the standards, expected values and tolerances, 124 cases; groups "Time-weighted levels", "Modulation spectrum" and "Reference sounds" came with Phase 3A, "Aures tonality", "Tonal audibility" and "Binaural ECMA-418-2" with Phase 3B, "TNR and PR (ECMA-74)" and "Speech Intelligibility Index (ANSI S3.5)" with #35/#36, "Order analysis" with #45) writes `frontend/src/pages/Docs/validation.json`,
 rendered by `pages/Docs/ValidationDoc.tsx` (Documentation > Validation, loaded lazily). A new metric with a published reference value gets a case there (reference values must be definitions from the standard, never numbers copied from
 the code's own output; a doubtful reference is left out or marked `source_checked: false`). Commit the regenerated JSON whenever a metric, filter or pinned library changes.
 

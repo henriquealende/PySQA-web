@@ -11,7 +11,7 @@ import { t as tr } from '../i18n'
 import { selOf } from '../utils/channelState'
 import type { ExportMeta, MetaRow } from './provenance'
 import {
-  fetchEnvelope, fetchMetric, fetchOctave, fetchOrders, fetchSpectrogram, fetchSpectrum, fetchWaveform,
+  fetchEnvelope, fetchMetric, fetchOctave, fetchOrders, fetchOrderVk, fetchSpectrogram, fetchSpectrum, fetchWaveform,
 } from './audioApi'
 import { DEFAULT_ORDERS } from '../store/useStore'
 import { metricByRpm } from '../utils/orderMetric'
@@ -174,6 +174,14 @@ async function buildSheetsFor(req: ExportRequest, one: ExportFile | null = null)
       : tr('pp.meta.ordersSound', { order: i.ref_order ?? 1, lo: i.rpm_min ?? '', hi: i.rpm_max ?? '', o: d.order_map.order_resolution, max: p.max_order, step: d.rpm_step })
     // Metric x RPM (#45 stage 2): the chosen metric's time curve grouped by the RPM steps, as the view draws it
     const sheets: ExportData['sheets'] = []
+    // Vold-Kalman (#45 stage 3): each cut order's level per RPM step from its envelope
+    const vkd = await fetchOrderVk(sid, aid, p, section).catch(() => null)
+    if (vkd) {
+      const cols: Record<string, Column> = { [tr('pp.export.colRpm')]: vkd.rpm_axis }
+      vkd.orders.forEach((o) => { cols[tr('pp.export.colVkLevel', { o: o.order, unit: vkd.unit })] = o.rpm_level_db as Column })
+      cols[tr('pp.export.colOverall', { unit: vkd.unit })] = vkd.total_rpm_db as Column
+      sheets.push({ id: 'vk', name: tr('pp.export.sheetVk'), columns: cols })
+    }
     const om = req.orderMetric ?? 'none'
     if (om !== 'none') {
       const r = await fetchMetric(sid, aid, om, req.fieldType, section, { precision: req.precision }).catch(() => null)
@@ -194,7 +202,8 @@ async function buildSheetsFor(req: ExportRequest, one: ExportFile | null = null)
         { id: 'ordermap', name: tr('pp.export.sheetOrderMap'), columns: mapCols },
         { id: 'rpm', name: tr('pp.export.sheetRpm'), columns: { [tr('pp.export.colTime')]: d.rpm_curve.t, [tr('pp.export.colRpm')]: d.rpm_curve.rpm } },
       ],
-      meta: { view: 'orders', extra: [sectionRow(section), [tr('pp.meta.orders'), how]] },
+      meta: { view: 'orders', extra: [sectionRow(section), [tr('pp.meta.orders'), how],
+        ...(vkd ? [[tr('pp.meta.vk', { bw: vkd.bandwidth, poles: vkd.poles }), vkd.orders.map((o) => o.order).join(', ')] as MetaRow] : [])] },
     }
   }
 

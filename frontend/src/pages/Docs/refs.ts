@@ -376,6 +376,14 @@ export const REFS: Record<string, Ref> = {
     id: 'peeters2019', cite: 'PEETERS et al., 2019', sort: 'PEETERS',
     entry: 'PEETERS, C. et al. Review and comparison of tacholess instantaneous speed estimation methods on experimental vibration data. **Mechanical Systems and Signal Processing**, [s. l.], v. 129, p. 407-436, 2019.',
   },
+  vold1993: {
+    id: 'vold1993', cite: 'VOLD; LEURIDAN, 1993', sort: 'VOLD',
+    entry: 'VOLD, H.; LEURIDAN, J. High resolution order tracking at extreme slew rates, using Kalman tracking filters. **SAE Technical Paper** 931288, 1993.',
+  },
+  tuma2005: {
+    id: 'tuma2005', cite: 'TŮMA, 2005', sort: 'TUMA',
+    entry: 'TŮMA, J. Setting the passband width in the Vold-Kalman order tracking filter. In: INTERNATIONAL CONGRESS ON SOUND AND VIBRATION, 12., 2005, Lisboa. **Proceedings** [...]. Lisboa: IIAV, 2005.',
+  },
 }
 
 export const sortRefs = (ids: string[]): Ref[] =>

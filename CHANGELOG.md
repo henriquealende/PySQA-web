@@ -17,6 +17,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   six validation cases with a synthetic run-up (RPM within 0.2 %, order cuts within 0.05 dB).
 - **Metric × RPM**, a fifth chart of the Orders view (#45, stage 2): the time curve of a metric (chosen above the chart) grouped by
   the RPM steps of the analysis (mean of each step, energy mean for levels in dB, and the maximum), also in the export.
+- **Vold-Kalman order tracking**, a new chart of the Orders view (#45, stage 3): each order's RMS level against RPM or time from
+  its Vold-Kalman envelope (bandwidth 1-50 Hz, 1 or 2 poles), and two buttons that make a new file with **only the orders** or
+  **without them** (whole file, the tachometer channel kept), to listen to and analyse. Also in the export; five validation cases
+  (the −3 dB band at B/2 within 0.05 dB, the orders of a run-up within 0.1 dB).
 
 ### Fixed
 - Typing or reloading `/docs` opens the Documentation instead of the API's Swagger page (#90): the API docs moved to `/api/docs`,

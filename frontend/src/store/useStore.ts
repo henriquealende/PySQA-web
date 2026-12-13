@@ -11,6 +11,7 @@ import type { BatchJury } from '../pages/Batch/jury'
 export const DEFAULT_ORDERS: OrderParams = {
   rpm_source: 'sound', tacho_channel: null, ppr: 1, ref_order: 1, rpm_min: 500, rpm_max: 6000,
   max_order: 20, order_resolution: 0.125, nfft: 4096, fmax: null, rpm_step: null, dyn_range: 80, cuts: '1, 2', cmap: 'magma',
+  vk_bandwidth: 5, vk_poles: 2,
 }
 
 const DEFAULT_SPECTROGRAM: SpectrogramParams = {

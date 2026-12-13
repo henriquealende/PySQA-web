@@ -170,6 +170,8 @@ COST: Dict[str, Tuple[float, float]] = {
     "spectrogram":          (4.0,   3.1),
     "octave":               (3.0,   1.8),
     "orders":               (10.0,  4.5),      # order/RPM maps (#45), measured away from Render, not on it: +44 MB at 10 s, +209 at 60 s
+    "vold_kalman":          (10.0,  3.0),      # Vold-Kalman (#45 stage 3), away from Render: levels +27 MB at 10 s, +164 at 60 s;
+                                               # a new file is checked per channel-second (+254 MB for 60 s x 2 channels)
                                                # (3.3 MB/s, with a margin; 0.75 s for 60 s)
     "envelope":             (3.0,   3.5),
     "ipm":                  (5.0,   0.4),      # on Render: +5 MB flat from 5 to 120 s; 0.4 MB/s is the 48 kHz copy made for a 44.1 kHz file (computed, not measured)
@@ -216,6 +218,7 @@ LABELS: Dict[str, Tuple[str, str]] = {
     "spectrum": ("O espectro", "The spectrum"), "spectrogram": ("O espectrograma", "The spectrogram"),
     "octave": ("A análise em 1/3 de oitava", "The 1/3-octave analysis"),
     "orders": ("A análise de ordens", "The order analysis"),
+    "vold_kalman": ("O filtro Vold-Kalman", "The Vold-Kalman filter"),
     "envelope": ("O envelope", "The envelope"), "ipm": ("IPM", "IPM"),
     "sharpness_din": ("Sharpness DIN 45692", "Sharpness DIN 45692"),
     "roughness_dw": ("Roughness (Daniel e Weber)", "Roughness (Daniel and Weber)"),

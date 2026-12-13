@@ -1,8 +1,8 @@
 {
- "generated": "2026-12-13 21:54:50 UTC",
+ "generated": "2026-12-13 22:24:12 UTC",
  "app_version": "0.6.0",
  "libraries": {
-  "python": "3.12.3",
+  "python": "3.13.18",
   "numpy": "2.5.3",
   "scipy": "1.18.1",
   "mosqito": "1.2.1",
@@ -11,8 +11,8 @@
   "openpyxl": "3.1.5",
   "libsndfile": "1.2.2"
  },
- "n_cases": 119,
- "n_pass": 119,
+ "n_cases": 124,
+ "n_pass": 124,
  "n_pending_source": 12,
  "command": "python dev-tests/validation.py",
  "cases": [
@@ -2234,6 +2234,124 @@
    "note": {
     "pt": "Mapa de ordens por reamostragem angular, janela Hann, Δordem 0,25; entre 900 e 5700 rpm.",
     "en": "Order map by angle resampling, Hann window, Δorder 0.25; from 900 to 5700 rpm."
+   }
+  },
+  {
+   "group": "Order analysis",
+   "case": {
+    "pt": "Vold-Kalman, banda 2 Hz: ganho de um tom a B/2 da ordem",
+    "en": "Vold-Kalman, band 2 Hz: gain of a tone B/2 from the order"
+   },
+   "source": [
+    "Definição da largura de banda de −3 dB (meia potência na borda ±B/2)",
+    "Definition of the −3 dB bandwidth (half power at the edge ±B/2)"
+   ],
+   "signal": {
+    "pt": "Ordem 3 a 1800 rpm (90 Hz); tom de 1 RMS em 90 + B/2 Hz; 2 polos",
+    "en": "Order 3 at 1800 rpm (90 Hz); tone of 1 RMS at 90 + B/2 Hz; 2 poles"
+   },
+   "expected": -3.01,
+   "obtained": -3.0080485407706004,
+   "mode": "abs",
+   "tolerance": 0.05,
+   "tolerance_text": "±0.05 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Order analysis",
+   "case": {
+    "pt": "Vold-Kalman, banda 20 Hz: ganho de um tom a B/2 da ordem",
+    "en": "Vold-Kalman, band 20 Hz: gain of a tone B/2 from the order"
+   },
+   "source": [
+    "Definição da largura de banda de −3 dB (meia potência na borda ±B/2)",
+    "Definition of the −3 dB bandwidth (half power at the edge ±B/2)"
+   ],
+   "signal": {
+    "pt": "Ordem 3 a 1800 rpm (90 Hz); tom de 1 RMS em 90 + B/2 Hz; 2 polos",
+    "en": "Order 3 at 1800 rpm (90 Hz); tone of 1 RMS at 90 + B/2 Hz; 2 poles"
+   },
+   "expected": -3.01,
+   "obtained": -3.006682476273938,
+   "mode": "abs",
+   "tolerance": 0.05,
+   "tolerance_text": "±0.05 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Order analysis",
+   "case": {
+    "pt": "Vold-Kalman, ordem 1 ao longo da aceleração (pior instante)",
+    "en": "Vold-Kalman, order 1 along the run-up (worst instant)"
+   },
+   "source": "Definition of the signal: an order k of a shaft turning at n rpm is a sine of frequency k·n/60 Hz; its RMS value is the stated amplitude",
+   "signal": {
+    "pt": "Aceleração linear de 600 a 6000 rpm em 10 s; ordens 1, 2 e 4,5 com 1, 0,5 e 0,25 RMS; ruído branco 0,01 RMS",
+    "en": "Linear run-up from 600 to 6000 rpm in 10 s; orders 1, 2 and 4.5 of 1, 0.5 and 0.25 RMS; white noise 0.01 RMS"
+   },
+   "expected": 0.0,
+   "obtained": 0.01490265532233726,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 dB re 1",
+   "unit": "dB re 1",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "RPM do tacômetro (1 pulso/rotação), banda 5 Hz, 2 polos; de 0,5 a 9,5 s.",
+    "en": "RPM from the tachometer (1 pulse/rev), band 5 Hz, 2 poles; from 0.5 to 9.5 s."
+   }
+  },
+  {
+   "group": "Order analysis",
+   "case": {
+    "pt": "Vold-Kalman, ordem 2 ao longo da aceleração (pior instante)",
+    "en": "Vold-Kalman, order 2 along the run-up (worst instant)"
+   },
+   "source": "Definition of the signal: an order k of a shaft turning at n rpm is a sine of frequency k·n/60 Hz; its RMS value is the stated amplitude",
+   "signal": {
+    "pt": "Aceleração linear de 600 a 6000 rpm em 10 s; ordens 1, 2 e 4,5 com 1, 0,5 e 0,25 RMS; ruído branco 0,01 RMS",
+    "en": "Linear run-up from 600 to 6000 rpm in 10 s; orders 1, 2 and 4.5 of 1, 0.5 and 0.25 RMS; white noise 0.01 RMS"
+   },
+   "expected": -6.020599913279624,
+   "obtained": -6.059988647062509,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 dB re 1",
+   "unit": "dB re 1",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "RPM do tacômetro (1 pulso/rotação), banda 5 Hz, 2 polos; de 0,5 a 9,5 s.",
+    "en": "RPM from the tachometer (1 pulse/rev), band 5 Hz, 2 poles; from 0.5 to 9.5 s."
+   }
+  },
+  {
+   "group": "Order analysis",
+   "case": {
+    "pt": "Vold-Kalman, ordem 4.5 ao longo da aceleração (pior instante)",
+    "en": "Vold-Kalman, order 4.5 along the run-up (worst instant)"
+   },
+   "source": "Definition of the signal: an order k of a shaft turning at n rpm is a sine of frequency k·n/60 Hz; its RMS value is the stated amplitude",
+   "signal": {
+    "pt": "Aceleração linear de 600 a 6000 rpm em 10 s; ordens 1, 2 e 4,5 com 1, 0,5 e 0,25 RMS; ruído branco 0,01 RMS",
+    "en": "Linear run-up from 600 to 6000 rpm in 10 s; orders 1, 2 and 4.5 of 1, 0.5 and 0.25 RMS; white noise 0.01 RMS"
+   },
+   "expected": -12.041199826559248,
+   "obtained": -12.060393146045358,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 dB re 1",
+   "unit": "dB re 1",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "RPM do tacômetro (1 pulso/rotação), banda 5 Hz, 2 polos; de 0,5 a 9,5 s.",
+    "en": "RPM from the tachometer (1 pulse/rev), band 5 Hz, 2 poles; from 0.5 to 9.5 s."
    }
   },
   {

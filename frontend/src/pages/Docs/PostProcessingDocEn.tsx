@@ -102,7 +102,7 @@ export default function PostProcessingDocEn() {
             ['Spectrogram', 'How the spectrum changes over time', 'NFFT, overlap, window, colormap, scale, max. frequency, dynamic range'],
             ['1/3 Octave', 'Level per 1/3-octave band (31 bands)', 'Z (none) or A weighting'],
             ['Envelope', 'Amplitude contour of the signal and its spectrum', 'Smoothing (ms), low-pass filter (Hz)'],
-            ['Orders (RPM)', 'RPM from a tachometer or from the sound itself; RPM × order and RPM × frequency maps; order cuts; metric × RPM', 'RPM source, pulses/rev, orders to cut, order resolution, RPM step'],
+            ['Orders (RPM)', 'RPM from a tachometer or from the sound itself; RPM × order and RPM × frequency maps; order cuts; Vold-Kalman (level and a file with only / without the orders); metric × RPM', 'RPM source, pulses/rev, orders, Vold-Kalman band and poles, order resolution, RPM step'],
             ['Compare with', 'Overlays up to 8 files on the selected one (A), with fixed colours, a Δ mode and A/B/1–8 listening', 'The uploaded analysis files'],
             ['Filtering', 'Low-pass, high-pass, band-pass, band-reject, 1/3-octave equalizer, harmonic notch', 'Cutoff frequencies, order, Q, gains'],
             ['Windowing', 'Multiplies a section by a window (Rectangular, Hanning, Hamming, Blackman, Bartlett, Kaiser)', 'Start, end, type'],
@@ -330,12 +330,13 @@ export default function PostProcessingDocEn() {
           <P>
             In rotating machines (engines, compressors, fans, gears) much of the sound follows the speed. An <strong>order</strong> is a
             multiple of the shaft's rotation frequency: order <em>k</em> at <em>n</em> rpm is at <em>k</em>·<em>n</em>/60 Hz (order 2
-            of an engine at 3000 rpm is at 100 Hz). The <K>Orders</K> view shows five charts.
+            of an engine at 3000 rpm is at 100 Hz). The <K>Orders</K> view shows six charts.
           </P>
           <UL>
             <li><strong>RPM × order:</strong> the signal is resampled at constant steps of shaft angle (the angle is the integral of the RPM curve), cut into blocks of 1/Δorder revolutions with 50 % overlap and a Hann window. Each order stays on a straight line, even in a fast run-up, without the smearing of an ordinary spectrum <Cite ids={['fyfe1997']} />. Before resampling, a low-pass removes what would fold onto the orders at the lowest speed; where that cut a high order at high speed, the cell is left empty.</li>
             <li><strong>RPM × frequency:</strong> the spectrum (Hann, NFFT) of each frame, placed at the frame's mean RPM; frames of the same RPM step are averaged in power. The cut orders are drawn as dotted lines.</li>
             <li><strong>Order cuts:</strong> the RMS level of each chosen order against RPM (power of the order's line and its two neighbours, divided by the window's noise bandwidth: exact for an order on a line, −0.1 dB half a line off), with the overall level dashed. Orders less than three lines apart (3 × Δorder) leak into each other's cut; the summary warns, and a finer resolution solves it. The default resolution is 0.125 order (blocks of 8 revolutions), and an order to cut must fall on a line (a multiple of the resolution).</li>
+            <li><strong>Vold-Kalman:</strong> the level of each order to cut from the Vold-Kalman filter <Cite ids={['vold1993', 'tuma2005']} />, against RPM or time. The signal is multiplied by e<sup>−jθ</sup>, with θ = 2π·order·(shaft revolutions), which brings the order near 0 Hz; the complex envelope <em>z</em> is the one that minimises the error to that signal plus <em>r</em>² times the energy of its 1st or 2nd difference (1 or 2 poles), a banded system solved at once (a zero-phase filter). The order's RMS level is √2·|<em>z</em>|. The weight <em>r</em> comes from the chosen bandwidth B, the −3 dB band around the order: <em>r</em>² = (√2 − 1)/(2 − 2·cos(π·B/fs))<sup>p</sup>. For narrow bands the demodulated signal is first decimated to about 40·B samples per second. Unlike the cuts there are no blocks of revolutions: the level follows fast changes of amplitude, limited only by the band. A narrow band separates close orders, fixed tones and noise better; a wide one follows fast changes better. The orders are extracted one at a time (not jointly): where two orders, or an order and a fixed tone (a resonance), come within B of each other, both add up in the result. The first and last 1/B second (and the stretch before the first tachometer pulse) stay out of the means per RPM step and are shaded on the time axis. The <K>Orders only</K> and <K>Without the orders</K> buttons make a new file, from the whole file, with the sum of the extracted orders or with the signal minus them, on every channel but the tachometer one (kept, so the new file can be analysed again); listen to it, compare it with the original or compute metrics on it.</li>
             <li><strong>Metric × RPM:</strong> a metric (loudness, sharpness, roughness, LAF level&hellip;), chosen in the selector above the chart, against RPM. The metric's time curve is calculated as in the metric view (same channel, section and calibration; the field type is the sidebar's); each point gets the RPM of its instant (interpolated on the RPM curve) and the points of one RPM step are grouped: the solid line is the step's mean (energy mean for levels in dB, such as LAF) and the dotted one the maximum. The RPM step is the order analysis one, so the charts line up. It applies only to metrics with a time curve; single-value ones (TNR, PR, SII, IPM&hellip;) show a notice. In a slow run-up each step gathers more points; in a fast one a step's mean comes from few instants, and the number of points shows on hover.</li>
             <li><strong>RPM × time:</strong> the RPM curve used, to check it.</li>
           </UL>
@@ -346,9 +347,9 @@ export default function PostProcessingDocEn() {
           </UL>
           <P>
             Levels are in dB SPL with a calibrated file (dBFS without calibration), as in the spectrogram. The analysis uses the metric
-            channel and one file at a time (A). The export has the cuts, the order map, the RPM curve and the metric × RPM of the metric chosen in the chart (mean, maximum and number of points per step). The validation with a synthetic
-            run-up of known RPM is in <em>Documentation &gt; Validation</em>. The Vold-Kalman filter (extracting
-            an order as a time signal) is the next stage.
+            channel and one file at a time (A). The export has the cuts, the order map, the RPM curve the Vold-Kalman levels per RPM step and the metric × RPM of the metric chosen in the chart (mean, maximum and number of points per step). The validation with a synthetic
+            run-up of known RPM is in <em>Documentation &gt; Validation</em>. The validation of the Vold-Kalman filter
+            (−3 dB band, level of a steady order and of a run-up) is there too.
           </P>
         </Section>
 

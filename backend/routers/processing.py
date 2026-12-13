@@ -60,6 +60,25 @@ class LoudnessAdjRequest(BaseModel):
     new_audio_id: Optional[str] = None
 
 
+class OrderFilterRequest(BaseModel):
+    """Vold-Kalman (#45, stage 3): a new file with only the named orders (extract) or without them (remove)."""
+    session_id: str
+    audio_id: str
+    mode: str = "extract"
+    vk_orders: str = "1,2"
+    vk_bandwidth: float = 5.0
+    vk_poles: int = 2
+    channel: int = 0                     # the channel whose sound gives the RPM (rpm_source "sound")
+    rpm_source: str = "tacho"
+    tacho_channel: Optional[int] = None
+    ppr: int = 1
+    tacho_level: Optional[float] = None
+    ref_order: float = 1.0
+    rpm_min: float = 500.0
+    rpm_max: float = 6000.0
+    new_audio_id: Optional[str] = None
+
+
 def _entry(session_id, audio_id):
     e = get_entry(session_id, audio_id)
     if not e:
@@ -80,6 +99,27 @@ def apply_filter(body: FilterRequest):
         octave_gains_db=body.octave_gains_db,
         audio_id=body.new_audio_id,
     )
+    add_entry(body.session_id, new_entry)
+    return {
+        "audio_id": new_entry.audio_id,
+        "name": new_entry.name,
+        "sample_rate": new_entry.sample_rate,
+        "channels": new_entry.channels,
+        "duration_s": new_entry.duration_s,
+    }
+
+
+@router.post("/order-filter")
+def order_filter(body: OrderFilterRequest):
+    from services.audio_service import ChannelError
+    from services.order_service import OrderError, vold_kalman_data
+    entry = _entry(body.session_id, body.audio_id)
+    p = body.model_dump(exclude={"session_id", "audio_id", "new_audio_id"})
+    try:
+        data, tag = vold_kalman_data(entry, p)
+    except (OrderError, ChannelError) as exc:
+        raise HTTPException(400, str(exc)) from None
+    new_entry = svc._derive(entry, data, tag, body.new_audio_id)
     add_entry(body.session_id, new_entry)
     return {
         "audio_id": new_entry.audio_id,

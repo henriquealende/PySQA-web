@@ -1,4 +1,5 @@
-import { AudioFile } from '../types'
+import { AudioFile, OrderParams } from '../types'
+import { orderRpmQuery } from './audioApi'
 import { apiFetch, checkResponse, newClientId } from './http'
 import * as recovery from './recovery'
 
@@ -76,6 +77,17 @@ export async function applyWeighting(
   curve: string,
 ): Promise<AudioFile> {
   return post(sessionId, `${BASE}/weighting`, { audio_id: audioId, curve }, [audioId])
+}
+
+/** Vold-Kalman (#45 stage 3): a new file with only the cut orders (extract) or without them (remove), whole file. */
+export async function applyOrderFilter(sessionId: string, audioId: string, mode: 'extract' | 'remove', params: OrderParams): Promise<AudioFile> {
+  const q = orderRpmQuery(audioId, params)
+  return post(sessionId, `${BASE}/order-filter`, {
+    audio_id: audioId, mode, vk_orders: params.cuts.replace(/\s+/g, ''), vk_bandwidth: params.vk_bandwidth, vk_poles: params.vk_poles,
+    channel: Number(q.channel), rpm_source: q.rpm_source,
+    ...(q.tacho_channel != null ? { tacho_channel: Number(q.tacho_channel), ppr: Number(q.ppr) }
+      : { ref_order: Number(q.ref_order), rpm_min: Number(q.rpm_min), rpm_max: Number(q.rpm_max) }),
+  }, [audioId])
 }
 
 export async function applyLoudnessAdj(

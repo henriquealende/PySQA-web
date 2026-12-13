@@ -120,6 +120,17 @@ export function OrderSettings({ params, nChannels, onChange }: { params: OrderPa
         <input className={inputCls} type="text" value={params.cuts} placeholder="1, 2, 4.5" data-testid="ord-cuts"
           onChange={(e) => onChange({ cuts: e.target.value })} />
       </LabeledRow>
+      <LabeledRow label={t('ord.set.vkBandwidth')}>
+        <select className={selectCls} value={params.vk_bandwidth} data-testid="ord-vk-bw" onChange={(e) => onChange({ vk_bandwidth: Number(e.target.value) })}>
+          {[1, 2, 5, 10, 20, 50].map((v) => <option key={v} value={v}>{v} Hz</option>)}
+        </select>
+      </LabeledRow>
+      <LabeledRow label={t('ord.set.vkPoles')}>
+        <select className={selectCls} value={params.vk_poles} onChange={(e) => onChange({ vk_poles: Number(e.target.value) as 1 | 2 })}>
+          <option value={1}>1</option>
+          <option value={2}>2</option>
+        </select>
+      </LabeledRow>
       <LabeledRow label={t('ord.set.maxOrder')}>
         <input className={inputCls} type="number" min={1} max={200} step={1} value={params.max_order}
           onChange={(e) => onChange({ max_order: Math.min(200, Math.max(1, Number(e.target.value) || 20)) })} />

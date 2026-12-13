@@ -65,8 +65,28 @@ export interface OrderParams {
   fmax: number | null
   rpm_step: number | null          // null: automatic
   dyn_range: number
-  cuts: string                     // orders to cut, comma-separated
+  cuts: string                     // orders to cut, comma-separated (also the orders the Vold-Kalman filter tracks)
   cmap: string
+  vk_bandwidth: number             // Vold-Kalman -3 dB bandwidth (full width), Hz
+  vk_poles: 1 | 2
+}
+
+/** Vold-Kalman order tracking (#45 stage 3): each order's RMS level every 10 ms and per RPM step (GET .../orders/vk). */
+export interface VkData {
+  t: number[]
+  rpm: number[]
+  rpm_axis: number[]
+  rpm_step: number
+  orders: { order: number; level_db: (number | null)[]; rpm_level_db: (number | null)[]; overall_db: number | null }[]
+  total_db: (number | null)[]
+  total_rpm_db: (number | null)[]
+  bandwidth: number
+  poles: number
+  edge_s: number
+  unit: string
+  calibrated: boolean
+  section?: [number, number] | null
+  channel_name?: string
 }
 
 export interface EnvelopeParams {

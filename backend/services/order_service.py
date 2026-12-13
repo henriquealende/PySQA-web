@@ -1,5 +1,6 @@
 """Order and RPM analysis of one file (#45): RPM curve (tachometer channel or the sound itself), RPM x frequency and
-RPM x order maps, order cuts and the overall level against RPM. The signal processing is in processing/order_analysis.py."""
+RPM x order maps, order cuts and the overall level against RPM; Vold-Kalman order tracking (levels, and a new file with only the
+orders or without them). The signal processing is in processing/order_analysis.py and processing/vold_kalman.py."""
 from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
@@ -7,6 +8,7 @@ from typing import Any, Dict, List, Optional
 import numpy as np
 
 from processing import order_analysis as oa
+from processing import vold_kalman as vk
 from services.audio_service import ChannelError, _mono, _section, channel_name, check_channel, n_channels
 from services.session_store import AudioEntry, audio_ram_mb
 from utils import limits
@@ -31,32 +33,12 @@ def _rows(a: np.ndarray, ref: float, floor: float) -> List[List[Optional[float]]
     return [flat[i * n:(i + 1) * n] for i in range(a.shape[0])]
 
 
-def compute_orders(entry: AudioEntry, p: Dict[str, Any], t0: Optional[float] = None,
-                   t1: Optional[float] = None) -> Dict[str, Any]:
-    ch = check_channel(entry, p.get("channel", 0))
-    n_orig = n_channels(entry)
+def _rpm_curve(entry: AudioEntry, e: AudioEntry, x: np.ndarray, p: Dict[str, Any], ch: int, sr: int):
+    """The RPM curve of a section `e` of `entry`: (t, rpm, info), from a tachometer channel or the ridge of an order in x."""
     source = str(p.get("rpm_source", "tacho"))
     if source not in ("tacho", "sound"):
         raise OrderError(msg("Origem da RPM inválida (use tacômetro ou som).", "Invalid RPM source (use tacho or sound)."))
-    sec = _section(entry, t0, t1, as_float64=False)
-    e = sec.entry
-    sr = e.sample_rate
-    limits.check_budget("orders", e.duration_s, sr, audio_ram_mb())
-
-    x = _mono(e.data, ch if e.data.ndim > 1 else 0)
-    calibrated = entry.calibration_pa is not None
-    if calibrated:
-        x = x * entry.calibration_pa
-    # dB SPL re 20 uPa; uncalibrated, dBFS with 0 dBFS = a full-scale sine (RMS 1/sqrt 2), as the spectrogram view
-    ref = 20e-6 if calibrated else 1.0 / np.sqrt(2.0)
-
-    max_order = float(np.clip(float(p.get("max_order", 20.0)), 1.0, 200.0))
-    order_res = float(p.get("order_resolution", 0.125))
-    if order_res not in (1.0, 0.5, 0.25, 0.125, 0.0625):
-        raise OrderError(msg("Resolução de ordem inválida.", "Invalid order resolution."))
-    dyn = float(np.clip(float(p.get("dyn_range", 80.0)), 20.0, 160.0))
-
-    # ── RPM curve
+    n_orig = n_channels(entry)
     info: Dict[str, Any] = {"source": source}
     try:
         if source == "tacho":
@@ -92,6 +74,36 @@ def compute_orders(entry: AudioEntry, p: Dict[str, Any], t0: Optional[float] = N
         raise OrderError(_explain(str(ex))) from None
     if rpm.size < 2 or not np.all(np.isfinite(rpm)) or np.min(rpm) <= 0:
         raise OrderError(msg("Não foi possível obter uma curva de RPM.", "No RPM curve could be obtained."))
+
+    return t_rpm, rpm, info
+
+
+def compute_orders(entry: AudioEntry, p: Dict[str, Any], t0: Optional[float] = None,
+                   t1: Optional[float] = None) -> Dict[str, Any]:
+    ch = check_channel(entry, p.get("channel", 0))
+    n_orig = n_channels(entry)
+    source = str(p.get("rpm_source", "tacho"))
+    if source not in ("tacho", "sound"):
+        raise OrderError(msg("Origem da RPM inválida (use tacômetro ou som).", "Invalid RPM source (use tacho or sound)."))
+    sec = _section(entry, t0, t1, as_float64=False)
+    e = sec.entry
+    sr = e.sample_rate
+    limits.check_budget("orders", e.duration_s, sr, audio_ram_mb())
+
+    x = _mono(e.data, ch if e.data.ndim > 1 else 0)
+    calibrated = entry.calibration_pa is not None
+    if calibrated:
+        x = x * entry.calibration_pa
+    # dB SPL re 20 uPa; uncalibrated, dBFS with 0 dBFS = a full-scale sine (RMS 1/sqrt 2), as the spectrogram view
+    ref = 20e-6 if calibrated else 1.0 / np.sqrt(2.0)
+
+    max_order = float(np.clip(float(p.get("max_order", 20.0)), 1.0, 200.0))
+    order_res = float(p.get("order_resolution", 0.125))
+    if order_res not in (1.0, 0.5, 0.25, 0.125, 0.0625):
+        raise OrderError(msg("Resolução de ordem inválida.", "Invalid order resolution."))
+    dyn = float(np.clip(float(p.get("dyn_range", 80.0)), 20.0, 160.0))
+
+    t_rpm, rpm, info = _rpm_curve(entry, e, x, p, ch, sr)
 
     # ── Maps
     try:
@@ -182,3 +194,130 @@ def _explain(text: str) -> str:
     if pt_en:
         return msg(*pt_en)
     return msg(f"Análise de ordens: {text}", f"Order analysis: {text}")
+
+
+# ── Vold-Kalman order tracking (#45, stage 3) ─────────────────────────────────────────────────────────────────────────
+
+def _vk_settings(p: Dict[str, Any]) -> tuple[List[float], float, int]:
+    orders = _parse_orders(p.get("vk_orders") or p.get("cuts", "1,2"), 200.0)
+    if not orders:
+        raise OrderError(msg("Indique ao menos uma ordem.", "Name at least one order."))
+    bw = float(p.get("vk_bandwidth", 5.0))
+    if not 0.1 <= bw <= 200.0:
+        raise OrderError(msg("Largura de banda do Vold-Kalman: de 0,1 a 200 Hz.", "Vold-Kalman bandwidth: 0.1 to 200 Hz."))
+    poles = int(p.get("vk_poles", 2))
+    if poles not in vk.POLES:
+        raise OrderError(msg("Polos do Vold-Kalman: 1 ou 2.", "Vold-Kalman poles: 1 or 2."))
+    return orders, bw, poles
+
+
+def _above_nyquist(orders: List[float], rpm: np.ndarray, bw: float, sr: int) -> List[float]:
+    top = float(np.max(rpm)) / 60.0
+    return [o for o in orders if o * top + bw / 2 >= sr / 2]
+
+
+def compute_vold_kalman(entry: AudioEntry, p: Dict[str, Any], t0: Optional[float] = None,
+                        t1: Optional[float] = None) -> Dict[str, Any]:
+    """Each order's RMS level in time and per RPM step, from its Vold-Kalman envelope (RMS = √2·|z|)."""
+    ch = check_channel(entry, p.get("channel", 0))
+    orders, bw, poles = _vk_settings(p)
+    sec = _section(entry, t0, t1, as_float64=False)
+    e = sec.entry
+    sr = e.sample_rate
+    limits.check_budget("vold_kalman", e.duration_s, sr, audio_ram_mb())
+    x = _mono(e.data, ch if e.data.ndim > 1 else 0)
+    calibrated = entry.calibration_pa is not None
+    if calibrated:
+        x = x * entry.calibration_pa
+    ref = 20e-6 if calibrated else 1.0 / np.sqrt(2.0)
+
+    t_rpm, rpm, info = _rpm_curve(entry, e, x, p, ch, sr)
+    high = _above_nyquist(orders, rpm, bw, sr)
+    if high:
+        raise OrderError(msg(f"A ordem {high[0]:g} passa da metade da taxa de amostragem nesta RPM.",
+                             f"Order {high[0]:g} goes above half the sample rate at this RPM."))
+    n = x.size
+    rev = oa.shaft_revolutions(n, sr, t_rpm, rpm)
+    hop = max(1, sr // 100)                      # one value every 10 ms
+    nb = n // hop
+    t_out = (np.arange(nb) + 0.5) * hop / sr
+    rpm_out = oa.rpm_at(t_out, t_rpm, rpm)
+    centres, step = oa.rpm_bins(rpm, p.get("rpm_step"))
+    # the zero-phase filter needs about 1/B to settle at each end of the measured RPM (before the first tachometer pulse the
+    # RPM, so the order's phase, is only held flat): those stretches stay out of the RPM steps and the overall value
+    edge = 1.0 / bw
+    inner = (t_out >= max(t_rpm[0], 0.0) + edge) & (t_out <= min(t_rpm[-1], n / sr) - edge)
+    if not np.any(inner):
+        raise OrderError(msg(f"Trecho curto demais para {bw:g} Hz: precisa de mais de {2 * edge:g} s.",
+                             f"Section too short for {bw:g} Hz: it needs more than {2 * edge:g} s."))
+
+    def blocks(ms: np.ndarray) -> np.ndarray:
+        return ms[:nb * hop].reshape(nb, hop).mean(axis=1)
+
+    out = []
+    try:
+        for o in orders:
+            z = vk.envelope(x, sr, rev, o, bw, poles)
+            ms = blocks(2.0 * (z.real ** 2 + z.imag ** 2))
+            del z
+            per_rpm = oa._bin_power(rpm_out[inner], ms[inner, None], centres, step)[:, 0]
+            out.append({"order": o, "level_db": _db_list(ms, ref, -300.0), "rpm_level_db": _db_list(per_rpm, ref, -300.0),
+                        "overall_db": _db_list(np.array([np.mean(ms[inner])]), ref, -300.0)[0]})
+    except ValueError as ex:
+        raise OrderError(_explain(str(ex))) from None
+    # the overall level over the same time as the filter's (about 1/B), not every 10 ms, which would follow each low period
+    from scipy.ndimage import uniform_filter1d
+    total = uniform_filter1d(blocks(x * x), size=max(1, int(round(edge / 0.01))), mode="nearest")
+    return {
+        "t": np.round(t_out + sec.offset_s, 3).tolist(),
+        "rpm": np.round(rpm_out, 1).tolist(),
+        "rpm_axis": np.round(centres, 1).tolist(),
+        "rpm_step": step,
+        "orders": out,
+        "total_db": _db_list(total, ref, -300.0),
+        "total_rpm_db": _db_list(oa._bin_power(rpm_out[inner], total[inner, None], centres, step)[:, 0], ref, -300.0),
+        "bandwidth": bw,
+        "poles": poles,
+        "edge_s": round(edge, 3),
+        "rpm_info": info,
+        "unit": "dB SPL" if calibrated else "dBFS",
+        "calibrated": calibrated,
+        "section": sec.span,
+        **({"channel": ch, "channel_name": channel_name(ch, n_channels(entry))} if n_channels(entry) > 1 else {}),
+    }
+
+
+def vold_kalman_data(entry: AudioEntry, p: Dict[str, Any]) -> tuple[np.ndarray, str]:
+    """A new file from the whole of `entry`: only the named orders (`mode` extract) or the file without them (remove), every
+    channel but the tachometer one (kept as it is, so the new file can be analysed again). Data in the file's own units."""
+    mode = str(p.get("mode", "extract"))
+    if mode not in ("extract", "remove"):
+        raise OrderError(msg("Modo inválido (extrair ou remover).", "Invalid mode (extract or remove)."))
+    ch = check_channel(entry, p.get("channel", 0))
+    orders, bw, poles = _vk_settings(p)
+    sr = entry.sample_rate
+    limits.check_budget("vold_kalman", entry.duration_s * max(1, n_channels(entry)), sr, audio_ram_mb())
+    x = _mono(entry.data, ch if entry.data.ndim > 1 else 0)
+    t_rpm, rpm, info = _rpm_curve(entry, entry, x, p, ch, sr)
+    high = _above_nyquist(orders, rpm, bw, sr)
+    if high:
+        raise OrderError(msg(f"A ordem {high[0]:g} passa da metade da taxa de amostragem nesta RPM.",
+                             f"Order {high[0]:g} goes above half the sample rate at this RPM."))
+    rev = oa.shaft_revolutions(x.size, sr, t_rpm, rpm)
+    tch = info.get("tacho_channel")
+    data = entry.data if entry.data.ndim > 1 else entry.data[:, None]
+    new = np.empty(data.shape, dtype=np.float32)
+    try:
+        for c in range(data.shape[1]):
+            xc = data[:, c].astype(np.float64)
+            if c == tch:
+                new[:, c] = xc
+                continue
+            part = np.zeros_like(xc)
+            for o in orders:
+                part += vk.order_signal(vk.envelope(xc, sr, rev, o, bw, poles), rev, o)
+            new[:, c] = part if mode == "extract" else xc - part
+    except ValueError as ex:
+        raise OrderError(_explain(str(ex))) from None
+    tag = ("[order_" if mode == "extract" else "[minus_order_") + "+".join(f"{o:g}" for o in orders) + "]"
+    return (new if entry.data.ndim > 1 else new[:, 0]), tag
