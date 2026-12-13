@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { Bibliography, Callout, Cite, Eq, Figure, K, P, Section, Table, UL } from './ui'
 import { AveragingDemo, BitsDemo, CalibrationDemo, FastDemo, SamplingDemo, TriggerDemo } from './daDemos'
 

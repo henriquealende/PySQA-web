@@ -1,5 +1,5 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { Download, Loader2, Scissors } from 'lucide-react'
 import { useStore } from '../../store/useStore'
 import { toast } from '../../store/useToast'

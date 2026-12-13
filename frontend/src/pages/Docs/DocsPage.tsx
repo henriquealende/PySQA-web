@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
-import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useParams } from 'react-router'
 import { BookOpen, Hammer } from 'lucide-react'
 import clsx from 'clsx'
 import { CiteContext } from './ui'

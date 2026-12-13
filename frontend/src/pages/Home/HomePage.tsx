@@ -3,7 +3,7 @@
  * quality with their reference sounds. No Plotly and no server call until a reference sound is played.
  */
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { ArrowRight, BookOpen, Github, Pause, Play, Volume2 } from 'lucide-react'
 import clsx from 'clsx'
 import { useT } from '../../i18n'

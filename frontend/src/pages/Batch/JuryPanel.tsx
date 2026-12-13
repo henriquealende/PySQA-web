@@ -3,7 +3,7 @@
  * sound is which file, fit a multiple linear regression of the scores on metric columns and save it as a user model.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { FileUp, ListChecks, Save, X } from 'lucide-react'
 import clsx from 'clsx'
 import { useStore } from '../../store/useStore'

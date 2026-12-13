@@ -4,7 +4,7 @@
  * documentation of the page, the keyboard shortcuts on Post-Processing, the language and Settings.
  */
 import { useEffect, useRef, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router'
 import { BookOpen, ChevronRight, FileAudio, Home, Keyboard, Loader2, Settings } from 'lucide-react'
 import clsx from 'clsx'
 import { useT } from '../i18n'

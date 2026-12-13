@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import { AlertTriangle, Check, ChevronDown, ChevronUp, Download, ExternalLink, Headphones, Trash2, Upload, Wand2 } from 'lucide-react'
 import clsx from 'clsx'
 import FileDropzone from '../../components/FileDropzone'
