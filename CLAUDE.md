@@ -9,6 +9,8 @@ Deployed on Render as one FastAPI service that also serves the built frontend. `
 
 - **Language.** Henrique writes in Portuguese (pt-BR): answer in Portuguese. The interface and the Documentation exist in PT and EN (both must be
   updated together); code, comments and this file are in English.
+- **Terminology in Portuguese.** *Roughness* is **flutuação rápida** (never "rugosidade"); the interface may also keep the English name "roughness".
+  This holds for answers to Henrique, the PT interface and the PT Documentation.
 - **Files on the OneDrive folder.** The Edit tool and `cat >>` have truncated files here. Change existing files with a Python read-modify-write that
   replaces an exact, unique string and aborts when it does not match exactly once (`dev-tests/edits.py` is the helper); write whole new files with a
   heredoc or a file commit. Keep each file's line endings (most are LF; `frontend/src/i18n/locales/*/plot.ts` and part of `refs.ts` have CRLF).

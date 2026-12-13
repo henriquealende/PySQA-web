@@ -10,6 +10,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Changed
+- Project notes (`CLAUDE.md`): in Portuguese, *roughness* is "flutuação rápida", never "rugosidade".
 - Home page: the big cube plays its animation on every click, like the one of the side menu (#70).
 - Frontend build (#39): Vite 5 → 8 (Rolldown), Plotly 2 → 4 (`plotly.js-cartesian-dist-min` 4.3, `react-plotly.js` 4.1). Building now needs
   Node ^20.19 or ≥ 22.12 (CI and Render use 22). Since Plotly 3 only `title: { text }` is drawn: `components/Plot.tsx` converts the short form
