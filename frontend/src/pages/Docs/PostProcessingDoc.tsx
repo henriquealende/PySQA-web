@@ -1020,7 +1020,7 @@ export default function PostProcessingDoc() {
         </Section>
       </Section>
 
-      <Section id="configuracao" title="Salvar e carregar a configuração">
+      <Section id="configuracao" title="Configuração e projeto">
         <P>
           Para repetir uma análise com os mesmos ajustes, use <K>Salvar</K> em <K>Configuração da análise</K>, na coluna da esquerda. O PySQA baixa um arquivo
           <K>.json</K> com a vista e a métrica escolhidas, o tipo de campo, a precisão da tonalidade, as opções do espectrograma, do envelope e da ponderação de 1/3 de oitava, as
@@ -1031,11 +1031,27 @@ export default function PostProcessingDoc() {
           <li><strong>Os áudios não vão no arquivo.</strong> Só os ajustes. Envie os mesmos arquivos WAV e carregue a configuração: a calibração e o trecho vão para os arquivos
             de <strong>mesmo nome</strong>. Se algum arquivo da configuração não está na lista, o PySQA avisa quantos faltam.</li>
           <li><strong>O que o arquivo não menciona fica como está.</strong> Carregar não remove uma calibração que você já tenha posto em um arquivo.</li>
-          <li><strong>O processamento não é salvo.</strong> Filtros, janelas, ponderação e ajuste de loudness geram um arquivo novo; refaça esse passo ou envie o arquivo já processado.</li>
+          <li><strong>O processamento não é salvo.</strong> Filtros, janelas, ponderação e ajuste de loudness geram um arquivo novo; refaça esse passo, envie o arquivo já processado ou salve um <strong>projeto</strong> (abaixo).</li>
           <li>Um arquivo que não é JSON, que não é do PySQA ou que foi salvo por uma versão mais nova é recusado com uma mensagem, sem alterar nada.</li>
         </UL>
         <P>
           Guarde a configuração junto com os dados do estudo e cite a versão do PySQA no método: é o que permite a outra pessoa repetir a análise.
+        </P>
+        <P>
+          <strong>Projeto (.pysqa).</strong> Para guardar o trabalho inteiro, use <K>Salvar projeto</K>, no mesmo lugar. O projeto leva a configuração acima e também
+          <strong> os arquivos</strong> (os processados como a lista de etapas que os gerou, refeitas a partir do original ao abrir), a calibração, o trecho e os canais de cada um,
+          o arquivo A e os comparados, <strong>os resultados já calculados</strong> (as métricas que apareceram na tela e o resultado do Lote, com as notas do júri). Duas opções:
+        </P>
+        <UL>
+          <li><K>Incluir os áudios</K> (padrão): o arquivo fica do tamanho dos áudios, mas abre sozinho em qualquer computador. Sem eles, o projeto guarda o nome e o tamanho de
+            cada original, e ao abrir você escolhe esses arquivos (o botão <K>Abrir</K> só fica ativo quando todos foram encontrados).</li>
+          <li><K>Incluir os resultados calculados</K> (padrão): as métricas voltam sem novo cálculo, o que poupa minutos nas métricas ECMA-418-2. Sem eles, cada métrica é calculada de novo quando aparecer.</li>
+        </UL>
+        <P>
+          <K>Abrir projeto</K> (também na tela inicial do Pós-processamento, antes de importar um áudio) <strong>substitui os arquivos da lista</strong> pelos do projeto e põe a tela
+          como estava: vista, métrica, opções, comparação, calibração, trechos, Lote. O projeto passa a ser a cópia do navegador, então recarregar a página também o mantém. É um arquivo ZIP
+          (<code>project.json</code> e a pasta <code>audio/</code>), lido só no navegador; um arquivo danificado, de outro programa ou de uma versão mais nova do PySQA é recusado sem
+          mudar nada. Os resultados guardados são os da versão que os calculou (ela aparece ao abrir): depois de atualizar o PySQA, refaça o cálculo se um número mudou no <K>CHANGELOG</K>.
         </P>
       </Section>
 

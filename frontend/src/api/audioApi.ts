@@ -2,7 +2,7 @@ import { AudioFile, WaveformData, SpectrumData, SpectrumParams, SpectrogramData,
 import { apiFetch, checkResponse, newClientId, SessionExpiredError, watched } from './http'
 import * as recovery from './recovery'
 import { useStore } from '../store/useStore'
-import { cachedFetch, invalidateAudio } from './viewCache'
+import { cachedFetch, cachedValues, invalidateAudio, seedCache } from './viewCache'
 import { binauralFor, metricChannel, selOf, viewParams } from '../utils/channelState'
 
 export { SessionExpiredError }
@@ -174,6 +174,20 @@ export function fetchMetric(
       ...(section ? { t0: section[0], t1: section[1] } : {}),
       ...(opts?.job ? { job: opts.job } : {}),
     }, s), opts?.signal)
+}
+
+/** The metric results calculated in this session and still in memory (saved in a project, issue #53). */
+export function cachedMetricResults(sessionId: string): { audioId: string; detail: string; result: MetricResult }[] {
+  const prefix = `${sessionId}|`
+  return cachedValues(prefix).flatMap(({ key, audioId, value }) => {
+    const rest = key.slice(prefix.length + audioId.length + 1)
+    return rest.startsWith('metric|') && value && typeof value === 'object' ? [{ audioId, detail: rest.slice(7), result: value as MetricResult }] : []
+  })
+}
+
+/** A metric result read from a project: the next fetchMetric with the same options gets it without asking the server. */
+export function seedMetricResult(sessionId: string, audioId: string, detail: string, result: MetricResult, size: number): void {
+  seedCache(audioId, cacheKey(sessionId, audioId, 'metric', detail), result, size)
 }
 
 /** What the server is doing and how long its calculations usually take (null if it cannot be reached). */

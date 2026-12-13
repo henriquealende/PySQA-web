@@ -13,6 +13,7 @@ interface Entry {
   done: boolean
   size: number           // rough size of the result, in bytes
   audioId: string
+  value?: unknown        // the answer, once done (a saved project carries the metric results)
 }
 
 const entries = new Map<string, Entry>()
@@ -52,6 +53,7 @@ export function cachedFetch<T>(
       ({ data, size }) => {
         created.done = true
         created.size = size
+        created.value = data
         if (entries.get(key) === created) { bytes += size; evict() }
         return data
       },
@@ -100,6 +102,22 @@ export function invalidateAudio(audioId: string): void {
     if (e.done) bytes -= e.size
     entries.delete(key)
   }
+}
+
+/** The answers already in memory whose key starts with `prefix`. */
+export function cachedValues(prefix: string): { key: string; audioId: string; value: unknown }[] {
+  const out: { key: string; audioId: string; value: unknown }[] = []
+  entries.forEach((e, key) => { if (e.done && key.startsWith(prefix)) out.push({ key, audioId: e.audioId, value: e.value }) })
+  return out
+}
+
+/** Puts an answer in memory as if it had been fetched (results read from a project file). */
+export function seedCache(audioId: string, key: string, value: unknown, size: number): void {
+  const old = entries.get(key)
+  if (old) { if (old.done) bytes -= old.size; else old.ctrl.abort() }
+  entries.set(key, { promise: Promise.resolve(value), ctrl: new AbortController(), waiters: 0, done: true, size, audioId, value })
+  bytes += size
+  evict()
 }
 
 export function clearViewCache(): void {

@@ -482,6 +482,7 @@ PySQA web/
 | Batch charts: bars per column (pass/fail), scatter metric × metric with linear fit and R², Pearson / Spearman correlation matrix (p-values, Fisher 95 % interval for r, non-significant cells faded), sortable table with rank; `Correlation` sheet in the XLSX | Done |
 | Annoyance indices (SIL, Zwicker-Fastl, More 2010, Di et al. 2016) | Done |
 | Export WAV / XLSX / CSV, each with a Metadata sheet / `#` header (app and library versions, UTC date, file, calibration, standard, parameters) | Done |
+| Project file (.pysqa): files (processed ones as their steps), set-up, comparison, calculated results and Batch in one ZIP, audio optional; opening it puts the screen back without calculating again | Done (#53) |
 | Report (HTML / PDF) of the Post-Processing view or of the Batch: results, statistics, charts drawn again on white, small tables, provenance, title, author, organisation, notes and logo; PT/EN; built in the browser | Done (#52) |
 | App version (footer, About page, `GET /api/version`) and pinned dependencies (`requirements.txt`, `requirements-lock.txt`) | Done |
 | **Validation**: reference signals of the standards against expected values, with tolerances, produced by `python dev-tests/validation.py`, run in CI and shown in the Documentation under *Validation* (`frontend/src/pages/Docs/validation.json`) | Done |

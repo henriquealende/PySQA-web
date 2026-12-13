@@ -58,3 +58,4 @@ jobs:
           node ../dev-tests/test_plot_titles.js
           node ../dev-tests/test_report.js
           node ../dev-tests/test_batch_report.js
+          node ../dev-tests/test_project.js
