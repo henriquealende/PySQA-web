@@ -10,6 +10,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Changed
+- One "Start here" card on every empty page (#84, stage 3): Post-Processing, System Analysis, Audio Preparation and Listening test show
+  the same card (title, three numbered steps, main button, drop anywhere on the card; Post-Processing also *Open project*, the listening
+  test keeps its privacy note). Documentation: the page list looks like the side menu and the repeated title is gone; Roadmap cards
+  match the other pages. No calculation changes.
 - Batch and Data Acquisition follow the same look (#84, stage 2). Batch: the summary is a row of chips (files, passed, failed, without a
   value, uncalibrated with its explanation in an "i"), the limits legend of the bar chart is two chips, the table, charts and jury panel
   are cards, section labels share one style; the jury lead text and the sorting/limits hints moved into "i" buttons. Data Acquisition:

@@ -8,6 +8,8 @@ import { getVersionInfo } from '../../api/provenance'
 import { DEFAULT_ADJECTIVES_EN, DEFAULT_ADJECTIVES_PT, JURY_EXT, JURY_FORMAT, JURY_FORMAT_VERSION, newId, validateTest, type JurySession, type JuryTest } from './model'
 import { deleteTest, listSessions, listTests, loadTest, saveTest } from './storage'
 import { downloadTestFile } from './exportJury'
+import EmptyState from '../../components/ui/EmptyState'
+import InfoTip from '../../components/ui/InfoTip'
 import Builder from './Builder'
 import Apply from './Apply'
 import Results from './Results'
@@ -127,13 +129,22 @@ export default function JuryPage() {
   return (
     <div className="flex-1 overflow-y-auto text-white" data-testid="jury-page">
       <div className="max-w-5xl mx-auto px-4 py-5 flex flex-col gap-4">
-        <header className="flex flex-col gap-1">
-          <h1 className="text-xl font-semibold">{t('jury.title')}</h1>
-          <p className="text-sm text-muted">{t('jury.intro')}</p>
-          <p className="text-xs text-muted flex items-start gap-1.5"><ShieldCheck size={14} className="text-teal shrink-0 mt-0.5" aria-hidden="true" />{t('jury.privacy')}</p>
-        </header>
+        <h1 className="sr-only">{t('jury.title')}</h1>
+        {!tests.length && !test ? (
+          <div className="flex justify-center pt-6 sm:pt-16">
+            <EmptyState testId="jury-empty" title={t('jury.emptyState.title')}
+              steps={[t('jury.emptyState.s1'), t('jury.emptyState.s2'), t('jury.emptyState.s3')]}
+              actions={<>
+                <button onClick={() => void createNew()} className="btn btn-primary"><FilePlus2 size={14} aria-hidden="true" />{t('jury.new')}</button>
+                <button onClick={() => fileInput.current?.click()} className="btn btn-secondary"><FolderOpen size={14} aria-hidden="true" />{t('jury.openFile')}</button>
+              </>}
+              note={<span className="flex items-start gap-1.5"><ShieldCheck size={14} className="text-teal shrink-0" aria-hidden="true" />{t('jury.privacy')}</span>} />
+          </div>
+        ) : (
+        <p className="text-xs text-muted flex items-start gap-1.5"><ShieldCheck size={14} className="text-teal shrink-0 mt-0.5" aria-hidden="true" />{t('jury.privacy')}<InfoTip label={t('jury.title')} testId="jury-intro">{t('jury.intro')}</InfoTip></p>
+        )}
 
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2">
+        <div className={clsx('flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2', !tests.length && !test && 'hidden')}>
           <label className="text-xs text-muted" htmlFor="jury-test">{t('jury.test')}</label>
           <select id="jury-test" value={test?.id ?? ''} onChange={(e) => void open(e.target.value)} disabled={!tests.length}
             className="bg-dark border border-field rounded px-2 py-1 text-sm min-w-[14rem]">
@@ -149,10 +160,7 @@ export default function JuryPage() {
         </div>
 
         {!test ? (
-          <div className="rounded-lg border border-dashed border-border p-8 text-center text-sm text-muted">
-            <p className="mb-3">{t('jury.empty')}</p>
-            <button onClick={() => void createNew()} className="btn btn-primary">{t('jury.new')}</button>
-          </div>
+          tests.length > 0 && <p className="text-sm text-muted text-center py-8">{t('jury.pick')}</p>
         ) : (
           <>
             <nav className="flex gap-1 border-b border-border" role="tablist">

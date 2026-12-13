@@ -101,10 +101,10 @@ export default function ProjectMenu({ variant = 'sidebar' }: { variant?: 'sideba
   const needed = (f: ProjectFile) => `${f.name}${f.size ? ` (${(f.size / 1e6).toFixed(1)} MB)` : ''}`
 
   return (
-    <div className={variant === 'empty' ? 'text-center' : 'space-y-1'}>
+    <div className={variant === 'empty' ? 'contents' : 'space-y-1'}>
       {variant === 'empty' ? (
-        <button onClick={() => inputRef.current?.click()} disabled={busy} className="inline-flex items-center gap-1.5 text-xs text-muted hover:text-white" data-testid="project-open">
-          <FolderOpen size={13} className="text-teal" aria-hidden="true" /> {t('prj.openEmpty')}
+        <button onClick={() => inputRef.current?.click()} disabled={busy} className="btn btn-secondary" title={t('prj.openEmpty')} data-testid="project-open">
+          <FolderOpen size={14} aria-hidden="true" /> {t('prj.open')} (.pysqa)
         </button>
       ) : (<>
       <p className="text-[11px] text-muted">{t('prj.label')}</p>

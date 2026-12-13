@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router'
 import { AlertTriangle, Check, ChevronDown, ChevronUp, Download, ExternalLink, Headphones, Trash2, Upload, Wand2 } from 'lucide-react'
 import clsx from 'clsx'
 import FileDropzone from '../../components/FileDropzone'
+import ImportCallout from '../../components/ImportCallout'
+import InfoTip from '../../components/ui/InfoTip'
 import { useStore } from '../../store/useStore'
 import { StepId, useAuralStore } from '../../store/useAuralStore'
 import { toast } from '../../store/useToast'
@@ -210,12 +212,9 @@ export default function AuralizationPage() {
 
   return (
     <div className="flex flex-1 overflow-hidden flex-col sm:flex-row">
+      <h1 className="sr-only">{t('aur.page.title')}</h1>
+      {files.length > 0 && (
       <aside className="flex flex-col gap-5 p-4 border-b sm:border-b-0 sm:border-r border-border overflow-y-auto shrink-0 sm:w-64 lg:w-80">
-        <div className="flex items-center gap-2 px-1 pb-1">
-          <Headphones size={18} className="text-teal" aria-hidden="true" />
-          <h1 className="text-base font-semibold">{t('aur.page.title')}</h1>
-        </div>
-        <p className="text-xs text-muted px-1">{t('aur.page.intro')}</p>
         {files.length > 0 && (
           <>
         <FileDropzone onFiles={handleFiles} disabled={uploading} highlight={false} />
@@ -225,7 +224,7 @@ export default function AuralizationPage() {
         )}
         {files.length > 0 && (
           <div className="space-y-1">
-            <p className="text-xs font-semibold text-muted">{t('aur.source.pick')}</p>
+            <p className="eyebrow flex items-center gap-1.5">{t('aur.source.pick')}<InfoTip label={t('aur.page.title')} testId="aur-intro">{t('aur.page.intro')}</InfoTip></p>
             <ul className="flex flex-col gap-1" role="radiogroup" aria-label={t('aur.source.pick')}>
               {files.map((f) => (
                 <li key={f.audio_id}>
@@ -246,20 +245,22 @@ export default function AuralizationPage() {
           </div>
         )}
       </aside>
+      )}
 
       <main className="flex-1 flex flex-col overflow-hidden">
         <div className="flex-1 overflow-y-auto">
         <div className="mx-auto max-w-5xl p-6 space-y-5">
-          <Stepper phases={[source ? 'ok' : 'on', source ? 'on' : 'off', lastRender ? 'ok' : 'off']} sourceName={source ? source.name.replace(AUDIO_EXT_RE, '') : undefined} />
+          {source && <Stepper phases={['ok', 'on', lastRender ? 'ok' : 'off']} sourceName={source.name.replace(AUDIO_EXT_RE, '')} />}
 
           {!source && (
-            <section className="mx-auto max-w-xl pt-10 space-y-4 text-center" aria-labelledby="aur-empty">
-              <h2 id="aur-empty" className="text-lg font-semibold">{t('aur.guide.emptyTitle')}</h2>
-              <FileDropzone onFiles={handleFiles} disabled={uploading} highlight={!uploading} />
-              {uploading && <p className="text-xs text-teal animate-pulse">{t('pp.page.uploading')}</p>}
-              {uploadError && <p className="text-xs text-red-400">{uploadError}</p>}
-              <p className="text-sm text-muted">{t('aur.guide.emptyHint')}</p>
-            </section>
+            <div className="pt-6 sm:pt-16">
+              <ImportCallout onFiles={handleFiles} disabled={uploading} title={t('aur.empty.title')}
+                steps={[t('aur.empty.s1'), t('aur.empty.s2'), t('aur.empty.s3')]}
+                footer={<>
+                  {uploading && <p className="text-xs text-teal animate-pulse">{t('pp.page.uploading')}</p>}
+                  {uploadError && <p className="text-xs text-red-400">{uploadError}</p>}
+                </>} />
+            </div>
           )}
 
           {source && (

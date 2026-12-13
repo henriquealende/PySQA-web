@@ -262,7 +262,8 @@ export default function PostProcessingPage() {
           <div className="flex flex-col flex-1 overflow-hidden p-2 gap-1">
             <div className="flex-1 overflow-hidden">
               {files.length === 0
-                ? <ImportCallout onFiles={handleFiles} disabled={uploading} hintLeft={false} footer={<ProjectMenu variant="empty" />} />
+                ? <ImportCallout onFiles={handleFiles} disabled={uploading} title={t('pp.empty.title')}
+                    steps={[t('pp.empty.s1'), t('pp.empty.s2'), t('pp.empty.s3')]} secondary={<ProjectMenu variant="empty" />} />
                 : <Suspense fallback={<ChartFallback />}><PlotPanel /></Suspense>}
             </div>
             {selectedFile && (
