@@ -1,4 +1,4 @@
-import { AudioFile, WaveformData, SpectrumData, SpectrumParams, SpectrogramData, OrderData, OrderParams, OctaveData, EnvelopeData, MetricResult, MetricKey, Section, ServerLoad, SpectrogramParams, EnvelopeParams, FieldType, TonalityPrecision } from '../types'
+import { AudioFile, WaveformData, SpectrumData, SpectrumParams, SpectrogramData, OrderData, OrderParams, VkData, OctaveData, EnvelopeData, MetricResult, MetricKey, Section, ServerLoad, SpectrogramParams, EnvelopeParams, FieldType, TonalityPrecision } from '../types'
 import { apiFetch, checkResponse, newClientId, SessionExpiredError, watched } from './http'
 import * as recovery from './recovery'
 import { useStore } from '../store/useStore'
@@ -125,6 +125,34 @@ export function fetchSpectrogram(
 }
 
 /** Order and RPM analysis of the file's metric channel (#45). The tachometer channel is a channel of the file; null = the last one. */
+/** The analysed channel and the RPM source of an order analysis, as query (or body) fields: shared by the maps, the
+ *  Vold-Kalman levels and the Vold-Kalman new file. */
+export function orderRpmQuery(audioId: string, params: OrderParams): Record<string, string> {
+  const q: Record<string, string> = { channel: String(metricChannel(audioId)), rpm_source: params.rpm_source }
+  if (params.rpm_source === 'tacho') {
+    const n = useStore.getState().files.find((f) => f.audio_id === audioId)?.channels ?? 1
+    q.tacho_channel = String(params.tacho_channel ?? n - 1)
+    q.ppr = String(params.ppr)
+  } else {
+    q.ref_order = String(params.ref_order)
+    q.rpm_min = String(params.rpm_min)
+    q.rpm_max = String(params.rpm_max)
+  }
+  return q
+}
+
+/** Vold-Kalman order tracking (#45 stage 3): the levels of the cut orders against time and RPM. */
+export function fetchOrderVk(sessionId: string, audioId: string, params: OrderParams, section?: Section | null, signal?: AbortSignal): Promise<VkData> {
+  const q = new URLSearchParams(orderRpmQuery(audioId, params))
+  if (params.rpm_step != null) q.set('rpm_step', String(params.rpm_step))
+  q.set('vk_orders', params.cuts.replace(/\s+/g, ''))
+  q.set('vk_bandwidth', String(params.vk_bandwidth))
+  q.set('vk_poles', String(params.vk_poles))
+  const qs = withSection(q, section).toString()
+  return cachedFetch(audioId, cacheKey(sessionId, audioId, 'ordervk', qs),
+    (s) => getJson<VkData>(sessionId, `${BASE}/${sessionId}/${audioId}/orders/vk?${qs}`, s), signal)
+}
+
 export function fetchOrders(
   sessionId: string,
   audioId: string,
@@ -132,18 +160,7 @@ export function fetchOrders(
   section?: Section | null,
   signal?: AbortSignal,
 ): Promise<OrderData> {
-  const q = new URLSearchParams()
-  q.set('channel', String(metricChannel(audioId)))
-  q.set('rpm_source', params.rpm_source)
-  if (params.rpm_source === 'tacho') {
-    const n = useStore.getState().files.find((f) => f.audio_id === audioId)?.channels ?? 1
-    q.set('tacho_channel', String(params.tacho_channel ?? n - 1))
-    q.set('ppr', String(params.ppr))
-  } else {
-    q.set('ref_order', String(params.ref_order))
-    q.set('rpm_min', String(params.rpm_min))
-    q.set('rpm_max', String(params.rpm_max))
-  }
+  const q = new URLSearchParams(orderRpmQuery(audioId, params))
   q.set('max_order', String(params.max_order))
   q.set('order_resolution', String(params.order_resolution))
   q.set('nfft', String(params.nfft))

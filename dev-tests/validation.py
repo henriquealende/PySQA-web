@@ -605,6 +605,26 @@ for _o, _a in _amps.items():
     case(G, (f"Corte da ordem {_o:g} ao longo da aceleração (pior passo)", f"Cut of order {_o:g} along the run-up (worst step)"), SRC_ORD, _sig,
          _exp, _worst, 0.1, "dB re 1", note=("Mapa de ordens por reamostragem angular, janela Hann, Δordem 0,25; entre 900 e 5700 rpm.",
                                               "Order map by angle resampling, Hann window, Δorder 0.25; from 900 to 5700 rpm."))
+# Vold-Kalman (#45 stage 3): the -3 dB band of the filter is its definition (half power at B/2 from the order), and the level
+# of each order along the same run-up
+from processing import vold_kalman as vk             # noqa: E402
+_n6 = FS * 6
+_t6 = np.arange(_n6) / FS
+_mid6 = slice(_n6 // 4, 3 * _n6 // 4)
+for _bw in (2.0, 20.0):
+    _z = vk.envelope(np.sqrt(2) * np.cos(2 * np.pi * (90 + _bw / 2) * _t6), FS, 30.0 * _t6, 3.0, _bw, 2)
+    case(G, (f"Vold-Kalman, banda {_bw:g} Hz: ganho de um tom a B/2 da ordem", f"Vold-Kalman, band {_bw:g} Hz: gain of a tone B/2 from the order"),
+         ("Definição da largura de banda de −3 dB (meia potência na borda ±B/2)", "Definition of the −3 dB bandwidth (half power at the edge ±B/2)"),
+         ("Ordem 3 a 1800 rpm (90 Hz); tom de 1 RMS em 90 + B/2 Hz; 2 polos", "Order 3 at 1800 rpm (90 Hz); tone of 1 RMS at 90 + B/2 Hz; 2 poles"),
+         -3.01, float(10 * np.log10(np.mean(2 * np.abs(_z[_mid6]) ** 2))), 0.05, "dB")
+_revv = oa.shaft_revolutions(_x.size, FS, _r["t"], _r["rpm"])
+_inv = (_t > 0.5) & (_t < _T - 0.5)
+for _o, _a in _amps.items():
+    _lv = 20 * np.log10(np.sqrt(2) * np.abs(vk.envelope(_x, FS, _revv, _o, 5.0, 2)[_inv]))
+    _exp = 20 * np.log10(_a)
+    case(G, (f"Vold-Kalman, ordem {_o:g} ao longo da aceleração (pior instante)", f"Vold-Kalman, order {_o:g} along the run-up (worst instant)"), SRC_ORD, _sig,
+         _exp, float(_lv[np.argmax(np.abs(_lv - _exp))]), 0.1, "dB re 1",
+         note=("RPM do tacômetro (1 pulso/rotação), banda 5 Hz, 2 polos; de 0,5 a 9,5 s.", "RPM from the tachometer (1 pulse/rev), band 5 Hz, 2 poles; from 0.5 to 9.5 s."))
 
 # ── Reference sounds (the library of Documentation > Validation) ──────────────
 G = "Reference sounds"
