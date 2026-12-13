@@ -218,6 +218,37 @@ def spectrogram(
     return svc.compute_spectrogram(_get(session_id, audio_id), params=params, t0=t0, t1=t1)
 
 
+@router.get("/{session_id}/{audio_id}/orders")
+def orders(
+    session_id: str, audio_id: str,
+    channel:          int   = Query(0, ge=0),                 # the analysed channel
+    rpm_source:       str   = Query("tacho"),                 # "tacho" | "sound"
+    tacho_channel:    Optional[int] = Query(None, ge=0),
+    ppr:              int   = Query(1, ge=1, le=10000),       # tachometer pulses per revolution
+    tacho_level:      Optional[float] = Query(None),          # trigger level (signal units); default: halfway low-high
+    ref_order:        float = Query(1.0, gt=0, le=200),       # order whose ridge gives the RPM (rpm_source=sound)
+    rpm_min:          float = Query(500.0, gt=0, le=200000),
+    rpm_max:          float = Query(6000.0, gt=0, le=200000),
+    max_order:        float = Query(20.0, ge=1, le=200),
+    order_resolution: float = Query(0.125),
+    nfft:             int   = Query(4096, ge=256, le=32768),
+    fmax:             Optional[float] = Query(None, gt=0),
+    rpm_step:         Optional[float] = Query(None, gt=0),
+    dyn_range:        float = Query(80.0, ge=20, le=160),
+    cuts:             str   = Query("1,2", max_length=200),
+    t0:               Optional[float] = Query(None, ge=0),
+    t1:               Optional[float] = Query(None, ge=0),
+):
+    from services.order_service import OrderError, compute_orders
+    params = dict(channel=channel, rpm_source=rpm_source, tacho_channel=tacho_channel, ppr=ppr, tacho_level=tacho_level,
+                  ref_order=ref_order, rpm_min=rpm_min, rpm_max=rpm_max, max_order=max_order,
+                  order_resolution=order_resolution, nfft=nfft, fmax=fmax, rpm_step=rpm_step, dyn_range=dyn_range, cuts=cuts)
+    try:
+        return compute_orders(_get(session_id, audio_id), params, t0=t0, t1=t1)
+    except OrderError as exc:
+        raise HTTPException(400, str(exc)) from None
+
+
 @router.get("/{session_id}/{audio_id}/octave")
 def octave(
     session_id: str, audio_id: str,

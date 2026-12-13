@@ -169,6 +169,8 @@ COST: Dict[str, Tuple[float, float]] = {
     "spectrum":             (2.0,   2.0),
     "spectrogram":          (4.0,   3.1),
     "octave":               (3.0,   1.8),
+    "orders":               (10.0,  4.5),      # order/RPM maps (#45), measured away from Render, not on it: +44 MB at 10 s, +209 at 60 s
+                                               # (3.3 MB/s, with a margin; 0.75 s for 60 s)
     "envelope":             (3.0,   3.5),
     "ipm":                  (5.0,   0.4),      # on Render: +5 MB flat from 5 to 120 s; 0.4 MB/s is the 48 kHz copy made for a 44.1 kHz file (computed, not measured)
     "sharpness_din":        (5.0,   1.2),      # stationary loudness only; on Render 100 s raised the peak by ~105 MB (it was 51, the time-varying cost)
@@ -213,6 +215,7 @@ TIME: Dict[str, Tuple[float, float]] = {
 LABELS: Dict[str, Tuple[str, str]] = {
     "spectrum": ("O espectro", "The spectrum"), "spectrogram": ("O espectrograma", "The spectrogram"),
     "octave": ("A análise em 1/3 de oitava", "The 1/3-octave analysis"),
+    "orders": ("A análise de ordens", "The order analysis"),
     "envelope": ("O envelope", "The envelope"), "ipm": ("IPM", "IPM"),
     "sharpness_din": ("Sharpness DIN 45692", "Sharpness DIN 45692"),
     "roughness_dw": ("Roughness (Daniel e Weber)", "Roughness (Daniel and Weber)"),

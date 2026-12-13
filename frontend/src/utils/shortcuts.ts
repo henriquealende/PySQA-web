@@ -39,8 +39,8 @@ export function actionFor(k: KeyInfo, target: TargetInfo, modalOpen: boolean): S
   }
 }
 
-/** The views of Time & Frequency / Spectrogram / 1/3 octave / Envelope, in the order the V key goes through them. */
-export const VIEW_CYCLE: ViewMode[] = ['normal', 'spectrogram', 'octave', 'envelope']
+/** The views of Time & Frequency / Spectrogram / 1/3 octave / Envelope / Orders, in the order the V key goes through them. */
+export const VIEW_CYCLE: ViewMode[] = ['normal', 'spectrogram', 'octave', 'envelope', 'orders']
 
 /** The next view of the cycle; with a metric open the current view is "normal" (a metric replaces the Time & Frequency view). */
 export function nextView(current: ViewMode, metricOpen: boolean): ViewMode {

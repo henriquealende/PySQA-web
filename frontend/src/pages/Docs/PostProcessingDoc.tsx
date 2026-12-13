@@ -28,7 +28,7 @@ export default function PostProcessingDoc() {
         <P>O fluxo típico de trabalho tem cinco passos:</P>
         <ol className="text-sm text-slate-200 leading-relaxed list-decimal pl-5 flex flex-col gap-1 max-w-[72ch]">
           <li><strong>Importar:</strong> arraste arquivos WAV ou FLAC para a área de importação ou clique para escolher. É possível enviar vários de uma vez.</li>
-          <li><strong>Escolher a vista:</strong> Tempo e frequência (forma de onda + espectro), Espectrograma, 1/3 de oitava ou Envelope. Para uma métrica psicoacústica, escolha-a em <K>Métrica</K>.</li>
+          <li><strong>Escolher a vista:</strong> Tempo e frequência (forma de onda + espectro), Espectrograma, 1/3 de oitava, Envelope ou Ordens (RPM). Para uma métrica psicoacústica, escolha-a em <K>Métrica</K>.</li>
           <li><strong>Processar (opcional):</strong> o botão de edição de cada arquivo abre filtros, janelas, ponderações e ajuste de loudness. O resultado vira um <em>novo arquivo</em>; o original nunca é alterado.</li>
           <li><strong>Comparar e analisar em lote:</strong> sobreponha até oito arquivos (<K>Comparar com</K>, com o modo Δ) ou use <K>Lote</K> para calcular várias métricas em vários arquivos.</li>
           <li><strong>Exportar:</strong> WAV, planilha (XLSX), tabela (CSV) ou relatório (HTML / PDF).</li>
@@ -78,7 +78,7 @@ export default function PostProcessingDoc() {
           rows={[
             [<K>Espaço</K>, 'Toca / pausa o arquivo ouvido (com um botão em foco, o Espaço aperta o botão).'],
             [<><K>←</K> <K>→</K></>, 'Arquivo anterior / seguinte da lista. Nas pontas, nada muda.'],
-            [<K>V</K>, 'Próxima vista: Tempo e frequência, Espectrograma, 1/3 de oitava, Envelope e de volta. Com uma métrica aberta, vai ao Espectrograma.'],
+            [<K>V</K>, 'Próxima vista: Tempo e frequência, Espectrograma, 1/3 de oitava, Envelope, Ordens e de volta. Com uma métrica aberta, vai ao Espectrograma.'],
             [<K>M</K>, 'Vai ao seletor de métrica (abre o painel lateral, se estiver fechado).'],
             [<K>C</K>, 'Liga / desliga o modo Δ vs A. Precisa de pelo menos um arquivo comparado.'],
             [<K>Esc</K>, 'Limpa o trecho do arquivo selecionado e os marcadores dos gráficos. Dentro de uma caixa, desiste do valor; num menu, fecha.'],
@@ -102,6 +102,7 @@ export default function PostProcessingDoc() {
             ['Espectrograma', 'Como o espectro muda no tempo', 'NFFT, sobreposição, janela, mapa de cores, escala, fmáx., faixa dinâmica'],
             ['1/3 de oitava', 'Nível por banda de 1/3 de oitava (31 bandas)', 'Ponderação Z (nenhuma) ou A'],
             ['Envelope', 'Contorno de amplitude do sinal e seu espectro', 'Suavização (ms), filtro passa-baixa (Hz)'],
+            ['Ordens (RPM)', 'RPM de um tacômetro ou do próprio som; mapas RPM × ordem e RPM × frequência; cortes de ordem', 'Origem da RPM, pulsos/rotação, ordens a cortar, resolução de ordem, passo de RPM'],
             ['Comparar com', 'Sobrepõe até 8 arquivos ao selecionado (A), com cores fixas, modo Δ e escuta A/B/1–8', 'Os arquivos de análise carregados'],
             ['Filtragem', 'Passa-baixa, passa-alta, passa-banda, rejeita-banda, equalizador de 1/3 de oitava, entalhe harmônico', 'Frequências de corte, ordem, Q, ganhos'],
             ['Janelamento', 'Multiplica um trecho por uma janela (Retangular, Hanning, Hamming, Blackman, Bartlett, Kaiser)', 'Início, fim, tipo'],
@@ -325,6 +326,31 @@ export default function PostProcessingDoc() {
             <li><strong>LPF (Hz):</strong> filtro passa-baixa opcional de 4ª ordem sobre o envelope, aplicado nos dois sentidos.</li>
             <li>O <strong>espectro do envelope</strong> mostra em que frequências o volume oscila (as frequências de modulação).</li>
           </UL>
+        </Section>
+
+        <Section id="v-ordens" title="Análise de ordens (RPM)" level={3}>
+          <P>
+            Em máquinas rotativas (motores, compressores, ventiladores, engrenagens) boa parte do som acompanha a rotação. Uma{' '}
+            <strong>ordem</strong> é um múltiplo da frequência de rotação do eixo: a ordem <em>k</em> a <em>n</em> rpm está em{' '}
+            <em>k</em>·<em>n</em>/60 Hz (a ordem 2 de um motor a 3000 rpm está em 100 Hz). A vista <K>Ordens</K> mostra quatro gráficos.
+          </P>
+          <UL>
+            <li><strong>RPM × ordem:</strong> o sinal é reamostrado em passos constantes de ângulo do eixo (o ângulo é a integral da curva de RPM), cortado em blocos de 1/Δordem rotações com 50 % de sobreposição e janela Hann. Cada ordem fica numa linha reta, mesmo numa aceleração rápida, sem o espalhamento de um espectro comum <Cite ids={['fyfe1997']} />. Antes da reamostragem um passa-baixa retira o que dobraria sobre as ordens na menor rotação; onde isso cortou uma ordem alta em alta rotação, a célula fica vazia.</li>
+            <li><strong>RPM × frequência:</strong> o espectro (Hann, NFFT) de cada quadro, colocado na RPM média do quadro; quadros do mesmo passo de RPM são promediados em potência. As ordens cortadas aparecem como retas pontilhadas.</li>
+            <li><strong>Cortes de ordem:</strong> o nível RMS de cada ordem escolhida em função da RPM (potência da linha da ordem e das duas vizinhas, dividida pela largura de banda de ruído da janela: exato para uma ordem sobre uma linha, −0,1 dB a meia linha), com o nível global tracejado. Ordens a menos de três linhas uma da outra (3 × Δordem) vazam uma no corte da outra; o resumo avisa, e uma resolução mais fina resolve. A resolução padrão é 0,125 ordem (blocos de 8 rotações), e uma ordem a cortar precisa cair numa linha (um múltiplo da resolução).</li>
+            <li><strong>RPM × tempo:</strong> a curva de RPM usada, para conferir.</li>
+          </UL>
+          <P>A RPM pode vir de duas fontes, escolhidas na engrenagem:</P>
+          <UL>
+            <li><strong>Tacômetro:</strong> um canal do próprio arquivo com pulsos (sensor óptico, magnético, encoder). As bordas de subida são detectadas com histerese (dois níveis, a meio caminho entre os estados baixo e alto do sinal), o instante de cada uma é interpolado entre amostras, e a RPM = 60/(Δt · pulsos por rotação) sai uma vez por rotação. Um pulso perdido ou extra (intervalo que foge mais de 20 % da mediana dos vizinhos) é ignorado e contado no resumo.</li>
+            <li><strong>Pelo som:</strong> sem tacômetro, a RPM é a crista de uma ordem que você indica (por exemplo a ordem 2 de um motor de 4 cilindros a 4 tempos) dentro de uma faixa de RPM. A crista é seguida quadro a quadro pelo caminho de maior nível com penalidade para saltos, como nos métodos sem tacômetro baseados no espectrograma <Cite ids={['peeters2019']} />. A ordem escolhida deve ser a mais forte da faixa: se outra ordem for mais forte, a RPM sai multiplicada pela razão entre elas. O aviso <em>Crista fraca</em> aparece quando a crista mal se destaca do ruído, <em>Saltos na RPM</em> quando a RPM se afasta da tendência mais de 10 % entre dois quadros (a crista trocou de ordem) e <em>RPM no limite da faixa</em> quando ela fica presa num extremo da faixa (ordem errada ou faixa que não contém a rotação); confira sempre o gráfico RPM × tempo. Cada quadro dura algumas décimas de segundo, então numa mudança muito brusca de rotação (milhares de rpm por segundo) a crista erra nas quinas: nesses casos prefira o tacômetro.</li>
+          </UL>
+          <P>
+            Os níveis estão em dB SPL com o arquivo calibrado (dBFS sem calibração), como no espectrograma. A análise usa o canal das
+            métricas e um arquivo por vez (o A). A exportação traz os cortes, o mapa de ordens e a curva de RPM. A validação com uma
+            aceleração sintética de RPM conhecida está em <em>Documentação &gt; Validação</em>. Ainda não há métricas psicoacústicas
+            em função da RPM nem o filtro de Vold-Kalman (próximas etapas).
+          </P>
         </Section>
 
         <Section id="v-comparar" title="Comparar vários arquivos" level={3}>

@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { AudioFile, ViewMode, MetricKey, FieldType, TonalityPrecision, Section, SpectrogramParams, SpectrumParams, EnvelopeParams, BatchLimit, BatchModel, BatchResult } from '../types'
+import { AudioFile, ViewMode, MetricKey, FieldType, TonalityPrecision, Section, SpectrogramParams, OrderParams, SpectrumParams, EnvelopeParams, BatchLimit, BatchModel, BatchResult } from '../types'
 import type { LoudnessMethod, BatchStat } from '../types'
 import { forgetSession, recordChannels } from '../api/recovery'
 import { clearViewCache } from '../api/viewCache'
@@ -7,6 +7,11 @@ import { isAnalysis } from '../utils/fileRoles'
 import { MAX_COMPARED_FILES } from '../utils/compare'
 import type { ChannelSel } from '../utils/channels'
 import type { BatchJury } from '../pages/Batch/jury'
+
+export const DEFAULT_ORDERS: OrderParams = {
+  rpm_source: 'sound', tacho_channel: null, ppr: 1, ref_order: 1, rpm_min: 500, rpm_max: 6000,
+  max_order: 20, order_resolution: 0.125, nfft: 4096, fmax: null, rpm_step: null, dyn_range: 80, cuts: '1, 2', cmap: 'magma',
+}
 
 const DEFAULT_SPECTROGRAM: SpectrogramParams = {
   nfft: 2048,
@@ -45,6 +50,7 @@ interface AppState {
   octaveWeighting: string
   loudnessMethod: LoudnessMethod                  // headline of the ISO 532-1 loudness: stationary N or N5 (time-varying)
   spectrogramParams: SpectrogramParams
+  orderParams: OrderParams
   spectrumParams: SpectrumParams
   envelopeParams: EnvelopeParams
   calibrations: Record<string, number | null>  // audio_id → sensitivity_mv_pa
@@ -89,6 +95,7 @@ interface AppState {
   setBatchStats: (s: Record<string, BatchStat>) => void
   setBatchStat: (metric: string, stat: BatchStat) => void
   setSpectrogramParams: (p: Partial<SpectrogramParams>) => void
+  setOrderParams: (p: Partial<OrderParams>) => void
   setSpectrumParams: (p: Partial<SpectrumParams>) => void
   setEnvelopeParams: (p: Partial<EnvelopeParams>) => void
   setCalibration: (audioId: string, mVPa: number | null, fsVoltage?: number) => void
@@ -139,6 +146,7 @@ export const useStore = create<AppState>((set, get) => ({
   loudnessMethod: 'timevarying',
   batchStats: {},
   spectrogramParams: DEFAULT_SPECTROGRAM,
+  orderParams: DEFAULT_ORDERS,
   spectrumParams: DEFAULT_SPECTRUM,
   envelopeParams: DEFAULT_ENVELOPE,
   calibrations: {},
@@ -202,6 +210,7 @@ export const useStore = create<AppState>((set, get) => ({
   setBatchStats: (batchStats) => set({ batchStats }),
   setBatchStat: (metric, stat) => set((s) => ({ batchStats: { ...s.batchStats, [metric]: stat } })),
   setSpectrogramParams: (p) => set((s) => ({ spectrogramParams: { ...s.spectrogramParams, ...p } })),
+  setOrderParams: (p) => set((s) => ({ orderParams: { ...s.orderParams, ...p } })),
   setSpectrumParams: (p) => set((s) => ({ spectrumParams: { ...s.spectrumParams, ...p } })),
   setEnvelopeParams: (p) => set((s) => ({ envelopeParams: { ...s.envelopeParams, ...p } })),
   setCalibration: (audioId, mVPa, fsVoltage = 1) => set((s) => ({

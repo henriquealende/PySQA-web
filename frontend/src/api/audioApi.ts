@@ -1,4 +1,4 @@
-import { AudioFile, WaveformData, SpectrumData, SpectrumParams, SpectrogramData, OctaveData, EnvelopeData, MetricResult, MetricKey, Section, ServerLoad, SpectrogramParams, EnvelopeParams, FieldType, TonalityPrecision } from '../types'
+import { AudioFile, WaveformData, SpectrumData, SpectrumParams, SpectrogramData, OrderData, OrderParams, OctaveData, EnvelopeData, MetricResult, MetricKey, Section, ServerLoad, SpectrogramParams, EnvelopeParams, FieldType, TonalityPrecision } from '../types'
 import { apiFetch, checkResponse, newClientId, SessionExpiredError, watched } from './http'
 import * as recovery from './recovery'
 import { useStore } from '../store/useStore'
@@ -122,6 +122,38 @@ export function fetchSpectrogram(
   const qs = withSection(q, section).toString()
   return cachedFetch(audioId, cacheKey(sessionId, audioId, 'spectrogram', qs),
     (s) => getJson<SpectrogramData>(sessionId, `${BASE}/${sessionId}/${audioId}/spectrogram${qs ? '?' + qs : ''}`, s), signal)
+}
+
+/** Order and RPM analysis of the file's metric channel (#45). The tachometer channel is a channel of the file; null = the last one. */
+export function fetchOrders(
+  sessionId: string,
+  audioId: string,
+  params: OrderParams,
+  section?: Section | null,
+  signal?: AbortSignal,
+): Promise<OrderData> {
+  const q = new URLSearchParams()
+  q.set('channel', String(metricChannel(audioId)))
+  q.set('rpm_source', params.rpm_source)
+  if (params.rpm_source === 'tacho') {
+    const n = useStore.getState().files.find((f) => f.audio_id === audioId)?.channels ?? 1
+    q.set('tacho_channel', String(params.tacho_channel ?? n - 1))
+    q.set('ppr', String(params.ppr))
+  } else {
+    q.set('ref_order', String(params.ref_order))
+    q.set('rpm_min', String(params.rpm_min))
+    q.set('rpm_max', String(params.rpm_max))
+  }
+  q.set('max_order', String(params.max_order))
+  q.set('order_resolution', String(params.order_resolution))
+  q.set('nfft', String(params.nfft))
+  if (params.fmax != null) q.set('fmax', String(params.fmax))
+  if (params.rpm_step != null) q.set('rpm_step', String(params.rpm_step))
+  q.set('dyn_range', String(params.dyn_range))
+  q.set('cuts', params.cuts.replace(/\s+/g, ''))
+  const qs = withSection(q, section).toString()
+  return cachedFetch(audioId, cacheKey(sessionId, audioId, 'orders', qs),
+    (s) => getJson<OrderData>(sessionId, `${BASE}/${sessionId}/${audioId}/orders?${qs}`, s), signal)
 }
 
 export function fetchOctave(

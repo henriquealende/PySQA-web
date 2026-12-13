@@ -30,7 +30,7 @@ check('the listening keys (A, B, 1-8) are free for the player', ['a', 'A', 'b', 
 check('other keys do nothing', ['x', 'Enter', 'Tab', 'ArrowUp', 'ArrowDown', 'F1', 'p', 'h'].every(k => act(k) === null))
 
 // View cycle
-check('V cycles Time & Frequency -> Spectrogram -> 1/3 octave -> Envelope -> Time & Frequency', JSON.stringify(VIEW_CYCLE.map((v, i) => nextView(v, false))) === JSON.stringify(['spectrogram', 'octave', 'envelope', 'normal']))
+check('V cycles Time & Frequency -> Spectrogram -> 1/3 octave -> Envelope -> Orders -> Time & Frequency', JSON.stringify(VIEW_CYCLE.map((v, i) => nextView(v, false))) === JSON.stringify(['spectrogram', 'octave', 'envelope', 'orders', 'normal']))
 check('with a metric open V goes to the Spectrogram (the metric counts as the Time & Frequency slot)', nextView('normal', true) === 'spectrogram' && nextView('envelope', true) === 'spectrogram')
 
 // Files

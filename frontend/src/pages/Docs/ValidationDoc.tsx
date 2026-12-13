@@ -48,6 +48,7 @@ const GROUPS: Record<string, { pt: string; en: string }> = {
   'Binaural ECMA-418-2': { pt: 'Binaural ECMA-418-2', en: 'Binaural ECMA-418-2' },
   'TNR and PR (ECMA-74)': { pt: 'TNR e PR (ECMA-74)', en: 'TNR and PR (ECMA-74)' },
   'Speech Intelligibility Index (ANSI S3.5)': { pt: 'Índice de inteligibilidade de fala (ANSI S3.5)', en: 'Speech Intelligibility Index (ANSI S3.5)' },
+  'Order analysis': { pt: 'Análise de ordens', en: 'Order analysis' },
   'Reference sounds': { pt: 'Biblioteca de sons de referência', en: 'Library of reference sounds' },
 }
 
