@@ -26,7 +26,9 @@ async def lifespan(app: FastAPI):
     start_janitor()
     yield
 
-app = FastAPI(title="PySQA Web API", version=__version__, lifespan=lifespan)
+# The API docs live under /api so that /docs (and /redoc) reach the SPA: /docs/:page is the app's Documentation (#90).
+app = FastAPI(title="PySQA Web API", version=__version__, lifespan=lifespan,
+              docs_url="/api/docs", redoc_url="/api/redoc", openapi_url="/api/openapi.json")
 
 # The site and its API share one origin (FastAPI serves the built frontend; the Vite dev server proxies /api), so the browser
 # needs no CORS for them. Other origins are refused unless listed in PYSQA_CORS_ORIGINS (comma-separated, e.g.

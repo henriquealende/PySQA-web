@@ -248,7 +248,7 @@ What the script does on first run:
 2. Installs all dependencies from `backend/requirements.txt`
 3. Starts the FastAPI server on **http://localhost:8000**
 
-Interactive API docs available at **http://localhost:8000/docs**
+Interactive API docs available at **http://localhost:8000/api/docs**
 
 ---
 

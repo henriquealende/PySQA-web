@@ -45,9 +45,13 @@ r = client.get("/favicon.svg")
 check("normal file served", r.status_code == 200 and "FAVICON_MARKER" in r.text)
 r = client.get("/assets/app.js")
 check("/assets mount works", r.status_code == 200 and "ASSET_MARKER" in r.text)
-for route in ("/", "/post-processing", "/docs/m-loudness"):
+for route in ("/", "/post-processing", "/docs", "/docs/m-loudness", "/redoc"):
     r = client.get(route)
     check(f"SPA route {route}", r.status_code == 200 and "INDEX_MARKER" in r.text)
+r = client.get("/api/docs")
+check("API docs moved to /api/docs (#90)", r.status_code == 200 and "swagger" in r.text.lower())
+r = client.get("/api/openapi.json")
+check("OpenAPI schema at /api/openapi.json", r.status_code == 200 and r.json().get("info", {}).get("title") == "PySQA Web API")
 
 attacks = [
     "/..%2F..%2Fbackend%2Fmain.py",
