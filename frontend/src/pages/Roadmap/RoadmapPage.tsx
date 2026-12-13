@@ -36,7 +36,7 @@ function PhaseCard({ phase, live }: { phase: Phase; live: Map<number, LiveIssue>
   const p = progress(phase.items, phase.status, live)
   const pct = p.total ? Math.round((100 * p.done) / p.total) : 0
   return (
-    <article className="rounded-lg border border-border bg-surface p-4 flex flex-col gap-3" data-testid={`phase-${phase.id}`}>
+    <article className="rounded-xl border border-border bg-surface p-4 flex flex-col gap-3" data-testid={`phase-${phase.id}`}>
       <header className="flex flex-wrap items-center gap-2">
         <h3 className="text-base font-semibold text-white">{phase.title[lang]}</h3>
         <span className={clsx('text-[11px] px-2 py-0.5 rounded-full border', PHASE_BADGE[phase.status])}>{t(`rm.phase.${phase.status}`)}</span>
@@ -109,7 +109,7 @@ export default function RoadmapPage() {
           <nav aria-label={t('docs.onThisPage')} className="flex flex-wrap gap-2">
             {sections.map((s) => (
               <a key={s.id} href={`#${s.id}`} onClick={(e) => { e.preventDefault(); document.getElementById(s.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}
-                className="text-xs px-3 py-1.5 rounded-md border border-field bg-panel hover:border-teal">{s.title}</a>
+                className="text-xs px-3 py-1.5 rounded-full border border-border text-slate-300 hover:border-teal hover:text-white transition-colors">{s.title}</a>
             ))}
           </nav>
           <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
@@ -150,7 +150,7 @@ export default function RoadmapPage() {
           <p className="text-sm text-muted">{t('rm.today.help')}</p>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {MODULES.map((m) => (
-              <article key={m.id} className="rounded-lg border border-border bg-surface p-4 flex flex-col gap-2">
+              <article key={m.id} className="rounded-xl border border-border bg-surface p-4 flex flex-col gap-2">
                 <h3 className="text-base font-semibold"><Link to={m.to} className="hover:text-teal">{t(m.label)}</Link></h3>
                 <ul className="list-disc pl-5 flex flex-col gap-1 text-sm text-slate-300 marker:text-teal">
                   {m.features.map((f, i) => <li key={i}>{f[lang]}</li>)}
@@ -167,7 +167,7 @@ export default function RoadmapPage() {
           </div>
         </section>
 
-        <section id="registrar" className="flex flex-col gap-3 scroll-mt-4 rounded-lg border border-teal/40 bg-teal/5 p-4">
+        <section id="registrar" className="flex flex-col gap-3 scroll-mt-4 rounded-xl border border-teal/40 bg-teal/5 p-4">
           <h2 className="text-lg font-semibold">{t('rm.how.title')}</h2>
           <p className="text-sm text-slate-300 max-w-[75ch]">{t('rm.how.text')}</p>
           <div className="flex flex-wrap gap-3 text-sm">

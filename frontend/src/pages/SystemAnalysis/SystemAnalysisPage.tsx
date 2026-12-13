@@ -415,15 +415,14 @@ export default function SystemAnalysisPage() {
         <div className="flex-1 min-h-0 p-2 flex flex-col gap-2 lg:overflow-y-auto">
           {!result && !error && channels.length === 0 && (
             <div className="flex flex-col flex-1 min-h-[320px]">
-              <div className="flex-1 min-h-0">
-                <ImportCallout onFiles={(l) => { void s.addFiles(l) }} disabled={loading} hintLeft={false}
-                  title={t('sa.page.calloutTitle')} what={t('sa.page.calloutWhat')} extensions={FRF_EXTENSIONS} />
-              </div>
-              <label className="flex items-center justify-center gap-2 pb-4 text-[11px] text-muted" title={t('sa.page.csvFsTitle')}>
-                {t('sa.page.csvFs')}
-                <input type="number" className={clsx(num, '!w-28')} placeholder={t('sa.page.csvFsPlaceholder')} value={s.csvFs}
-                  onChange={(e) => s.setCsvFs(e.target.value)} />
-              </label>
+              <ImportCallout onFiles={(l) => { void s.addFiles(l) }} disabled={loading}
+                title={t('sa.empty.title')} steps={[t('sa.empty.s1'), t('sa.empty.s2'), t('sa.empty.s3')]} extensions={FRF_EXTENSIONS}
+                footer={
+                  <label className="flex items-center justify-center gap-2 text-[11px] text-muted" title={t('sa.page.csvFsTitle')}>
+                    {t('sa.page.csvFs')}
+                    <input type="number" className={clsx(num, '!w-28')} placeholder={t('sa.page.csvFsPlaceholder')} value={s.csvFs}
+                      onChange={(e) => s.setCsvFs(e.target.value)} />
+                  </label>} />
             </div>
           )}
           {!result && !error && channels.length > 0 && (

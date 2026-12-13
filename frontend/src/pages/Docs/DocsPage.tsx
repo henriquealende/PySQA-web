@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useParams } from 'react-router'
-import { BookOpen, Hammer } from 'lucide-react'
+import { Hammer } from 'lucide-react'
 import clsx from 'clsx'
 import { CiteContext } from './ui'
 import { AURALIZATION_TOC, DATA_ACQUISITION_TOC, JURY_TOC, POST_PROCESSING_TOC, SYSTEM_ANALYSIS_TOC, VALIDATION_TOC } from './tocs'
@@ -109,8 +109,8 @@ export default function DocsPage() {
 
   const pageLinks = PAGES.map((p) => (
     <Link key={p.key} to={`/docs/${p.key}`} aria-current={p.key === page ? 'page' : undefined}
-      className={clsx('flex items-center gap-2 px-3 py-2 rounded-md border text-sm font-medium transition-colors',
-        p.key === page ? 'bg-teal/15 border-teal/60 text-teal' : 'bg-panel border-field text-white hover:border-teal')}>
+      className={clsx('flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors',
+        p.key === page ? 'bg-teal/15 text-teal font-medium' : 'text-slate-300 hover:text-white hover:bg-panel')}>
       {t(p.label)}
       {!p.ready && <span className="ml-auto text-[11px] text-muted font-normal">{t('docs.soon')}</span>}
     </Link>
@@ -131,18 +131,13 @@ export default function DocsPage() {
 
       {/* ── Left column: pages and table of contents ── */}
       <aside className="shrink-0 lg:w-80 lg:border-r border-border p-4 flex flex-col gap-5 lg:overflow-y-auto" aria-label={t('docs.indexLabel')}>
-        <div className="flex items-center gap-2 px-1">
-          <BookOpen size={18} className="text-teal" aria-hidden="true" />
-          <span className="text-base font-semibold">{t('nav.docs')}</span>
-        </div>
-
         {/* narrow screens: only the current page shows; the list opens on demand */}
         <details className="lg:hidden rounded-md border border-field bg-panel">
           <summary className="px-3 py-2 text-sm font-medium cursor-pointer select-none">{t('nav.pages')} · <span className="text-teal">{t(current.label)}</span></summary>
           <nav aria-label={t('docs.pagesLabel')} className="flex flex-col gap-1 p-1">{pageLinks}</nav>
         </details>
         <nav aria-label={t('docs.pagesLabel')} className="hidden lg:flex flex-col gap-1">
-          <p className="text-xs font-semibold text-muted px-1">{t('nav.pages')}</p>
+          <p className="eyebrow px-1 mb-1">{t('nav.pages')}</p>
           {pageLinks}
         </nav>
 
@@ -154,7 +149,7 @@ export default function DocsPage() {
               <nav aria-label={t('docs.onThisPage')} className="flex flex-col gap-0.5 p-1">{tocLinks}</nav>
             </details>
             <nav aria-label={t('docs.onThisPage')} className="hidden lg:flex flex-col gap-0.5">
-              <p className="text-xs font-semibold text-muted px-1 mb-1">{t('docs.onThisPage')}</p>
+              <p className="eyebrow px-1 mb-1">{t('docs.onThisPage')}</p>
               {tocLinks}
             </nav>
           </>
