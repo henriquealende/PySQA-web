@@ -148,6 +148,7 @@ export function fetchOrderVk(sessionId: string, audioId: string, params: OrderPa
   q.set('vk_orders', params.cuts.replace(/\s+/g, ''))
   q.set('vk_bandwidth', String(params.vk_bandwidth))
   q.set('vk_poles', String(params.vk_poles))
+  q.set('vk_joint', String(params.vk_joint !== false))
   const qs = withSection(q, section).toString()
   return cachedFetch(audioId, cacheKey(sessionId, audioId, 'ordervk', qs),
     (s) => getJson<VkData>(sessionId, `${BASE}/${sessionId}/${audioId}/orders/vk?${qs}`, s), signal)

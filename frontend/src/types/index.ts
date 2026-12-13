@@ -69,6 +69,7 @@ export interface OrderParams {
   cmap: string
   vk_bandwidth: number             // Vold-Kalman -3 dB bandwidth (full width), Hz
   vk_poles: 1 | 2
+  vk_joint: boolean                // extract the orders together (else one at a time)
 }
 
 /** Vold-Kalman order tracking (#45 stage 3): each order's RMS level every 10 ms and per RPM step (GET .../orders/vk). */
@@ -82,6 +83,9 @@ export interface VkData {
   total_rpm_db: (number | null)[]
   bandwidth: number
   poles: number
+  joint: boolean                   // the orders were extracted together
+  sweeps: number                   // Gauss-Seidel sweeps of the joint extraction (1 when one at a time)
+  converged: boolean
   edge_s: number
   unit: string
   calibrated: boolean

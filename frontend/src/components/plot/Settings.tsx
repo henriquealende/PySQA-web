@@ -125,6 +125,13 @@ export function OrderSettings({ params, nChannels, onChange }: { params: OrderPa
           {[1, 2, 5, 10, 20, 50].map((v) => <option key={v} value={v}>{v} Hz</option>)}
         </select>
       </LabeledRow>
+      <LabeledRow label={t('ord.set.vkJoint')}>
+        <select className={selectCls} value={params.vk_joint === false ? 'single' : 'joint'} data-testid="ord-vk-joint"
+          onChange={(e) => onChange({ vk_joint: e.target.value === 'joint' })}>
+          <option value="joint">{t('ord.set.vkJointYes')}</option>
+          <option value="single">{t('ord.set.vkJointNo')}</option>
+        </select>
+      </LabeledRow>
       <LabeledRow label={t('ord.set.vkPoles')}>
         <select className={selectCls} value={params.vk_poles} onChange={(e) => onChange({ vk_poles: Number(e.target.value) as 1 | 2 })}>
           <option value={1}>1</option>

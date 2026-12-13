@@ -79,6 +79,22 @@ far4 = (np.abs(1000 + 500 * t - 2250) > 300) & (t > 0.5) & (t < T - 0.5)      # 
 e4 = db(2 * np.abs(z4[far4]) / 0.3)
 check("run-up, order 4: within 0.1 dB away from its crossing", np.max(np.abs(e4)) < 0.1, np.max(np.abs(e4)))
 
+# ── Joint extraction: orders 4 and 4.5 from 300 rpm (2.5 Hz apart, inside a 5 Hz band) to 3300 rpm
+rpmj = 300 + 300 * t
+revj = np.cumsum(rpmj / 60) / FS
+ampsj = {4.0: 0.5, 4.5: 0.3}
+xj = sum(a * np.cos(2 * np.pi * o * revj + 0.7 * o) for o, a in ampsj.items()) + 0.01 * np.random.default_rng(3).standard_normal(n)
+okj = (t > 1) & (t < T - 1)
+single = max(np.max(np.abs(db(2 * np.abs(vk.envelope(xj, FS, revj, o, 5.0)[okj]) / a))) for o, a in ampsj.items())
+envs = {}
+fit, sigs, sweeps, change = vk.joint(xj, FS, revj, list(ampsj), 5.0, 2, on_envelope=lambda k, z: envs.__setitem__(k, z))
+jointe = max(np.max(np.abs(db(2 * np.abs(envs[k][okj]) / a))) for k, a in enumerate(ampsj.values()))
+check(f"close orders, one at a time: they leak into each other ({single:.2f} dB)", single > 1.0)
+check(f"close orders, joint: within 0.05 dB ({jointe:.3f} dB, {sweeps} sweeps)", jointe < 0.05 and sweeps <= 12 and change <= 5e-3, (jointe, sweeps, change))
+check("joint: the sum of the order signals is returned", np.allclose(fit, sigs.astype(float).sum(axis=0), atol=1e-5))
+fit1, _, sw1, _ = vk.joint(xj, FS, revj, [4.0], 5.0, 2)
+check("joint with one order: one pass, the single-order result", sw1 == 1 and np.allclose(fit1, vk.order_signal(vk.envelope(xj, FS, revj, 4.0, 5.0), revj, 4.0)))
+
 # ── Routes: upload signal + tachometer (orders 1, 2 and 4.5 of RMS 1, 0.5, 0.25, written at 1/4)
 AMPS = {1.0: 1.0, 2.0: 0.5, 4.5: 0.25}
 rpm = 600 + 540 * t
@@ -102,6 +118,11 @@ for o in d.get("orders", []):
     check(f"order {o['order']:g}: every RPM step within 0.1 dB", lv.size > 20 and np.max(np.abs(lv - w)) < 0.1, np.max(np.abs(lv - w)))
 check("levels every 10 ms, one RPM per point", len(d["t"]) == len(d["rpm"]) == len(d["orders"][0]["level_db"]) == int(T * 100), len(d["t"]))
 check("unit dBFS and the bandwidth echoed", d["unit"] == "dBFS" and d["bandwidth"] == 5 and d["poles"] == 2)
+check("joint by default, with its sweeps", d["joint"] is True and 1 < d["sweeps"] <= 12 and d["converged"] is True, (d.get("joint"), d.get("sweeps")))
+d1 = client.get(f"/api/audio/{sess}/{aid}/orders/vk", params={"tacho_channel": 1, "vk_orders": "2,4.5", "vk_joint": "false"}).json()
+check("vk_joint=false: one at a time, one pass", d1["joint"] is False and d1["sweeps"] == 1)
+d2 = client.get(f"/api/audio/{sess}/{aid}/orders/vk", params={"tacho_channel": 1, "vk_orders": "2"}).json()
+check("one order: never joint", d2["joint"] is False)
 
 sec = client.get(f"/api/audio/{sess}/{aid}/orders/vk", params={"tacho_channel": 1, "vk_orders": "2", "t0": 4, "t1": 8}).json()
 check("a section: time starts at its beginning", abs(sec["t"][0] - 4.005) < 1e-3 and abs(sec["orders"][0]["overall_db"] - want[2.0]) < 0.05, sec["t"][:1])

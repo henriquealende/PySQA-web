@@ -203,7 +203,7 @@ async function buildSheetsFor(req: ExportRequest, one: ExportFile | null = null)
         { id: 'rpm', name: tr('pp.export.sheetRpm'), columns: { [tr('pp.export.colTime')]: d.rpm_curve.t, [tr('pp.export.colRpm')]: d.rpm_curve.rpm } },
       ],
       meta: { view: 'orders', extra: [sectionRow(section), [tr('pp.meta.orders'), how],
-        ...(vkd ? [[tr('pp.meta.vk', { bw: vkd.bandwidth, poles: vkd.poles }), vkd.orders.map((o) => o.order).join(', ')] as MetaRow] : [])] },
+        ...(vkd ? [[tr('pp.meta.vk', { bw: vkd.bandwidth, poles: vkd.poles, how: vkd.joint ? tr('pp.meta.vkJoint', { n: vkd.sweeps }) : tr('pp.meta.vkSingle') }), vkd.orders.map((o) => o.order).join(', ')] as MetaRow] : [])] },
     }
   }
 

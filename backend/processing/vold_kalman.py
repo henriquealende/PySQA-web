@@ -93,3 +93,40 @@ def envelope(x: np.ndarray, fs: float, revolutions: np.ndarray, order: float, bw
 def order_signal(z: np.ndarray, revolutions: np.ndarray, order: float) -> np.ndarray:
     """The order as a real signal in time: 2·Re[z·e^{jθ}]."""
     return 2.0 * np.real(z * np.exp(1j * (2.0 * np.pi * order) * revolutions))
+
+
+def joint(x: np.ndarray, fs: float, revolutions: np.ndarray, orders: list, bw_hz: float, poles: int = 2,
+          max_iter: int = 12, tol: float = 5e-3, on_envelope=None):
+    """Several orders extracted together: the minimum of Σ_k (data + structural equations) with the data equation
+    y ≈ Σ_k 2·Re[z_k·e^{jθ_k}] shared by all orders, reached by block Gauss-Seidel: each order in turn is solved by the
+    single-order filter on the signal minus the other orders' current estimates, until no order changes by more than
+    `tol` times the RMS of the signal (at most `max_iter` sweeps). Where two orders come close in frequency, the single-order
+    filter reads their sum; here each keeps its own part.
+
+    on_envelope(k, z) receives each order's final envelope (the last sweep), so only the real order signals are kept in
+    memory (float32). Returns (sum of the order signals, the order signals, sweeps, last change / RMS of the signal)."""
+    x = np.asarray(x, dtype=np.float64)
+    n, k_n = x.size, len(orders)
+    sig = np.zeros((k_n, n), dtype=np.float32)
+    fit = np.zeros(n)
+    scale = float(np.sqrt(np.mean(x * x))) or 1.0
+    sweeps, change, last = 0, np.inf, False
+    while True:
+        # one order alone needs one pass; otherwise the last sweep is the one after convergence (or the limit)
+        last = k_n == 1 or sweeps >= max_iter - 1 or change <= tol
+        worst = 0.0
+        for k, o in enumerate(orders):
+            z = envelope(x - fit + sig[k], fs, revolutions, o, bw_hz, poles)
+            s = order_signal(z, revolutions, o)
+            if last and on_envelope is not None:
+                on_envelope(k, z)
+            del z
+            d = s - sig[k]
+            worst = max(worst, float(np.sqrt(np.mean(d * d))))
+            fit += d
+            sig[k] = s
+        sweeps += 1
+        change = worst / scale
+        if last:
+            break
+    return fit, sig, sweeps, change

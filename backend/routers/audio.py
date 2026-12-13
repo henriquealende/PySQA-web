@@ -264,6 +264,7 @@ def orders_vold_kalman(
     vk_orders:        str   = Query("1,2", max_length=200),   # the orders to track
     vk_bandwidth:     float = Query(5.0, ge=0.1, le=200),     # -3 dB bandwidth (full width), Hz
     vk_poles:         int   = Query(2, ge=1, le=2),
+    vk_joint:         bool  = Query(True),                    # extract the orders together (else one at a time)
     t0:               Optional[float] = Query(None, ge=0),
     t1:               Optional[float] = Query(None, ge=0),
 ):
@@ -271,7 +272,7 @@ def orders_vold_kalman(
     from services.order_service import OrderError, compute_vold_kalman
     params = dict(channel=channel, rpm_source=rpm_source, tacho_channel=tacho_channel, ppr=ppr, tacho_level=tacho_level,
                   ref_order=ref_order, rpm_min=rpm_min, rpm_max=rpm_max, rpm_step=rpm_step, vk_orders=vk_orders,
-                  vk_bandwidth=vk_bandwidth, vk_poles=vk_poles)
+                  vk_bandwidth=vk_bandwidth, vk_poles=vk_poles, vk_joint=vk_joint)
     try:
         return compute_vold_kalman(_get(session_id, audio_id), params, t0=t0, t1=t1)
     except OrderError as exc:

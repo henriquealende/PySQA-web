@@ -625,6 +625,24 @@ for _o, _a in _amps.items():
     case(G, (f"Vold-Kalman, ordem {_o:g} ao longo da aceleração (pior instante)", f"Vold-Kalman, order {_o:g} along the run-up (worst instant)"), SRC_ORD, _sig,
          _exp, float(_lv[np.argmax(np.abs(_lv - _exp))]), 0.1, "dB re 1",
          note=("RPM do tacômetro (1 pulso/rotação), banda 5 Hz, 2 polos; de 0,5 a 9,5 s.", "RPM from the tachometer (1 pulse/rev), band 5 Hz, 2 poles; from 0.5 to 9.5 s."))
+# joint extraction of two orders closer than the band at the start of the run-up
+_rpmj = 300 + 300 * _t
+_revj = np.cumsum(_rpmj / 60) / FS
+_ampj = {4.0: 0.5, 4.5: 0.3}
+_xj = sum(a * np.sqrt(2) * np.cos(2 * np.pi * o * _revj + 0.7 * o) for o, a in _ampj.items()) + 0.01 * np.random.default_rng(3).standard_normal(_t.size)
+_envj = {}
+vk.joint(_xj, FS, _revj, list(_ampj), 5.0, 2, on_envelope=lambda k, z: _envj.__setitem__(k, z))
+_okj = (_t > 1) & (_t < _T - 1)
+for _k, (_o, _a) in enumerate(_ampj.items()):
+    _lv = 20 * np.log10(np.sqrt(2) * np.abs(_envj[_k][_okj]))
+    _exp = 20 * np.log10(_a)
+    case(G, (f"Vold-Kalman conjunto, ordem {_o:g} com a ordem vizinha a 2,5–25 Hz (pior instante)",
+             f"Joint Vold-Kalman, order {_o:g} with the neighbour order 2.5–25 Hz away (worst instant)"), SRC_ORD,
+         ("Aceleração linear de 300 a 3300 rpm em 10 s; ordens 4 e 4,5 com 0,5 e 0,3 RMS; ruído branco 0,01 RMS",
+          "Linear run-up from 300 to 3300 rpm in 10 s; orders 4 and 4.5 of 0.5 and 0.3 RMS; white noise 0.01 RMS"),
+         _exp, float(_lv[np.argmax(np.abs(_lv - _exp))]), 0.1, "dB re 1",
+         note=("Banda 5 Hz, 2 polos, extração conjunta; de 1 a 9 s. Uma a uma, as duas ordens vazam uma na outra (até 1,7 dB).",
+               "Band 5 Hz, 2 poles, joint extraction; from 1 to 9 s. One at a time, the two orders leak into each other (up to 1.7 dB)."))
 
 # ── Reference sounds (the library of Documentation > Validation) ──────────────
 G = "Reference sounds"

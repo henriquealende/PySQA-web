@@ -209,6 +209,8 @@ function VoldKalman({ params, sessionId, audioId, section, calKey }: { params: O
           <button aria-pressed={!byRpm} onClick={() => setAxis('time')} data-testid="ord-vk-time">{t('ord.vk.byTime')}</button>
         </div>
         {d && <Chip>{t('ord.vk.settings', { bw: d.bandwidth, poles: d.poles })}</Chip>}
+        {d && d.joint && <Chip tone={d.converged ? undefined : 'warn'} title={t(d.converged ? 'ord.vk.jointHelp' : 'ord.vk.notConverged')} testId="ord-vk-joint-chip">
+          {t('ord.vk.joint', { n: d.sweeps })}</Chip>}
         <span className="flex-1" />
         <button className="btn btn-secondary btn-sm" disabled={!!busy || !d} onClick={() => makeFile('extract')} data-testid="ord-vk-extract"
           title={t('ord.vk.extractHelp')}>{busy === 'extract' ? t('ord.vk.working') : t('ord.vk.extract')}</button>

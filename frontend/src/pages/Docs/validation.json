@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-13 22:24:12 UTC",
+ "generated": "2026-12-13 22:44:31 UTC",
  "app_version": "0.6.0",
  "libraries": {
   "python": "3.13.18",
@@ -11,8 +11,8 @@
   "openpyxl": "3.1.5",
   "libsndfile": "1.2.2"
  },
- "n_cases": 124,
- "n_pass": 124,
+ "n_cases": 126,
+ "n_pass": 126,
  "n_pending_source": 12,
  "command": "python dev-tests/validation.py",
  "cases": [
@@ -2352,6 +2352,54 @@
    "note": {
     "pt": "RPM do tacômetro (1 pulso/rotação), banda 5 Hz, 2 polos; de 0,5 a 9,5 s.",
     "en": "RPM from the tachometer (1 pulse/rev), band 5 Hz, 2 poles; from 0.5 to 9.5 s."
+   }
+  },
+  {
+   "group": "Order analysis",
+   "case": {
+    "pt": "Vold-Kalman conjunto, ordem 4 com a ordem vizinha a 2,5–25 Hz (pior instante)",
+    "en": "Joint Vold-Kalman, order 4 with the neighbour order 2.5–25 Hz away (worst instant)"
+   },
+   "source": "Definition of the signal: an order k of a shaft turning at n rpm is a sine of frequency k·n/60 Hz; its RMS value is the stated amplitude",
+   "signal": {
+    "pt": "Aceleração linear de 300 a 3300 rpm em 10 s; ordens 4 e 4,5 com 0,5 e 0,3 RMS; ruído branco 0,01 RMS",
+    "en": "Linear run-up from 300 to 3300 rpm in 10 s; orders 4 and 4.5 of 0.5 and 0.3 RMS; white noise 0.01 RMS"
+   },
+   "expected": -6.020599913279624,
+   "obtained": -6.009310274240171,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 dB re 1",
+   "unit": "dB re 1",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "Banda 5 Hz, 2 polos, extração conjunta; de 1 a 9 s. Uma a uma, as duas ordens vazam uma na outra (até 1,7 dB).",
+    "en": "Band 5 Hz, 2 poles, joint extraction; from 1 to 9 s. One at a time, the two orders leak into each other (up to 1.7 dB)."
+   }
+  },
+  {
+   "group": "Order analysis",
+   "case": {
+    "pt": "Vold-Kalman conjunto, ordem 4.5 com a ordem vizinha a 2,5–25 Hz (pior instante)",
+    "en": "Joint Vold-Kalman, order 4.5 with the neighbour order 2.5–25 Hz away (worst instant)"
+   },
+   "source": "Definition of the signal: an order k of a shaft turning at n rpm is a sine of frequency k·n/60 Hz; its RMS value is the stated amplitude",
+   "signal": {
+    "pt": "Aceleração linear de 300 a 3300 rpm em 10 s; ordens 4 e 4,5 com 0,5 e 0,3 RMS; ruído branco 0,01 RMS",
+    "en": "Linear run-up from 300 to 3300 rpm in 10 s; orders 4 and 4.5 of 0.5 and 0.3 RMS; white noise 0.01 RMS"
+   },
+   "expected": -10.457574905606752,
+   "obtained": -10.444024996765584,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 dB re 1",
+   "unit": "dB re 1",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "Banda 5 Hz, 2 polos, extração conjunta; de 1 a 9 s. Uma a uma, as duas ordens vazam uma na outra (até 1,7 dB).",
+    "en": "Band 5 Hz, 2 poles, joint extraction; from 1 to 9 s. One at a time, the two orders leak into each other (up to 1.7 dB)."
    }
   },
   {

@@ -210,6 +210,8 @@ TIME: Dict[str, Tuple[float, float]] = {
     "fluctuation_ecma":     (2.0,   1.5),      # away from Render: 3 s for 3 s, 8.7 s for 10 s, 25 s for 30 s, 51 s for 60 s (0.85 s/s; margin for 1 CPU)
     "ipm":                  (0.5,   0.16),     # on Render: 0.9 s for 5 s, 9.0 s for 60 s, 17.8 s for 120 s (0.148 s per second)
     "modulation_spectrum":  (0.5,   0.2),      # away from Render: 0.7 s for 10 s, 2.2 s for 30 s, 4.4 s for 60 s (0.075 s/s; margin for 1 CPU)
+    "vold_kalman":          (0.5,   0.012),    # per single-order solve, away from Render: 0.08 s for 10 s (0.008 s/s); the joint extraction
+                                               # is checked as orders x 12 sweeps solves (services/order_service.py, _vk_check_time)
     "tonality_aures":       (1.0,   0.35),     # away from Render: 1.3 s for 10 s, 5.1 s for 30 s, 10.5 s for 60 s (0.18 s/s; margin for 1 CPU)
 }
 
