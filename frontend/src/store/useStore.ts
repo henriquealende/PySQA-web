@@ -51,6 +51,7 @@ interface AppState {
   loudnessMethod: LoudnessMethod                  // headline of the ISO 532-1 loudness: stationary N or N5 (time-varying)
   spectrogramParams: SpectrogramParams
   orderParams: OrderParams
+  orderMetric: MetricKey        // the metric of the Orders view's Metric x RPM chart (#45 stage 2): its own, since the sidebar metric opens the metric view
   spectrumParams: SpectrumParams
   envelopeParams: EnvelopeParams
   calibrations: Record<string, number | null>  // audio_id → sensitivity_mv_pa
@@ -96,6 +97,7 @@ interface AppState {
   setBatchStat: (metric: string, stat: BatchStat) => void
   setSpectrogramParams: (p: Partial<SpectrogramParams>) => void
   setOrderParams: (p: Partial<OrderParams>) => void
+  setOrderMetric: (k: MetricKey) => void
   setSpectrumParams: (p: Partial<SpectrumParams>) => void
   setEnvelopeParams: (p: Partial<EnvelopeParams>) => void
   setCalibration: (audioId: string, mVPa: number | null, fsVoltage?: number) => void
@@ -147,6 +149,7 @@ export const useStore = create<AppState>((set, get) => ({
   batchStats: {},
   spectrogramParams: DEFAULT_SPECTROGRAM,
   orderParams: DEFAULT_ORDERS,
+  orderMetric: 'loudness_zwk',
   spectrumParams: DEFAULT_SPECTRUM,
   envelopeParams: DEFAULT_ENVELOPE,
   calibrations: {},
@@ -211,6 +214,7 @@ export const useStore = create<AppState>((set, get) => ({
   setBatchStat: (metric, stat) => set((s) => ({ batchStats: { ...s.batchStats, [metric]: stat } })),
   setSpectrogramParams: (p) => set((s) => ({ spectrogramParams: { ...s.spectrogramParams, ...p } })),
   setOrderParams: (p) => set((s) => ({ orderParams: { ...s.orderParams, ...p } })),
+  setOrderMetric: (orderMetric) => set({ orderMetric }),
   setSpectrumParams: (p) => set((s) => ({ spectrumParams: { ...s.spectrumParams, ...p } })),
   setEnvelopeParams: (p) => set((s) => ({ envelopeParams: { ...s.envelopeParams, ...p } })),
   setCalibration: (audioId, mVPa, fsVoltage = 1) => set((s) => ({

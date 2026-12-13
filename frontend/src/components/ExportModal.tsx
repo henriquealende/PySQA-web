@@ -36,7 +36,7 @@ export default function ExportModal({ sessionId, audioId, audioName, onClose }: 
     return {
       files,
       viewMode: s.viewMode, metricKey: s.metricKey, fieldType: s.fieldType, loudnessMethod: s.loudnessMethod, precision: s.precision, octaveWeighting: s.octaveWeighting,
-      spectrogramParams: s.spectrogramParams, spectrumParams: s.spectrumParams, envelopeParams: s.envelopeParams, orderParams: s.orderParams,
+      spectrogramParams: s.spectrogramParams, spectrumParams: s.spectrumParams, envelopeParams: s.envelopeParams, orderParams: s.orderParams, orderMetric: s.orderMetric,
       section: s.sections[audioId] ?? null,
     }
   })

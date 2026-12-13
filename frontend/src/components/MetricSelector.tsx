@@ -82,15 +82,18 @@ interface Props {
   value: MetricKey
   onChange: (k: MetricKey) => void
   disabled?: boolean
+  shortcut?: boolean      // the sidebar selector, which the M key focuses; false for a second selector (Orders > Metric x RPM)
+  testId?: string
 }
 
-export default function MetricSelector({ value, onChange, disabled }: Props) {
+export default function MetricSelector({ value, onChange, disabled, shortcut = true, testId }: Props) {
   const t = useT()
   return (
     <select
       value={value}
       disabled={disabled}
-      data-shortcut="metric"
+      data-shortcut={shortcut ? 'metric' : undefined}
+      data-testid={testId}
       onChange={(e) => onChange(e.target.value as MetricKey)}
       className={clsx(
         'bg-panel border border-field text-xs text-white rounded px-2 py-1.5',
