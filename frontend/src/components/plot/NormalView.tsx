@@ -9,7 +9,7 @@ import { deltaOnAxis } from '../../utils/compare'
 import { useT } from '../../i18n'
 import { channelLabel } from '../../utils/channels'
 import { channelStamp } from '../../utils/channelState'
-import { LEGEND_INSIDE } from '../plotLegend'
+import { LEGEND_TOP } from '../plotLegend'
 import type { WaveformData, SpectrumData, Section } from '../../types'
 import SectionBar, { sectionKey, toSection } from '../SectionBar'
 import WaveStatsTable from '../WaveStatsTable'
@@ -283,7 +283,7 @@ export default function NormalView({ sessionId, audioId, section }: {
           dragmode: wfDrag, selectdirection: 'h',
           newselection: { mode: 'gradual' },
           activeselection: { fillcolor: 'rgba(80,184,158,0.10)', opacity: 0.3 },
-          showlegend: wfStereo && !cmp.multi, legend: LEGEND_INSIDE } as any}
+          showlegend: wfStereo && !cmp.multi, legend: LEGEND_TOP } as any}
         config={PLOT_CONFIG} className="w-full h-full" useResizeHandler
         onClick={(evt: any) => { const pt = evt.points?.[0]; if (!pt) return; setWfPins(p => [...p, {x: pt.x, y: pt.y}]) }}
         onSelected={dragSection}
@@ -328,7 +328,7 @@ export default function NormalView({ sessionId, audioId, section }: {
               ...(f0 ? harmonicLabels(f0, spFMax, C_ORANGE) : []),
             ],
             showlegend: stereo && !cmp.multi,
-            legend: LEGEND_INSIDE } as any}
+            legend: LEGEND_TOP } as any}
           config={PLOT_CONFIG} className="w-full h-full" useResizeHandler
           onInitialized={(_f: any, gd: any) => { spGraph.current = gd }}
           onUpdate={(_f: any, gd: any) => { spGraph.current = gd }}

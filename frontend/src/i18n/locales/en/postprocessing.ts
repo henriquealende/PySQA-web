@@ -18,6 +18,8 @@ export default {
   'pp.page.viewNormal': 'Time & Frequency',
   'pp.page.viewSpectrogram': 'Spectrogram',
   'pp.page.viewOctave': '1/3 Octave',
+  'pp.page.viewNormalShort': 'Time/Freq.',
+  'pp.page.viewOctaveShort': '1/3 Oct.',
   'pp.page.viewEnvelope': 'Envelope',
   'pp.page.viewOrders': 'Orders',
   'pp.page.uploadedOne': '{n} file uploaded',

@@ -1,7 +1,7 @@
 import Plot from '../../components/Plot'
 import type { FrfMode, FrfResult } from '../../api/frfApi'
 import { useT } from '../../i18n'
-import { LEGEND_INSIDE } from '../../components/plotLegend'
+import { LEGEND_TOP } from '../../components/plotLegend'
 
 export type FrfView = 'bode' | 'complex' | 'nyquist' | 'modes'
 
@@ -17,7 +17,7 @@ const BASE: any = {
   autosize: true,
   hovermode: 'x',
   hoverlabel: { bgcolor: '#1c2a38', bordercolor: '#50b89e', font: { color: 'white', size: 11 } },
-  legend: LEGEND_INSIDE,
+  legend: LEGEND_TOP,
   modebar: { orientation: 'h', bgcolor: 'rgba(17,28,40,0.75)', color: '#8ab4c9', activecolor: '#50b89e' },
 }
 

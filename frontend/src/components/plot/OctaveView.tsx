@@ -5,7 +5,7 @@ import { fetchOctave } from '../../api/audioApi'
 import { useT } from '../../i18n'
 import { channelLabel } from '../../utils/channels'
 import { channelStamp } from '../../utils/channelState'
-import { LEGEND_INSIDE } from '../plotLegend'
+import { LEGEND_TOP } from '../plotLegend'
 import type { OctaveData, Section } from '../../types'
 import { sectionKey } from '../SectionBar'
 import { useCompare } from '../../hooks/useCompare'
@@ -101,7 +101,7 @@ export default function OctaveView({ sessionId, audioId }: { sessionId: string; 
           type: 'bar', marker: { color: c.color, opacity: 0.85 }, name: c.name,
           hovertemplate: `%{x} Hz — %{customdata:.1f} ${octUnit}<extra></extra>` }) as any)}
           layout={{ ...BASE_LAYOUT, barmode: 'group', showlegend: octCurves.length > 1,
-            legend: LEGEND_INSIDE,
+            legend: LEGEND_TOP,
             xaxis: { ...BASE_LAYOUT.xaxis, title: { text: t('plot.axis.octCentre') }, type: 'category', tickangle: -45, tickfont: { size: 9 } },
             yaxis: { ...BASE_LAYOUT.yaxis, title: { text: yLabel }, range: [floorDb, topDb] }, bargap: 0.15 }}
           config={PLOT_CONFIG} className="w-full h-full" useResizeHandler style={{ width:'100%', height:'100%' }} />

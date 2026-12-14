@@ -15,8 +15,8 @@ const withoutCloudButtons = (config: any) => ({
   modeBarButtonsToRemove: [...new Set([...(config?.modeBarButtonsToRemove ?? []), 'sendDataToCloud', 'sendChartToCloud'])],
 })
 
-// A phone (narrower than Tailwind's sm): the mode bar only on a tap (always shown, it covered the legend and the top of the data), and at
-// most 6 ticks on an x axis that chooses its own (dozens of labels turned on their side otherwise).
+// A phone (narrower than Tailwind's sm): the mode bar only on a tap (always shown, it covered the legend and the top of the data), at
+// most 6 ticks on an x axis that chooses its own (dozens of labels turned on their side otherwise), and room for the mode bar above a top legend.
 const PHONE = '(max-width: 639px)'
 function useNarrow(): boolean {
   const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.(PHONE).matches)
@@ -31,15 +31,19 @@ function useNarrow(): boolean {
 }
 
 export function forPhone(layout: any, data?: any[]): any {
+  if (!layout) return layout
   // names on the axis (bars of files, orders, bands): every one is kept
-  if (!layout || data?.some((tr) => Array.isArray(tr?.x) && typeof tr.x[0] === 'string')) return layout
+  const named = !!data?.some((tr) => Array.isArray(tr?.x) && typeof tr.x[0] === 'string')
   const out = { ...layout }
-  for (const k of Object.keys(out)) {
+  for (const k of named ? [] : Object.keys(out)) {
     const ax = out[k]
     if (!/^xaxis\d*$/.test(k) || !ax || typeof ax !== 'object') continue
     if (ax.tickvals || ax.dtick != null || ax.type === 'category' || ax.tickmode === 'array') continue
     out[k] = { ...ax, nticks: Math.min(ax.nticks ?? 6, 6) }
   }
+  // a legend on the line above the plot: room above it for the mode bar a tap brings up, so it never covers the legend
+  if (out.showlegend !== false && out.legend?.orientation === 'h' && out.legend?.yanchor === 'bottom')
+    out.margin = { ...(out.margin ?? {}), t: Math.max(out.margin?.t ?? 0, 64) }
   return out
 }
 

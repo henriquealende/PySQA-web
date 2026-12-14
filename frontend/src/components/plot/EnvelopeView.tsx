@@ -4,7 +4,7 @@ import { useStore } from '../../store/useStore'
 import { fetchEnvelope } from '../../api/audioApi'
 import { channelStamp } from '../../utils/channelState'
 import { useT } from '../../i18n'
-import { LEGEND_INSIDE } from '../plotLegend'
+import { LEGEND_TOP } from '../plotLegend'
 import type { Section } from '../../types'
 import { sectionKey } from '../SectionBar'
 import { useCompare } from '../../hooks/useCompare'
@@ -82,7 +82,7 @@ export default function EnvelopeView({ sessionId, audioId }: { sessionId: string
             layout={{ ...BASE_LAYOUT,
               xaxis: { ...BASE_LAYOUT.xaxis, title: { text: t('plot.axis.time') } },
               yaxis: { ...BASE_LAYOUT.yaxis, title: { text: t('plot.axis.amplitude') } },
-              showlegend: !cmp.multi, legend: LEGEND_INSIDE }}
+              showlegend: !cmp.multi, legend: LEGEND_TOP }}
             config={PLOT_CONFIG} className="w-full h-full" useResizeHandler style={{ width:'100%', height:'100%' }} />
           </div>
           <div className={pickCls(mv === 'freq')}>
@@ -90,7 +90,7 @@ export default function EnvelopeView({ sessionId, audioId }: { sessionId: string
             line: lineStyle(c, c.specColor, 1.2), name: label(c, t('plot.trace.envSpectrum')),
             hovertemplate: '%{x:.1f} Hz — %{y:.1f} dB<extra></extra>' }))}
             layout={{ ...BASE_LAYOUT, showlegend: !cmp.multi && curves.length > 1,
-              legend: LEGEND_INSIDE,
+              legend: LEGEND_TOP,
               xaxis: { ...BASE_LAYOUT.xaxis, title: { text: t('plot.axis.frequency') }, type: 'log' },
               yaxis: { ...BASE_LAYOUT.yaxis, title: { text: t('plot.axis.magnitudeDb') } } }}
             config={PLOT_CONFIG} className="w-full h-full" useResizeHandler style={{ width:'100%', height:'100%' }} />
