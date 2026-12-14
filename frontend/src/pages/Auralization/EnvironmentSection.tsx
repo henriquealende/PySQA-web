@@ -10,6 +10,7 @@ import DecayPlot from './DecayPlot'
 import SyntheticRoomForm from './SyntheticRoomForm'
 import AuralizeSalasCard from './AuralizeSalasCard'
 import { useBusyWhile } from '../../store/useBusy'
+import { messageOf } from '../../api/errors'
 
 const TYPES: EnvType[] = ['none', 'rir', 'brir']
 
@@ -51,7 +52,7 @@ export default function EnvironmentSection() {
       setAssets([...assets, a])
       setEnv({ type: a.suggested_type ?? 'rir', asset: a.asset_id })
       toast.success(t('aur.env.uploaded', { name: a.name }))
-    } catch (e: any) { toast.error(e.message) } finally {
+    } catch (e: any) { toast.error(messageOf(e)) } finally {
       setBusy(false)
       if (input.current) input.current.value = ''
     }

@@ -12,6 +12,7 @@ import { AUDIO_EXT_RE } from '../utils/audioFormats'
 import ReportModal from './ReportModal'
 import { buildPostReport } from '../api/report'
 import { useBusyWhile } from '../store/useBusy'
+import { messageOf } from '../api/errors'
 
 interface Props {
   sessionId: string
@@ -58,7 +59,7 @@ export default function ExportModal({ sessionId, audioId, audioName, onClose }: 
     let alive = true
     buildExport({ sessionId, audioId, ...view })
       .then((d) => { if (alive) { setData(d); setCsvSheet(d.sheets[0]?.name ?? '') } })
-      .catch((e) => { if (alive) setError(e.message) })
+      .catch((e) => { if (alive) setError(messageOf(e)) })
     return () => { alive = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -82,7 +83,7 @@ export default function ExportModal({ sessionId, audioId, audioName, onClose }: 
       toast.success(t('pp.export.xlsxReady'))
       onClose()
     } catch (e) {
-      toast.error((e as Error).message)
+      toast.error(messageOf(e))
     } finally { setBusy(null) }
   }
 
@@ -98,7 +99,7 @@ export default function ExportModal({ sessionId, audioId, audioName, onClose }: 
       toast.success(t('pp.export.csvReady'))
       onClose()
     } catch (e) {
-      toast.error((e as Error).message)
+      toast.error(messageOf(e))
     } finally { setBusy(null) }
   }
 

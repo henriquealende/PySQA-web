@@ -6,6 +6,7 @@ import { toast } from '../store/useToast'
 import { isSafeImage, type ReportDoc } from '../utils/report'
 import { MAX_LOGO_BYTES, printReport, readReportPrefs, saveReportHtml, saveReportPdf, saveReportPrefs, type ReportOptions } from '../api/report'
 import { useBusyWhile } from '../store/useBusy'
+import { messageOf } from '../api/errors'
 
 interface Props {
   defaultTitle: string
@@ -53,7 +54,7 @@ export default function ReportModal({ defaultTitle, build, onClose }: Props) {
       else await printReport(doc)
       onClose()
     } catch (e) {
-      toast.error(t('rep.failed', { msg: (e as Error).message }))
+      toast.error(t('rep.failed', { msg: messageOf(e) }))
     } finally { setBusy(null) }
   }
 

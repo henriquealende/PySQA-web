@@ -9,6 +9,7 @@ import type { AudioFile, BatchRow, BatchSkip, MetricKey, Section } from '../../t
 import { AUDIO_EXT_RE } from '../../utils/audioFormats'
 import { channelName } from '../../utils/channels'
 import { metricChannel } from '../../utils/channelState'
+import { messageOf } from '../../api/errors'
 
 export interface BatchProgressState { step: number; total: number; label: string; startedAt: number; etaTotal: number | null }
 
@@ -85,7 +86,7 @@ export function useBatchRun() {
           } catch (e: any) {
             if (isAbort(e) || e instanceof SessionExpiredError) throw e
             row[m] = null
-            skip.push({ audio_id: f.audio_id, name: f.name, metric: m, reason: e?.message ?? t('pp.batch.failed') })
+            skip.push({ audio_id: f.audio_id, name: f.name, metric: m, reason: e ? messageOf(e) : t('pp.batch.failed') })
           }
           setProgress(p => ({ ...p, step: ++step }))
         }
@@ -103,7 +104,7 @@ export function useBatchRun() {
       } else if (e instanceof SessionExpiredError) {
         setError(t('pp.batch.sessionLost'))
       } else {
-        setError(e.message); toast.error(t('pp.batch.batchFailed'))
+        setError(messageOf(e)); toast.error(t('pp.batch.batchFailed'))
       }
     } finally {
       setBusy(false)

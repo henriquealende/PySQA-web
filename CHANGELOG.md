@@ -10,6 +10,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **Every error says what to do next** (#117): one layer for the errors shown on screen (`messageOf`, `errorText`; pure
+  part `utils/errorHelp.ts`, `test_error_help.js`): no answer from the server, a proxy page (502/504, never shown as HTML),
+  a crash (500), invalid values (422) and a full browser storage each get a sentence with the next step; files of a format
+  that is not accepted (an MP3 dropped on the page) are named with the accepted formats instead of being ignored; the
+  calibrator, FRF, RPM and silent / invalid signal messages of the server, a dozen interface texts and the empty Batch page
+  (now a "start here" card with the example sounds) say the next step; the example and reference sound libraries show why
+  they failed with *Try again*.
 - **Tutorial cards** (#112): the first time each tool is opened (Post-Processing, Batch, System Analysis, Data Acquisition,
   Audio Preparation, Listening test), a short animated deck says what it does and its steps; it waits until no dialog or task is
   on screen, is remembered per browser (`pysqa.tours`), the graduation cap in the header opens it again and Settings turn it off

@@ -32,6 +32,7 @@ import { provenanceLines } from '../../api/provenance'
 import { handoffCalibration } from '../../utils/handoff'
 import { canAskMic, contextOptions, isAppleMobile, micErrorKey } from '../../utils/micAccess'
 import { logEvent } from '../../store/useEventLog'
+import { messageOf } from '../../api/errors'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -869,7 +870,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
     } catch (e: any) {
       toast.error(e?.name === 'NotAllowedError'
         ? tr('rec.toast.micBlocked')
-        : tr('rec.toast.micListFail', { msg: e?.message ?? e }))
+        : tr('rec.toast.micListFail', { msg: e?.message ?? e }))   // the browser's own reason for the microphone
     }
   }, [listDevices])
 
@@ -1141,7 +1142,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
       if (nCh===1) { pcm = decoded.getChannelData(0) }
       else { const L=decoded.getChannelData(0),R=decoded.getChannelData(1); pcm=new Float32Array(len); for(let i=0;i<len;i++) pcm[i]=(L[i]+R[i])/2 }
       buildRecording(pcm, sr)
-    } catch(e:any) { toast.error(tr('rec.toast.encodeFail', { msg: e.message })); stopStream(); setRecState('idle') }
+    } catch(e:any) { toast.error(tr('rec.toast.encodeFail', { msg: messageOf(e) })); stopStream(); setRecState('idle') }
   }
 
   // ── Build recording object → reviewing state ──────────────────────────────────
@@ -1362,7 +1363,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
       const url  = URL.createObjectURL(blob)
       const a    = document.createElement('a'); a.href=url; a.download=rec.name.replace('.wav','.csv'); a.click()
       URL.revokeObjectURL(url)
-    } catch(e:any) { toast.error(tr('rec.toast.csvFail', { msg: e.message })) }
+    } catch(e:any) { toast.error(tr('rec.toast.csvFail', { msg: messageOf(e) })) }
   }
 
   // ── Playback ─────────────────────────────────────────────────────────────────
@@ -1397,10 +1398,10 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
           await apiSetCalibration(sessionId, uploaded[0].audio_id, hand.sensitivityMvPa, hand.fsVoltage)
           setFileCalibration(uploaded[0].audio_id, hand.sensitivityMvPa, hand.fsVoltage)     // the voltage goes to the store too, not only to the server
           note = tr('rec.toast.calibNote', { sens: hand.sensitivityMvPa.toFixed(1) })
-        } catch (e: any) { toast.error(tr('rec.toast.calibFail', { msg: e.message })) }
+        } catch (e: any) { toast.error(tr('rec.toast.calibFail', { msg: messageOf(e) })) }
       }
       toast.success(tr('rec.toast.sent', { name: rec.name, note })); navigate('/post-processing')
-    } catch(e:any) { toast.error(tr('rec.toast.sendFail', { msg: e.message })) }
+    } catch(e:any) { toast.error(tr('rec.toast.sendFail', { msg: messageOf(e) })) }
     finally { setSendingId(null) }
   }
 

@@ -2,7 +2,7 @@
 export default {
   'bp.columns': 'Colunas',
   'bp.add': 'Adicionar coluna',
-  'bp.empty': 'Nenhuma coluna escolhida',
+  'bp.empty': 'Nenhuma coluna escolhida: use Adicionar coluna',
   'bp.remove': 'Tirar {name} da tabela',
   'bp.title': 'Colunas do Lote',
   'bp.search': 'Buscar métrica, norma ou unidade…',

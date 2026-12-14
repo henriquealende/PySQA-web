@@ -11,6 +11,7 @@ import SectionBar, { sectionKey, toSection } from '../SectionBar'
 import { PLOT_CONFIG, BASE_LAYOUT } from './common'
 import { Spinner, ErrorMsg, SessionExpiredMsg, SettingsOverlay, GearButton, ChannelToggle } from './parts'
 import { SpectrogramSettings } from './Settings'
+import { messageOf } from '../../api/errors'
 
 export default function SpectrogramView({ sessionId, audioId: refId }: { sessionId: string; audioId: string; section: Section|null }) {
   const t = useT()
@@ -33,7 +34,7 @@ export default function SpectrogramView({ sessionId, audioId: refId }: { session
     const ctrl = new AbortController()
     setData(null); setErr('')
     fetchSpectrogram(sessionId, audioId, applied, section, ctrl.signal).then(d => { if (alive) setData(d) })
-      .catch(e => { if (alive && !isAbort(e)) setErr(e instanceof SessionExpiredError ? '__session_expired__' : e.message) })
+      .catch(e => { if (alive && !isAbort(e)) setErr(e instanceof SessionExpiredError ? '__session_expired__' : messageOf(e)) })
     return () => { alive = false; ctrl.abort() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId, audioId, applied, secKey, calKey])

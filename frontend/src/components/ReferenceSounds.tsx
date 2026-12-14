@@ -8,6 +8,7 @@ import { toast } from '../store/useToast'
 import { useLang } from '../i18n'
 import { metricLabel } from './MetricSelector'
 import type { MetricKey } from '../types'
+import { messageOf } from '../api/errors'
 
 /**
  * The library of reference sounds: the signals that define 1 sone, 1 acum, 1 asper, 1 vacil, a calibrator tone, tone bursts for the time
@@ -21,15 +22,16 @@ export default function ReferenceSounds() {
   const navigate = useNavigate()
   const { sessionId, addFiles, setCalibration, selectFile, setMetricKey, setViewMode } = useStore()
   const [cat, setCat] = useState<ReferenceCatalogue | null>(null)
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState('')            // what went wrong, said with its next step (#117)
+  const [attempt, setAttempt] = useState(0)
   const [busy, setBusy] = useState<string | null>(null)
 
   useEffect(() => {
     let alive = true
-    setFailed(false)
-    fetchReferenceCatalogue().then((c) => { if (alive) setCat(c) }).catch(() => { if (alive) setFailed(true) })
+    setFailed('')
+    fetchReferenceCatalogue().then((c) => { if (alive) setCat(c) }).catch((e) => { if (alive) setFailed(messageOf(e)) })
     return () => { alive = false }
-  }, [lang])
+  }, [lang, attempt])
 
   const open = async (s: ReferenceSound) => {
     if (!cat) return
@@ -49,7 +51,7 @@ export default function ReferenceSounds() {
       toast.success(L ? `${s.file_name} aberto, calibrado com ${cat.sensitivity_mv_pa} mV/Pa.` : `${s.file_name} opened, calibrated with ${cat.sensitivity_mv_pa} mV/Pa.`)
       navigate('/post-processing')
     } catch (e: any) {
-      toast.error((L ? 'Não foi possível abrir o som: ' : 'The sound could not be opened: ') + (e?.message ?? e))
+      toast.error((L ? 'Não foi possível abrir o som: ' : 'The sound could not be opened: ') + messageOf(e))
     } finally { setBusy(null) }
   }
 
@@ -58,7 +60,12 @@ export default function ReferenceSounds() {
   const where = (e: ReferenceSound['expect'][number]) =>
     e.analysis === 'octave' ? (L ? 'vista 1/3 de oitava' : '1/3-octave view') : metricLabel(e.metric as MetricKey)
 
-  if (failed) return <p className="text-[13px] text-orange">{L ? 'Não foi possível carregar a biblioteca de sons.' : 'The library of sounds could not be loaded.'}</p>
+  if (failed) return (
+    <div className="flex flex-col items-start gap-2 text-[13px]" data-testid="catalogue-failed">
+      <p className="text-orange">{L ? 'Não foi possível carregar a biblioteca de sons.' : 'The library of sounds could not be loaded.'} {failed}</p>
+      <button type="button" onClick={() => setAttempt((a) => a + 1)} className="btn btn-ghost btn-sm border border-border">{L ? 'Tentar de novo' : 'Try again'}</button>
+    </div>
+  )
   if (!cat) return <p className="text-xs text-teal animate-pulse">{L ? 'Carregando a biblioteca…' : 'Loading the library…'}</p>
 
   return (

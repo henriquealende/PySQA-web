@@ -1131,8 +1131,8 @@ def _metric_modulation(mono, sr):
             return {"error": msg(f"O espectro de modulação precisa de pelo menos {modulation.MIN_S:g} s de áudio.",
                                  f"The modulation spectrum needs at least {modulation.MIN_S:g} s of audio.")}
         if reason == "silent":
-            return {"error": msg("O sinal é silêncio: não há envelope para analisar.", "The signal is silent: there is no envelope to analyse.")}
-        return {"error": msg("O sinal tem valores inválidos (NaN ou infinito).", "The signal has invalid values (NaN or infinity).")}
+            return {"error": msg("O sinal é silêncio: não há envelope para analisar. Confira o canal e o trecho escolhidos.", "The signal is silent: there is no envelope to analyse. Check the chosen channel and section.")}
+        return {"error": msg("O sinal tem valores inválidos (NaN ou infinito). Exporte o arquivo de novo do programa de origem, em WAV.", "The signal has invalid values (NaN or infinity). Export the file again from its source program, as WAV.")}
     except Exception as e:
         return {"error": str(e)}
 
@@ -1155,7 +1155,7 @@ def _metric_tonality_aures(mono, sr, diffuse=False):
         if str(e).startswith("too_short:"):
             return {"error": msg(f"A tonalidade de Aures precisa de pelo menos {ta.MIN_S:g} s de áudio (dois quadros de 250 ms).",
                                  f"Aures tonality needs at least {ta.MIN_S:g} s of audio (two 250 ms frames).")}
-        return {"error": msg("O sinal tem valores inválidos (NaN ou infinito).", "The signal has invalid values (NaN or infinity).")}
+        return {"error": msg("O sinal tem valores inválidos (NaN ou infinito). Exporte o arquivo de novo do programa de origem, em WAV.", "The signal has invalid values (NaN or infinity). Export the file again from its source program, as WAV.")}
     except Exception as e:
         return {"error": str(e)}
 
@@ -1169,7 +1169,7 @@ def _metric_tonal_audibility(mono, sr):
         if str(e).startswith("too_short:"):
             return {"error": msg(f"A audibilidade tonal precisa de pelo menos {tam.MIN_S:g} s de áudio (a norma pede espectros de cerca de 3 s).",
                                  f"Tonal audibility needs at least {tam.MIN_S:g} s of audio (the standard asks for spectra of about 3 s).")}
-        return {"error": msg("O sinal tem valores inválidos (NaN ou infinito).", "The signal has invalid values (NaN or infinity).")}
+        return {"error": msg("O sinal tem valores inválidos (NaN ou infinito). Exporte o arquivo de novo do programa de origem, em WAV.", "The signal has invalid values (NaN or infinity). Export the file again from its source program, as WAV.")}
     except Exception as e:
         return {"error": str(e)}
 

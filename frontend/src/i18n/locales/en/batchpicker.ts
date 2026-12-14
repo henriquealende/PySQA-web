@@ -2,7 +2,7 @@
 export default {
   'bp.columns': 'Columns',
   'bp.add': 'Add column',
-  'bp.empty': 'No column chosen',
+  'bp.empty': 'No column chosen: use Add column',
   'bp.remove': 'Remove {name} from the table',
   'bp.title': 'Batch columns',
   'bp.search': 'Search metric, standard or unit…',

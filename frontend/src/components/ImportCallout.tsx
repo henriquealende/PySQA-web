@@ -1,7 +1,8 @@
 import { useCallback, type ReactNode } from 'react'
 import { Upload } from 'lucide-react'
 import { useT } from '../i18n'
-import { AUDIO_EXTENSIONS } from '../utils/audioFormats'
+import { AUDIO_EXTENSIONS, partitionByExtension } from '../utils/audioFormats'
+import { reportRejectedFiles } from '../api/errors'
 import EmptyState from './ui/EmptyState'
 
 interface Props {
@@ -25,7 +26,8 @@ export default function ImportCallout({ onFiles, disabled, title, steps, extensi
   const handleFiles = useCallback(
     (list: FileList | null) => {
       if (!list || disabled) return
-      const ok = Array.from(list).filter((f) => extensions.some((ext) => f.name.toLowerCase().endsWith(ext)))
+      const { ok, rejected } = partitionByExtension(Array.from(list), extensions)
+      reportRejectedFiles(rejected, extensions)
       if (ok.length) onFiles(ok)
     },
     [onFiles, extensions, disabled]

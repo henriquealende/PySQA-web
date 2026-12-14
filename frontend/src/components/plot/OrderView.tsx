@@ -17,6 +17,7 @@ import { OrderSettings } from './Settings'
 import Chip from '../ui/Chip'
 import InfoTip from '../ui/InfoTip'
 import { useBusyWhile } from '../../store/useBusy'
+import { messageOf } from '../../api/errors'
 
 export type OrderChart = 'order' | 'freq' | 'cuts' | 'vk' | 'metric' | 'parts' | 'rpm'
 const CHARTS: OrderChart[] = ['order', 'freq', 'cuts', 'vk', 'metric', 'parts', 'rpm']
@@ -45,7 +46,7 @@ export default function OrderView({ sessionId, audioId, section }: { sessionId: 
     const ctrl = new AbortController()
     setData(null); setErr('')
     fetchOrders(sessionId, audioId, params, section, ctrl.signal).then((d) => { if (alive) setData(d) })
-      .catch((e) => { if (alive && !isAbort(e)) setErr(e instanceof SessionExpiredError ? '__session_expired__' : e.message) })
+      .catch((e) => { if (alive && !isAbort(e)) setErr(e instanceof SessionExpiredError ? '__session_expired__' : messageOf(e)) })
     return () => { alive = false; ctrl.abort() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId, audioId, pKey, secKey, calKey])
@@ -108,7 +109,7 @@ function MetricRpm({ data, sessionId, audioId, section, calKey }: { data: OrderD
     const ctrl = new AbortController()
     setRes(null); setErr('')
     fetchMetric(sessionId, audioId, metricKey, fieldType, section, { signal: ctrl.signal, precision }).then((r) => { if (alive) setRes(r) })
-      .catch((e) => { if (alive && !isAbort(e)) setErr(e.message) })
+      .catch((e) => { if (alive && !isAbort(e)) setErr(messageOf(e)) })
     return () => { alive = false; ctrl.abort() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId, audioId, metricKey, fieldType, precision, sectionKey(section), calKey])
@@ -168,7 +169,7 @@ function VoldKalman({ params, sessionId, audioId, section, calKey }: { params: O
     const ctrl = new AbortController()
     setD(null); setErr('')
     fetchOrderVk(sessionId, audioId, params, section, ctrl.signal).then((r) => { if (alive) setD(r) })
-      .catch((e) => { if (alive && !isAbort(e)) setErr(e.message) })
+      .catch((e) => { if (alive && !isAbort(e)) setErr(messageOf(e)) })
     return () => { alive = false; ctrl.abort() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId, audioId, pKey, sectionKey(section), calKey])
@@ -184,7 +185,7 @@ function VoldKalman({ params, sessionId, audioId, section, calKey }: { params: O
       selectFile(f.audio_id)
       toast.success(t('ord.vk.created', { name: f.name }))
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(messageOf(e))
     } finally {
       setBusy('')
     }

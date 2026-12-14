@@ -9,6 +9,7 @@ import { useLang, useT } from '../../i18n'
 import { Catalog, deleteAsset, fetchCatalog, NO_ENV, NO_NOISE, Scene } from '../../api/auralizationApi'
 import { applySyntheticRoom } from './synthRoom'
 import InfoTip from '../../components/ui/InfoTip'
+import { messageOf } from '../../api/errors'
 
 const ICONS: Record<string, LucideIcon> = { kitchen: ChefHat, living: Sofa, car: Car, aircraft: Plane }
 
@@ -35,7 +36,7 @@ export default function ScenesBar({ onOpenAdvanced }: { onOpenAdvanced?: () => v
       await applySyntheticRoom(sessionId, fs, `${sc.name[lang]} (${t('aur.scene.synthetic')})`, sc.room)
       setScene(sc.id)
       toast.success(t('aur.scene.applied', { name: sc.name[lang] }))
-    } catch (e: any) { toast.error(e.message) } finally { setBusy(null) }
+    } catch (e: any) { toast.error(messageOf(e)) } finally { setBusy(null) }
   }
 
   const clear = async () => {

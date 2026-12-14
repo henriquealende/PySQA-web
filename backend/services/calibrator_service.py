@@ -79,7 +79,8 @@ def measure_calibrator(x: np.ndarray, fs: int, level_db: float = 94.0, freq_hz: 
         raise CalibratorError(msg(f"Gravação curta demais ({dur:.2f} s): precisa de pelo menos {MIN_DURATION_S} s do tom.",
                                   f"Recording too short ({dur:.2f} s): at least {MIN_DURATION_S} s of the tone is needed."))
     if not np.any(x):
-        raise CalibratorError(msg("A gravação é silêncio digital.", "The recording is digital silence."))
+        raise CalibratorError(msg("A gravação é silêncio digital. Confira o canal, se o microfone está ligado e o ganho, e grave de novo.",
+                                  "The recording is digital silence. Check the channel, that the microphone is on and the gain, and record again."))
     x = x - np.mean(x)
 
     f_meas = _peak_frequency(x, fs, freq_hz)
@@ -89,7 +90,8 @@ def measure_calibrator(x: np.ndarray, fs: int, level_db: float = 94.0, freq_hz: 
     nf = int(round(FRAME_S * fs))
     n_frames = len(y) // nf
     if n_frames < 3:
-        raise CalibratorError(msg("Gravação curta demais para achar um trecho estável.", "Recording too short to find a steady stretch."))
+        raise CalibratorError(msg("Gravação curta demais para achar um trecho estável. Grave de 5 a 10 s com o calibrador encaixado.",
+                                  "Recording too short to find a steady stretch. Record 5 to 10 s with the calibrator in place."))
     frames = y[: n_frames * nf].reshape(n_frames, nf)
     r = np.sqrt(np.mean(frames ** 2, axis=1))
     first, last = 1, n_frames - 1                       # usable frames: [first, last)
@@ -98,7 +100,8 @@ def measure_calibrator(x: np.ndarray, fs: int, level_db: float = 94.0, freq_hz: 
     k = int(min(max(round(MAX_WINDOW_S / FRAME_S), 3), last - first))
     loud = np.percentile(r[first:last], 90)
     if loud <= 0:
-        raise CalibratorError(msg("Não há tom na banda do calibrador.", "There is no tone in the calibrator band."))
+        raise CalibratorError(msg("Não há tom na banda do calibrador. Confira se o calibrador estava ligado e a frequência informada (em geral 1000 Hz).",
+                                  "There is no tone in the calibrator band. Check that the calibrator was on and the frequency you gave (usually 1000 Hz)."))
 
     best, best_cv = None, np.inf
     for i in range(first, last - k + 1):
@@ -109,7 +112,8 @@ def measure_calibrator(x: np.ndarray, fs: int, level_db: float = 94.0, freq_hz: 
         if cv < best_cv - 1e-12:
             best, best_cv = i, cv
     if best is None:
-        raise CalibratorError(msg("Não há um trecho estável com tom.", "There is no steady stretch with a tone."))
+        raise CalibratorError(msg("Não há um trecho estável com tom. Grave de novo sem mexer no calibrador, de 5 a 10 s.",
+                                  "There is no steady stretch with a tone. Record again without moving the calibrator, 5 to 10 s."))
 
     a, b = best * nf, (best + k) * nf
     rms_band = float(np.sqrt(np.mean(y[a:b] ** 2)))

@@ -79,7 +79,12 @@ export default function GlossaryDoc() {
         )}
       </Section>
 
-      {shown.length === 0 && <p className="text-sm text-muted" data-testid="glossary-empty">{L ? 'Nenhum termo encontrado.' : 'No term found.'}</p>}
+      {shown.length === 0 && (
+        <p className="text-sm text-muted flex flex-wrap items-center gap-2" data-testid="glossary-empty">
+          {L ? 'Nenhum termo encontrado. Tente uma palavra mais curta ou o nome em inglês.' : 'No term found. Try a shorter word or the Portuguese name.'}
+          <button type="button" onClick={() => setQ('')} className="btn btn-ghost btn-sm border border-border">{L ? 'Ver todos os termos' : 'Show all terms'}</button>
+        </p>
+      )}
 
       {GLOSSARY_GROUPS.map((g) => {
         const items = shown.filter((e) => e.group === g.id)

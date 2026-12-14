@@ -9,6 +9,7 @@ import { useT } from '../i18n'
 import { useEventLog } from '../store/useEventLog'
 import { formatLog, tailForReport } from '../utils/eventLog'
 import { useLevelLabels } from './EventLog'
+import { messageOf } from '../api/errors'
 
 /** The event log goes with a report only while its box is checked; the server accepts at most 20 000 characters. */
 const LOG_MAX = 19000
@@ -49,7 +50,7 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
       toast.success(t('bug.sent'))
       onClose()
     } catch (e) {
-      setError((e as Error).message)
+      setError(messageOf(e))
     } finally { setBusy(false) }
   }
 

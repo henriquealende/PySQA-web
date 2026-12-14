@@ -11,3 +11,16 @@ export const isAudioName = (name: string): boolean => AUDIO_EXT_RE.test(name)
 
 /** The name without its audio extension. */
 export const stripAudioExt = (name: string): string => name.replace(AUDIO_EXT_RE, '')
+
+/** The files whose name ends with one of `exts` and the others (#117: the others are reported, never dropped silently). */
+export function partitionByExtension<T extends { name: string }>(files: T[], exts: readonly string[]): { ok: T[]; rejected: T[] } {
+  const ok: T[] = [], rejected: T[] = []
+  for (const f of files) (exts.some((x) => f.name.toLowerCase().endsWith(x)) ? ok : rejected).push(f)
+  return { ok, rejected }
+}
+
+/** "WAV, FLAC, AIFF" from a list of extensions (the AIFF variants once). */
+export function formatsLabel(exts: readonly string[]): string {
+  const names = exts.map((x) => x.replace(/^\./, '').toUpperCase()).map((x) => (x === 'AIF' || x === 'AIFC' ? 'AIFF' : x === 'UNV' ? 'UFF' : x === 'TXT' ? 'CSV' : x))
+  return [...new Set(names)].join(', ')
+}

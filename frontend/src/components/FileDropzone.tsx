@@ -2,7 +2,8 @@ import { useCallback, useState } from 'react'
 import { Upload } from 'lucide-react'
 import clsx from 'clsx'
 import { useT } from '../i18n'
-import { AUDIO_ACCEPT, isAudioName } from '../utils/audioFormats'
+import { AUDIO_ACCEPT, AUDIO_EXTENSIONS, partitionByExtension } from '../utils/audioFormats'
+import { reportRejectedFiles } from '../api/errors'
 
 interface Props {
   onFiles: (files: File[]) => void
@@ -18,7 +19,8 @@ export default function FileDropzone({ onFiles, disabled, highlight }: Props) {
   const handleFiles = useCallback(
     (list: FileList | null) => {
       if (!list) return
-      const wavs = Array.from(list).filter((f) => isAudioName(f.name))
+      const { ok: wavs, rejected } = partitionByExtension(Array.from(list), AUDIO_EXTENSIONS)
+      reportRejectedFiles(rejected)
       if (wavs.length) onFiles(wavs)
     },
     [onFiles]

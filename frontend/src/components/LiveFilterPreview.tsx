@@ -4,6 +4,7 @@ import clsx from 'clsx'
 import { useLiveFilter } from '../hooks/useLiveFilter'
 import { fetchFilterSos } from '../api/processingApi'
 import { useT } from '../i18n'
+import { messageOf } from '../api/errors'
 
 /**
  * Plays the file in a loop through the filter being set in the Processing window, and follows every change of the values,
@@ -27,7 +28,7 @@ export default function LiveFilterPreview({ sessionId, audioId, sampleRate, filt
         setFilter(r.sos, r.passes)
         setProblem('')
       } catch (e: any) {
-        if (e?.name !== 'AbortError') setProblem(e?.message ?? t('pp.proc.live.failed'))
+        if (e?.name !== 'AbortError') setProblem(e ? messageOf(e) : t('pp.proc.live.failed'))
       }
     }, 250)
     return () => { window.clearTimeout(id); ctrl.abort() }

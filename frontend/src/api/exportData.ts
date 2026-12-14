@@ -17,6 +17,7 @@ import { DEFAULT_ORDERS } from '../store/useStore'
 import { metricByRpm } from '../utils/orderMetric'
 
 import { mergeSheets as mergeSheetsPure, type Column, type Sheet } from '../utils/mergeSheets'
+import { messageOf } from './errors'
 export type { Column, Sheet }
 export interface ExportData { label: string; sheets: Sheet[]; meta: ExportMeta }
 
@@ -271,7 +272,7 @@ export async function buildExport(req: ExportRequest): Promise<ExportData> {
   } else {
     // A must work; a compared file that cannot be calculated (a metric it refuses, for example) is left out and said so
     const tried = await Promise.all(files.map(async (f, i) => {
-      try { return { file: f, built: await buildSheets(req, f) } } catch (e) { if (i === 0) throw e; return { file: f, built: null, error: (e as Error).message } }
+      try { return { file: f, built: await buildSheets(req, f) } } catch (e) { if (i === 0) throw e; return { file: f, built: null, error: messageOf(e) } }
     }))
     const parts = tried.filter((p): p is { file: ExportFile; built: ExportData } => !!p.built)
     const skipped = tried.filter((p) => !p.built)

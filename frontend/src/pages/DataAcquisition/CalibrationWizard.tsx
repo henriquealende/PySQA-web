@@ -136,7 +136,7 @@ export default function CalibrationWizard({ deviceId, deviceKeys, deviceLabel, s
       closeRig()
       setError(e?.name === 'NotAllowedError'
         ? t('cal.wizard.micBlocked')
-        : t('cal.wizard.micFailed', { reason: e?.message ?? String(e) }))
+        : t('cal.wizard.micFailed', { reason: e?.message ?? String(e) }))   // the browser's own reason for the microphone
       setPhase('error')
     }
   }

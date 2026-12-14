@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { SessionExpiredError, isAbort } from '../api/audioApi'
+import { messageOf } from '../api/errors'
 
 export type Slot<T> =
   | { status: 'loading'; stamp: string }
@@ -45,7 +46,7 @@ export function useMultiFetch<T>(
           const data = await loadRef.current(id, ctrl.signal)
           if (alive) setSlots((p) => ({ ...p, [id]: { status: 'done', data, stamp: st } }))
         } catch (e) {
-          if (alive && !isAbort(e)) setSlots((p) => ({ ...p, [id]: { status: 'error', error: (e as Error).message, expired: e instanceof SessionExpiredError, stamp: st } }))
+          if (alive && !isAbort(e)) setSlots((p) => ({ ...p, [id]: { status: 'error', error: messageOf(e), expired: e instanceof SessionExpiredError, stamp: st } }))
         }
       }
     }
