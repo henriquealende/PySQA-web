@@ -205,7 +205,8 @@ export default function PostProcessingPage() {
       </aside>
       )}
 
-      <div className="flex flex-col flex-1 overflow-hidden">
+      {/* a phone scrolls the whole column (toolbar, chart, result) with the player kept at the bottom; from sm up the chart fills what is left */}
+      <div className="flex flex-col flex-1 overflow-y-auto sm:overflow-hidden">
         {files.length > 0 && (
         <div className="flex items-center gap-2 px-3 py-2 border-b border-border shrink-0 flex-wrap">
           <button
@@ -259,18 +260,20 @@ export default function PostProcessingPage() {
         </div>
         )}
 
-        <div className="flex flex-col flex-1 overflow-hidden">
-          <div className="flex flex-col flex-1 overflow-hidden p-2 gap-1">
-            <div className="flex-1 overflow-hidden">
+        <div className="flex flex-col flex-1 sm:overflow-hidden">
+          <div className="flex flex-col flex-1 sm:overflow-hidden p-2 gap-1">
+            <div className={files.length === 0 ? 'flex-1 overflow-hidden' : 'sm:flex-1 sm:overflow-hidden'}>
               {files.length === 0
                 ? <ImportCallout onFiles={handleFiles} disabled={uploading} title={t('pp.empty.title')}
                     steps={[t('pp.empty.s1'), t('pp.empty.s2'), t('pp.empty.s3')]} secondary={<ProjectMenu variant="empty" />} />
                 : <Suspense fallback={<ChartFallback />}><PlotPanel /></Suspense>}
             </div>
             {selectedFile && (
+              <div className="sticky bottom-0 z-10 -mx-2 px-2 pb-0.5 bg-dark sm:static sm:mx-0 sm:px-0 sm:pb-0 sm:bg-transparent">
               <AudioPlayer src={streamUrl} fileName={selectedFile.name} refColor={cmpSet.ref?.color}
                 alts={listenFiles.slice(1).map(f => ({ src: getStreamUrl(sessionId, f.audio_id), name: f.name, letter: cmpSet.byId[f.audio_id]?.letter ?? '?', color: cmpSet.byId[f.audio_id]?.color ?? '' }))}
                 onError={() => { void restoreSession(sessionId) }} />
+              </div>
             )}
           </div>
         </div>

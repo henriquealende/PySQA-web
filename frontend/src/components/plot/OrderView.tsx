@@ -19,6 +19,7 @@ import InfoTip from '../ui/InfoTip'
 
 export type OrderChart = 'order' | 'freq' | 'cuts' | 'vk' | 'metric' | 'parts' | 'rpm'
 const CHARTS: OrderChart[] = ['order', 'freq', 'cuts', 'vk', 'metric', 'parts', 'rpm']
+const SUB_VIEWS: OrderChart[] = ['vk', 'metric', 'parts']   // charts with their own controls row, which sizes their plot itself
 const CMAP: Record<string, string> = { magma: 'Magma', viridis: 'Viridis', inferno: 'Inferno', plasma: 'Plasma', hot: 'Hot', jet: 'Jet', greys: 'Greys' }
 
 /** Order and RPM analysis (#45): RPM from a tachometer channel or from the sound, RPM x order and RPM x frequency maps, order
@@ -54,7 +55,8 @@ export default function OrderView({ sessionId, audioId, section }: { sessionId: 
   if (err === '__session_expired__') return <SessionExpiredMsg />
 
   return (
-    <div className="plot-fill w-full flex flex-col" data-testid="order-view">
+    // a phone: the controls stack above a chart of the usual phone height (the page scrolls); from sm up the view fills its panel
+    <div className="relative w-full flex flex-col sm:h-full" data-testid="order-view">
       <GearButton onClick={openSettings} />
       <div className="flex flex-wrap items-center gap-2 px-1 pr-8 pb-1 shrink-0">
         {/* seven charts: a list on a phone, where the buttons would take three rows from the chart */}
@@ -76,7 +78,7 @@ export default function OrderView({ sessionId, audioId, section }: { sessionId: 
           <button onClick={apply} className="btn btn-primary btn-sm mt-2 w-full" data-testid="ord-apply">{t('plot.apply')}</button>
         </SettingsOverlay>
       )}
-      <div className="relative flex-1 min-h-0">
+      <div className={data && !err && SUB_VIEWS.includes(chart) ? 'relative flex flex-col sm:flex-1 sm:min-h-0' : 'relative plot-box'}>
         {err ? (
           <div className="flex h-full flex-col items-center justify-center gap-3 px-4 text-center">
             <ErrorMsg msg={err} />
@@ -111,12 +113,12 @@ function MetricRpm({ data, sessionId, audioId, section, calKey }: { data: OrderD
   }, [sessionId, audioId, metricKey, fieldType, precision, sectionKey(section), calKey])
 
   return (
-    <div className="flex h-full w-full flex-col">
+    <div className="flex w-full flex-col sm:h-full">
       <div className="flex items-center gap-2 px-1 pb-1 shrink-0">
         <span className="eyebrow shrink-0">{t('ord.metric.label')}</span>
         <div className="w-72 max-w-full"><MetricSelector value={metricKey} onChange={setOrderMetric} shortcut={false} testId="ord-metric" /></div>
       </div>
-      <div className="relative flex-1 min-h-0">{body()}</div>
+      <div className="relative plot-box">{body()}</div>
     </div>
   )
 
@@ -208,7 +210,7 @@ function VoldKalman({ params, sessionId, audioId, section, calKey }: { params: O
     ] } : {}),
   }
   return (
-    <div className="flex h-full w-full flex-col" data-testid="ord-vk">
+    <div className="flex w-full flex-col sm:h-full" data-testid="ord-vk">
       <div className="flex flex-wrap items-center gap-2 px-1 pb-1 shrink-0">
         <div className="seg" role="group" aria-label={t('ord.vk.axis')}>
           <button aria-pressed={byRpm} onClick={() => setAxis('rpm')} data-testid="ord-vk-rpm">{t('ord.vk.byRpm')}</button>
@@ -224,7 +226,7 @@ function VoldKalman({ params, sessionId, audioId, section, calKey }: { params: O
           title={t('ord.vk.removeHelp')}>{busy === 'remove' ? t('ord.vk.working') : t('ord.vk.remove')}</button>
         <InfoTip label={t('ord.vk.title')}>{t('ord.vk.help')}</InfoTip>
       </div>
-      <div className="relative flex-1 min-h-0">
+      <div className="relative plot-box">
         {err ? <ErrorMsg msg={err} /> : !d ? <Spinner /> : (
           <div className="h-full w-full" data-testid="ord-vk-plot"><Plot data={traces as any[]} layout={lay} config={PLOT_CONFIG} className="w-full h-full" useResizeHandler style={{ width: '100%', height: '100%' }} /></div>
         )}

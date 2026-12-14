@@ -211,7 +211,8 @@ export default function AuralizationPage() {
   ]
 
   return (
-    <div className="flex flex-1 overflow-hidden flex-col sm:flex-row">
+    // a phone scrolls the whole page (files, steps, settings) with the player kept at the bottom; from sm up each column scrolls on its own
+    <div className="flex flex-1 flex-col overflow-y-auto sm:overflow-hidden sm:flex-row">
       <h1 className="sr-only">{t('aur.page.title')}</h1>
       {files.length > 0 && (
       <aside className="flex flex-col gap-5 p-4 border-b sm:border-b-0 sm:border-r border-border overflow-y-auto shrink-0 sm:w-64 lg:w-80">
@@ -247,8 +248,8 @@ export default function AuralizationPage() {
       </aside>
       )}
 
-      <main className="flex-1 flex flex-col overflow-hidden">
-        <div className="flex-1 overflow-y-auto">
+      <main className="flex-1 flex flex-col sm:overflow-hidden">
+        <div className="flex-1 sm:overflow-y-auto">
         <div className="mx-auto max-w-5xl p-6 space-y-5">
           {source && <Stepper phases={['ok', 'on', lastRender ? 'ok' : 'off']} sourceName={source.name.replace(AUDIO_EXT_RE, '')} />}
 
@@ -363,7 +364,7 @@ export default function AuralizationPage() {
 
         {/* ── Listen and create the file (always on screen) ───────────── */}
         {source && (
-          <section className="shrink-0 border-t border-border bg-surface" aria-labelledby="aur-play">
+          <section className="shrink-0 border-t border-border bg-surface sticky bottom-0 z-10 sm:static" aria-labelledby="aur-play">
             <h2 id="aur-play" className="sr-only">{t('aur.play.title')}</h2>
             <div className="mx-auto max-w-5xl px-3 sm:px-6 py-2 sm:py-3 space-y-2 max-h-[45vh] overflow-y-auto">
               <div className="flex items-center gap-2 sm:gap-4 flex-wrap">

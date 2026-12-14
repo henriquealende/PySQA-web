@@ -15,7 +15,7 @@ export default function FileColumn({ files, checked, onToggle, onToggleAll, cali
   const allChecked = files.length > 0 && files.every(f => checked.has(f.audio_id))
   const count = files.filter(f => checked.has(f.audio_id)).length
   return (
-    <div className="w-full sm:w-52 shrink-0 max-h-44 sm:max-h-none border-b sm:border-b-0 sm:border-r border-border flex flex-col overflow-hidden">
+    <div className="w-full sm:w-52 shrink-0 max-h-72 sm:max-h-none border-b sm:border-b-0 sm:border-r border-border flex flex-col overflow-hidden">
       <div className="flex items-center justify-between px-3 py-2 border-b border-border shrink-0">
         <span className="eyebrow">{t('pp.batch.files')}</span>
         <button onClick={onToggleAll} className="text-[11px] text-muted hover:text-teal transition-colors">

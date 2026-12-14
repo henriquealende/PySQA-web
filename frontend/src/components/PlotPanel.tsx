@@ -45,15 +45,16 @@ export default function PlotPanel() {
   // Views with one chart sit in a card titled with the view (issue #84); Time & frequency makes its own two cards, a metric has its result card
   const cardTitle = metricKey === 'none' || viewMode !== 'normal' ? VIEW_TITLE[viewMode] : undefined
   return (
-    <div className="flex flex-col h-full gap-1">
+    // a phone: the view takes the height its charts ask for (the page scrolls); from sm up it fills the panel
+    <div className="flex flex-col sm:h-full gap-1">
       <SectionBar key={selectedId} audioId={selectedId} duration={duration} />
-      <div className="relative flex-1 min-h-0">
+      <div className="relative sm:flex-1 sm:min-h-0">
         {cardTitle ? (
-          <Card title={t(cardTitle)} testId="card-view" className="absolute inset-0" bodyClassName="relative flex-1 min-h-0">
-            <div className="absolute inset-0" data-report-root="post">{view}</div>
+          <Card title={t(cardTitle)} testId="card-view" className="sm:absolute sm:inset-0" bodyClassName="relative sm:flex-1 sm:min-h-0">
+            <div className="relative sm:absolute sm:inset-0" data-report-root="post">{view}</div>
           </Card>
         ) : (
-          <div className="absolute inset-0" data-report-root="post">{view}</div>
+          <div className="relative sm:absolute sm:inset-0" data-report-root="post">{view}</div>
         )}
       </div>
     </div>
