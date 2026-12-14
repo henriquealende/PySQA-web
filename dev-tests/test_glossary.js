@@ -47,6 +47,16 @@ const byId = Object.fromEntries(G.GLOSSARY.map((e) => [e.id, e]))
 check('the glossary uses the decided names',
   byId['agudeza'].term.pt.startsWith('Agudeza') && byId['flutuacao-rapida'].term.pt.startsWith('Flutuação rápida') && byId['flutuacao-lenta'].term.pt.startsWith('Flutuação lenta'))
 
+// Scales of example sounds (#116): every `scale` is a scale of backend/utils/example_sounds.py and the page is registered
+{
+  const ex = fs.readFileSync(path.join(__dirname, '..', 'backend', 'utils', 'example_sounds.py'), 'utf8')
+  const scales = [...ex.matchAll(/"id": "([a-z]+)", "metric"/g)].map((m) => m[1])
+  const used = G.GLOSSARY.filter((e) => e.scale).map((e) => e.scale)
+  check('every glossary scale exists in the bank of example sounds', used.length >= 5 && used.every((k) => scales.includes(k)), used.filter((k) => !scales.includes(k)).join(', '))
+  const docs = fs.readFileSync(path.join(__dirname, '..', 'frontend', 'src', 'pages', 'Docs', 'DocsPage.tsx'), 'utf8')
+  check('the example sounds page is registered', docs.includes("key: 'exemplos'") && docs.includes("page === 'exemplos'"))
+}
+
 // Illustrations (#120): every `art` is drawn and captioned in both languages, and the curves follow their formulas.
 {
   const artSrc = fs.readFileSync(path.join(__dirname, '..', 'frontend', 'src', 'pages', 'Docs', 'GlossaryArt.tsx'), 'utf8')

@@ -21,11 +21,13 @@ const AuralizationDocEn = lazy(() => import('./AuralizationDocEn'))
 const JuryDoc = lazy(() => import('./JuryDoc'))
 const JuryDocEn = lazy(() => import('./JuryDocEn'))
 const GlossaryDoc = lazy(() => import('./GlossaryDoc'))
+const ExamplesDoc = lazy(() => import('./ExamplesDoc'))
 const ValidationDoc = lazy(() => import('./ValidationDoc'))     // loads validation.json (a separate chunk) when opened
 
 const PAGES = [
   { key: 'sobre',            label: 'docs.about',       ready: true },
   { key: 'glossario',        label: 'docs.glossary',    ready: true },
+  { key: 'exemplos',         label: 'docs.examples',    ready: true },
   { key: 'data-acquisition', label: 'nav.dataAcq',      ready: true },
   { key: 'post-processing',  label: 'nav.postProc',     ready: true },
   { key: 'system-analysis',  label: 'nav.sysAnalysis',  ready: true },
@@ -44,6 +46,10 @@ const TOCS: Record<string, Record<'pt' | 'en', { id: string; title: string }[]>>
   'glossario': {
     pt: [{ id: 'nomes', title: 'Por que estes nomes' }, ...GLOSSARY_GROUPS.map((g) => ({ id: g.id, title: g.title.pt }))],
     en: [{ id: 'nomes', title: 'About the Portuguese names' }, ...GLOSSARY_GROUPS.map((g) => ({ id: g.id, title: g.title.en }))],
+  },
+  'exemplos': {
+    pt: [{ id: 'como-usar', title: 'Como usar' }, { id: 'banco', title: 'Banco de sons' }],
+    en: [{ id: 'como-usar', title: 'How to use it' }, { id: 'banco', title: 'Sound bank' }],
   },
 }
 
@@ -131,6 +137,7 @@ export default function DocsPage() {
     : page === 'listening-test' ? (en ? <JuryDocEn /> : <JuryDoc />)
     : page === 'validacao' ? <ValidationDoc />
     : page === 'glossario' ? <GlossaryDoc />
+    : page === 'exemplos' ? <ExamplesDoc />
     : (en ? <PostProcessingDocEn /> : <PostProcessingDoc />)
 
   return (

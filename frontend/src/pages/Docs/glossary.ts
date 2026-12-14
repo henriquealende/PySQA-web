@@ -30,6 +30,8 @@ export interface GlossaryEntry {
   /** technical section: "<docs page>#<section id>" */
   doc?: string
   /** a sound of the reference library (GET /api/reference-sounds/<id>.wav) */
+  /** scale of the bank of example sounds (backend/utils/example_sounds.py, #116): low, medium and high to listen to */
+  scale?: string
   /** illustration drawn by GlossaryArt.tsx (issue #120), only where a picture helps */
   art?: ArtKind
   sound?: 'sone' | 'acum' | 'asper' | 'vacil' | 'tu' | 'calibrator' | 'bursts' | 'pink'
@@ -46,7 +48,7 @@ export const GLOSSARY_GROUPS: GlossaryGroup[] = [
 export const GLOSSARY: GlossaryEntry[] = [
   // ── Sensations ───────────────────────────────────────────────────────────
   {
-    id: 'loudness', art: 'loudness', group: 'g-sensacoes', unit: 'sone',
+    id: 'loudness', art: 'loudness', scale: 'loudness', group: 'g-sensacoes', unit: 'sone',
     term: { pt: 'Loudness (intensidade subjetiva)', en: 'Loudness' },
     what: {
       pt: 'O quanto um som parece forte para quem ouve. Não é o mesmo que o nível em dB: o ouvido é mais sensível a umas frequências que a outras, e dobrar a loudness pede cerca de 10 dB a mais.',
@@ -59,7 +61,7 @@ export const GLOSSARY: GlossaryEntry[] = [
     doc: 'post-processing#m-loudness-iso', sound: 'sone',
   },
   {
-    id: 'agudeza', art: 'sharpness', group: 'g-sensacoes', unit: 'acum',
+    id: 'agudeza', art: 'sharpness', scale: 'sharpness', group: 'g-sensacoes', unit: 'acum',
     term: { pt: 'Agudeza (sharpness)', en: 'Sharpness' },
     what: {
       pt: 'O quanto o som é agudo ou estridente: o peso das frequências altas no que se ouve. Um chiado é agudo; um ronco grave, não.',
@@ -72,7 +74,7 @@ export const GLOSSARY: GlossaryEntry[] = [
     doc: 'post-processing#m-sharpness', sound: 'acum',
   },
   {
-    id: 'flutuacao-rapida', art: 'roughness', group: 'g-sensacoes', unit: 'asper',
+    id: 'flutuacao-rapida', art: 'roughness', scale: 'roughness', group: 'g-sensacoes', unit: 'asper',
     term: { pt: 'Flutuação rápida (roughness)', en: 'Roughness' },
     what: {
       pt: 'A sensação de um som que vibra ou trepida, quando o volume sobe e desce rápido demais para se acompanhar cada batida (de uns 20 a 300 vezes por segundo, com o máximo perto de 70). Motores, rolamentos, vozes roucas.',
@@ -85,7 +87,7 @@ export const GLOSSARY: GlossaryEntry[] = [
     doc: 'post-processing#m-roughness', sound: 'asper',
   },
   {
-    id: 'flutuacao-lenta', art: 'fluctuation', group: 'g-sensacoes', unit: 'vacil',
+    id: 'flutuacao-lenta', art: 'fluctuation', scale: 'fluctuation', group: 'g-sensacoes', unit: 'vacil',
     term: { pt: 'Flutuação lenta (fluctuation strength)', en: 'Fluctuation strength' },
     what: {
       pt: 'A sensação de um volume que sobe e desce devagar, a ponto de se contar as batidas (até uns 20 por segundo, com o máximo perto de 4). Sirene, motor em marcha irregular, batimento entre dois tons próximos.',
@@ -98,7 +100,7 @@ export const GLOSSARY: GlossaryEntry[] = [
     doc: 'post-processing#m-fluctuation', sound: 'vacil',
   },
   {
-    id: 'tonalidade', art: 'tonality', group: 'g-sensacoes', unit: 'tu',
+    id: 'tonalidade', art: 'tonality', scale: 'tonality', group: 'g-sensacoes', unit: 'tu',
     term: { pt: 'Tonalidade', en: 'Tonality' },
     what: {
       pt: 'O quanto se ouve um tom (um “apito”, uma nota) dentro do som, em vez de um ruído sem altura definida. Ventiladores, transformadores e engrenagens costumam ter tons.',

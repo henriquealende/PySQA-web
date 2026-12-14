@@ -113,6 +113,11 @@ export default function GlossaryDoc() {
                           {L ? 'Explicação técnica' : 'Technical explanation'} <ArrowRight size={12} aria-hidden="true" />
                         </Link>
                       )}
+                      {e.scale && (
+                        <Link to={`/docs/exemplos#ex-${e.scale}`} className="text-xs text-teal hover:underline flex items-center gap-1" data-testid={`glossary-scale-${e.id}`}>
+                          {L ? 'Ouvir baixo, médio e alto' : 'Hear low, medium and high'} <ArrowRight size={12} aria-hidden="true" />
+                        </Link>
+                      )}
                     </div>
                     </div>
                     {e.art && <GlossaryArt kind={e.art} lang={lang} />}

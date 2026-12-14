@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useMemo, lazy, Suspense } from 'react'
 import { Link } from 'react-router'
-import { Download, Keyboard, PanelLeftOpen, PanelLeftClose, BarChart3, Waves, LayoutGrid, BarChart2, TrendingUp, Gauge } from 'lucide-react'
+import { Download, Keyboard, Music, PanelLeftOpen, PanelLeftClose, BarChart3, Waves, LayoutGrid, BarChart2, TrendingUp, Gauge } from 'lucide-react'
 import clsx from 'clsx'
 import { useStore } from '../../store/useStore'
 import { toast } from '../../store/useToast'
@@ -20,6 +20,7 @@ import { BINAURAL_METRICS } from '../../utils/channelState'
 import BugReportButton from '../../components/BugReportButton'
 import ConfigMenu from '../../components/ConfigMenu'
 import ProjectMenu from '../../components/ProjectMenu'
+const ExamplesDialog = lazy(() => import('../../components/ExamplesDialog'))
 import SideSection from '../../components/SideSection'
 import InfoTip from '../../components/ui/InfoTip'
 import AudioList from '../../components/AudioList'
@@ -66,6 +67,7 @@ export default function PostProcessingPage() {
 
   const files = useMemo(() => analysisFiles(allFiles), [allFiles])        // recordings of a calibrator are not analysis files
   const [uploading,    setUploading]    = useState(false)
+  const [examplesOpen, setExamplesOpen] = useState(false)
   const [upDetail,     setUpDetail]     = useState('')
   const lang = useLang((s) => s.lang)
   const [editId,       setEditId]       = useState<string | null>(null)
@@ -278,7 +280,11 @@ export default function PostProcessingPage() {
             <div className={files.length === 0 ? 'flex-1 overflow-hidden' : 'sm:flex-1 sm:overflow-hidden'}>
               {files.length === 0
                 ? <ImportCallout onFiles={handleFiles} disabled={uploading} title={t('pp.empty.title')}
-                    steps={[t('pp.empty.s1'), t('pp.empty.s2'), t('pp.empty.s3')]} secondary={<ProjectMenu variant="empty" />} />
+                    steps={[t('pp.empty.s1'), t('pp.empty.s2'), t('pp.empty.s3')]}
+                    secondary={<><ProjectMenu variant="empty" />
+                      <button type="button" onClick={() => setExamplesOpen(true)} className="btn btn-secondary" data-testid="open-examples">
+                        <Music size={14} aria-hidden="true" /> {t('ex.try')}
+                      </button></>} />
                 : <Suspense fallback={<ChartFallback />}><PlotPanel /></Suspense>}
             </div>
             {selectedFile && (
@@ -291,6 +297,8 @@ export default function PostProcessingPage() {
           </div>
         </div>
       </div>
+
+      {examplesOpen && <Suspense fallback={null}><ExamplesDialog onClose={() => setExamplesOpen(false)} /></Suspense>}
 
       {editId && editFile && (
         <Suspense fallback={null}><ProcessingModal
