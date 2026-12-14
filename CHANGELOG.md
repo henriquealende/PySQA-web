@@ -37,6 +37,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   the DejaVu Sans font (cut down to Latin, Greek and symbols, about 110 kB each) load only when a PDF is made. On a phone the
   charts are drawn again at the report's width.
 
+- **Waiting with the animated cube** (#103): while a file is uploaded or processed, a project, set-up, report or export is
+  prepared, the orders are split or a file of the orders is made, a calibration is applied, or Audio Preparation uploads, loads a
+  response or renders, the page is dimmed and blurred and the PySQA cube lights its faces in turn, with what is being done (the
+  file names and size for an upload) and the seconds so far. Shown after 250 ms, so quick actions never flash; the keyboard
+  shortcuts stay off meanwhile. Metrics and charts show the same cube in their own panel, with the progress and Cancel, and
+  leave the page free; the header cube works while anything waits. The progress of a metric names it as the selector does.
+
 ### Changed
 - Chart legends sit on a line above the plot in every view (#99) (they used to cover the curves in a corner of the plot area); on a
   phone the line leaves room for the tool bar a tap brings up.

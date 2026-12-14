@@ -11,6 +11,7 @@ import { useT, currentLocale } from '../i18n'
 import { AUDIO_EXT_RE } from '../utils/audioFormats'
 import ReportModal from './ReportModal'
 import { buildPostReport } from '../api/report'
+import { useBusyWhile } from '../store/useBusy'
 
 interface Props {
   sessionId: string
@@ -45,6 +46,7 @@ export default function ExportModal({ sessionId, audioId, audioName, onClose }: 
   const [error, setError]         = useState('')
   const [csvSheet, setCsvSheet]   = useState('')
   const [busy, setBusy]           = useState<'xlsx' | 'csv' | null>(null)
+  useBusyWhile(busy !== null, t('busy.export'))
   const [report, setReport]       = useState(false)
   const base = audioName.replace(AUDIO_EXT_RE, '')
   const ids = view.files.map((f) => f.audioId)                                  // A first, then the compared files

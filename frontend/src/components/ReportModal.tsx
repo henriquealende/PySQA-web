@@ -5,6 +5,7 @@ import { useT } from '../i18n'
 import { toast } from '../store/useToast'
 import { isSafeImage, type ReportDoc } from '../utils/report'
 import { MAX_LOGO_BYTES, printReport, readReportPrefs, saveReportHtml, saveReportPdf, saveReportPrefs, type ReportOptions } from '../api/report'
+import { useBusyWhile } from '../store/useBusy'
 
 interface Props {
   defaultTitle: string
@@ -30,6 +31,7 @@ export default function ReportModal({ defaultTitle, build, onClose }: Props) {
   const [charts, setCharts] = useState(true)
   const [provenance, setProvenance] = useState(true)
   const [busy, setBusy] = useState<'html' | 'pdf' | 'print' | null>(null)
+  useBusyWhile(busy !== null, t('busy.report'))
   const fileRef = useRef<HTMLInputElement>(null)
 
   const pickLogo = (file: File | undefined) => {

@@ -16,6 +16,7 @@ import { Spinner, ErrorMsg, SessionExpiredMsg, SettingsOverlay, GearButton, sele
 import { OrderSettings } from './Settings'
 import Chip from '../ui/Chip'
 import InfoTip from '../ui/InfoTip'
+import { useBusyWhile } from '../../store/useBusy'
 
 export type OrderChart = 'order' | 'freq' | 'cuts' | 'vk' | 'metric' | 'parts' | 'rpm'
 const CHARTS: OrderChart[] = ['order', 'freq', 'cuts', 'vk', 'metric', 'parts', 'rpm']
@@ -160,6 +161,7 @@ function VoldKalman({ params, sessionId, audioId, section, calKey }: { params: O
   const [err, setErr] = useState('')
   const [axis, setAxis] = useState<'rpm' | 'time'>('rpm')
   const [busy, setBusy] = useState<'' | 'extract' | 'remove'>('')
+  useBusyWhile(!!busy, t('busy.vkFile'))
   const pKey = JSON.stringify(params)
   useEffect(() => {
     let alive = true

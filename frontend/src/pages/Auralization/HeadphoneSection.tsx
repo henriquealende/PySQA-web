@@ -8,6 +8,7 @@ import { useLang, useT } from '../../i18n'
 import { isAbort } from '../../api/audioApi'
 import { deleteAsset, fetchHeadphoneLibrary, fetchHeadphoneResponse, HeadphoneLibrary, HeadphoneMode, HeadphoneResponse, uploadHeadphone } from '../../api/auralizationApi'
 import HeadphonePlot from './HeadphonePlot'
+import { useBusyWhile } from '../../store/useBusy'
 
 const MODES: HeadphoneMode[] = ['off', 'compensate', 'simulate']
 
@@ -19,6 +20,7 @@ export default function HeadphoneSection() {
   const files = useStore((s) => s.files)
   const { sourceId, headphone, assets, setHeadphone, setAssets } = useAuralStore()
   const [busy, setBusy] = useState(false)
+  useBusyWhile(busy, t('busy.loadResponse'))
   const [data, setData] = useState<HeadphoneResponse | null>(null)
   const [lib, setLib] = useState<HeadphoneLibrary | null>(null)
   const [filter, setFilter] = useState('')

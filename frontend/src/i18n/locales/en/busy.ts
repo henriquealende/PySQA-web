@@ -1,0 +1,20 @@
+// Waiting with the animated cube (issue #103)
+export default {
+  'busy.elapsed': '{s} s',
+  'busy.upload': 'Uploading the files…',
+  'busy.more': 'and {n} more',
+  'busy.sofa': 'Uploading the SOFA file…',
+  'busy.process': 'Processing the file…',
+  'busy.projectOpen': 'Opening the project…',
+  'busy.projectSave': 'Saving the project…',
+  'busy.config': 'Applying the set-up…',
+  'busy.report': 'Building the report…',
+  'busy.export': 'Preparing the export…',
+  'busy.split': 'Splitting the orders…',
+  'busy.removeParts': 'Removing the parts…',
+  'busy.vkFile': 'Making the file of the orders…',
+  'busy.calibration': 'Calibrating…',
+  'busy.render': 'Rendering the audio…',
+  'busy.loadResponse': 'Loading the response…',
+  'busy.jury': 'Preparing the stimuli…',
+}

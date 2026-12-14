@@ -33,6 +33,7 @@ export default function PostProcessingDoc() {
           <li><strong>Comparar e analisar em lote:</strong> sobreponha até oito arquivos (<K>Comparar com</K>, com o modo Δ) ou use <K>Lote</K> para calcular várias métricas em vários arquivos.</li>
           <li><strong>Exportar:</strong> WAV, planilha (XLSX), tabela (CSV) ou relatório (HTML / PDF).</li>
         </ol>
+        <P>Enquanto um arquivo é enviado ou processado (ou um projeto, uma configuração, um relatório ou uma exportação é preparado), a página escurece e desfoca e o cubo do PySQA acende as faces em sequência, com o que está sendo feito e os segundos passados. O cálculo de uma métrica ou de um gráfico mostra o mesmo cubo só no seu painel, com o progresso e o botão <K>Cancelar</K>: o resto da página continua livre. O cubo do cabeçalho também se anima enquanto houver alguma espera.</P>
         <Callout kind="info" title="Um canal para as métricas, até dois nos gráficos">
           Em arquivos com mais de um canal, a forma de onda, o espectro, o 1/3 de oitava e o envelope mostram <strong>dois canais</strong> (nos gráficos de tempo, o primeiro em verde e o segundo em violeta; nos de frequência, em laranja e azul), e o espectrograma tem uma chave entre os canais mostrados. As <strong>métricas</strong> são calculadas em <strong>um canal</strong>: calcular todos multiplicaria o tempo de processamento. Qual canal, e quais mostrar, você escolhe em <K>Canais</K> (veja <em>Formatos de arquivo e canais</em>).
         </Callout>

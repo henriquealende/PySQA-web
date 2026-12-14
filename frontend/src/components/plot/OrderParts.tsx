@@ -13,6 +13,7 @@ import { sectionKey } from '../SectionBar'
 import { PLOT_CONFIG, BASE_LAYOUT, C_TEAL, C_ORANGE, C_AMBER, C_RIGHT, C_VIOLET, C_PINK } from './common'
 import { Spinner, ErrorMsg } from './parts'
 import InfoTip from '../ui/InfoTip'
+import { useBusyWhile } from '../../store/useBusy'
 
 export const CUT_COLORS = [C_TEAL, C_ORANGE, C_AMBER, C_RIGHT, C_VIOLET, C_PINK, '#a3e635', '#e2e8f0']
 const WHOLE_COLOR = '#94a3b8'
@@ -38,7 +39,8 @@ export default function OrderParts({ data, params, sessionId, audioId, section, 
   const key = splitKey(audioId, params)
   const stored = orderSplits[key]
   const parts = stored?.length && stored.every((p) => files.some((f) => f.audio_id === p.audio_id)) ? stored : null
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState<'' | 'split' | 'remove'>('')
+  useBusyWhile(!!busy, t(busy === 'remove' ? 'busy.removeParts' : 'busy.split'))
   const [axis, setAxis] = useState<'global' | 'rpm'>('global')
   const [res, setRes] = useState<Record<string, MetricResult | { failed: string }>>({})
 
@@ -72,7 +74,7 @@ export default function OrderParts({ data, params, sessionId, audioId, section, 
   }, [sessionId, idsKey, metricKey, fieldType, precision, sectionKey(section), calKey])
 
   const split = async () => {
-    setBusy(true)
+    setBusy('split')
     try {
       const made = await splitOrders(sessionId, audioId, params)
       addFiles(made)
@@ -88,21 +90,21 @@ export default function OrderParts({ data, params, sessionId, audioId, section, 
     } catch (e: any) {
       toast.error(e.message)
     } finally {
-      setBusy(false)
+      setBusy('')
     }
   }
 
   // the parts stay in the file list until removed here (or one by one there)
   const removeParts = async () => {
     if (!parts || !window.confirm(t('ord.parts.removeConfirm', { n: parts.length }))) return
-    setBusy(true)
+    setBusy('remove')
     for (const p of parts) {
       try { await deleteAudio(sessionId, p.audio_id) } catch { /* the server may have forgotten it already */ }
       removeFile(p.audio_id)
     }
     setOrderSplit(key, [])
     setRes({})
-    setBusy(false)
+    setBusy('')
     toast.success(t('ord.parts.removed', { n: parts.length }))
   }
 
@@ -119,7 +121,7 @@ export default function OrderParts({ data, params, sessionId, audioId, section, 
         )}
         <InfoTip label={t('ord.parts.title')}>{t('ord.parts.help')}</InfoTip>
         {parts && (
-          <button className="btn btn-secondary btn-sm ml-auto" disabled={busy} onClick={removeParts} data-testid="ord-parts-remove"
+          <button className="btn btn-secondary btn-sm ml-auto" disabled={!!busy} onClick={removeParts} data-testid="ord-parts-remove"
             title={t('ord.parts.removeTip')}>{t('ord.parts.remove')}</button>
         )}
       </div>
@@ -133,7 +135,7 @@ export default function OrderParts({ data, params, sessionId, audioId, section, 
       return (
         <div className="flex h-full flex-col items-center justify-center gap-3">
           {note(t('ord.parts.intro', { orders: params.cuts }))}
-          <button className="btn btn-primary btn-sm" disabled={busy} onClick={split} data-testid="ord-parts-split">
+          <button className="btn btn-primary btn-sm" disabled={!!busy} onClick={split} data-testid="ord-parts-split">
             {busy ? t('ord.vk.working') : t('ord.parts.split')}</button>
         </div>
       )

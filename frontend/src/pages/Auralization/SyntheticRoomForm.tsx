@@ -5,6 +5,7 @@ import { toast } from '../../store/useToast'
 import { useT } from '../../i18n'
 import { BANDS } from '../../api/auralizationApi'
 import { applySyntheticRoom } from './synthRoom'
+import { useBusyWhile } from '../../store/useBusy'
 
 /** A room made from numbers: volume, source distance and the reverberation time of each octave band. */
 export default function SyntheticRoomForm() {
@@ -13,6 +14,7 @@ export default function SyntheticRoomForm() {
   const files = useStore((s) => s.files)
   const { sourceId, synth, setSynth, setScene } = useAuralStore()
   const [busy, setBusy] = useState(false)
+  useBusyWhile(busy, t('busy.loadResponse'))
   const fs = files.find((f) => f.audio_id === sourceId)?.sample_rate ?? 48000
 
   const num = (v: string, min: number, max: number, fallback: number) => {

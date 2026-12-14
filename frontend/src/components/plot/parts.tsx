@@ -1,17 +1,14 @@
-import { Loader2, Settings } from 'lucide-react'
+import { Settings } from 'lucide-react'
 import { useStore } from '../../store/useStore'
 import { useT } from '../../i18n'
 import { AUDIO_EXT_RE } from '../../utils/audioFormats'
+import BusyPanel from '../BusyPanel'
 
 // ─── Helper components ───────────────────────────────────────────────────────
+/** A chart being drawn (issue #103): the animated cube in the panel, the rest of the page stays usable. */
 export function Spinner() {
   const t = useT()
-  return (
-    <div className="flex flex-1 items-center justify-center gap-2 text-muted">
-      <Loader2 size={18} className="animate-spin text-teal" />
-      <span className="text-xs">{t('plot.loading')}</span>
-    </div>
-  )
+  return <BusyPanel small label={t('plot.loading')} />
 }
 
 export function ErrorMsg({ msg }: { msg: string }) {

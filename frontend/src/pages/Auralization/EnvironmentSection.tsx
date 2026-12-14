@@ -9,6 +9,7 @@ import { deleteAsset, EnvType, fetchRirInfo, RirInfo, uploadRir } from '../../ap
 import DecayPlot from './DecayPlot'
 import SyntheticRoomForm from './SyntheticRoomForm'
 import AuralizeSalasCard from './AuralizeSalasCard'
+import { useBusyWhile } from '../../store/useBusy'
 
 const TYPES: EnvType[] = ['none', 'rir', 'brir']
 
@@ -19,6 +20,7 @@ export default function EnvironmentSection() {
   const sessionId = useStore((s) => s.sessionId)
   const { env, assets, synthAssetId, setEnv, setAssets, setSynthAsset } = useAuralStore()
   const [busy, setBusy] = useState(false)
+  useBusyWhile(busy, t('busy.loadResponse'))
   const [info, setInfo] = useState<RirInfo | null>(null)
   const input = useRef<HTMLInputElement>(null)
 

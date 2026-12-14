@@ -34,6 +34,8 @@ import { channelName, normalizeSel } from '../../utils/channels'
 import { getStreamUrl } from '../../api/audioApi'
 import ShortcutsHelp from '../../components/ShortcutsHelp'
 import { useShortcuts } from '../../hooks/useShortcuts'
+import { filesDetail, useBusyWhile } from '../../store/useBusy'
+import { useLang } from '../../i18n'
 
 // Plotly is the heaviest part of the app: load it only when a chart is first needed
 const PlotPanel = lazy(() => import('../../components/PlotPanel'))
@@ -64,12 +66,15 @@ export default function PostProcessingPage() {
 
   const files = useMemo(() => analysisFiles(allFiles), [allFiles])        // recordings of a calibrator are not analysis files
   const [uploading,    setUploading]    = useState(false)
+  const [upDetail,     setUpDetail]     = useState('')
+  const lang = useLang((s) => s.lang)
   const [editId,       setEditId]       = useState<string | null>(null)
   const [showExport,   setShowExport]   = useState(false)
   const [uploadError,  setUploadError]  = useState('')
   const [sidebarOpen,  setSidebarOpen]  = useState(false)
   const [showHelp,     setShowHelp]     = useState(false)
   useShortcuts(() => setShowHelp((v) => !v), () => setSidebarOpen(true))
+  useBusyWhile(uploading, t('busy.upload'), { detail: upDetail })
 
   const selectedFile = files.find((f) => f.audio_id === selectedId) ?? null
   // The files heard with A/B and the keys 1-8: the selected file first, then the ones compared with it
@@ -78,6 +83,7 @@ export default function PostProcessingPage() {
   const streamUrl    = selectedFile ? getStreamUrl(sessionId, selectedFile.audio_id) : null      // a file with more than two channels is played as the channels shown (channelSel)
 
   const handleFiles = useCallback(async (rawFiles: File[], opts?: { role?: 'calibrator' }): Promise<AudioFile[]> => {
+    setUpDetail(filesDetail(rawFiles, lang === 'pt' ? 'pt-BR' : 'en-US', (n) => t('busy.more', { n })))
     setUploading(true); setUploadError('')
     try {
       const uploaded = await uploadFiles(sessionId, rawFiles, opts?.role)
@@ -94,7 +100,7 @@ export default function PostProcessingPage() {
     } finally {
       setUploading(false)
     }
-  }, [sessionId, addFiles, t])
+  }, [sessionId, addFiles, t, lang])
 
   const handleRemove = useCallback(async (id: string) => {
     await deleteAudio(sessionId, id)

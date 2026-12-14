@@ -33,6 +33,7 @@ export default function PostProcessingDocEn() {
           <li><strong>Compare and analyze in batch:</strong> overlay up to eight files (<K>Compare with</K>, with the Δ mode) or use <K>Batch</K> to compute several metrics on several files.</li>
           <li><strong>Export:</strong> WAV, spreadsheet (XLSX), table (CSV) or report (HTML / PDF).</li>
         </ol>
+        <P>While a file is uploaded or processed (or a project, a set-up, a report or an export is being prepared), the page is dimmed and blurred and the PySQA cube lights its faces in turn, with what is being done and the seconds so far. A metric or a chart being calculated shows the same cube in its own panel only, with the progress and <K>Cancel</K>: the rest of the page stays free. The cube in the header also works while anything is waiting.</P>
         <Callout kind="info" title="One channel for the metrics, up to two in the charts">
           In files with more than one channel the waveform, spectrum, 1/3-octave and envelope show <strong>two channels</strong> (time charts: the first in green, the second in violet; frequency charts: orange and blue), and the spectrogram has a switch between the channels shown. The <strong>metrics</strong> are computed on <strong>one channel</strong>: computing all of them would multiply the processing time. You choose which channel, and which ones to show, under <K>Channels</K> (see <em>File formats and channels</em>).
         </Callout>

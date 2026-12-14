@@ -10,6 +10,7 @@ import { fetchWaveform } from '../api/audioApi'
 import LiveFilterPreview from './LiveFilterPreview'
 import { applyFilter, applyWindow, applyWeighting, applyLoudnessAdj } from '../api/processingApi'
 import { AUDIO_EXT_RE } from '../utils/audioFormats'
+import { useBusyWhile } from '../store/useBusy'
 
 // ── Colours ───────────────────────────────────────────────────────────────────
 const C_TEAL   = '#50b89e'
@@ -335,6 +336,7 @@ export default function ProcessingModal({
   const dialogRef = useDialog(onClose)
   const [tab, setTab]   = useState<Tab>('filter')
   const [busy, setBusy] = useState(false)
+  useBusyWhile(busy, t('busy.process'))
   const [error, setError] = useState('')
 
   // Filter state

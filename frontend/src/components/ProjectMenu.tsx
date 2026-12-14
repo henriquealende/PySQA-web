@@ -8,6 +8,7 @@ import { useStore } from '../store/useStore'
 import { isAnalysis } from '../utils/fileRoles'
 import { ProjectError, PROJECT_EXT, type ProjectFile } from '../utils/project'
 import { openProject, readProject, saveProject, unmatchedOriginals } from '../api/project'
+import { useBusyWhile } from '../store/useBusy'
 
 const field = 'w-full bg-panel border border-field rounded px-2 py-1.5 text-xs text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal'
 const btn = 'flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs rounded bg-panel text-muted hover:text-white transition-colors disabled:opacity-40'
@@ -48,6 +49,7 @@ export default function ProjectMenu({ variant = 'sidebar' }: { variant?: 'sideba
   const [includeAudio, setIncludeAudio] = useState(true)
   const [includeResults, setIncludeResults] = useState(true)
   const [busy, setBusy] = useState(false)
+  useBusyWhile(busy, t(saving ? 'busy.projectSave' : 'busy.projectOpen'))
   const [pending, setPending] = useState<Read | null>(null)       // read, waiting for confirmation or for the originals
   const [chosen, setChosen] = useState<File[]>([])
 
