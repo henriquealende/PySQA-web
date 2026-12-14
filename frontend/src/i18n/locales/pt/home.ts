@@ -97,7 +97,7 @@ export default {
   'home.q.sharpness.d': 'O quanto o som é agudo, "metálico". Cresce com a energia nas altas frequências.',
   'home.q.sharpness.ref': '1 acum: ruído de banda crítica em 1 kHz a 60 dB',
   'home.q.roughness': 'Roughness',
-  'home.q.roughness.d': 'A aspereza de modulações rápidas, entre 15 e 300 Hz, com máximo perto de 70 Hz.',
+  'home.q.roughness.d': 'Flutuação rápida: o som vibra ou trepida com modulações rápidas, entre 15 e 300 Hz, com máximo perto de 70 Hz.',
   'home.q.roughness.ref': '1 asper: tom de 1 kHz a 60 dB modulado 100 % em 70 Hz',
   'home.q.fluctuation': 'Fluctuation strength',
   'home.q.fluctuation.d': 'O "vaivém" de modulações lentas, com máximo perto de 4 Hz, o ritmo da fala.',

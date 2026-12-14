@@ -209,6 +209,23 @@ export const PHASES: Phase[] = [
     ],
   },
   {
+    id: 'edu', status: 'next', milestone: 7,
+    title: l('Plataforma intuitiva e educacional', 'An intuitive and educational platform'),
+    summary: l('Épico #109: fácil para estudantes e para quem não conhece qualidade sonora, sem perder a parte técnica. Primeiro o glossário.',
+      'Epic #109: easy for students and for people new to sound quality, without losing the technical depth. The glossary comes first.'),
+    items: [
+      it('edu-glossary', 'docs', 'Glossário na Documentação', 'Glossary in the Documentation', 110),
+      it('edu-terms', 'docs', 'Terminologia em português (agudeza, flutuação rápida e lenta)', 'Portuguese terminology (sharpness, roughness, fluctuation strength)', 111),
+      it('edu-onboarding', 'docs', 'Onboarding em cartões na primeira vez de cada ferramenta', 'Onboarding cards the first time a tool is used', 112),
+      it('edu-explain', 'pp', 'Explicação de cada métrica ao lado do resultado', 'What each metric means, beside the result', 113),
+      it('edu-labels', 'docs', 'Botões e textos mais intuitivos', 'Clearer buttons and texts', 114),
+      it('edu-modes', 'pp', 'Modo Simplificado e Avançado', 'Simple and Advanced modes', 115),
+      it('edu-samples', 'pp', 'Arquivos de exemplo para experimentar', 'Example files to try', 116),
+      it('edu-errors', 'docs', 'Erros e telas vazias que dizem o que fazer', 'Errors and empty screens that say what to do', 117),
+      it('edu-paths', 'docs', 'Trilhas de aprendizado para estudantes', 'Learning paths for students', 118),
+    ],
+  },
+  {
     id: 'ipm', status: 'planned', milestone: 3,
     title: l('IPM · Alinhamento com a tese', 'IPM · Alignment with the thesis'),
     summary: l('Depende do código original, dos áudios e das respostas do autor.', 'Depends on the original code, the audio files and the author\'s answers.'),
