@@ -23,9 +23,9 @@ export default function AuralizationDocEn() {
           <li><strong>Listen and create:</strong> the fixed bar at the bottom plays the result, switches between <K>Processed</K> and <K>Original</K> without losing your place, and has the <K>Create stereo file</K> button. It processes the whole file and adds it to your list; then <K>Open in Post-Processing</K> or <K>Download WAV</K>.</li>
         </ol>
         <P>
-          The fine settings are in <K>Settings (optional)</K>, closed by default. Each card shows in one line what is set (for example “Car cabin”, “Brown (bass) · 12 dB”) and <K>Adjust</K> opens the tabs
+          The fine settings are in <K>Settings (optional)</K>, closed by default. Each card shows in one line what is set (for example “Car cabin”, “Brown (bass) · 12 dB”) and <K>Open settings</K> opens the tabs
           <K>Environment</K> (room impulse responses, Environment section), <K>Sound direction</K> (HRTF, azimuth, elevation and distance: click the map or use the controls), <K>Noise</K>, <K>Headphone</K> and <K>Level</K>.
-          Choosing a scenario already fills these tabs, and you can change anything afterwards. <K>Collapse</K> closes the settings.
+          Choosing a scenario already fills these tabs, and you can change anything afterwards. <K>Close settings</K> closes the settings.
         </P>
         <P>
           The final file is stereo. On narrow screens (phones) the bottom bar is more compact: the headphones notice is hidden from it but still applies.

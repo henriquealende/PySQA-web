@@ -45,12 +45,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   leave the page free; the header cube works while anything waits. The progress of a metric names it as the selector does.
 
 ### Changed
+- **Listening test, headphone** (#108): the *Headphone* field of the playback step suggests the headphones of Audio Preparation (its
+  library and the user's files) and a button copies the one chosen there; any other model can still be typed.
 - Chart legends sit on a line above the plot in every view (#99) (they used to cover the curves in a corner of the plot area); on a
   phone the line leaves room for the tool bar a tap brings up.
 - On a tablet (from 640 to 1023 px wide) the Post-Processing view buttons use short names (*Tempo/freq.*, *1/3 oit.*) so they
   stay on one line; the full name is the button's tooltip.
 
 ### Fixed
+- **Chart height on a computer** (#106): at a common laptop size (1366 × 768) each Time and frequency chart was ~156 px high, with
+  few y-axis divisions. A view now keeps its charts at a readable height (at least 600-680 px for the view) and the
+  panel scrolls when the window is shorter. Audio Preparation: *Settings (optional)* opens with a real button (*Open settings*) that says what is inside.
 - **Recording on an iPhone** (#104): Data Acquisition now opens the audio inside the tap on *Monitor* (WebKit, which every iPhone
   browser uses, Chrome included, left it suspended and recorded nothing), records at the device's own rate there (the page says which),
   says where to allow the microphone (Settings > browser > Microphone), warns when a take comes back empty and writes each step to the event log.
