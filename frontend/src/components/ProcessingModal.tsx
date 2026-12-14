@@ -11,6 +11,7 @@ import LiveFilterPreview from './LiveFilterPreview'
 import { applyFilter, applyWindow, applyWeighting, applyLoudnessAdj } from '../api/processingApi'
 import { AUDIO_EXT_RE } from '../utils/audioFormats'
 import { useBusyWhile } from '../store/useBusy'
+import { messageOf } from '../api/errors'
 
 // ── Colours ───────────────────────────────────────────────────────────────────
 const C_TEAL   = '#50b89e'
@@ -393,7 +394,7 @@ export default function ProcessingModal({
       onResult(result)
       onClose()
     } catch (e: any) {
-      setError(e.message)
+      setError(messageOf(e))
     } finally {
       setBusy(false)
     }

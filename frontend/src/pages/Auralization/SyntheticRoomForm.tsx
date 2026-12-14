@@ -6,6 +6,7 @@ import { useT } from '../../i18n'
 import { BANDS } from '../../api/auralizationApi'
 import { applySyntheticRoom } from './synthRoom'
 import { useBusyWhile } from '../../store/useBusy'
+import { messageOf } from '../../api/errors'
 
 /** A room made from numbers: volume, source distance and the reverberation time of each octave band. */
 export default function SyntheticRoomForm() {
@@ -28,7 +29,7 @@ export default function SyntheticRoomForm() {
       await applySyntheticRoom(sessionId, fs, t('aur.synth.name'), synth)
       setScene(null)
       toast.success(t('aur.synth.done'))
-    } catch (e: any) { toast.error(e.message) } finally { setBusy(false) }
+    } catch (e: any) { toast.error(messageOf(e)) } finally { setBusy(false) }
   }
 
   const field = 'w-16 bg-dark border border-field rounded px-1.5 py-0.5 text-xs text-right focus:border-teal'

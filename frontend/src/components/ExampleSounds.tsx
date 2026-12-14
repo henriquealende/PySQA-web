@@ -9,6 +9,7 @@ import { useBusyWhile } from '../store/useBusy'
 import { useLang, useT } from '../i18n'
 import { metricLabel } from './MetricSelector'
 import type { MetricKey } from '../types'
+import { messageOf } from '../api/errors'
 
 const LEVEL_TEXT: Record<ExampleLevel, { pt: string; en: string; cls: string }> = {
   low: { pt: 'Baixo', en: 'Low', cls: 'border-teal/30' },
@@ -29,7 +30,8 @@ export default function ExampleSounds({ compact = false, onOpened }: { compact?:
   const navigate = useNavigate()
   const { sessionId, addFiles, setCalibration, selectFile, setCompareIds, setMetricKey, setViewMode, setOrderParams, setDeltaMode } = useStore()
   const [cat, setCat] = useState<ExampleCatalogue | null>(null)
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState('')            // what went wrong, said with its next step (#117)
+  const [attempt, setAttempt] = useState(0)
   const [busy, setBusy] = useState<string | null>(null)
   const [playing, setPlaying] = useState<string | null>(null)
   const audio = useRef<HTMLAudioElement | null>(null)
@@ -37,10 +39,10 @@ export default function ExampleSounds({ compact = false, onOpened }: { compact?:
 
   useEffect(() => {
     let alive = true
-    setFailed(false)
-    fetchExampleCatalogue().then((c) => { if (alive) setCat(c) }).catch(() => { if (alive) setFailed(true) })
+    setFailed('')
+    fetchExampleCatalogue().then((c) => { if (alive) setCat(c) }).catch((e) => { if (alive) setFailed(messageOf(e)) })
     return () => { alive = false }
-  }, [lang])
+  }, [lang, attempt])
   useEffect(() => () => { audio.current?.pause() }, [])
 
   const play = (id: string) => {
@@ -73,7 +75,7 @@ export default function ExampleSounds({ compact = false, onOpened }: { compact?:
     onOpened?.()
     navigate('/post-processing')
   }
-  const fail = (e: unknown) => toast.error((L ? 'Não foi possível abrir o exemplo: ' : 'The example could not be opened: ') + ((e as Error)?.message ?? e))
+  const fail = (e: unknown) => toast.error((L ? 'Não foi possível abrir o exemplo: ' : 'The example could not be opened: ') + messageOf(e))
 
   const openScale = async (scaleId: string) => {
     const s = cat?.scales.find((x) => x.id === scaleId)
@@ -104,7 +106,12 @@ export default function ExampleSounds({ compact = false, onOpened }: { compact?:
     } catch (e) { fail(e) } finally { setBusy(null) }
   }
 
-  if (failed) return <p className="text-[13px] text-orange">{L ? 'Não foi possível carregar os sons de exemplo.' : 'The example sounds could not be loaded.'}</p>
+  if (failed) return (
+    <div className="flex flex-col items-start gap-2 text-[13px]" data-testid="catalogue-failed">
+      <p className="text-orange">{L ? 'Não foi possível carregar os sons de exemplo.' : 'The example sounds could not be loaded.'} {failed}</p>
+      <button type="button" onClick={() => setAttempt((a) => a + 1)} className="btn btn-ghost btn-sm border border-border">{L ? 'Tentar de novo' : 'Try again'}</button>
+    </div>
+  )
   if (!cat) return <p className="text-xs text-teal animate-pulse">{L ? 'Carregando os exemplos…' : 'Loading the examples…'}</p>
 
   const playBtn = (id: string, label: string, extra = '') => (

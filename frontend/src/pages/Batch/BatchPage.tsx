@@ -16,6 +16,8 @@ import { useEventLog } from '../../store/useEventLog'
 import type { MetricKey, Section } from '../../types'
 import { ANNOYANCE_NEEDS, modelsWithDomain } from './config'
 import BatchProgress from './BatchProgress'
+import EmptyState from '../../components/ui/EmptyState'
+const ExamplesDialog = lazy(() => import('../../components/ExamplesDialog'))
 import FileColumn from './FileColumn'
 import Controls from './Controls'
 import ResultsTable, { type SortState } from './ResultsTable'
@@ -41,6 +43,7 @@ export default function BatchPage() {
   const locale = currentLocale()
   const { sessionId, files: allFiles, fieldType, precision, sections, calibrations, batchMetrics: selected, batchChecked, setBatchChecked, batchResult, batchAnnoyance: annoyance, batchModels: models, setBatchLimit } = useStore()
   const files = useMemo(() => analysisFiles(allFiles), [allFiles])       // a calibrator recording is not a file to analyse
+  const [examplesOpen, setExamplesOpen] = useState(false)
   const run = useBatchRun()
   const table = useBatchTable()
   const [sort, setSort] = useState<SortState | null>(null)
@@ -122,10 +125,16 @@ export default function BatchPage() {
 
   if (files.length === 0) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center text-muted">
-        <h1 className="text-base font-semibold text-white">{t('batch.title')}</h1>
-        <p className="text-sm max-w-md">{t('batch.empty')}</p>
-        <Link to="/post-processing" className="btn btn-primary">{t('batch.goPostProcessing')}</Link>
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 p-4 overflow-y-auto">
+        <h1 className="sr-only">{t('batch.title')}</h1>
+        <EmptyState testId="batch-empty" title={t('batch.emptyTitle')}
+          steps={[t('batch.emptyS1'), t('batch.emptyS2'), t('batch.emptyS3')]}
+          actions={<>
+            <Link to="/post-processing" className="btn btn-primary">{t('batch.goPostProcessing')}</Link>
+            <button type="button" onClick={() => setExamplesOpen(true)} className="btn btn-secondary" data-testid="batch-open-examples">{t('ex.try')}</button>
+          </>}
+          note={t('batch.empty')} />
+        {examplesOpen && <Suspense fallback={null}><ExamplesDialog onClose={() => setExamplesOpen(false)} /></Suspense>}
       </div>
     )
   }

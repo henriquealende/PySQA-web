@@ -12,6 +12,7 @@ import type { AudioFile } from '../types'
 import { toast } from '../store/useToast'
 import { t } from '../i18n'
 import { errorText } from './errors'
+import { messageOf } from './errors'
 
 const DB_NAME = 'pysqa-recovery'
 const DB_VERSION = 1
@@ -324,7 +325,7 @@ export async function restoreRecords(
     } catch (e) {
       failedIds.add(rec.audioId)
       failedThisLoad.add(rec.audioId)
-      result.failed.push({ name: rec.name, reason: (e as Error).message })
+      result.failed.push({ name: rec.name, reason: messageOf(e) })
     }
     onProgress(++count)
   }

@@ -9,6 +9,7 @@ import { isAbort } from '../../api/audioApi'
 import { deleteAsset, fetchHeadphoneLibrary, fetchHeadphoneResponse, HeadphoneLibrary, HeadphoneMode, HeadphoneResponse, uploadHeadphone } from '../../api/auralizationApi'
 import HeadphonePlot from './HeadphonePlot'
 import { useBusyWhile } from '../../store/useBusy'
+import { messageOf } from '../../api/errors'
 
 const MODES: HeadphoneMode[] = ['off', 'compensate', 'simulate']
 
@@ -57,7 +58,7 @@ export default function HeadphoneSection() {
       setAssets([...assets, a])
       setHeadphone({ asset: a.asset_id, mode: headphone.mode === 'off' ? 'compensate' : headphone.mode })
       toast.success(t('aur.hp.uploaded', { name: a.name }))
-    } catch (e: any) { toast.error(e.message) } finally {
+    } catch (e: any) { toast.error(messageOf(e)) } finally {
       setBusy(false)
       if (input.current) input.current.value = ''
     }

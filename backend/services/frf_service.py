@@ -144,7 +144,8 @@ def read_csv(file_id: str, filename: str, raw: bytes, fs_hint: Optional[float]) 
     text = raw.decode("utf-8-sig", errors="replace")
     lines = [ln for ln in text.splitlines() if ln.strip() and not ln.lstrip().startswith("#")]
     if len(lines) < 4:
-        raise FrfError(msg(f"{filename}: a tabela é curta demais.", f"{filename}: the table is too short."))
+        raise FrfError(msg(f"{filename}: a tabela é curta demais. Exporte o registro inteiro, uma amostra por linha.",
+                           f"{filename}: the table is too short. Export the whole record, one sample per line."))
     sep = ";" if lines[0].count(";") >= lines[0].count(",") and ";" in lines[0] else ("\t" if "\t" in lines[0] else ",")
     rows = [[c.strip() for c in ln.split(sep)] for ln in lines]
 
@@ -161,9 +162,11 @@ def read_csv(file_id: str, filename: str, raw: bytes, fs_hint: Optional[float]) 
     try:
         arr = np.array([[float(c.replace(",", ".") if sep != "," else c) if c != "" else np.nan for c in r] for r in rows], dtype=float)
     except ValueError:
-        raise FrfError(msg(f"{filename}: a tabela tem texto onde deveria haver números.", f"{filename}: the table has text where numbers are expected."))
+        raise FrfError(msg(f"{filename}: a tabela tem texto onde deveria haver números. Deixe nomes só na primeira linha e use ponto ou vírgula decimal de forma igual em todo o arquivo.",
+                           f"{filename}: the table has text where numbers are expected. Keep names on the first line only and use the same decimal mark in the whole file."))
     if arr.ndim != 2 or arr.shape[1] < 1:
-        raise FrfError(msg(f"{filename}: nenhuma coluna numérica encontrada.", f"{filename}: no numeric columns found."))
+        raise FrfError(msg(f"{filename}: nenhuma coluna numérica encontrada. Separe as colunas com vírgula, ponto e vírgula ou tabulação.",
+                           f"{filename}: no numeric columns found. Separate the columns with commas, semicolons or tabs."))
     names = header if header and len(header) == arr.shape[1] else [f"col{k + 1}" for k in range(arr.shape[1])]
     col0 = arr[:, 0]
     dt = np.diff(col0)
@@ -565,7 +568,8 @@ def analyse(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
                                    "Use records with the same sample rate."))
         n = min([exc.n] + [c.n for c in time_resp])
         if n < 64:
-            raise FrfError(msg("Os registros são curtos demais.", "The records are too short."))
+            raise FrfError(msg("Os registros são curtos demais. Use registros mais longos ou um bloco menor.",
+                               "The records are too short. Use longer records or a shorter block."))
         nperseg = int(p.get("nperseg", 4096))
         nperseg = min(max(nperseg, 64), 1 << 17)
         if nperseg > n:
@@ -617,7 +621,8 @@ def analyse(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
         C_list.append(None)
         names.append((c.id, c.name))
     if f_all is None:
-        raise FrfError(msg("Não há nada para analisar.", "Nothing to analyse."))
+        raise FrfError(msg("Não há nada para analisar. Carregue um arquivo e marque a entrada e ao menos uma saída.",
+                           "Nothing to analyse. Load a file and mark the input and at least one output."))
     if df is None:
         df = float(f_all[1] - f_all[0]) if len(f_all) > 1 else 1.0
 
@@ -627,8 +632,8 @@ def analyse(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
     fmax = min(fmax, fmax_nyq)
     keep = (f_all > 0) & (f_all >= fmin) & (f_all <= fmax)
     if keep.sum() < 8:
-        raise FrfError(msg("A faixa de frequência é estreita demais para esta resolução em frequência.",
-                           "The frequency range is too narrow for this frequency resolution."))
+        raise FrfError(msg("A faixa de frequência é estreita demais para esta resolução em frequência. Amplie a faixa ou aumente o bloco.",
+                           "The frequency range is too narrow for this frequency resolution. Widen the range or use a longer block."))
     f = f_all[keep]
 
     unwrap = bool(p.get("unwrap", False))

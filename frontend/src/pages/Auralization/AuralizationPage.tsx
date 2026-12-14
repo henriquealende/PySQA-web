@@ -24,6 +24,7 @@ import NoiseSection from './NoiseSection'
 import ScenesBar from './ScenesBar'
 import { AUDIO_EXT_RE } from '../../utils/audioFormats'
 import { filesDetail, useBusyWhile } from '../../store/useBusy'
+import { messageOf } from '../../api/errors'
 
 const STEPS: StepId[] = ['environment', 'hrtf', 'noise', 'headphone', 'level']
 
@@ -142,7 +143,7 @@ export default function AuralizationPage() {
     const id = window.setTimeout(() => {
       fetchPreview(sessionId, sourceId, hrtf, envEff, noise, hpEff, lvEff, 0, ctrl.signal)
         .then((p) => { made = p.url; setPreview((old) => { if (old) URL.revokeObjectURL(old.url); return p }) })
-        .catch((e) => { if (!isAbort(e)) setPreviewError(e.message) })
+        .catch((e) => { if (!isAbort(e)) setPreviewError(messageOf(e)) })
         .finally(() => { if (!ctrl.signal.aborted) setPreviewBusy(false) })
     }, 600)
     return () => { window.clearTimeout(id); ctrl.abort(); if (made && !ctrl.signal.aborted) URL.revokeObjectURL(made) }
@@ -156,7 +157,7 @@ export default function AuralizationPage() {
       const uploaded = await uploadFiles(sessionId, list)
       addFiles(uploaded)
       if (uploaded[0]) setSource(uploaded[0].audio_id)
-    } catch (e: any) { setUploadError(e.message) } finally { setUploading(false) }
+    } catch (e: any) { setUploadError(messageOf(e)) } finally { setUploading(false) }
   }
 
   const handleSofa = async (file: File | undefined) => {
@@ -167,7 +168,7 @@ export default function AuralizationPage() {
       setAssets([...assets, asset])
       setHrtf({ asset: asset.asset_id })
       toast.success(t('aur.hrtf.uploaded', { name: asset.name }))
-    } catch (e: any) { toast.error(e.message) } finally {
+    } catch (e: any) { toast.error(messageOf(e)) } finally {
       setSofaBusy(false)
       if (sofaInput.current) sofaInput.current.value = ''
     }
@@ -188,7 +189,7 @@ export default function AuralizationPage() {
       addFiles([r])
       setLastRender(r)
       toast.success(t('aur.render.done', { name: r.name }))
-    } catch (e: any) { toast.error(e.message) } finally { setRendering(false) }
+    } catch (e: any) { toast.error(messageOf(e)) } finally { setRendering(false) }
   }
 
   // arrows, Home and End move between the cards of the chain

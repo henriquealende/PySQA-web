@@ -37,6 +37,7 @@ import ShortcutsHelp from '../../components/ShortcutsHelp'
 import { useShortcuts } from '../../hooks/useShortcuts'
 import { filesDetail, useBusyWhile } from '../../store/useBusy'
 import { useLang } from '../../i18n'
+import { messageOf } from '../../api/errors'
 
 // Plotly is the heaviest part of the app: load it only when a chart is first needed
 const PlotPanel = lazy(() => import('../../components/PlotPanel'))
@@ -96,8 +97,8 @@ export default function PostProcessingPage() {
       if (later && !opts?.role) await applyCalibration(sessionId, uploaded.map(u => u.audio_id), later.sensitivityMvPa, later.fsVoltage)
       return uploaded
     } catch (e: any) {
-      setUploadError(e.message)
-      toast.error(t('pp.page.uploadFailed', { msg: e.message }))
+      setUploadError(messageOf(e))
+      toast.error(t('pp.page.uploadFailed', { msg: messageOf(e) }))
       return []
     } finally {
       setUploading(false)

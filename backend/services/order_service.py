@@ -73,7 +73,8 @@ def _rpm_curve(entry: AudioEntry, e: AudioEntry, x: np.ndarray, p: Dict[str, Any
     except ValueError as ex:
         raise OrderError(_explain(str(ex))) from None
     if rpm.size < 2 or not np.all(np.isfinite(rpm)) or np.min(rpm) <= 0:
-        raise OrderError(msg("Não foi possível obter uma curva de RPM.", "No RPM curve could be obtained."))
+        raise OrderError(msg("Não foi possível obter uma curva de RPM. Com tacômetro, confira o canal e os pulsos por rotação; pelo som, confira a ordem de referência e a faixa de RPM.",
+                                 "No RPM curve could be obtained. With a tachometer, check the channel and the pulses per revolution; from the sound, check the reference order and the RPM range."))
 
     return t_rpm, rpm, info
 

@@ -8,8 +8,10 @@ import { analysisFiles, calibratorFiles } from '../utils/fileRoles'
 import { applyCalibration } from '../utils/applyCalibration'
 import type { AudioFile } from '../types'
 import { metricChannel } from '../utils/channelState'
-import { AUDIO_ACCEPT, AUDIO_EXT_RE, isAudioName } from '../utils/audioFormats'
+import { AUDIO_ACCEPT, AUDIO_EXT_RE, AUDIO_EXTENSIONS, partitionByExtension } from '../utils/audioFormats'
+import { reportRejectedFiles } from '../api/errors'
 import { useBusyWhile } from '../store/useBusy'
+import { messageOf } from '../api/errors'
 
 const inputCls = 'w-full min-w-0 bg-panel border border-field rounded px-2 py-0.5 text-xs text-white placeholder:text-muted/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal'
 const num = (s: string) => { const v = parseFloat(s.replace(',', '.')); return Number.isFinite(v) ? v : NaN }
@@ -91,12 +93,14 @@ export default function CalibrationSection({ onUpload }: { onUpload: (files: Fil
     if (!(levelDb > 0) || !(f > 0) || !(v > 0)) { setMeasErr(t('pp.cal.fromCalBad')); return }
     setBusy(true); setMeasErr(''); setMeas(null)
     try { setMeas(await measureCalibrator(sessionId, srcId, { levelDb, freqHz: f, fsVoltage: v, channel: metricChannel(srcId) })) }
-    catch (e: any) { setMeasErr(e.message) }
+    catch (e: any) { setMeasErr(messageOf(e)) }
     finally { setBusy(false) }
   }
 
   const upload = async (list: FileList | null) => {
-    const wavs = Array.from(list ?? []).filter(f => isAudioName(f.name)).slice(0, 1)
+    const { ok, rejected } = partitionByExtension(Array.from(list ?? []), AUDIO_EXTENSIONS)
+    reportRejectedFiles(rejected)
+    const wavs = ok.slice(0, 1)
     if (!wavs.length) return
     const up = await onUpload(wavs, { role: 'calibrator' })     // not an analysis file: kept out of the list, Batch and the exports
     if (up[0]) { setSrc(up[0].audio_id); setMeas(null); setMeasErr('') }

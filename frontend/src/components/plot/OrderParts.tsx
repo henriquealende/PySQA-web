@@ -14,6 +14,7 @@ import { PLOT_CONFIG, BASE_LAYOUT, C_TEAL, C_ORANGE, C_AMBER, C_RIGHT, C_VIOLET,
 import { Spinner, ErrorMsg } from './parts'
 import InfoTip from '../ui/InfoTip'
 import { useBusyWhile } from '../../store/useBusy'
+import { messageOf } from '../../api/errors'
 
 export const CUT_COLORS = [C_TEAL, C_ORANGE, C_AMBER, C_RIGHT, C_VIOLET, C_PINK, '#a3e635', '#e2e8f0']
 const WHOLE_COLOR = '#94a3b8'
@@ -65,7 +66,7 @@ export default function OrderParts({ data, params, sessionId, audioId, section, 
           setRes((s) => ({ ...s, [r.id]: m }))
         } catch (e: any) {
           if (isAbort(e)) return
-          setRes((s) => ({ ...s, [r.id]: { failed: e.message } }))
+          setRes((s) => ({ ...s, [r.id]: { failed: messageOf(e) } }))
         }
       }
     })()
@@ -88,7 +89,7 @@ export default function OrderParts({ data, params, sessionId, audioId, section, 
       setOrderSplit(key, made.map((f) => ({ order: f.order, audio_id: f.audio_id })))
       toast.success(t('ord.parts.made', { n: made.length }))
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(messageOf(e))
     } finally {
       setBusy('')
     }

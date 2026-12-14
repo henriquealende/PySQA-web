@@ -3,6 +3,7 @@ import { useStore } from './useStore'
 import { toast } from './useToast'
 import { t } from '../i18n'
 import { newClientId } from '../api/http'
+import { messageOf } from '../api/errors'
 import {
   computeFrf, FrfChannel, FrfExpiredError, FrfParams, FrfResult, loadFrfFiles, removeFrfFile,
 } from '../api/frfApi'
@@ -80,7 +81,7 @@ export const useFrfStore = create<FrfState>((set, get) => ({
       })
       if (channels.length) toast.success(t(channels.length > 1 ? 'sa.store.channelsMany' : 'sa.store.channelsOne', { n: channels.length }))
     } catch (e: any) {
-      toast.error(e.message ?? t('sa.store.loadFail'))
+      toast.error(messageOf(e))
     } finally {
       set({ loading: false })
     }
@@ -133,7 +134,7 @@ export const useFrfStore = create<FrfState>((set, get) => ({
       set({ result, busy: false })
     } catch (e: any) {
       if (e?.name === 'AbortError') return
-      set({ busy: false, error: e.message ?? t('sa.store.calcFail'), result: null })
+      set({ busy: false, error: messageOf(e), result: null })
     } finally {
       if (ctrl === mine) ctrl = null
     }

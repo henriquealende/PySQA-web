@@ -14,6 +14,7 @@ import { Player, base64ToBytes, bytesToBase64, decodeStimuli, describeAudio } fr
 import { useBusyWhile } from '../../store/useBusy'
 import { useAuralStore } from '../../store/useAuralStore'
 import { fetchHeadphoneLibrary, type HeadphoneLibrary } from '../../api/auralizationApi'
+import { errorText } from '../../api/errors'
 
 const MAX_STIMULI = 24
 const MAX_TEST_MB = 200
@@ -88,7 +89,7 @@ export default function Builder({ test, update, locked, onDuplicate }: {
   const fromSession = (audioId: string) => async () => {
     const f = files.find((x) => x.audio_id === audioId)!
     const res = await apiFetch(sessionId, getStreamUrl(sessionId, audioId))
-    if (!res.ok) throw new Error(String(res.status))
+    if (!res.ok) throw new Error(await errorText(res))
     return addBytes(f.name, res.headers.get('Content-Type') ?? 'audio/wav', new Uint8Array(await res.arrayBuffer()))
   }
 

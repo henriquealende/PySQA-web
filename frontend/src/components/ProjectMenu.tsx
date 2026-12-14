@@ -9,6 +9,7 @@ import { isAnalysis } from '../utils/fileRoles'
 import { ProjectError, PROJECT_EXT, type ProjectFile } from '../utils/project'
 import { openProject, readProject, saveProject, unmatchedOriginals } from '../api/project'
 import { useBusyWhile } from '../store/useBusy'
+import { messageOf } from '../api/errors'
 
 const field = 'w-full bg-panel border border-field rounded px-2 py-1.5 text-xs text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal'
 const btn = 'flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs rounded bg-panel text-muted hover:text-white transition-colors disabled:opacity-40'
@@ -67,7 +68,7 @@ export default function ProjectMenu({ variant = 'sidebar' }: { variant?: 'sideba
       if (r.withoutAudio.length) toast.info(t('prj.someAudioMissing', { names: r.withoutAudio.join(', ') }))
       setSaving(false)
     } catch (e) {
-      toast.error(t('prj.saveFailed', { msg: (e as Error).message }))
+      toast.error(t('prj.saveFailed', { msg: messageOf(e) }))
     } finally { setBusy(false) }
   }
 
@@ -96,7 +97,7 @@ export default function ProjectMenu({ variant = 'sidebar' }: { variant?: 'sideba
       else toast.success(t('prj.opened', { files: r.files, results: r.results }))
       if (r.migrated) toast.info(t('pp.cfg.migrated'))
     } catch (e) {
-      toast.error(t('prj.openError', { msg: (e as Error).message }))
+      toast.error(t('prj.openError', { msg: messageOf(e) }))
     } finally { setBusy(false) }
   }
 
