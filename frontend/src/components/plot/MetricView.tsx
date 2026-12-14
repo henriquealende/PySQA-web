@@ -1,3 +1,4 @@
+import clsx from 'clsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Plot from '../Plot'
 import { useStore } from '../../store/useStore'
@@ -201,6 +202,7 @@ export default function MetricView({ sessionId, audioId, metricKey, section }: {
   const loading = new Set(progressRows.filter(r => r.status === 'loading').map(r => r.id))
 
   return (
+    // each chart keeps at least 300 px (#106): when the card, the statistics and the legend take more, the column overflows and the panel scrolls
     <div className="flex flex-col h-full gap-1 overflow-y-auto sm:overflow-visible">
       <ResultCard metricKey={metricKey} rows={cardRows} isBark={isBark} isHMS={isHMS} />
 
@@ -223,7 +225,7 @@ export default function MetricView({ sessionId, audioId, metricKey, section }: {
       {data.time_data && <ChartSwitch value={mv} onChange={setMv} />}
 
       {data.time_data && (
-        <Card fill title={t('plot.card.overTime')} testId="card-metric-time" className={mv === 'time' ? '' : 'hidden sm:flex'}>
+        <Card fill title={t('plot.card.overTime')} testId="card-metric-time" className={clsx('sm:!min-h-[300px]', mv === 'time' ? '' : 'hidden sm:flex')}>
         <div className={pickCls(true)}>
         <Plot data={[...timeTraces, ...intervalTrace]}
           layout={{ ...BASE_LAYOUT, margin: { ...BASE_LAYOUT.margin, t: 8 },
@@ -236,7 +238,7 @@ export default function MetricView({ sessionId, audioId, metricKey, section }: {
       )}
 
       {isHeat && cmp.multi && <p className="px-2 text-[11px] text-muted shrink-0">{t('plot.metric.heatmapCompare')}</p>}
-      <Card fill testId="card-metric-freq" className={!data.time_data || mv === 'freq' ? '' : 'hidden sm:flex'}
+      <Card fill testId="card-metric-freq" className={clsx('sm:!min-h-[300px]', !data.time_data || mv === 'freq' ? '' : 'hidden sm:flex')}
         title={isHeat ? t('plot.card.modMap') : isBark ? t('plot.card.specific') : t('plot.card.vsX', { x: data.x_label ?? '' })}
         right={freqPins.length > 0 ? (
           <button onClick={() => setFreqPins([])}
