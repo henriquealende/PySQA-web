@@ -31,6 +31,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   `POST /api/processing/order-split`; `order-filter` takes `vk_keep` (only some of the extracted orders), which remakes a part.
 - *Remove the parts* (#99) in the Metric of the orders chart deletes the part files from the file list in one go (the original stays).
 
+- **Download PDF** in the report dialog (#101): the PDF file is made in the browser, without the print dialog, so it works the
+  same on a phone. A4, real text (selectable, searchable), long tables continue on the next page with their header row, charts as
+  images, "Page x / y" in the footer; a heading is never left alone at the foot of a page. jsPDF and jspdf-autotable (MIT) and
+  the DejaVu Sans font (cut down to Latin, Greek and symbols, about 110 kB each) load only when a PDF is made. On a phone the
+  charts are drawn again at the report's width.
+
 ### Changed
 - Chart legends sit on a line above the plot in every view (#99) (they used to cover the curves in a corner of the plot area); on a
   phone the line leaves room for the tool bar a tap brings up.

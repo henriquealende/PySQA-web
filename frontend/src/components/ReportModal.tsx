@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react'
-import { X, FileDown, Printer, Loader2, ImagePlus, Trash2 } from 'lucide-react'
+import { X, FileDown, Printer, FileText, Loader2, ImagePlus, Trash2 } from 'lucide-react'
 import { useDialog } from '../hooks/useDialog'
 import { useT } from '../i18n'
 import { toast } from '../store/useToast'
 import { isSafeImage, type ReportDoc } from '../utils/report'
-import { MAX_LOGO_BYTES, printReport, readReportPrefs, saveReportHtml, saveReportPrefs, type ReportOptions } from '../api/report'
+import { MAX_LOGO_BYTES, printReport, readReportPrefs, saveReportHtml, saveReportPdf, saveReportPrefs, type ReportOptions } from '../api/report'
 
 interface Props {
   defaultTitle: string
@@ -16,7 +16,7 @@ const field = 'w-full bg-panel border border-field rounded px-2 py-1.5 text-xs t
 
 /**
  * The report dialog (issue #52): title, author, organisation, notes and logo (the last three are remembered in this
- * browser), what to include, and the two outputs: one HTML file, or the print dialog (where the browser saves a PDF).
+ * browser), what to include, and the three outputs: a PDF file (made in the browser, #101), one HTML file, or the print dialog.
  */
 export default function ReportModal({ defaultTitle, build, onClose }: Props) {
   const t = useT()
@@ -29,7 +29,7 @@ export default function ReportModal({ defaultTitle, build, onClose }: Props) {
   const [logo, setLogo] = useState<string | null>(saved.logo)
   const [charts, setCharts] = useState(true)
   const [provenance, setProvenance] = useState(true)
-  const [busy, setBusy] = useState<'html' | 'print' | null>(null)
+  const [busy, setBusy] = useState<'html' | 'pdf' | 'print' | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
   const pickLogo = (file: File | undefined) => {
@@ -41,12 +41,13 @@ export default function ReportModal({ defaultTitle, build, onClose }: Props) {
     reader.readAsDataURL(file)
   }
 
-  const run = async (kind: 'html' | 'print') => {
+  const run = async (kind: 'html' | 'pdf' | 'print') => {
     setBusy(kind)
     saveReportPrefs({ author, organisation, logo })
     try {
       const doc = await build({ title, author, organisation, notes, logo, charts, provenance })
       if (kind === 'html') { saveReportHtml(doc); toast.success(t('rep.saved')) }
+      else if (kind === 'pdf') { await saveReportPdf(doc); toast.success(t('rep.saved')) }
       else await printReport(doc)
       onClose()
     } catch (e) {
@@ -107,8 +108,11 @@ export default function ReportModal({ defaultTitle, build, onClose }: Props) {
           <button onClick={() => run('html')} disabled={busy !== null} className="btn btn-secondary" data-testid="report-html">
             {busy === 'html' ? <Loader2 size={12} className="animate-spin" /> : <FileDown size={12} />} {t('rep.saveHtml')}
           </button>
-          <button onClick={() => run('print')} disabled={busy !== null} className="btn btn-primary" data-testid="report-print">
+          <button onClick={() => run('print')} disabled={busy !== null} className="btn btn-secondary" data-testid="report-print" title={t('rep.printTip')}>
             {busy === 'print' ? <Loader2 size={12} className="animate-spin" /> : <Printer size={12} />} {t('rep.print')}
+          </button>
+          <button onClick={() => run('pdf')} disabled={busy !== null} className="btn btn-primary" data-testid="report-pdf">
+            {busy === 'pdf' ? <Loader2 size={12} className="animate-spin" /> : <FileText size={12} />} {t('rep.savePdf')}
           </button>
         </div>
       </div>
