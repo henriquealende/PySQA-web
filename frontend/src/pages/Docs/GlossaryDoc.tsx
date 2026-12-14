@@ -5,6 +5,7 @@ import { Callout, P, Section } from './ui'
 import { useLang } from '../../i18n'
 import { referenceSoundUrl } from '../../api/referenceSounds'
 import { GLOSSARY, GLOSSARY_GROUPS, type GlossaryEntry } from './glossary'
+import GlossaryArt from './GlossaryArt'
 
 /** Plain text of an entry, for the search box (accents ignored). */
 const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
@@ -86,7 +87,8 @@ export default function GlossaryDoc() {
               {items.map((e) => {
                 const [page, anchor] = (e.doc ?? '').split('#')
                 return (
-                  <article key={e.id} id={e.id} className="scroll-mt-4 rounded-xl border border-border bg-surface p-4 flex flex-col gap-2 max-w-[80ch]" data-testid={`glossary-${e.id}`}>
+                  <article key={e.id} id={e.id} className={`scroll-mt-4 rounded-xl border border-border bg-surface p-4 flex flex-col gap-4 lg:flex-row lg:items-start ${e.art ? 'max-w-[124ch]' : 'max-w-[80ch]'}`} data-testid={`glossary-${e.id}`}>
+                    <div className="flex flex-col gap-2 min-w-0 flex-1 max-w-[80ch]">
                     <div className="flex items-baseline gap-2 flex-wrap">
                       <h3 className="text-base font-semibold text-white">{e.term[lang]}</h3>
                       {e.unit && <span className="rounded bg-panel px-2 py-0.5 text-xs text-teal">{e.unit}</span>}
@@ -112,6 +114,8 @@ export default function GlossaryDoc() {
                         </Link>
                       )}
                     </div>
+                    </div>
+                    {e.art && <GlossaryArt kind={e.art} lang={lang} />}
                   </article>
                 )
               })}

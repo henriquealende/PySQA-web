@@ -46,4 +46,29 @@ check('no "aspereza" or "rugosidade" in the Portuguese texts', hits.length === 0
 const byId = Object.fromEntries(G.GLOSSARY.map((e) => [e.id, e]))
 check('the glossary uses the decided names',
   byId['agudeza'].term.pt.startsWith('Agudeza') && byId['flutuacao-rapida'].term.pt.startsWith('Flutuação rápida') && byId['flutuacao-lenta'].term.pt.startsWith('Flutuação lenta'))
+
+// Illustrations (#120): every `art` is drawn and captioned in both languages, and the curves follow their formulas.
+{
+  const artSrc = fs.readFileSync(path.join(__dirname, '..', 'frontend', 'src', 'pages', 'Docs', 'GlossaryArt.tsx'), 'utf8')
+  const kinds = (artSrc.match(/export const ART_KINDS[^=]*=\s*\[([^\]]*)\]/) || [, ''])[1].match(/'([a-z]+)'/g).map((k) => k.slice(1, -1))
+  const used = G.GLOSSARY.filter((e) => e.art).map((e) => e.art)
+  check('every illustration used by an entry exists', used.every((k) => kinds.includes(k)), used.filter((k) => !kinds.includes(k)).join(', '))
+  check('every illustration has a case and a PT/EN caption', kinds.every((k) => artSrc.includes(`case '${k}'`) && new RegExp(`\\b${k}: \\{ pt: '[^']+', en: '[^']+' \\}`).test(artSrc)),
+    kinds.filter((k) => !artSrc.includes(`case '${k}'`)).join(', '))
+  check('no illustration is used twice', new Set(used).size === used.length)
+  const M = loadTs('pages/Docs/glossaryArtMath.ts')
+  const near = (a, b, tol) => Math.abs(a - b) <= tol
+  check('A weighting: 0 dB at 1 kHz, -19.1 at 100 Hz, -50.5 at 20 Hz, +1.3 at 2.5 kHz (IEC 61672-1 table, rounded to 0.1 dB)',
+    near(M.weightA(1000), 0, 0.05) && near(M.weightA(100), -19.1, 0.1) && near(M.weightA(20), -50.5, 0.15) && near(M.weightA(2500), 1.3, 0.1))
+  check('C weighting: 0 dB at 1 kHz, -3.0 at 31.5 Hz, -6.2 at 20 Hz', near(M.weightC(1000), 0, 0.05) && near(M.weightC(31.5), -3.0, 0.1) && near(M.weightC(20), -6.2, 0.1))
+  check('Bark: 1 kHz is about 8.5 Bark, 20 kHz under 25', near(M.bark(1000), 8.5, 0.1) && M.bark(20000) < 25)
+  const lc = M.loudnessCurve()
+  check('loudness curve: 41 points, 1 sone step doubles every 10 dB', lc.length === 41 && near((lc[0][1] - lc[10][1]) * 2, lc[10][1] - lc[20][1], 1e-9))
+  const ls = M.levelSeries()
+  check('percentile lines: L5 above L90', ls.l5 > ls.l90 && ls.y5 < ls.y90)
+  const paths = [M.path(lc), M.amWave(70, 1).fill, M.amWave(4, 1).env, M.impulses().fill, M.burstWave().fill, M.path(M.toneInNoise().noise),
+    M.path(M.weightingCurves().A), M.path(M.barkCurve().curve), M.path(M.sampled().wave)]
+  check('every drawn path is finite', paths.every((d) => !/NaN|Infinity/.test(d)))
+  check('drawings are deterministic', M.path(M.toneInNoise().noise) === M.path(M.toneInNoise().noise) && M.impulses().fill === M.impulses().fill)
+}
 done()

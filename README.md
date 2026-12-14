@@ -180,7 +180,7 @@ Runs a **listening test** with the stimuli you prepared, one listener at a time,
 
 ### Documentation
 
-A full help section inside the app, in Portuguese and English, with the theory, guided examples and the references behind every module. Open it with the **Documentation** button at the top right. Its **Glossary** explains every term in plain words, with what a high or a low value means and, where there is one, the reference sound to listen to.
+A full help section inside the app, in Portuguese and English, with the theory, guided examples and the references behind every module. Open it with the **Documentation** button at the top right. Its **Glossary** explains every term in plain words, with what a high or a low value means, a small drawing where a picture helps and, where there is one, the reference sound to listen to.
 
 ![Documentation page](docs/img/documentation.png)
 

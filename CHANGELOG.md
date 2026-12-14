@@ -10,6 +10,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **Glossary illustrations** (#120): 21 terms get a small drawing computed in the page (no image files) with a PT/EN caption:
+  loudness doubling every 10 dB, a dull against a sharp spectrum, 70 Hz against 4 Hz modulation, modulation depth, a tone in noise
+  with TNR and ΔL, impulses, dB SPL and dBFS scales, A and C weighting (IEC 61672-1 formulas), percentiles, free and diffuse field,
+  spectrum, one-third octaves, spectrogram, Bark, sampling, envelope and orders. `test_glossary.js` checks every drawing exists and
+  the curves against their formulas.
 - **Glossary** in the Documentation (#110, first item of the epic #109, an intuitive and educational platform): every term of the app
   in plain words, in Portuguese and English, with what a high or a low value means, a link to the technical section and, for the
   sensations, the reference sound to listen to; search box. Portuguese names fixed: *agudeza* (sharpness), *flutuação rápida*
