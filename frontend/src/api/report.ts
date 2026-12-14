@@ -1,7 +1,7 @@
 /**
  * The analysis report (issue #52), browser side: collects what is on screen (results, small tables, the charts as
- * images, the provenance block) into a `ReportDoc`, then saves it as one HTML file or prints it (the browser's print
- * dialog saves a PDF). The HTML itself is written by the pure `utils/report.ts`.
+ * images, the provenance block) into a `ReportDoc`, then saves it as one HTML file, as a PDF file (#101, written in the
+ * browser by `utils/reportPdf.ts`, loaded only then) or prints it. The HTML itself is written by the pure `utils/report.ts`.
  */
 import { buildExport, rowCount, type ExportFile, type ExportRequest } from './exportData'
 import { fetchMetric } from './audioApi'
@@ -18,6 +18,8 @@ import { barFigure, correlationBlocks, formulaBlocks, limitBlocks, rankingBlocks
 import { useStore } from '../store/useStore'
 import { BATCH_METRICS } from '../pages/Batch/config'
 import type { MetricKey } from '../types'
+import pdfFontUrl from '../assets/fonts/DejaVuSans-subset.ttf?url'
+import pdfFontBoldUrl from '../assets/fonts/DejaVuSans-Bold-subset.ttf?url'
 
 // ─── What the user fills once (kept in this browser) ─────────────────────────────────────────────────────────────
 
@@ -64,8 +66,10 @@ export async function captureCharts(root: Element | null): Promise<ReportBlock[]
   const out: ReportBlock[] = []
   for (const gd of nodes) {
     const g = gd as any
-    const width = Math.min(CHART_WIDTH, Math.max(420, gd.clientWidth))
-    const height = Math.round(Math.max(240, Math.min(520, gd.clientHeight * (width / gd.clientWidth))))
+    // a phone's chart is drawn again at the report's width (its own is about half), with a usual aspect
+    const narrow = gd.clientWidth < 640
+    const width = narrow ? CHART_WIDTH : Math.min(CHART_WIDTH, Math.max(420, gd.clientWidth))
+    const height = narrow ? 380 : Math.round(Math.max(240, Math.min(520, gd.clientHeight * (width / gd.clientWidth))))
     const fig = lightFigure(g.data, { ...g.layout, width, height, autosize: false })
     try {
       const src: string = await Plotly.toImage(fig, { format: 'png', width, height, scale: 2 })
@@ -259,15 +263,58 @@ export async function buildBatchReport(c: ExportContext, root: Element | null, o
 
 // ─── Output ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** Saves the report as one HTML file. */
-export function saveReportHtml(doc: ReportDoc) {
-  const blob = new Blob([renderReportHtml(doc)], { type: 'text/html;charset=utf-8' })
+function download(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
-  a.download = reportFileName(doc.title)
+  a.download = name
+  document.body.appendChild(a)
   a.click()
-  setTimeout(() => URL.revokeObjectURL(url), 10_000)
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
+}
+
+/** Saves the report as one HTML file. */
+export function saveReportHtml(doc: ReportDoc) {
+  download(new Blob([renderReportHtml(doc)], { type: 'text/html;charset=utf-8' }), reportFileName(doc.title))
+}
+
+let pdfFonts: Promise<{ regular: string; bold: string }> | null = null
+
+async function fontBase64(url: string): Promise<string> {
+  const r = await fetch(url)
+  if (!r.ok) throw new Error(`font ${r.status}`)
+  const bytes = new Uint8Array(await r.arrayBuffer())
+  let s = ''
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+  return btoa(s)
+}
+
+/** A GIF or WebP logo redrawn as PNG (jsPDF embeds PNG and JPEG as they are); null when it cannot be read. */
+function logoForPdf(src: string | null | undefined): Promise<string | null> {
+  if (!isSafeImage(src)) return Promise.resolve(null)
+  if (/^data:image\/(png|jpeg);/.test(src)) return Promise.resolve(src)
+  return new Promise((resolve) => {
+    const img = new Image()
+    img.onload = () => {
+      const c = document.createElement('canvas')
+      c.width = img.naturalWidth; c.height = img.naturalHeight
+      const g = c.getContext('2d')
+      if (!g) { resolve(null); return }
+      g.drawImage(img, 0, 0)
+      resolve(c.toDataURL('image/png'))
+    }
+    img.onerror = () => resolve(null)
+    img.src = src
+  })
+}
+
+/** Saves the report as a PDF file made in this browser (no print dialog, so it works the same on a phone). */
+export async function saveReportPdf(doc: ReportDoc) {
+  pdfFonts ??= Promise.all([fontBase64(pdfFontUrl), fontBase64(pdfFontBoldUrl)]).then(([regular, bold]) => ({ regular, bold }))
+  const [{ renderReportPdf }, fonts, logo] = await Promise.all([import('../utils/reportPdf'), pdfFonts.catch((e) => { pdfFonts = null; throw e }), logoForPdf(doc.logo)])
+  const bytes = renderReportPdf({ ...doc, logo }, fonts)
+  download(new Blob([bytes], { type: 'application/pdf' }), reportFileName(doc.title, 'pdf'))
 }
 
 /** Opens the browser's print dialog on the report (choose "Save as PDF" there), from a hidden frame of this page. */

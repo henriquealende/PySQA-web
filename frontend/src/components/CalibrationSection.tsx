@@ -9,6 +9,7 @@ import { applyCalibration } from '../utils/applyCalibration'
 import type { AudioFile } from '../types'
 import { metricChannel } from '../utils/channelState'
 import { AUDIO_ACCEPT, AUDIO_EXT_RE, isAudioName } from '../utils/audioFormats'
+import { useBusyWhile } from '../store/useBusy'
 
 const inputCls = 'w-full min-w-0 bg-panel border border-field rounded px-2 py-0.5 text-xs text-white placeholder:text-muted/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal'
 const num = (s: string) => { const v = parseFloat(s.replace(',', '.')); return Number.isFinite(v) ? v : NaN }
@@ -29,6 +30,7 @@ export default function CalibrationSection({ onUpload }: { onUpload: (files: Fil
   const [fsv, setFsv] = useState('1')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  useBusyWhile(busy, t('busy.calibration'))
 
   const [src, setSrc] = useState<string>('')
   const [preset, setPreset] = useState<'94' | '114' | 'other'>('94')

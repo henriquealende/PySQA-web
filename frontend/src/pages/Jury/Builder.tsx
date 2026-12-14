@@ -11,6 +11,7 @@ import NumberInput from '../../components/NumberInput'
 import InfoTip from '../../components/ui/InfoTip'
 import { JURY_METHODS, QUESTION_PRESETS, countedTrials, earLevel, estimateMinutes, newId, soundNumber, type JuryMethod, type JuryTest, type Stimulus } from './model'
 import { Player, base64ToBytes, bytesToBase64, decodeStimuli, describeAudio } from './audio'
+import { useBusyWhile } from '../../store/useBusy'
 
 const MAX_STIMULI = 24
 const MAX_TEST_MB = 200
@@ -35,6 +36,7 @@ export default function Builder({ test, update, locked, onDuplicate }: {
   const usable = analysisFiles(files)
   const [pick, setPick] = useState('')
   const [busy, setBusy] = useState(false)
+  useBusyWhile(busy, t('busy.jury'))
   const [playing, setPlaying] = useState<number | null>(null)
   const player = useRef(new Player())
   const local = useRef<HTMLInputElement>(null)

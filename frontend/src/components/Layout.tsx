@@ -5,6 +5,8 @@ import RecordingPage from '../pages/DataAcquisition/RecordingPage'
 import { useStore } from '../store/useStore'
 import { useFrfStore } from '../store/useFrfStore'
 import Logo from './Logo'
+import BusyOverlay from './BusyOverlay'
+import { useBusy } from '../store/useBusy'
 import LanguageSwitch from './LanguageSwitch'
 import AppHeader from './AppHeader'
 import { EventLogButton, EventLogHost } from './EventLog'
@@ -85,7 +87,8 @@ export default function Layout() {
   const serverWaking = useStore((s) => s.serverWaking)
   const frfBusy = useFrfStore((s) => s.busy)
   const [burst, setBurst] = useState(0)
-  const logoState = daqState === 'recording' ? 'recording' : serverWaking || frfBusy ? 'working' : daqState === 'monitoring' ? 'monitoring' : 'idle'
+  const anyBusy = useBusy((s) => s.tasks.length > 0)
+  const logoState = daqState === 'recording' ? 'recording' : serverWaking || frfBusy || anyBusy ? 'working' : daqState === 'monitoring' ? 'monitoring' : 'idle'
 
   // Data Acquisition stays mounted once opened (it is only hidden on other pages), so a recording,
   // a take under review and the open microphone survive a visit to Post-Processing.
@@ -200,6 +203,7 @@ export default function Layout() {
         </footer>
       </div>
       <ToastContainer />
+      <BusyOverlay />
       <EventLogHost />
     </div>
   )

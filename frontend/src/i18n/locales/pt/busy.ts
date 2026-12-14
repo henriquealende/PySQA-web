@@ -1,0 +1,20 @@
+// Espera com o cubo animado (issue #103)
+export default {
+  'busy.elapsed': '{s} s',
+  'busy.upload': 'Enviando os arquivos…',
+  'busy.more': 'e mais {n}',
+  'busy.sofa': 'Enviando o arquivo SOFA…',
+  'busy.process': 'Processando o arquivo…',
+  'busy.projectOpen': 'Abrindo o projeto…',
+  'busy.projectSave': 'Salvando o projeto…',
+  'busy.config': 'Aplicando a configuração…',
+  'busy.report': 'Montando o relatório…',
+  'busy.export': 'Preparando a exportação…',
+  'busy.split': 'Separando as ordens…',
+  'busy.removeParts': 'Removendo as partes…',
+  'busy.vkFile': 'Criando o arquivo das ordens…',
+  'busy.calibration': 'Calibrando…',
+  'busy.render': 'Gerando o áudio…',
+  'busy.loadResponse': 'Carregando a resposta…',
+  'busy.jury': 'Preparando os estímulos…',
+}

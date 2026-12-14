@@ -23,6 +23,7 @@ import LevelSection from './LevelSection'
 import NoiseSection from './NoiseSection'
 import ScenesBar from './ScenesBar'
 import { AUDIO_EXT_RE } from '../../utils/audioFormats'
+import { filesDetail, useBusyWhile } from '../../store/useBusy'
 
 const STEPS: StepId[] = ['environment', 'hrtf', 'noise', 'headphone', 'level']
 
@@ -92,6 +93,10 @@ export default function AuralizationPage() {
   const [previewBusy, setPreviewBusy] = useState(false)
   const [previewError, setPreviewError] = useState('')
   const [rendering, setRendering] = useState(false)
+  const [upDetail, setUpDetail] = useState('')
+  useBusyWhile(uploading, t('busy.upload'), { detail: upDetail })
+  useBusyWhile(sofaBusy, t('busy.sofa'))
+  useBusyWhile(rendering, t('busy.render'))
   const [catalog, setCatalog] = useState<Catalog | null>(null)
   const sofaInput = useRef<HTMLInputElement>(null)
   const [adv, setAdv] = useState(false)
@@ -145,6 +150,7 @@ export default function AuralizationPage() {
   useEffect(() => () => { setPreview((old) => { if (old) URL.revokeObjectURL(old.url); return null }) }, [])
 
   const handleFiles = async (list: File[]) => {
+    setUpDetail(filesDetail(list, lang === 'pt' ? 'pt-BR' : 'en-US', (n) => t('busy.more', { n })))
     setUploading(true); setUploadError('')
     try {
       const uploaded = await uploadFiles(sessionId, list)

@@ -7,12 +7,14 @@ import { toast } from '../store/useToast'
 import { applyConfig } from '../api/applyConfig'
 import ProjectMenu from './ProjectMenu'
 import { useT } from '../i18n'
+import { useBusyWhile } from '../store/useBusy'
 
 /** Saves the analysis set-up to a .json file and loads it back (view, metric, options, batch limits, comparison, calibration and section per file). */
 export default function ConfigMenu() {
   const t = useT()
   const inputRef = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
+  useBusyWhile(busy, t('busy.config'))
 
   const save = () => {
     const s = useStore.getState()

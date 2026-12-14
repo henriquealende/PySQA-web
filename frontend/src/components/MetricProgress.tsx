@@ -3,6 +3,10 @@ import { Loader2 } from 'lucide-react'
 import { fetchServerLoad } from '../api/audioApi'
 import type { ServerLoad } from '../types'
 import { useT } from '../i18n'
+import Logo from './Logo'
+import { metricLabel } from './MetricSelector'
+import type { MetricKey } from '../types'
+import { useBusyWhile } from '../store/useBusy'
 
 const fmt = (s: number) => (s < 10 ? s.toFixed(1) : String(Math.round(s)))
 
@@ -51,11 +55,12 @@ export default function MetricProgress({ label, metricKey, timingKey, job, durat
   const worked = running ? (heavy!.running_for_s ?? 0) : elapsed       // time spent calculating, not waiting
   const pct = eta ? Math.min(95, (worked / eta) * 100) : 0
   const slow = !!eta && worked > eta * 1.3
+  useBusyWhile(true, t('plot.progress.calculating', { label }), { blocking: false })   // the header cube works too (#103)
 
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-3 px-10 h-full">
+    <div className="flex flex-1 flex-col items-center justify-center gap-3 px-10 h-full" data-testid="metric-progress">
+      <Logo state="working" intro={false} className="h-14 w-14" />
       <div className="flex items-center gap-2 text-xs text-muted">
-        <Loader2 size={14} className="animate-spin text-teal shrink-0" />
         <span>
           {waiting
             ? t(ahead > 1 ? 'plot.progress.waitMany' : 'plot.progress.waitOne', { n: ahead })
@@ -136,6 +141,7 @@ export function MetricMultiProgress({ rows, metricKey, timingKey, compact, onCan
   const tracked = !!heavy?.tracked
   const rate = load?.timing_s_per_audio_s?.[timingKey ?? metricKey]
   const shown = compact ? rows.filter(r => r.status !== 'done') : rows
+  useBusyWhile(shown.length > 0, t('plot.progress.calculatingFiles', { label: metricLabel(metricKey as MetricKey) }), { blocking: false })
   if (!shown.length) return null
   const runningNow = tracked && rows.some(r => r.job && heavy!.running_job === r.job)
 
@@ -159,10 +165,11 @@ export function MetricMultiProgress({ rows, metricKey, timingKey, compact, onCan
 
   return (
     <div className={compact ? 'mx-2 shrink-0 rounded-lg border border-border bg-panel/50 px-3 py-2' : 'flex flex-1 flex-col items-center justify-center gap-3 px-6 h-full'} data-testid="metric-multi-progress">
+      {!compact && <Logo state="working" intro={false} className="h-14 w-14" />}
       <div className={compact ? 'w-full' : 'w-full max-w-md'}>
         <div className="mb-1.5 flex items-center gap-2 text-xs text-muted">
-          <Loader2 size={14} className="animate-spin text-teal shrink-0" aria-hidden="true" />
-          <span className="flex-1">{t('plot.progress.calculatingFiles', { label: metricKey.replace(/_/g, ' ') })}</span>
+          {compact && <Loader2 size={14} className="animate-spin text-teal shrink-0" aria-hidden="true" />}
+          <span className="flex-1">{t('plot.progress.calculatingFiles', { label: metricLabel(metricKey as MetricKey) })}</span>
           <button onClick={() => onCancel(runningNow)}
             className="px-2 py-0.5 text-[11px] text-muted hover:text-white border border-border rounded transition-colors">{t('plot.progress.cancel')}</button>
         </div>

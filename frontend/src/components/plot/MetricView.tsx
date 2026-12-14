@@ -7,7 +7,7 @@ import { newClientId } from '../../api/http'
 import { useT } from '../../i18n'
 import { serverLabel } from '../../i18n/serverLabels'
 import { LEGEND_TOP } from '../plotLegend'
-import type { MetricResult, Section } from '../../types'
+import type { MetricKey, MetricResult, Section } from '../../types'
 import { sectionKey } from '../SectionBar'
 import MetricProgress, { MetricMultiProgress } from '../MetricProgress'
 import MetricStats from '../MetricStats'
@@ -91,7 +91,7 @@ export default function MetricView({ sessionId, audioId, metricKey, section }: {
   if (!data) {
     return cmp.multi
       ? <MetricMultiProgress rows={progressRows} metricKey={metricKey} timingKey={timingKey} onCancel={onCancel} />
-      : <MetricProgress label={metricKey.replace(/_/g, ' ')} metricKey={metricKey} timingKey={timingKey} job={jobs[audioId] ?? ''} duration={workSeconds(cmp.list[0])} onCancel={onCancel} />
+      : <MetricProgress label={metricLabel(metricKey as MetricKey)} metricKey={metricKey} timingKey={timingKey} job={jobs[audioId] ?? ''} duration={workSeconds(cmp.list[0])} onCancel={onCancel} />
   }
   if (data.error) return <ErrorMsg msg={data.error + (data.requires ? ` ${t('plot.metric.requires', { what: data.requires })}` : '')} />
 

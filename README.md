@@ -491,6 +491,7 @@ PySQA web/
 | Export WAV / XLSX / CSV, each with a Metadata sheet / `#` header (app and library versions, UTC date, file, calibration, standard, parameters) | Done |
 | Project file (.pysqa): files (processed ones as their steps), set-up, comparison, calculated results and Batch in one ZIP, audio optional; opening it puts the screen back without calculating again | Done (#53) |
 | Report (HTML / PDF) of the Post-Processing view or of the Batch: results, statistics, charts drawn again on white, small tables, provenance, title, author, organisation, notes and logo; PT/EN; built in the browser | Done (#52) |
+| Report as a PDF file made in the browser (no print dialog, works on phones): A4, real text, tables continued with their header, page numbers | Done (#101) |
 | App version (footer, About page, `GET /api/version`) and pinned dependencies (`requirements.txt`, `requirements-lock.txt`) | Done |
 | **Validation**: reference signals of the standards against expected values, with tolerances, produced by `python dev-tests/validation.py`, run in CI and shown in the Documentation under *Validation* (`frontend/src/pages/Docs/validation.json`) | Done |
 | Continuous integration (GitHub Actions: backend tests, validation, `tsc` with zero errors, build, Node tests) | Done |
@@ -538,11 +539,12 @@ packages, and none is under a license that conflicts with the AGPL:
   Sottek Hearing Model is AGPL-3.0-only (above); it declares PyQt6 (GPL-3.0) as a dependency for its interactive plots, which
   PySQA does not use, and the GPL-3.0 can be combined with the AGPL-3.0.
 - **Frontend (JavaScript).** React, React Router, Zustand, clsx, Tailwind CSS and Vite (MIT); lucide-react (ISC); Plotly.js in
-  its `plotly.js-cartesian-dist-min` build (MIT). Every package of `package-lock.json` that states a license has a permissive one (MIT,
+  its `plotly.js-cartesian-dist-min` build (MIT); jsPDF and jspdf-autotable (MIT) for the PDF report. Every package of `package-lock.json` that states a license has a permissive one (MIT,
   ISC, BSD, Apache-2.0, Zlib, 0BSD, Unlicense, BlueOak-1.0.0, and CC-BY-4.0 for `caniuse-lite`, browser data used by the build tools
   and not shipped). Of the three that state none, `xtend` and `stack-trace` carry an MIT text and `@mapbox/jsonlint-lines-primitives`
   ships no license text (it is MIT upstream); all three come only through the full `plotly.js` tree (with `mapbox-gl`, BSD-3-Clause),
   which is installed as an optional dependency of `react-plotly.js` but is not part of the bundle.
-- **Font.** Inter (SIL OFL 1.1), loaded from Google Fonts.
+- **Font.** Inter (SIL OFL 1.1), loaded from Google Fonts. The PDF report embeds DejaVu Sans (Bitstream Vera licence, DejaVu
+  changes in the public domain), cut down to the characters it uses; the licence is `frontend/src/assets/fonts/LICENSE_DEJAVU`.
 - **Data.** The headphone library is built from the SBAF measurements (CC BY 4.0); the attribution is in
   `backend/data/headphones/sbaf/NOTICE.txt`.
