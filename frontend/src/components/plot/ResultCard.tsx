@@ -10,6 +10,7 @@ import type { MetricResult } from '../../types'
 import type { CmpFile } from '../../hooks/useCompare'
 import { deltaFromReference } from '../../utils/compare'
 import { BarkBadge, UncalibratedBadge } from './parts'
+import MetricInWords from './MetricInWords'
 
 /** Metrics that take the free / diffuse field option (CLAUDE.md, "Field type"): the others ignore it, so the card does not show it. */
 const FIELD_METRICS = new Set(['loudness_zwk', 'loudness_ecma', 'sharpness_din', 'sharpness_aures', 'sharpness_bismarck', 'sharpness_fastl',
@@ -200,6 +201,8 @@ export default function ResultCard({ metricKey, rows, isBark, isHMS }: { metricK
           )}
         </div>
       )}
+
+      <MetricInWords metricKey={metricKey} result={{ ...A, global: val(rows[0], head) }} prefix={others.length ? 'A' : undefined} />
 
       {pair && (
         <div className="mt-1.5 overflow-x-auto">

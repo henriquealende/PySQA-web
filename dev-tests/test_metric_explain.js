@@ -1,0 +1,52 @@
+// The result of a metric in words (#113): utils/metricExplain.ts. Run from frontend/: node ../dev-tests/test_metric_explain.js
+const fs = require('fs'), path = require('path')
+const { loadTs, check, done } = require('./ts_load')
+const M = loadTs('utils/metricExplain.ts')
+const G = loadTs('pages/Docs/glossary.ts')
+
+const types = fs.readFileSync(path.join(__dirname, '..', 'frontend', 'src', 'types', 'index.ts'), 'utf8')
+const keys = [...types.matchAll(/\| '([a-z_]+)'/g)].map((m) => m[1]).filter((k) => k !== 'none')
+const metricKeys = keys.filter((k) => /_|ipm/.test(k) && !['free', 'diffuse', 'exact', 'fast'].includes(k))
+const ids = new Set(G.GLOSSARY.map((e) => e.id))
+const ex = fs.readFileSync(path.join(__dirname, '..', 'backend', 'utils', 'example_sounds.py'), 'utf8')
+const missing = metricKeys.filter((k) => !M.METRIC_GLOSSARY[k])
+check('every metric has a glossary entry', missing.length === 0, missing.join(', '))
+check('every glossary link exists', Object.values(M.METRIC_GLOSSARY).every((m) => ids.has(m.glossary)))
+check('every scale link exists in the example sounds', Object.values(M.METRIC_GLOSSARY).every((m) => !m.scale || ex.includes(`"id": "${m.scale}", "metric"`)))
+
+// phon: 1 sone = 40 phon, doubling every 10 phon; below 1 sone Zwicker's power law, continuous at 1 sone
+const near = (a, b, t) => Math.abs(a - b) <= t
+check('phon of 1, 2, 4, 16 sone = 40, 50, 60, 80', [[1, 40], [2, 50], [4, 60], [16, 80]].every(([s, p]) => near(M.phonOf(s), p, 1e-9)))
+check('phon below 1 sone is continuous and increasing', near(M.phonOf(0.9999), 40, 0.05) && M.phonOf(0.1) < M.phonOf(0.5) && M.phonOf(0.5) < 40)
+
+// bands: increasing tones, edges
+const tone = (k, v) => M.explainMetric(k, { global: v }, 'pt').band.tone
+check('loudness bands', tone('loudness_zwk', 0.5) === 'low' && tone('loudness_zwk', 8) === 'mid' && tone('loudness_zwk', 30) === 'high' && tone('loudness_zwk', 100) === 'unusual')
+check('roughness bands', tone('roughness_dw', 0.05) === 'low' && tone('roughness_dw', 0.45) === 'mid' && tone('roughness_dw', 1.02) === 'high' && tone('roughness_dw', 2) === 'unusual')
+check('level: 85 dB(A) and above is unusual', tone('level_laf', 84.9) === 'high' && tone('level_laf', 85) === 'unusual')
+for (const g of M.BAND_GROUPS) {
+  const edges = []
+  for (let v = 0; v < 200; v += 0.01) { const b = M.bandOf(g, v); if (!edges.length || edges[edges.length - 1] !== b[2]) edges.push(b[2]) }
+  check(`${g}: every band is reached in order`, edges.length >= 3, edges.join(' / '))
+}
+
+// anchors
+const a = (k, v, l = 'pt') => M.explainMetric(k, { global: v }, l).anchor
+check('loudness anchor: 8 sone ~ 70 phon', /70 phon/.test(a('loudness_zwk', 8)) && /70 phon/.test(a('loudness_zwk', 8, 'en')))
+check('roughness anchor: 1.02 asper is close to the reference', /Próximo/.test(a('roughness_dw', 1.02)))
+check('roughness anchor: 0.45 asper is 45 % of the reference', /45 %/.test(a('roughness_dw', 0.45)))
+check('sharpness anchor: 2.8 acum is 2.8 times the reference', /2,8 vezes/.test(a('sharpness_din', 2.8)) && /2.8 times/.test(a('sharpness_din', 2.8, 'en')))
+check('level anchor: 90 dB(A) is 5 dB above 85', /5 dB acima/.test(a('level_laf', 90)))
+
+// TNR / PR and tonal audibility
+const b = (k, r) => M.explainMetric(k, r, 'pt').band
+check('TNR: counts prominent tones', /2 tons proeminentes/.test(b('tnr_ecma', { global: 9, prominent: [true, false, true] }).text) && b('pr_ecma', { global: 3, prominent: [false] }).tone === 'low')
+check('tonal audibility: sign of ΔL', b('tonal_audibility', { global: 3.2 }).tone === 'high' && b('tonal_audibility', { global: -1 }).tone === 'low' && /nenhum tom/.test(b('tonal_audibility', { global: null }).text))
+check('IPM: no band (the author decides)', !M.explainMetric('ipm', { global: 12 }, 'pt').band)
+check('an error gives only the glossary link', !M.explainMetric('loudness_zwk', { error: 'x' }, 'pt').band)
+check('unknown metric: null', M.explainMetric('none', { global: 1 }, 'pt') === null)
+
+// Portuguese terminology
+const src = fs.readFileSync(path.join(__dirname, '..', 'frontend', 'src', 'utils', 'metricExplain.ts'), 'utf8')
+check('no "aspereza" or "rugosidade"', !/aspereza|rugosidade/i.test(src))
+done()

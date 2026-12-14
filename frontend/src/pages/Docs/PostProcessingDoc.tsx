@@ -405,6 +405,11 @@ export default function PostProcessingDoc() {
             O cartão pode ser <strong>dobrado em uma linha</strong> (valores e diferença) tocando no seu título ou na seta; no celular ele começa dobrado, para não empurrar o gráfico para baixo, e a escolha fica guardada.
             O botão <K>Copiar</K> leva os valores, como texto separado por tabulação, para uma planilha (inclui a calibração, o tipo de campo e o trecho).
           </P>
+          <P>
+            A linha <strong>Em palavras</strong> lê o valor principal (do A, quando há comparação). Ela tem duas partes. A <strong>comparação com o som que define a unidade</strong> é exata: a loudness como o nível de um tom de 1 kHz igualmente forte (phon), a agudeza, a flutuação rápida, a flutuação lenta e a tonalidade como fração do som de referência (1 acum, 1 asper, 1 vacil, 1 t.u.) e o nível A contra 85 dB(A), o limite de 8 h de exposição ocupacional.
+            A <strong>faixa</strong> (baixa, moderada, alta, fora do comum) é um guia de leitura, não um limite de norma. No TNR e no PR, ela conta os tons proeminentes pelo critério da ECMA-74; na audibilidade tonal, diz se o ΔL fica acima do limiar. O “i” ao lado mostra o que a métrica mede e como ler, tirado do <a className="text-teal hover:underline" href="/docs/glossario">Glossário</a>, com um link para ouvir a escala nos <a className="text-teal hover:underline" href="/docs/exemplos">Sons de exemplo</a>.
+            A IPM ainda não tem faixa.
+          </P>
         </Section>
 
         <Section id="v-estatisticas" title="Estatísticas no tempo" level={3}>

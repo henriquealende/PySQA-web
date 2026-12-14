@@ -10,6 +10,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **The result in words** (#113): the result card reads the main value. The comparison with the sound that defines the unit is exact
+  (phon for loudness, fraction of 1 acum / asper / vacil / t.u., distance to 85 dB(A)); a band (low ... unusual) is an indicative
+  reading guide; TNR/PR count the ECMA-74 prominent tones; tonal audibility shows the sign of ΔL. An "i" gives what the metric
+  measures from the Glossary, with links to it and to the example sounds. Pure part `utils/metricExplain.ts`, `test_metric_explain.js`.
 - **Glossary sources** (#123): every term lists where its definition can be checked (standards, books, papers and the author's
   thesis and articles), cited in the ABNT style of the Documentation with a References section at the end; `test_glossary.js`
   checks every source exists in `refs.ts`. dBFS has none yet.
