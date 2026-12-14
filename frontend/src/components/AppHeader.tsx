@@ -14,6 +14,8 @@ import { analysisFiles } from '../utils/fileRoles'
 import LanguageSwitch from './LanguageSwitch'
 import ShortcutsHelp from './ShortcutsHelp'
 import { EventLogButton } from './EventLog'
+import { TourButton } from './TourButton'
+import { useTours } from '../store/useTours'
 import { useNotices } from '../store/useNotices'
 import { pageFor } from './pageInfo'
 
@@ -83,6 +85,8 @@ function SettingsMenu({ wide, setWide }: { wide: boolean; setWide: (w: boolean) 
   const btn = useRef<HTMLButtonElement>(null)
   const { motion, setMotion, startPage, setStartPage } = usePrefs()
   const nHidden = useNotices((s) => s.hidden.length + s.closed.length)
+  const toursOff = useTours((s) => s.off)
+  const nSeen = useTours((s) => s.seen.length)
   useEffect(() => {
     if (!open) return
     const down = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false) }
@@ -120,6 +124,14 @@ function SettingsMenu({ wide, setWide }: { wide: boolean; setWide: (w: boolean) 
             <button type="button" onClick={() => useNotices.getState().showHiddenAgain()} disabled={!nHidden} data-testid="set-notices"
               className="btn btn-ghost btn-sm justify-start border border-border disabled:opacity-50">
               {nHidden ? t('set.noticesShow', { n: nHidden }) : t('set.noticesNone')}
+            </button>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Seg label={t('set.tours')} value={toursOff ? 'off' : 'auto'} onChange={(v) => useTours.getState().setOff(v === 'off')}
+              options={[{ v: 'auto', label: t('set.toursAuto') }, { v: 'off', label: t('set.toursOff') }]} />
+            <button type="button" onClick={() => useTours.getState().resetSeen()} disabled={!nSeen} data-testid="set-tours"
+              className="btn btn-ghost btn-sm justify-start border border-border disabled:opacity-50">
+              {nSeen ? t('set.toursReset', { n: nSeen }) : t('set.toursNone')}
             </button>
           </div>
           <p className="text-[11px] text-muted border-t border-border pt-3">{t('set.local')}</p>
@@ -176,6 +188,7 @@ export default function AppHeader({ wide, setWide }: { wide: boolean; setWide: (
             <Keyboard size={16} aria-hidden="true" />
           </button>
         )}
+        <TourButton />
         <EventLogButton />
         <LanguageSwitch className="hidden lg:inline-flex mx-1 [&>button]:px-2 [&>button]:text-xs" />
         <SettingsMenu wide={wide} setWide={setWide} />

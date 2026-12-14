@@ -105,6 +105,11 @@ function AboutPt() {
           prefere menos movimento), a página que o site abre e a largura do menu; essas escolhas ficam neste navegador.
         </P>
         <P>
+          Na primeira vez em cada ferramenta (Pós-processamento, Lote, Análise de sistemas, Aquisição de dados, Preparação de áudios e Teste de júri),
+          alguns <strong>cartões de tutorial</strong> dizem o que ela faz e quais são os passos. Depois eles somem; o <strong>chapéu de formatura</strong> no
+          cabeçalho abre os cartões da página de novo, e em Configurações você pode desligá-los ou mostrá-los outra vez.
+        </P>
+        <P>
           Cada recurso está explicado nas páginas desta Documentação, com demonstrações gráficas e referências em ABNT:{' '}
           <Link to="/docs/data-acquisition" className="text-teal underline">Aquisição de dados</Link>,{' '}
           <Link to="/docs/post-processing" className="text-teal underline">Pós-processamento</Link> e{' '}
@@ -214,6 +219,11 @@ function AboutEn() {
           their reference sounds to play. At the top of every page, the header says where you are, how many files are open and calibrated, the state of the
           microphone and the server, and links to the page's documentation. <strong>Settings</strong> (the gear) hold the language, the animations (reduced for
           those who prefer less motion), the page the site opens on and the width of the menu; these choices are kept in this browser.
+        </P>
+        <P>
+          The first time you open each tool (Post-Processing, Batch, System Analysis, Data Acquisition, Audio Preparation and Listening test), a few
+          <strong> tutorial cards</strong> say what it does and what the steps are. Then they go away; the <strong>graduation cap</strong> in the header opens
+          the page's cards again, and Settings can turn them off or show them once more.
         </P>
         <P>
           Every feature is explained in the pages of this Documentation, with graphical demonstrations and references (currently in Portuguese; the English version is in preparation):{' '}

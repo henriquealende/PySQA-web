@@ -186,6 +186,26 @@ input[type=range]:disabled { opacity: 0.4; cursor: default; }
   html:not([data-motion=reduce]) .home-drift-slower { animation-duration: 85s; }
 }
 
+/* ── Tutorial cards (components/TourCards.tsx, #112) ─────────────────────────
+   The deck is dealt in, each card slides from the side it comes from, the icon pops and its rings ripple. Readable
+   without any of it: reduced motion (system or Settings) leaves the cards still. */
+@keyframes tour-fade { from { opacity: 0; } }
+@keyframes tour-deal { from { opacity: 0; transform: translateY(40px) rotate(-4deg) scale(0.94); } }
+@keyframes tour-in-next { from { opacity: 0; transform: translateX(28px); } }
+@keyframes tour-in-back { from { opacity: 0; transform: translateX(-28px); } }
+@keyframes tour-pop { 0% { opacity: 0; transform: scale(0.4) rotate(-12deg); } 60% { transform: scale(1.12) rotate(3deg); } 100% { transform: none; } }
+@keyframes tour-ring { 0% { transform: scale(0.8); opacity: 0.9; } 100% { transform: scale(1.35); opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion=reduce]) .tour-fade    { animation: tour-fade 0.25s ease-out; }
+  html:not([data-motion=reduce]) .tour-deal    { animation: tour-deal 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+  html:not([data-motion=reduce]) .tour-in-next { animation: tour-in-next 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+  html:not([data-motion=reduce]) .tour-in-back { animation: tour-in-back 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+  html:not([data-motion=reduce]) .tour-pop     { animation: tour-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
+  html:not([data-motion=reduce]) .tour-ring    { animation: tour-ring 2.2s ease-out infinite; }
+  html:not([data-motion=reduce]) .tour-ring-late { animation-delay: 0.7s; }
+}
+.tour-ring { opacity: 0.35; }
+
 /* "Reduced" in Settings also stops the other decorative animations of the app (logo, pulsing dots, equalizer bars). */
 html[data-motion=reduce] .animate-pulse,
 html[data-motion=reduce] .animate-eq,

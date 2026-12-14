@@ -475,6 +475,7 @@ PySQA web/
 | Library of reference sounds (1 sone, 1 acum, 1 asper, 1 vacil, calibrator, tone bursts, pink noise), open calibrated in Post-Processing | Done (Documentation > Validation; checked by the validation suite) |
 | Glossary of the terms in plain words (PT/EN), with what a high or low value means, the technical section and the reference sound | Done (Documentation > Glossary) |
 | Example sounds to try without a recording: low / medium / high scales of five sensations and two synthetic scenes | Done (Documentation > Example sounds; empty Post-Processing page) |
+| Tutorial cards the first time each tool is opened (what it does, its steps), opened again from the header | Done (graduation cap in the header; Settings) |
 | Filters (HP / LP / BP / Notch) | Done |
 | Time windowing | Done |
 | Analyse only a section of a file (drag on the waveform or type the limits) | Done |
