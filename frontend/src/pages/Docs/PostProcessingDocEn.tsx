@@ -403,6 +403,11 @@ export default function PostProcessingDocEn() {
             The card can be <strong>folded to one line</strong> (values and difference) by tapping its title or the arrow; on a phone it starts folded, so that it does not push the chart down, and the choice is remembered.
             The <K>Copy</K> button takes the values, as tab-separated text, to a spreadsheet (with the calibration, the field type and the section).
           </P>
+          <P>
+            The <strong>In words</strong> line reads the main value (A's, when files are compared). It has two parts. The <strong>comparison with the sound that defines the unit</strong> is exact: loudness as the level of an equally loud 1 kHz tone (phon); sharpness, roughness, fluctuation strength and tonality as a fraction of the reference sound (1 acum, 1 asper, 1 vacil, 1 t.u.); and the A-weighted level against 85 dB(A), the 8 h occupational exposure limit.
+            The <strong>band</strong> (low, moderate, high, unusual) is a reading guide, not a limit from a standard. For TNR and PR it counts the prominent tones by the ECMA-74 criterion; for tonal audibility it says whether ΔL is above the threshold. The “i” next to it shows what the metric measures and how to read it, from the <a className="text-teal hover:underline" href="/docs/glossario">Glossary</a>, with a link to hear the scale in the <a className="text-teal hover:underline" href="/docs/exemplos">Example sounds</a>.
+            IPM has no band yet.
+          </P>
         </Section>
 
         <Section id="v-estatisticas" title="Statistics over time" level={3}>
