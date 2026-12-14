@@ -7,6 +7,8 @@
  * flutuação lenta. Never "aspereza" nor "rugosidade".
  */
 
+import type { ArtKind } from './GlossaryArt'
+
 export type Lang = 'pt' | 'en'
 type L = Record<Lang, string>
 
@@ -28,6 +30,8 @@ export interface GlossaryEntry {
   /** technical section: "<docs page>#<section id>" */
   doc?: string
   /** a sound of the reference library (GET /api/reference-sounds/<id>.wav) */
+  /** illustration drawn by GlossaryArt.tsx (issue #120), only where a picture helps */
+  art?: ArtKind
   sound?: 'sone' | 'acum' | 'asper' | 'vacil' | 'tu' | 'calibrator' | 'bursts' | 'pink'
 }
 
@@ -42,7 +46,7 @@ export const GLOSSARY_GROUPS: GlossaryGroup[] = [
 export const GLOSSARY: GlossaryEntry[] = [
   // ── Sensations ───────────────────────────────────────────────────────────
   {
-    id: 'loudness', group: 'g-sensacoes', unit: 'sone',
+    id: 'loudness', art: 'loudness', group: 'g-sensacoes', unit: 'sone',
     term: { pt: 'Loudness (intensidade subjetiva)', en: 'Loudness' },
     what: {
       pt: 'O quanto um som parece forte para quem ouve. Não é o mesmo que o nível em dB: o ouvido é mais sensível a umas frequências que a outras, e dobrar a loudness pede cerca de 10 dB a mais.',
@@ -55,7 +59,7 @@ export const GLOSSARY: GlossaryEntry[] = [
     doc: 'post-processing#m-loudness-iso', sound: 'sone',
   },
   {
-    id: 'agudeza', group: 'g-sensacoes', unit: 'acum',
+    id: 'agudeza', art: 'sharpness', group: 'g-sensacoes', unit: 'acum',
     term: { pt: 'Agudeza (sharpness)', en: 'Sharpness' },
     what: {
       pt: 'O quanto o som é agudo ou estridente: o peso das frequências altas no que se ouve. Um chiado é agudo; um ronco grave, não.',
@@ -68,7 +72,7 @@ export const GLOSSARY: GlossaryEntry[] = [
     doc: 'post-processing#m-sharpness', sound: 'acum',
   },
   {
-    id: 'flutuacao-rapida', group: 'g-sensacoes', unit: 'asper',
+    id: 'flutuacao-rapida', art: 'roughness', group: 'g-sensacoes', unit: 'asper',
     term: { pt: 'Flutuação rápida (roughness)', en: 'Roughness' },
     what: {
       pt: 'A sensação de um som que vibra ou trepida, quando o volume sobe e desce rápido demais para se acompanhar cada batida (de uns 20 a 300 vezes por segundo, com o máximo perto de 70). Motores, rolamentos, vozes roucas.',
@@ -81,7 +85,7 @@ export const GLOSSARY: GlossaryEntry[] = [
     doc: 'post-processing#m-roughness', sound: 'asper',
   },
   {
-    id: 'flutuacao-lenta', group: 'g-sensacoes', unit: 'vacil',
+    id: 'flutuacao-lenta', art: 'fluctuation', group: 'g-sensacoes', unit: 'vacil',
     term: { pt: 'Flutuação lenta (fluctuation strength)', en: 'Fluctuation strength' },
     what: {
       pt: 'A sensação de um volume que sobe e desce devagar, a ponto de se contar as batidas (até uns 20 por segundo, com o máximo perto de 4). Sirene, motor em marcha irregular, batimento entre dois tons próximos.',
@@ -94,7 +98,7 @@ export const GLOSSARY: GlossaryEntry[] = [
     doc: 'post-processing#m-fluctuation', sound: 'vacil',
   },
   {
-    id: 'tonalidade', group: 'g-sensacoes', unit: 'tu',
+    id: 'tonalidade', art: 'tonality', group: 'g-sensacoes', unit: 'tu',
     term: { pt: 'Tonalidade', en: 'Tonality' },
     what: {
       pt: 'O quanto se ouve um tom (um “apito”, uma nota) dentro do som, em vez de um ruído sem altura definida. Ventiladores, transformadores e engrenagens costumam ter tons.',
@@ -120,7 +124,7 @@ export const GLOSSARY: GlossaryEntry[] = [
     doc: 'post-processing#lote',
   },
   {
-    id: 'modulacao', group: 'g-sensacoes',
+    id: 'modulacao', art: 'modulation', group: 'g-sensacoes',
     term: { pt: 'Profundidade de modulação', en: 'Modulation depth' },
     what: {
       pt: 'O quanto o volume de um som oscila, de 0 (constante) a 1 (vai a zero e volta). O espectro de modulação mostra em que ritmo ele oscila em cada faixa do ouvido: ritmos lentos viram flutuação lenta, rápidos viram flutuação rápida.',
@@ -131,7 +135,7 @@ export const GLOSSARY: GlossaryEntry[] = [
 
   // ── Tones, impulses and speech ───────────────────────────────────────────
   {
-    id: 'tnr-pr', group: 'g-tons', unit: 'dB',
+    id: 'tnr-pr', art: 'tnr', group: 'g-tons', unit: 'dB',
     term: { pt: 'TNR e PR (razão tom-ruído e de proeminência)', en: 'TNR and PR (tone-to-noise and prominence ratios)' },
     what: {
       pt: 'Quanto um tom está acima do ruído em volta dele, em dB. Usados para equipamentos de informática e escritório (ECMA-74).',
@@ -144,7 +148,7 @@ export const GLOSSARY: GlossaryEntry[] = [
     doc: 'post-processing#m-tnr-pr',
   },
   {
-    id: 'audibilidade-tonal', group: 'g-tons', unit: 'dB',
+    id: 'audibilidade-tonal', art: 'audibility', group: 'g-tons', unit: 'dB',
     term: { pt: 'Audibilidade tonal (ΔL)', en: 'Tonal audibility (ΔL)' },
     what: {
       pt: 'Quanto um tom passa do limiar a partir do qual ele começa a ser ouvido dentro do ruído (ISO/TS 20065). Usada em ruído ambiental, por exemplo de turbinas e máquinas.',
@@ -157,7 +161,7 @@ export const GLOSSARY: GlossaryEntry[] = [
     doc: 'post-processing#m-audibility',
   },
   {
-    id: 'ipm', group: 'g-tons',
+    id: 'ipm', art: 'ipm', group: 'g-tons',
     term: { pt: 'IPM (proeminência impulsiva)', en: 'IPM (Impulsive Prominence Metric)' },
     what: {
       pt: 'O quanto se destacam os impulsos de um som: estalos, batidas, cliques. Métrica do autor do PySQA (tese de 2024).',
@@ -185,7 +189,7 @@ export const GLOSSARY: GlossaryEntry[] = [
 
   // ── Levels and measurement ───────────────────────────────────────────────
   {
-    id: 'db-spl', group: 'g-niveis', unit: 'dB SPL',
+    id: 'db-spl', art: 'spl', group: 'g-niveis', unit: 'dB SPL',
     term: { pt: 'Nível de pressão sonora (dB SPL)', en: 'Sound pressure level (dB SPL)' },
     what: {
       pt: 'A pressão do som em escala logarítmica, em relação a 20 µPa (o limiar da audição a 1 kHz). Cada 20 dB multiplicam a pressão por 10.',
@@ -198,7 +202,7 @@ export const GLOSSARY: GlossaryEntry[] = [
     doc: 'post-processing#niveis', sound: 'calibrator',
   },
   {
-    id: 'dbfs', group: 'g-niveis', unit: 'dBFS',
+    id: 'dbfs', art: 'dbfs', group: 'g-niveis', unit: 'dBFS',
     term: { pt: 'dBFS (decibel em relação ao fundo de escala)', en: 'dBFS (decibels relative to full scale)' },
     what: {
       pt: 'O nível dentro do arquivo digital, sem saber a pressão real. 0 dBFS é o maior valor que o arquivo guarda; tudo fica abaixo disso. Só com a calibração o PySQA converte para dB SPL.',
@@ -220,7 +224,7 @@ export const GLOSSARY: GlossaryEntry[] = [
     doc: 'post-processing#cal-opcoes', sound: 'calibrator',
   },
   {
-    id: 'ponderacao-a', group: 'g-niveis', unit: 'dB(A)',
+    id: 'ponderacao-a', art: 'weighting', group: 'g-niveis', unit: 'dB(A)',
     term: { pt: 'Ponderação A, C e Z', en: 'A, C and Z weighting' },
     what: {
       pt: 'Filtros que imitam a sensibilidade do ouvido antes de medir o nível. A tira graves e um pouco dos agudos, como o ouvido em níveis moderados; C quase não mexe; Z é o sinal sem filtro.',
@@ -242,7 +246,7 @@ export const GLOSSARY: GlossaryEntry[] = [
     doc: 'post-processing#m-levels',
   },
   {
-    id: 'percentil', group: 'g-niveis',
+    id: 'percentil', art: 'percentile', group: 'g-niveis',
     term: { pt: 'Percentis (N5, L10, L90...)', en: 'Percentiles (N5, L10, L90...)' },
     what: {
       pt: 'O valor superado durante uma parte do tempo. N5 é a loudness superada em 5 % do tempo (os picos que se percebem); L90 é o nível superado em 90 % do tempo (o ruído de fundo).',
@@ -251,7 +255,7 @@ export const GLOSSARY: GlossaryEntry[] = [
     doc: 'post-processing#v-estatisticas',
   },
   {
-    id: 'campo', group: 'g-niveis',
+    id: 'campo', art: 'field', group: 'g-niveis',
     term: { pt: 'Campo livre e campo difuso', en: 'Free field and diffuse field' },
     what: {
       pt: 'De onde o som chega ao ouvinte. Campo livre: de uma direção, de frente (ao ar livre, sala sem eco). Campo difuso: de todas as direções ao mesmo tempo (sala com muito eco). Algumas métricas mudam um pouco com essa escolha.',
@@ -262,7 +266,7 @@ export const GLOSSARY: GlossaryEntry[] = [
 
   // ── Signal and frequency ─────────────────────────────────────────────────
   {
-    id: 'espectro', group: 'g-sinal',
+    id: 'espectro', art: 'spectrum', group: 'g-sinal',
     term: { pt: 'Espectro', en: 'Spectrum' },
     what: {
       pt: 'Quanto de cada frequência existe no som: os graves à esquerda, os agudos à direita. Um tom aparece como um pico estreito; um ruído, como uma faixa larga.',
@@ -271,7 +275,7 @@ export const GLOSSARY: GlossaryEntry[] = [
     doc: 'post-processing#v-espectro',
   },
   {
-    id: 'oitava', group: 'g-sinal',
+    id: 'oitava', art: 'octave', group: 'g-sinal',
     term: { pt: 'Bandas de 1/3 de oitava', en: 'One-third octave bands' },
     what: {
       pt: 'O espectro agrupado em faixas cuja largura cresce com a frequência, parecido com o jeito que o ouvido separa os sons. É a forma usual de apresentar medições em acústica.',
@@ -280,7 +284,7 @@ export const GLOSSARY: GlossaryEntry[] = [
     doc: 'post-processing#v-oitava', sound: 'pink',
   },
   {
-    id: 'espectrograma', group: 'g-sinal',
+    id: 'espectrograma', art: 'spectrogram', group: 'g-sinal',
     term: { pt: 'Espectrograma', en: 'Spectrogram' },
     what: {
       pt: 'O espectro ao longo do tempo, como um mapa: tempo na horizontal, frequência na vertical e a cor dizendo o nível. Mostra tons que mudam, partidas de motor e eventos curtos.',
@@ -289,7 +293,7 @@ export const GLOSSARY: GlossaryEntry[] = [
     doc: 'post-processing#v-espectrograma',
   },
   {
-    id: 'bark', group: 'g-sinal', unit: 'Bark',
+    id: 'bark', art: 'bark', group: 'g-sinal', unit: 'Bark',
     term: { pt: 'Banda crítica e escala Bark', en: 'Critical band and Bark scale' },
     what: {
       pt: 'O ouvido analisa o som em cerca de 24 faixas, as bandas críticas; a escala Bark numera essas faixas. Sons dentro da mesma banda se misturam e se mascaram.',
@@ -298,7 +302,7 @@ export const GLOSSARY: GlossaryEntry[] = [
     doc: 'post-processing#metricas',
   },
   {
-    id: 'amostragem', group: 'g-sinal', unit: 'Hz',
+    id: 'amostragem', art: 'sampling', group: 'g-sinal', unit: 'Hz',
     term: { pt: 'Frequência de amostragem', en: 'Sample rate' },
     what: {
       pt: 'Quantas vezes por segundo o som foi registrado no arquivo. O arquivo guarda frequências até a metade desse valor: 48 kHz cobre até 24 kHz, toda a audição.',
@@ -307,7 +311,7 @@ export const GLOSSARY: GlossaryEntry[] = [
     doc: 'post-processing#formatos',
   },
   {
-    id: 'envelope', group: 'g-sinal',
+    id: 'envelope', art: 'envelope', group: 'g-sinal',
     term: { pt: 'Envelope', en: 'Envelope' },
     what: {
       pt: 'O contorno do volume do som ao longo do tempo, sem as oscilações rápidas da onda. Mostra ataques, batidas e modulações.',
@@ -316,7 +320,7 @@ export const GLOSSARY: GlossaryEntry[] = [
     doc: 'post-processing#v-envelope',
   },
   {
-    id: 'ordens', group: 'g-sinal',
+    id: 'ordens', art: 'orders', group: 'g-sinal',
     term: { pt: 'Ordem e RPM', en: 'Order and RPM' },
     what: {
       pt: 'Em máquinas que giram, um som que se repete a cada volta é a ordem 1; duas vezes por volta, ordem 2. A análise de ordens acompanha esses sons quando a rotação (RPM) muda.',
