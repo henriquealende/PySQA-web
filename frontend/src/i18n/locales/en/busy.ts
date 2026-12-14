@@ -2,6 +2,7 @@
 export default {
   'busy.elapsed': '{s} s',
   'busy.upload': 'Uploading the files…',
+  'busy.examples': 'Opening the example sounds…',
   'busy.more': 'and {n} more',
   'busy.sofa': 'Uploading the SOFA file…',
   'busy.process': 'Processing the file…',
