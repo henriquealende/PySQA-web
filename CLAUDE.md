@@ -64,6 +64,15 @@ time), `useBatchRun` the Batch summary, `http.ts` the cold start, and `window` e
 `components/EventLog.tsx` (rendered once in `Layout`; `useEventLog.setOpen` opens it from a notice). A bug report attaches it while its box is
 checked (`log` in `routers/feedback.py`, max 20 000). Texts `notice.*`, `log.*` in `locales/*/eventlog.ts`.
 
+## Tutorial cards (#112)
+
+The first visit to each tool page opens a short animated deck (`components/TourCards.tsx`, opened by `TourHost` in `Layout` once no modal
+dialog or blocking task is on screen; the graduation cap `TourButton` in both headers opens it again). Steps are data in `utils/tours.ts`
+(pure; `dev-tests/test_tours.js`: every tool page has 3-6 cards, PT/EN texts, title ≤ 40 and text ≤ 200 characters); memory in
+`store/useTours.ts` (localStorage `pysqa.tours`: seen ids, `off`), Settings turn them off or reset them. Texts `tour.*`, `set.tours*`
+in `locales/*/tours.ts`. **A new tool page gets a tour there.** Playwright checks of a page must set `pysqa.tours` to `{"off":true}` first or
+close the deck.
+
 ## Home page and header (#65)
 
 `/` is `pages/Home/HomePage.tsx` (lazy; `Start` in `App.tsx` sends the first page of a visit to Post-Processing when Settings say so). Cards, steps and quantities are data in `pages/Home/content.ts`; `Art.tsx` draws SVG placeholders until real screenshots (`image` field, `public/home/`). `components/AppHeader.tsx` (tablet/desktop; phones keep their top bar) reads `components/pageInfo.ts` (one entry per page: label, `hdr.desc.*`, documentation link): **a new page goes there and in the side menu**. Settings live in `store/usePrefs.ts` (`html[data-motion=reduce]` stops decorative animation, rules in `index.css`). Texts in `locales/*/home.ts`. `dev-tests/test_home.js` checks routes, doc anchors, reference sounds and keys.

@@ -10,6 +10,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **Tutorial cards** (#112): the first time each tool is opened (Post-Processing, Batch, System Analysis, Data Acquisition,
+  Audio Preparation, Listening test), a short animated deck says what it does and its steps; it waits until no dialog or task is
+  on screen, is remembered per browser (`pysqa.tours`), the graduation cap in the header opens it again and Settings turn it off
+  or bring it back. Arrows, swipe and Esc work; reduced motion stills it. `utils/tours.ts`, `test_tours.js`.
 - **The result in words** (#113): the result card reads the main value. The comparison with the sound that defines the unit is exact
   (phon for loudness, fraction of 1 acum / asper / vacil / t.u., distance to 85 dB(A)); a band (low ... unusual) is an indicative
   reading guide; TNR/PR count the ECMA-74 prominent tones; tonal audibility shows the sign of ΔL. An "i" gives what the metric

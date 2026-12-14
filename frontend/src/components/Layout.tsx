@@ -10,6 +10,8 @@ import { useBusy } from '../store/useBusy'
 import LanguageSwitch from './LanguageSwitch'
 import AppHeader from './AppHeader'
 import { EventLogButton, EventLogHost } from './EventLog'
+import TourHost from './TourHost'
+import { TourButton } from './TourButton'
 import { pageFor } from './pageInfo'
 import { useT } from '../i18n'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
@@ -158,6 +160,7 @@ export default function Layout() {
           </button>
           {pageKey && <span className="text-sm text-muted truncate min-w-0 pl-3 border-l border-border" aria-current="page">{t(pageKey)}</span>}
           <div className="flex-1" />
+          <TourButton size="w-10 h-10" />
           <EventLogButton size="w-10 h-10" />
           <button
             className="p-2 mr-3 rounded text-muted hover:text-white hover:bg-panel transition-colors"
@@ -205,6 +208,7 @@ export default function Layout() {
       <ToastContainer />
       <BusyOverlay />
       <EventLogHost />
+      <TourHost />
     </div>
   )
 }
