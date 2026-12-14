@@ -10,6 +10,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **Glossary sources** (#123): every term lists where its definition can be checked (standards, books, papers and the author's
+  thesis and articles), cited in the ABNT style of the Documentation with a References section at the end; `test_glossary.js`
+  checks every source exists in `refs.ts`. dBFS has none yet.
 - **Example sounds** (#116): a bank of sounds to try the platform without a recording, in Documentation > Example sounds and
   behind *Try with example sounds* on the empty Post-Processing page. Five scales (loudness, sharpness, roughness, fluctuation
   strength, tonality), each three versions in which one physical quantity grows, opened together, calibrated and compared with the

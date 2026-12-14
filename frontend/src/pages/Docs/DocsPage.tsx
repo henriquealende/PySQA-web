@@ -44,8 +44,8 @@ const TOCS: Record<string, Record<'pt' | 'en', { id: string; title: string }[]>>
   'listening-test': JURY_TOC,
   'validacao': VALIDATION_TOC,
   'glossario': {
-    pt: [{ id: 'nomes', title: 'Por que estes nomes' }, ...GLOSSARY_GROUPS.map((g) => ({ id: g.id, title: g.title.pt }))],
-    en: [{ id: 'nomes', title: 'About the Portuguese names' }, ...GLOSSARY_GROUPS.map((g) => ({ id: g.id, title: g.title.en }))],
+    pt: [{ id: 'nomes', title: 'Por que estes nomes' }, ...GLOSSARY_GROUPS.map((g) => ({ id: g.id, title: g.title.pt })), { id: 'referencias', title: 'Referências' }],
+    en: [{ id: 'nomes', title: 'About the Portuguese names' }, ...GLOSSARY_GROUPS.map((g) => ({ id: g.id, title: g.title.en })), { id: 'referencias', title: 'References' }],
   },
   'exemplos': {
     pt: [{ id: 'como-usar', title: 'Como usar' }, { id: 'banco', title: 'Banco de sons' }],
