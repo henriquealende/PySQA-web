@@ -80,7 +80,11 @@ only the cut orders or without them, every channel but the tachometer's). Chart 
 `vk.joint` = block Gauss-Seidel over the single-order solver (each order on the signal minus the others, stop at a change of 0.5 % of
 the signal RMS, at most `VK_MAX_SWEEPS` = 12; order signals kept as float32, envelopes handed to a callback in the last sweep); time
 checked as orders x 12 solves (`TIME["vold_kalman"]` is per solve), memory x (1 + 0.25 per order). Two more validation cases.
-Next: metrics on the extracted orders.
+Stage 5 (metrics of the orders): `vold_kalman_split` on `POST /api/processing/order-split` (one derived file per order and
+one with the rest, from one extraction; `_vk_parts` is shared with `vold_kalman_data`, which takes `vk_keep` so a part is recorded
+for recovery as an `order-filter` step and remade bit for bit); chart `parts` of `OrderView` (`components/plot/OrderParts.tsx`:
+the metric `orderMetric` on the whole file and each part, bars or × RPM; store `orderSplits` keyed by `splitKey`). The seven
+chart buttons become a `<select>` on phones.
 
 ## Comparison of files
 

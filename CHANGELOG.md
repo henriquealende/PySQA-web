@@ -25,6 +25,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   block Gauss-Seidel sweeps (at most 12, the chart shows how many), so two orders closer than the band no longer add up (orders 4
   and 4.5 at 2.5 Hz apart: 1.65 dB of leakage one at a time, 0.02 dB jointly). *One at a time* stays in the settings; also for the
   new files. Two validation cases (126 in all).
+- **Metric of the orders**, a new chart of the Orders view (#45, stage 5): *Split the orders* divides the whole file, from one
+  Vold-Kalman extraction, into one file per order and one with the rest (they add up exactly to the file and join the file list);
+  the chosen metric is computed on the whole file and on each part, as bars of the global value or as curves against RPM.
+  `POST /api/processing/order-split`; `order-filter` takes `vk_keep` (only some of the extracted orders), which remakes a part.
 
 ### Fixed
 - Uploading a file when the connection drops before the server answers (Safari's "Load failed", e.g. while the server restarts

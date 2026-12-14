@@ -10,15 +10,15 @@ import type { MetricResult, OrderData, OrderParams, Section, VkData } from '../.
 import { metricByRpm } from '../../utils/orderMetric'
 import MetricSelector, { metricLabel } from '../MetricSelector'
 import { sectionKey } from '../SectionBar'
-import { PLOT_CONFIG, BASE_LAYOUT, C_TEAL, C_ORANGE, C_AMBER, C_RIGHT, C_VIOLET, C_PINK } from './common'
-import { Spinner, ErrorMsg, SessionExpiredMsg, SettingsOverlay, GearButton } from './parts'
+import { PLOT_CONFIG, BASE_LAYOUT, C_TEAL, C_AMBER } from './common'
+import OrderParts, { CUT_COLORS } from './OrderParts'
+import { Spinner, ErrorMsg, SessionExpiredMsg, SettingsOverlay, GearButton, selectCls } from './parts'
 import { OrderSettings } from './Settings'
 import Chip from '../ui/Chip'
 import InfoTip from '../ui/InfoTip'
 
-export type OrderChart = 'order' | 'freq' | 'cuts' | 'vk' | 'metric' | 'rpm'
-const CHARTS: OrderChart[] = ['order', 'freq', 'cuts', 'vk', 'metric', 'rpm']
-const CUT_COLORS = [C_TEAL, C_ORANGE, C_AMBER, C_RIGHT, C_VIOLET, C_PINK, '#a3e635', '#e2e8f0']
+export type OrderChart = 'order' | 'freq' | 'cuts' | 'vk' | 'metric' | 'parts' | 'rpm'
+const CHARTS: OrderChart[] = ['order', 'freq', 'cuts', 'vk', 'metric', 'parts', 'rpm']
 const CMAP: Record<string, string> = { magma: 'Magma', viridis: 'Viridis', inferno: 'Inferno', plasma: 'Plasma', hot: 'Hot', jet: 'Jet', greys: 'Greys' }
 
 /** Order and RPM analysis (#45): RPM from a tachometer channel or from the sound, RPM x order and RPM x frequency maps, order
@@ -57,7 +57,12 @@ export default function OrderView({ sessionId, audioId, section }: { sessionId: 
     <div className="plot-fill w-full flex flex-col" data-testid="order-view">
       <GearButton onClick={openSettings} />
       <div className="flex flex-wrap items-center gap-2 px-1 pr-8 pb-1 shrink-0">
-        <div className="seg seg-grid grid-cols-3" role="group" aria-label={t('ord.chartPick')}>
+        {/* seven charts: a list on a phone, where the buttons would take three rows from the chart */}
+        <select className={`${selectCls} sm:hidden py-1.5`} value={chart} onChange={(e) => setChart(e.target.value as OrderChart)} aria-label={t('ord.chartPick')}
+          data-testid="ord-chart-select">
+          {CHARTS.map((c) => <option key={c} value={c}>{t(`ord.chart.${c}`)}</option>)}
+        </select>
+        <div className="seg hidden sm:inline-flex" role="group" aria-label={t('ord.chartPick')}>
           {CHARTS.map((c) => (
             <button key={c} onClick={() => setChart(c)} aria-pressed={chart === c} data-testid={`ord-chart-${c}`}>{t(`ord.chart.${c}`)}</button>
           ))}
@@ -79,6 +84,7 @@ export default function OrderView({ sessionId, audioId, section }: { sessionId: 
           </div>
         ) : !data ? <Spinner /> : chart === 'metric'
           ? <MetricRpm data={data} sessionId={sessionId} audioId={audioId} section={section} calKey={calKey} />
+          : chart === 'parts' ? <OrderParts data={data} params={params} sessionId={sessionId} audioId={audioId} section={section} calKey={calKey} />
           : chart === 'vk' ? <VoldKalman params={params} sessionId={sessionId} audioId={audioId} section={section} calKey={calKey} />
           : <OrderChartPlot data={data} chart={chart} cmap={params.cmap} />}
       </div>

@@ -69,7 +69,7 @@ The main workbench. Load WAV or FLAC files, look at them in four ways, compute p
 | **Spectrogram** | Frequency (vertical) against time (horizontal), colour = level | Seeing how a sound changes: engine run-up, whistles, clicks |
 | **1/3 Octave** | Level in 31 bands, IEC 61260-1 class 1 filters (base 10), with optional A- or C-weighting | Comparing with standards, noise reports |
 | **Envelope** | The slow "outline" of the signal's amplitude | Beating, modulation, impulsive events |
-| **Orders** | RPM (from a tachometer channel or from the sound itself), RPM × order and RPM × frequency maps, order cuts, Vold-Kalman order tracking, joint by default (level, file with only / without the orders), any metric with a time curve against RPM | Rotating machines: engines, compressors, fans, gears in a run-up or coast-down |
+| **Orders** | RPM (from a tachometer channel or from the sound itself), RPM × order and RPM × frequency maps, order cuts, Vold-Kalman order tracking, joint by default (level, file with only / without the orders), any metric with a time curve against RPM, any metric of each order and of the rest | Rotating machines: engines, compressors, fans, gears in a run-up or coast-down |
 
 ![Spectrogram](docs/img/post-spectrogram.png)
 
@@ -454,7 +454,7 @@ PySQA web/
 | Spectrogram (STFT heatmap) | Done |
 | 1/3-Octave bands (Z / A / C weighting), IEC 61260-1 class 1 filters | Done |
 | Signal envelope | Done |
-| Order and RPM analysis: RPM from a tachometer channel or from the ridge of an order, RPM × order map (angle resampling), RPM × frequency map, order cuts, metrics against RPM, Vold-Kalman with joint extraction (level, file with only / without the orders), export | Done (stages 1-4 of #45) |
+| Order and RPM analysis: RPM from a tachometer channel or from the ridge of an order, RPM × order map (angle resampling), RPM × frequency map, order cuts, metrics against RPM, Vold-Kalman with joint extraction (level, file with only / without the orders), metrics of each extracted order, export | Done (stages 1-5 of #45) |
 | Loudness ISO 532-1 Zwicker | Done |
 | Sharpness DIN 45692 | Done |
 | Sharpness Aures, von Bismarck, Fastl | Done (MoSQITo) |
