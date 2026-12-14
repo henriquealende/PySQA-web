@@ -29,6 +29,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   Vold-Kalman extraction, into one file per order and one with the rest (they add up exactly to the file and join the file list);
   the chosen metric is computed on the whole file and on each part, as bars of the global value or as curves against RPM.
   `POST /api/processing/order-split`; `order-filter` takes `vk_keep` (only some of the extracted orders), which remakes a part.
+- *Remove the parts* (#99) in the Metric of the orders chart deletes the part files from the file list in one go (the original stays).
+
+### Changed
+- Chart legends sit on a line above the plot in every view (#99) (they used to cover the curves in a corner of the plot area); on a
+  phone the line leaves room for the tool bar a tap brings up.
+- On a tablet (from 640 to 1023 px wide) the Post-Processing view buttons use short names (*Tempo/freq.*, *1/3 oit.*) so they
+  stay on one line; the full name is the button's tooltip.
 
 ### Fixed
 - **Phones** (#97): Post-Processing and Audio Preparation scroll as one page with the player kept at the bottom, so every chart

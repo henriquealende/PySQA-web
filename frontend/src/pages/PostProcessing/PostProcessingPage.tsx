@@ -44,10 +44,11 @@ const ChartFallback = () => {
   return <div className="flex h-full items-center justify-center text-xs text-teal animate-pulse">{t('pp.page.loadingCharts')}</div>
 }
 
-const VIEW_MODES: { key: ViewMode; labelKey: string; Icon: React.ElementType }[] = [
-  { key: 'normal',      labelKey: 'pp.page.viewNormal',      Icon: Waves },
+// shortKey: the name between sm and lg (tablet), where the full one would wrap
+const VIEW_MODES: { key: ViewMode; labelKey: string; shortKey?: string; Icon: React.ElementType }[] = [
+  { key: 'normal',      labelKey: 'pp.page.viewNormal',      shortKey: 'pp.page.viewNormalShort', Icon: Waves },
   { key: 'spectrogram', labelKey: 'pp.page.viewSpectrogram', Icon: LayoutGrid },
-  { key: 'octave',      labelKey: 'pp.page.viewOctave',      Icon: BarChart2 },
+  { key: 'octave',      labelKey: 'pp.page.viewOctave',      shortKey: 'pp.page.viewOctaveShort', Icon: BarChart2 },
   { key: 'envelope',    labelKey: 'pp.page.viewEnvelope',    Icon: TrendingUp },
   { key: 'orders',      labelKey: 'pp.page.viewOrders',      Icon: Gauge },
 ]
@@ -220,15 +221,21 @@ export default function PostProcessingPage() {
           </button>
 
           <div className="seg seg-grid order-last basis-full sm:order-none sm:basis-auto">
-            {VIEW_MODES.map(({ key, labelKey, Icon }) => (
+            {VIEW_MODES.map(({ key, labelKey, shortKey, Icon }) => (
               <button
                 key={key}
+                title={shortKey ? t(labelKey) : undefined}
                 onClick={() => { setViewMode(key); if (key !== 'normal') setMetricKey('none') }}
                 disabled={!selectedId}
                 aria-pressed={viewMode === key && metricKey === 'none'}
               >
                 <Icon size={13} />
-                {t(labelKey)}
+                {shortKey ? (
+                  <>
+                    <span className="sm:hidden lg:inline">{t(labelKey)}</span>
+                    <span className="hidden sm:inline lg:hidden">{t(shortKey)}</span>
+                  </>
+                ) : t(labelKey)}
               </button>
             ))}
           </div>

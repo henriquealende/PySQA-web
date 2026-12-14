@@ -6,7 +6,7 @@ import { BINAURAL_METRICS, channelStamp } from '../../utils/channelState'
 import { newClientId } from '../../api/http'
 import { useT } from '../../i18n'
 import { serverLabel } from '../../i18n/serverLabels'
-import { LEGEND_INSIDE } from '../plotLegend'
+import { LEGEND_TOP } from '../plotLegend'
 import type { MetricResult, Section } from '../../types'
 import { sectionKey } from '../SectionBar'
 import MetricProgress, { MetricMultiProgress } from '../MetricProgress'
@@ -229,7 +229,7 @@ export default function MetricView({ sessionId, audioId, metricKey, section }: {
           layout={{ ...BASE_LAYOUT, margin: { ...BASE_LAYOUT.margin, t: 8 },
             xaxis: { ...BASE_LAYOUT.xaxis, title: { text: t('plot.axis.time') } },
             yaxis: { ...BASE_LAYOUT.yaxis, title: { text: timeYLabel }, ...zero },
-            showlegend: intervalTrace.length > 0, legend: LEGEND_INSIDE }}
+            showlegend: intervalTrace.length > 0, legend: LEGEND_TOP }}
           config={PLOT_CONFIG} className="w-full h-full" useResizeHandler style={{ width:'100%', height:'100%' }} />
         </div>
         </Card>
@@ -271,7 +271,7 @@ export default function MetricView({ sessionId, audioId, metricKey, section }: {
             bordercolor: '#8ab4c9', borderwidth: 1, borderpad: 3,
           }))),
           bargap: 0.1, barmode: cmp.multi ? 'group' : undefined, showlegend: false,
-          legend: LEGEND_INSIDE,
+          legend: LEGEND_TOP,
           ...(barkTicks ? {
             xaxis2: {
               overlaying: 'x', side: 'top',

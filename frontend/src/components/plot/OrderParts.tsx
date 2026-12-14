@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import Plot from '../Plot'
 import { useStore } from '../../store/useStore'
 import { fetchMetric, isAbort, orderRpmQuery } from '../../api/audioApi'
+import { deleteAudio } from '../../api/audioApi'
 import { splitOrders } from '../../api/processingApi'
 import { toast } from '../../store/useToast'
 import { useT } from '../../i18n'
@@ -32,11 +33,11 @@ export default function OrderParts({ data, params, sessionId, audioId, section, 
   data: OrderData; params: OrderParams; sessionId: string; audioId: string; section: Section | null; calKey: string
 }) {
   const t = useT()
-  const { orderMetric: metricKey, setOrderMetric, fieldType, precision, files, orderSplits, setOrderSplit, addFiles,
+  const { orderMetric: metricKey, setOrderMetric, fieldType, precision, files, orderSplits, setOrderSplit, addFiles, removeFile,
     calibrations, fsVoltages, setCalibration, channelSel, setChannelSel } = useStore()
   const key = splitKey(audioId, params)
   const stored = orderSplits[key]
-  const parts = stored && stored.every((p) => files.some((f) => f.audio_id === p.audio_id)) ? stored : null
+  const parts = stored?.length && stored.every((p) => files.some((f) => f.audio_id === p.audio_id)) ? stored : null
   const [busy, setBusy] = useState(false)
   const [axis, setAxis] = useState<'global' | 'rpm'>('global')
   const [res, setRes] = useState<Record<string, MetricResult | { failed: string }>>({})
@@ -91,6 +92,20 @@ export default function OrderParts({ data, params, sessionId, audioId, section, 
     }
   }
 
+  // the parts stay in the file list until removed here (or one by one there)
+  const removeParts = async () => {
+    if (!parts || !window.confirm(t('ord.parts.removeConfirm', { n: parts.length }))) return
+    setBusy(true)
+    for (const p of parts) {
+      try { await deleteAudio(sessionId, p.audio_id) } catch { /* the server may have forgotten it already */ }
+      removeFile(p.audio_id)
+    }
+    setOrderSplit(key, [])
+    setRes({})
+    setBusy(false)
+    toast.success(t('ord.parts.removed', { n: parts.length }))
+  }
+
   return (
     <div className="flex w-full flex-col sm:h-full" data-testid="ord-parts">
       <div className="flex flex-wrap items-center gap-2 px-1 pb-1 shrink-0">
@@ -103,6 +118,10 @@ export default function OrderParts({ data, params, sessionId, audioId, section, 
           </div>
         )}
         <InfoTip label={t('ord.parts.title')}>{t('ord.parts.help')}</InfoTip>
+        {parts && (
+          <button className="btn btn-secondary btn-sm ml-auto" disabled={busy} onClick={removeParts} data-testid="ord-parts-remove"
+            title={t('ord.parts.removeTip')}>{t('ord.parts.remove')}</button>
+        )}
       </div>
       <div className="relative plot-box">{body()}</div>
     </div>
