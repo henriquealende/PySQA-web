@@ -81,13 +81,40 @@ export async function applyWeighting(
 
 /** Vold-Kalman (#45 stage 3): a new file with only the cut orders (extract) or without them (remove), whole file. */
 export async function applyOrderFilter(sessionId: string, audioId: string, mode: 'extract' | 'remove', params: OrderParams): Promise<AudioFile> {
+  return post(sessionId, `${BASE}/order-filter`, { ...vkBody(audioId, params), mode }, [audioId])
+}
+
+/** The body of a Vold-Kalman request (order-filter / order-split): orders, filter and how the RPM is found. */
+function vkBody(audioId: string, params: OrderParams): Record<string, unknown> {
   const q = orderRpmQuery(audioId, params)
-  return post(sessionId, `${BASE}/order-filter`, {
-    audio_id: audioId, mode, vk_orders: params.cuts.replace(/\s+/g, ''), vk_bandwidth: params.vk_bandwidth, vk_poles: params.vk_poles, vk_joint: params.vk_joint !== false,
+  return {
+    audio_id: audioId, vk_orders: params.cuts.replace(/\s+/g, ''), vk_bandwidth: params.vk_bandwidth, vk_poles: params.vk_poles, vk_joint: params.vk_joint !== false,
     channel: Number(q.channel), rpm_source: q.rpm_source,
     ...(q.tacho_channel != null ? { tacho_channel: Number(q.tacho_channel), ppr: Number(q.ppr) }
       : { ref_order: Number(q.ref_order), rpm_min: Number(q.rpm_min), rpm_max: Number(q.rpm_max) }),
-  }, [audioId])
+  }
+}
+
+export interface OrderPart extends AudioFile { order: number | null }   // null: the rest (the file without the orders)
+
+/** Metrics of the orders (#45 stage 5): one new file per cut order and one with the rest, from one extraction. Each is
+ *  remembered as the order-filter step that gives the same data (only that order, or without the orders), so it can be remade. */
+export async function splitOrders(sessionId: string, audioId: string, params: OrderParams): Promise<OrderPart[]> {
+  const body = vkBody(audioId, params)
+  const n = params.cuts.split(/[,;]/).filter((s) => s.trim()).length
+  const ids = Array.from({ length: n + 1 }, () => newClientId())
+  const res = await apiFetch(sessionId, `${BASE}/order-split`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...body, session_id: sessionId, new_audio_ids: ids }),
+  })
+  await checkResponse(res)
+  const { files } = await res.json() as { files: OrderPart[] }
+  for (const f of files) {
+    const step = f.order == null ? { ...body, mode: 'remove' } : { ...body, mode: 'extract', vk_keep: String(f.order) }
+    await recovery.recordDerived(sessionId, f, `${BASE}/order-filter`, step, [audioId])
+  }
+  return files
 }
 
 export async function applyLoudnessAdj(

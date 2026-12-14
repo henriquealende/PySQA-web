@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 import services.audio_service as svc
-from services.session_store import add_entry, get_entry
+from services.session_store import add_entry, get_entry, remove_entry
 from utils.lang import msg
 
 router = APIRouter()
@@ -69,6 +69,7 @@ class OrderFilterRequest(BaseModel):
     vk_bandwidth: float = 5.0
     vk_poles: int = 2
     vk_joint: bool = True                # extract the orders together (else one at a time)
+    vk_keep: Optional[str] = None        # extract: only these of vk_orders (the others are still extracted with them)
     channel: int = 0                     # the channel whose sound gives the RPM (rpm_source "sound")
     rpm_source: str = "tacho"
     tacho_channel: Optional[int] = None
@@ -129,6 +130,38 @@ def order_filter(body: OrderFilterRequest):
         "channels": new_entry.channels,
         "duration_s": new_entry.duration_s,
     }
+
+
+class OrderSplitRequest(OrderFilterRequest):
+    """Metrics of the orders (#45, stage 5): one new file per order and one with the rest, from one extraction."""
+    new_audio_ids: List[Optional[str]] = []   # one per order, then the rest
+
+
+@router.post("/order-split")
+def order_split(body: OrderSplitRequest):
+    from services.audio_service import ChannelError
+    from services.order_service import OrderError, vold_kalman_split
+    entry = _entry(body.session_id, body.audio_id)
+    p = body.model_dump(exclude={"session_id", "audio_id", "new_audio_id", "new_audio_ids", "mode", "vk_keep"})
+    try:
+        parts = vold_kalman_split(entry, p)
+    except (OrderError, ChannelError) as exc:
+        raise HTTPException(400, str(exc)) from None
+    ids = list(body.new_audio_ids) + [None] * len(parts)
+    out, added = [], []
+    try:
+        for (order, data, tag), new_id in zip(parts, ids):
+            new_entry = svc._derive(entry, data, tag, new_id)
+            add_entry(body.session_id, new_entry)
+            added.append(new_entry.audio_id)
+            out.append({"order": order, "audio_id": new_entry.audio_id, "name": new_entry.name, "sample_rate": new_entry.sample_rate,
+                        "channels": new_entry.channels, "duration_s": new_entry.duration_s})
+    except Exception:
+        # all or nothing: the browser never learns of a part that was stored
+        for a in added:
+            remove_entry(body.session_id, a)
+        raise
+    return {"files": out}
 
 
 @router.post("/filter-sos")

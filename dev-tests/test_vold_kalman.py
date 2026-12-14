@@ -160,6 +160,34 @@ for mode in ("extract", "remove"):
         rms = np.sqrt(np.mean(ch0[inner] ** 2))
         check(f"remove: what is left is the noise (RMS {rms:.4f}, noise 0.0025)", rms < 0.003, rms)
         check("remove: the name says which orders", "[minus_order_1+2+4.5]" in j["name"], j["name"])
+# ── Metrics of the orders (stage 5): one file per order and the rest, from one extraction
+base = {"session_id": sess, "audio_id": aid, "vk_orders": "1,2,4.5", "tacho_channel": 1, "vk_bandwidth": 5}
+r = client.post("/api/processing/order-split", json={**base, "new_audio_ids": ["vkpart001", "vkpart002", "vkpart045", "vkrest000"]})
+check("POST order-split", r.status_code == 200, r.text[:300])
+if r.status_code == 200:
+    fl = r.json()["files"]
+    check("order-split: one file per order and the rest, with the ids asked for",
+          [f["order"] for f in fl] == [1.0, 2.0, 4.5, None] and [f["audio_id"] for f in fl] == ["vkpart001", "vkpart002", "vkpart045", "vkrest000"], fl)
+    check("order-split: the names say which order", fl[2]["name"].endswith("[order_4.5].wav") and "[minus_order_1+2+4.5]" in fl[3]["name"],
+          [f["name"] for f in fl])
+    data = [get_entry(sess, f["audio_id"]).data for f in fl]
+    total = sum(d[:, 0].astype(float) for d in data)
+    orig = get_entry(sess, aid).data[:, 0].astype(float)
+    check("order-split: the parts add up to the file", np.max(np.abs(total - orig)) < 1e-5, np.max(np.abs(total - orig)))
+    check("order-split: every part keeps the tachometer channel", all(np.allclose(d[:, 1], tacho / 2, atol=1e-6) for d in data))
+    for o, d in zip((1.0, 2.0, 4.5), data):
+        rms = float(np.sqrt(np.mean(d[inner, 0].astype(float) ** 2)))
+        check(f"order-split: order {o:g} at its amplitude ({20 * np.log10(rms * 4 / AMPS[o]):+.3f} dB)",
+              abs(20 * np.log10(rms * 4 / AMPS[o])) < 0.1)
+    # the step a restored part is remade with: order-filter, only that order (vk_keep), or without the orders
+    r = client.post("/api/processing/order-filter", json={**base, "mode": "extract", "vk_keep": "4.5", "new_audio_id": "vkagain45"})
+    check("order-filter vk_keep remakes the part exactly", r.status_code == 200 and
+          np.array_equal(get_entry(sess, "vkagain45").data, data[2]), r.text[:200])
+    r = client.post("/api/processing/order-filter", json={**base, "mode": "remove", "new_audio_id": "vkagainrest"})
+    check("order-filter remove remakes the rest exactly", r.status_code == 200 and
+          np.array_equal(get_entry(sess, "vkagainrest").data, data[3]), r.text[:200])
+r = client.post("/api/processing/order-filter", json={**base, "mode": "extract", "vk_keep": "3"})
+check("vk_keep outside the orders: 400", r.status_code == 400, r.text[:200])
 r = client.post("/api/processing/order-filter", json={"session_id": sess, "audio_id": aid, "mode": "boost", "tacho_channel": 1})
 check("an unknown mode: 400", r.status_code == 400, r.text[:200])
 check("limits: vold_kalman has a cost and a label", "vold_kalman" in limits.COST and "vold_kalman" in limits.LABELS)

@@ -309,20 +309,18 @@ def compute_vold_kalman(entry: AudioEntry, p: Dict[str, Any], t0: Optional[float
     }
 
 
-def vold_kalman_data(entry: AudioEntry, p: Dict[str, Any]) -> tuple[np.ndarray, str]:
-    """A new file from the whole of `entry`: only the named orders (`mode` extract) or the file without them (remove), every
-    channel but the tachometer one (kept as it is, so the new file can be analysed again). Data in the file's own units."""
-    mode = str(p.get("mode", "extract"))
-    if mode not in ("extract", "remove"):
-        raise OrderError(msg("Modo inválido (extrair ou remover).", "Invalid mode (extract or remove)."))
+def _vk_parts(entry: AudioEntry, p: Dict[str, Any], extra_copies: float = 0.0):
+    """The whole of `entry` split by Vold-Kalman: (orders, data as (n, channels), tachometer channel or None, parts) where
+    parts[k] is order k in every channel, shape (n, channels), float32 (zero in the tachometer channel). `extra_copies`
+    is the memory the caller keeps besides (in file lengths per order) for the budget check."""
     ch = check_channel(entry, p.get("channel", 0))
     orders, bw, poles = _vk_settings(p)
     sr = entry.sample_rate
     nch = max(1, n_channels(entry))
     joint = bool(p.get("vk_joint", True)) and len(orders) > 1
     _vk_check_time(entry.duration_s * nch, sr, len(orders), joint)
-    limits.check_budget("vold_kalman", entry.duration_s * nch * (1 + (0.25 * len(orders) if joint else 0)), sr, audio_ram_mb(),
-                        can_select=False, time_kind="")
+    limits.check_budget("vold_kalman", entry.duration_s * nch * (1 + (0.25 * len(orders) if joint else 0) + extra_copies * len(orders)),
+                        sr, audio_ram_mb(), can_select=False, time_kind="")
     x = _mono(entry.data, ch if entry.data.ndim > 1 else 0)
     t_rpm, rpm, info = _rpm_curve(entry, entry, x, p, ch, sr)
     high = _above_nyquist(orders, rpm, bw, sr)
@@ -332,21 +330,72 @@ def vold_kalman_data(entry: AudioEntry, p: Dict[str, Any]) -> tuple[np.ndarray, 
     rev = oa.shaft_revolutions(x.size, sr, t_rpm, rpm)
     tch = info.get("tacho_channel")
     data = entry.data if entry.data.ndim > 1 else entry.data[:, None]
-    new = np.empty(data.shape, dtype=np.float32)
+    parts = np.zeros((len(orders),) + data.shape, dtype=np.float32)
     try:
         for c in range(data.shape[1]):
-            xc = data[:, c].astype(np.float64)
             if c == tch:
-                new[:, c] = xc
                 continue
+            xc = data[:, c].astype(np.float64)
             if joint:
-                part = vk.joint(xc, sr, rev, orders, bw, poles, VK_MAX_SWEEPS)[0]
+                parts[:, :, c] = vk.joint(xc, sr, rev, orders, bw, poles, VK_MAX_SWEEPS)[1]
             else:
-                part = np.zeros_like(xc)
-                for o in orders:
-                    part += vk.order_signal(vk.envelope(xc, sr, rev, o, bw, poles), rev, o)
-            new[:, c] = part if mode == "extract" else xc - part
+                for k, o in enumerate(orders):
+                    parts[k, :, c] = vk.order_signal(vk.envelope(xc, sr, rev, o, bw, poles), rev, o)
     except ValueError as ex:
         raise OrderError(_explain(str(ex))) from None
-    tag = ("[order_" if mode == "extract" else "[minus_order_") + "+".join(f"{o:g}" for o in orders) + "]"
+    return orders, data, tch, parts
+
+
+def _order_tag(orders: List[float], remove: bool = False) -> str:
+    return ("[minus_order_" if remove else "[order_") + "+".join(f"{o:g}" for o in orders) + "]"
+
+
+def _keep(p: Dict[str, Any], orders: List[float]) -> List[int]:
+    """Indexes of the orders `vk_keep` names (all of them when absent): each must be one of the extracted orders."""
+    raw = p.get("vk_keep")
+    if raw in (None, "", []):
+        return list(range(len(orders)))
+    idx = []
+    for o in _parse_orders(raw, 200.0):
+        hit = [k for k, q in enumerate(orders) if abs(q - o) < 1e-9]
+        if not hit:
+            raise OrderError(msg(f"A ordem {o:g} não está entre as ordens extraídas.", f"Order {o:g} is not among the extracted orders."))
+        if hit[0] not in idx:
+            idx.append(hit[0])
+    return idx
+
+
+def vold_kalman_data(entry: AudioEntry, p: Dict[str, Any]) -> tuple[np.ndarray, str]:
+    """A new file from the whole of `entry`: only the named orders (`mode` extract; `vk_keep` picks some of them, the
+    others still extracted with them so a joint extraction gives the same parts) or the file without them (remove),
+    every channel but the tachometer one (kept as it is, so the new file can be analysed again). Data in the file's own units."""
+    mode = str(p.get("mode", "extract"))
+    if mode not in ("extract", "remove"):
+        raise OrderError(msg("Modo inválido (extrair ou remover).", "Invalid mode (extract or remove)."))
+    orders, _, _ = _vk_settings(p)
+    keep = _keep(p, orders) if mode == "extract" else list(range(len(orders)))
+    orders, data, tch, parts = _vk_parts(entry, p)
+    part = parts[keep].sum(axis=0, dtype=np.float32)
+    new = part if mode == "extract" else (data.astype(np.float32) - part)
+    if tch is not None:
+        new[:, tch] = data[:, tch]
+    tag = _order_tag([orders[k] for k in keep], mode == "remove")
     return (new if entry.data.ndim > 1 else new[:, 0]), tag
+
+
+def vold_kalman_split(entry: AudioEntry, p: Dict[str, Any]) -> List[tuple[Optional[float], np.ndarray, str]]:
+    """Each order on its own and the rest (the file without them), from one extraction: [(order, data, tag), ...,
+    (None, rest, tag)]. The same data as `vold_kalman_data` with `vk_keep` = that order, or mode remove."""
+    orders, data, tch, parts = _vk_parts(entry, p, extra_copies=0.5)
+    mono = entry.data.ndim == 1
+    out: List[tuple[Optional[float], np.ndarray, str]] = []
+    for k, o in enumerate(orders):
+        d = parts[k].copy()
+        if tch is not None:
+            d[:, tch] = data[:, tch]
+        out.append((o, d[:, 0] if mono else d, _order_tag([o])))
+    rest = data.astype(np.float32) - parts.sum(axis=0, dtype=np.float32)
+    if tch is not None:
+        rest[:, tch] = data[:, tch]
+    out.append((None, rest[:, 0] if mono else rest, _order_tag(orders, remove=True)))
+    return out

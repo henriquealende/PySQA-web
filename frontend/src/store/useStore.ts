@@ -52,6 +52,7 @@ interface AppState {
   loudnessMethod: LoudnessMethod                  // headline of the ISO 532-1 loudness: stationary N or N5 (time-varying)
   spectrogramParams: SpectrogramParams
   orderParams: OrderParams
+  orderSplits: Record<string, { order: number | null; audio_id: string }[]>   // Orders view, metrics of the orders (#45 stage 5): the files each extraction made, by its settings
   orderMetric: MetricKey        // the metric of the Orders view's Metric x RPM chart (#45 stage 2): its own, since the sidebar metric opens the metric view
   spectrumParams: SpectrumParams
   envelopeParams: EnvelopeParams
@@ -99,6 +100,7 @@ interface AppState {
   setSpectrogramParams: (p: Partial<SpectrogramParams>) => void
   setOrderParams: (p: Partial<OrderParams>) => void
   setOrderMetric: (k: MetricKey) => void
+  setOrderSplit: (key: string, parts: { order: number | null; audio_id: string }[]) => void
   setSpectrumParams: (p: Partial<SpectrumParams>) => void
   setEnvelopeParams: (p: Partial<EnvelopeParams>) => void
   setCalibration: (audioId: string, mVPa: number | null, fsVoltage?: number) => void
@@ -151,6 +153,7 @@ export const useStore = create<AppState>((set, get) => ({
   spectrogramParams: DEFAULT_SPECTROGRAM,
   orderParams: DEFAULT_ORDERS,
   orderMetric: 'loudness_zwk',
+  orderSplits: {},
   spectrumParams: DEFAULT_SPECTRUM,
   envelopeParams: DEFAULT_ENVELOPE,
   calibrations: {},
@@ -216,6 +219,7 @@ export const useStore = create<AppState>((set, get) => ({
   setSpectrogramParams: (p) => set((s) => ({ spectrogramParams: { ...s.spectrogramParams, ...p } })),
   setOrderParams: (p) => set((s) => ({ orderParams: { ...s.orderParams, ...p } })),
   setOrderMetric: (orderMetric) => set({ orderMetric }),
+  setOrderSplit: (key, parts) => set((s) => ({ orderSplits: { ...s.orderSplits, [key]: parts } })),
   setSpectrumParams: (p) => set((s) => ({ spectrumParams: { ...s.spectrumParams, ...p } })),
   setEnvelopeParams: (p) => set((s) => ({ envelopeParams: { ...s.envelopeParams, ...p } })),
   setCalibration: (audioId, mVPa, fsVoltage = 1) => set((s) => ({
