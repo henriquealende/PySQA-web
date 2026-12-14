@@ -31,6 +31,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   `POST /api/processing/order-split`; `order-filter` takes `vk_keep` (only some of the extracted orders), which remakes a part.
 
 ### Fixed
+- **Phones** (#97): Post-Processing and Audio Preparation scroll as one page with the player kept at the bottom, so every chart
+  has its phone height (the Orders charts had 19-123 px, cutting the y-axis title); on a phone the chart tool bar shows on a tap,
+  an x axis shows at most 6 numbers, the order bars have short names, the Batch file list shows more files and the footer is one line.
 - Uploading a file when the connection drops before the server answers (Safari's "Load failed", e.g. while the server restarts
   after an update): the browser now waits for the server and sends the file once more, and a second failure says what to check
   (internet; on an iPhone, that the file is on the device and not only in iCloud).

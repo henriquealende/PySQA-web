@@ -18,6 +18,8 @@ export default {
   'ord.parts.pick': 'Escolha uma métrica acima para calculá-la em cada ordem.',
   'ord.parts.whole': 'Arquivo inteiro',
   'ord.parts.rest': 'Resto (sem as ordens)',
+  'ord.parts.wholeShort': 'Inteiro',
+  'ord.parts.restShort': 'Resto',
   'ord.parts.axis': 'Eixo do gráfico das métricas das ordens',
   'ord.parts.global': 'Valor global',
   'ord.parts.byRpm': '× RPM',

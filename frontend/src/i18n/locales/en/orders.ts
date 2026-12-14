@@ -18,6 +18,8 @@ export default {
   'ord.parts.pick': 'Pick a metric above to compute it on each order.',
   'ord.parts.whole': 'Whole file',
   'ord.parts.rest': 'Rest (without the orders)',
+  'ord.parts.wholeShort': 'Whole',
+  'ord.parts.restShort': 'Rest',
   'ord.parts.axis': 'Axis of the metrics of the orders chart',
   'ord.parts.global': 'Global value',
   'ord.parts.byRpm': '× RPM',

@@ -23,7 +23,7 @@ export function splitKey(audioId: string, params: OrderParams): string {
     j: params.vk_joint !== false, r: orderRpmQuery(audioId, params) })
 }
 
-interface Row { id: string; label: string; color: string; dash?: string }
+interface Row { id: string; label: string; short: string; color: string; dash?: string }   // short: the bar's name
 
 /** Metrics of the orders (#45, stage 5): the whole file is split once by Vold-Kalman into one file per cut order and one
  *  with the rest (they join the file list, to listen, compare or use in Batch); the metric chosen above is computed on the
@@ -42,10 +42,10 @@ export default function OrderParts({ data, params, sessionId, audioId, section, 
   const [res, setRes] = useState<Record<string, MetricResult | { failed: string }>>({})
 
   const rows: Row[] = parts ? [
-    { id: audioId, label: t('ord.parts.whole'), color: WHOLE_COLOR },
+    { id: audioId, label: t('ord.parts.whole'), short: t('ord.parts.wholeShort'), color: WHOLE_COLOR },
     ...parts.map((p, k) => p.order == null
-      ? { id: p.audio_id, label: t('ord.parts.rest'), color: REST_COLOR, dash: 'dot' }
-      : { id: p.audio_id, label: t('ord.orderN', { o: p.order }), color: CUT_COLORS[k % CUT_COLORS.length] }),
+      ? { id: p.audio_id, label: t('ord.parts.rest'), short: t('ord.parts.restShort'), color: REST_COLOR, dash: 'dot' }
+      : { id: p.audio_id, label: t('ord.orderN', { o: p.order }), short: t('ord.orderN', { o: p.order }), color: CUT_COLORS[k % CUT_COLORS.length] }),
   ] : []
   const idsKey = rows.map((r) => r.id).join(',')
 
@@ -92,7 +92,7 @@ export default function OrderParts({ data, params, sessionId, audioId, section, 
   }
 
   return (
-    <div className="flex h-full w-full flex-col" data-testid="ord-parts">
+    <div className="flex w-full flex-col sm:h-full" data-testid="ord-parts">
       <div className="flex flex-wrap items-center gap-2 px-1 pb-1 shrink-0">
         <span className="eyebrow shrink-0">{t('ord.metric.label')}</span>
         <div className="w-72 max-w-full"><MetricSelector value={metricKey} onChange={setOrderMetric} shortcut={false} testId="ord-parts-metric" /></div>
@@ -104,7 +104,7 @@ export default function OrderParts({ data, params, sessionId, audioId, section, 
         )}
         <InfoTip label={t('ord.parts.title')}>{t('ord.parts.help')}</InfoTip>
       </div>
-      <div className="relative flex-1 min-h-0">{body()}</div>
+      <div className="relative plot-box">{body()}</div>
     </div>
   )
 
@@ -137,10 +137,11 @@ export default function OrderParts({ data, params, sessionId, audioId, section, 
       chart = done.length < rows.length ? <Spinner /> : <ErrorMsg msg={(value(rows[0]) as any)?.err ?? ''} />
     } else if (axis === 'global') {
       const ok = rows.filter((r) => value(r)?.v != null)
-      const traces = [{ type: 'bar', x: ok.map((r) => r.label), y: ok.map((r) => value(r)!.v), marker: { color: ok.map((r) => r.color) },
+      const traces = [{ type: 'bar', x: ok.map((r) => r.short), y: ok.map((r) => value(r)!.v), marker: { color: ok.map((r) => r.color) },
         text: ok.map((r) => fmt(value(r)!.v!)), textposition: 'outside', cliponaxis: false,
         hovertemplate: `%{x}: %{y:.3g} ${unit}<extra></extra>` }]
       const lay: Partial<Plotly.Layout> = { ...BASE_LAYOUT, margin: { l: 60, r: 16, t: 24, b: 48 },
+        xaxis: { ...BASE_LAYOUT.xaxis, tickangle: 0, automargin: true },
         yaxis: { ...BASE_LAYOUT.yaxis, title: { text: unit ? `${name} (${unit})` : name } } }
       chart = <Plot data={traces as any[]} layout={lay} config={PLOT_CONFIG} className="w-full h-full" useResizeHandler style={{ width: '100%', height: '100%' }} />
     } else {
