@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import clsx from 'clsx'
 import { AlertTriangle, Copy, Lock, Loader2, Play, Plus, Square, Trash2, Upload } from 'lucide-react'
 import { useT } from '../../i18n'
@@ -12,6 +12,8 @@ import InfoTip from '../../components/ui/InfoTip'
 import { JURY_METHODS, QUESTION_PRESETS, countedTrials, earLevel, estimateMinutes, newId, soundNumber, type JuryMethod, type JuryTest, type Stimulus } from './model'
 import { Player, base64ToBytes, bytesToBase64, decodeStimuli, describeAudio } from './audio'
 import { useBusyWhile } from '../../store/useBusy'
+import { useAuralStore } from '../../store/useAuralStore'
+import { fetchHeadphoneLibrary, type HeadphoneLibrary } from '../../api/auralizationApi'
 
 const MAX_STIMULI = 24
 const MAX_TEST_MB = 200
@@ -42,6 +44,21 @@ export default function Builder({ test, update, locked, onDuplicate }: {
   const local = useRef<HTMLInputElement>(null)
   const latest = useRef(test)
   latest.current = test
+
+  // #108: the headphone field offers the headphones Audio Preparation knows (its library and the user's own files),
+  // and the one chosen there; the test still keeps a plain name, so a model outside the list can be typed
+  const [hpLib, setHpLib] = useState<HeadphoneLibrary | null>(null)
+  useEffect(() => { void fetchHeadphoneLibrary().then(setHpLib).catch(() => undefined) }, [])
+  const auralHp = useAuralStore((s) => s.headphone)
+  const auralAssets = useAuralStore((s) => s.assets)
+  const hpName = (id: string | null) => !id ? '' : id.startsWith('lib:')
+    ? (hpLib?.items.find((i) => i.id === id)?.label ?? '')
+    : (auralAssets.find((a) => a.asset_id === id)?.name ?? '')
+  const auralHpName = auralHp.mode !== 'off' ? hpName(auralHp.asset) : ''
+  const hpOptions = useMemo(() => [...new Set([
+    ...auralAssets.filter((a) => a.kind === 'headphone').map((a) => a.name),
+    ...(hpLib?.items.map((i) => i.label) ?? []),
+  ])], [auralAssets, hpLib])
 
   const addBytes = async (name: string, mime: string, bytes: Uint8Array) => {
     const info = await describeAudio(bytes)
@@ -249,8 +266,15 @@ export default function Builder({ test, update, locked, onDuplicate }: {
             <span className="text-xs text-muted">dB SPL</span>
           </label>
           <label className="flex items-center gap-2">{t('jury.headphone')}
-            <input value={test.headphone} disabled={dis} onChange={(e) => update({ headphone: e.target.value })} className={input} placeholder={t('jury.headphonePh')} />
+            <input value={test.headphone} disabled={dis} onChange={(e) => update({ headphone: e.target.value })} className={clsx(input, 'w-64')}
+              placeholder={t('jury.headphonePh')} list="jury-hp-list" data-testid="jury-headphone" />
+            <datalist id="jury-hp-list">{hpOptions.map((n) => <option key={n} value={n} />)}</datalist>
           </label>
+          {auralHpName && test.headphone !== auralHpName && !dis && (
+            <button type="button" onClick={() => update({ headphone: auralHpName })} className="btn btn-secondary btn-sm" data-testid="jury-hp-aural">
+              {t('jury.headphoneFromAural', { name: auralHpName })}
+            </button>
+          )}
         </div>
         {test.fsDbSpl == null && <p className="text-[11px] text-amber-300 flex items-start gap-1.5"><AlertTriangle size={13} className="shrink-0 mt-0.5" aria-hidden="true" />{t('jury.warn.noCal')}</p>}
       </Card>

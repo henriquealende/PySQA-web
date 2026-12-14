@@ -45,6 +45,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   leave the page free; the header cube works while anything waits. The progress of a metric names it as the selector does.
 
 ### Changed
+- **Listening test, headphone** (#108): the *Headphone* field of the playback step suggests the headphones of Audio Preparation (its
+  library and the user's files) and a button copies the one chosen there; any other model can still be typed.
 - Chart legends sit on a line above the plot in every view (#99) (they used to cover the curves in a corner of the plot area); on a
   phone the line leaves room for the tool bar a tap brings up.
 - On a tablet (from 640 to 1023 px wide) the Post-Processing view buttons use short names (*Tempo/freq.*, *1/3 oit.*) so they

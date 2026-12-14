@@ -49,6 +49,10 @@ export default function JuryDoc() {
         </Eq>
         <P>Sem esse número o teste roda do mesmo jeito, mas o nível na orelha fica de fora dos resultados. Ajuste o volume do computador uma vez, na calibração, e não mexa mais.</P>
         <P>
+          O campo <K>Fone</K> sugere os fones que a Preparação de áudios conhece (a biblioteca de medições e os arquivos que você carregou), e um botão copia o fone
+          escolhido lá. Também dá para digitar outro modelo. O nome vai para os metadados da exportação.
+        </P>
+        <P>
           <strong>Um teste com respostas fica travado.</strong> Mudar um estímulo ou a pergunta depois que alguém respondeu misturaria resultados diferentes. Para
           mudar algo, use <K>Copiar para editar</K>: a cópia é um teste novo, sem respostas.
         </P>

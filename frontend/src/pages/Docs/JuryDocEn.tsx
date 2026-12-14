@@ -50,6 +50,10 @@ export default function JuryDocEn() {
         </Eq>
         <P>Without that number the test runs all the same, but the level at the ear is left out of the results. Set the computer volume once, when calibrating, and do not touch it again.</P>
         <P>
+          The <K>Headphone</K> field suggests the headphones Audio Preparation knows (the library of measurements and the files you loaded), and a button copies
+          the one chosen there. Another model can also be typed. The name goes into the export metadata.
+        </P>
+        <P>
           <strong>A test with answers is locked.</strong> Changing a stimulus or the question after someone has answered would mix different results. To change
           something, use <K>Copy to edit</K>: the copy is a new test, without answers.
         </P>
