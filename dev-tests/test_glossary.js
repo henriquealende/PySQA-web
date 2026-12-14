@@ -57,6 +57,15 @@ check('the glossary uses the decided names',
   check('the example sounds page is registered', docs.includes("key: 'exemplos'") && docs.includes("page === 'exemplos'"))
 }
 
+// Sources: every entry cites refs that exist in refs.ts (dbfs has none yet)
+{
+  const refsSrc = fs.readFileSync(path.join(__dirname, '..', 'frontend', 'src', 'pages', 'Docs', 'refs.ts'), 'utf8')
+  const missing = G.GLOSSARY.flatMap((e) => (e.refs ?? []).filter((r) => !refsSrc.includes(`id: '${r}'`)).map((r) => `${e.id}:${r}`))
+  check('every glossary source exists in refs.ts', missing.length === 0, missing.join(', '))
+  const without = G.GLOSSARY.filter((e) => !(e.refs && e.refs.length)).map((e) => e.id)
+  check('every entry has a source (except dBFS)', without.every((id) => id === 'dbfs'), without.join(', '))
+}
+
 // Illustrations (#120): every `art` is drawn and captioned in both languages, and the curves follow their formulas.
 {
   const artSrc = fs.readFileSync(path.join(__dirname, '..', 'frontend', 'src', 'pages', 'Docs', 'GlossaryArt.tsx'), 'utf8')

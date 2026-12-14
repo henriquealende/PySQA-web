@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { ArrowRight, Pause, Play, Search } from 'lucide-react'
-import { Callout, P, Section } from './ui'
+import { Bibliography, Callout, Cite, P, Section } from './ui'
 import { useLang } from '../../i18n'
 import { referenceSoundUrl } from '../../api/referenceSounds'
 import { GLOSSARY, GLOSSARY_GROUPS, type GlossaryEntry } from './glossary'
 import GlossaryArt from './GlossaryArt'
+
+/** every source of the glossary, so the list does not shrink while a search hides entries */
+const ALL_REFS = [...new Set(GLOSSARY.flatMap((e) => e.refs ?? []))]
 
 /** Plain text of an entry, for the search box (accents ignored). */
 const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
@@ -101,6 +104,11 @@ export default function GlossaryDoc() {
                         {e.reading[lang]}
                       </p>
                     )}
+                    {e.refs && e.refs.length > 0 && (
+                      <p className="text-xs text-muted" data-testid={`glossary-refs-${e.id}`}>
+                        <span className="font-semibold uppercase tracking-wide mr-1.5">{L ? 'Fontes' : 'Sources'}</span><Cite ids={e.refs} />
+                      </p>
+                    )}
                     <div className="flex items-center gap-3 flex-wrap pt-0.5">
                       {e.sound && (
                         <button type="button" onClick={() => play(e)} className="btn btn-secondary btn-sm" aria-pressed={playing === e.id}>
@@ -133,6 +141,14 @@ export default function GlossaryDoc() {
           ? 'Os sons de referência são os da biblioteca da Validação; o volume que você ouve depende do seu equipamento, então compare os sons entre si, não com um nível absoluto.'
           : 'The reference sounds are those of the Validation library; the volume you hear depends on your equipment, so compare the sounds with each other, not with an absolute level.'}
       </p>
+      <Section id="referencias" title={L ? 'Referências' : 'References'}>
+        <P>
+          {L
+            ? 'Os textos do glossário são explicações em linguagem simples escritas para o PySQA; as fontes de cada termo são onde a definição pode ser conferida.'
+            : 'The glossary texts are plain-language explanations written for PySQA; the sources of each term are where the definition can be checked.'}
+        </P>
+        <Bibliography extra={ALL_REFS} />
+      </Section>
     </div>
   )
 }
