@@ -1,7 +1,7 @@
 // Página Batch (rota própria), gráficos, correlação e estimativa do que cabe (Fase 2C)
 export default {
   'nav.batch': 'Lote (Batch)',
-  'pp.page.batchTip': 'Vários arquivos e métricas numa tabela, com gráficos e correlação (abre a página Batch)',
+  'pp.page.batchTip': 'Vários arquivos e métricas numa tabela, com gráficos e correlação (abre a página Lote)',
   'batch.title': 'Análise em lote',
   'batch.empty': 'Os arquivos, calibrações e trechos do Pós-processamento valem aqui também.',
   'batch.emptyTitle': 'Compare muitos arquivos de uma vez',

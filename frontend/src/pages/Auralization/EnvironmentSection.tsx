@@ -105,7 +105,7 @@ export default function EnvironmentSection() {
               <Upload size={13} aria-hidden="true" /> {busy ? t('aur.hrtf.reading') : t('aur.env.upload')}
             </button>
             {env.asset && (
-              <button onClick={() => void remove()} aria-label={t('aur.env.remove')} className="text-muted hover:text-red-400 p-1">
+              <button title={t('aur.env.remove')} onClick={() => void remove()} aria-label={t('aur.env.remove')} className="text-muted hover:text-red-400 p-1">
                 <Trash2 size={14} />
               </button>
             )}

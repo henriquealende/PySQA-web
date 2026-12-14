@@ -93,7 +93,7 @@ export const selectCls = 'w-full bg-panel border border-field rounded px-2 py-0.
 export function GearButton({ onClick }: { onClick: () => void }) {
   const t = useT()
   return (
-    <button onClick={onClick} title={t('plot.settings')}
+    <button aria-label={t('plot.settings')} onClick={onClick} title={t('plot.settings')}
       className="absolute top-1 right-1 z-10 p-1 rounded text-muted hover:text-white hover:bg-panel/80 transition-colors">
       <Settings size={13} />
     </button>

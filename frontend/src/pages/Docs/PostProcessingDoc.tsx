@@ -9,9 +9,9 @@ export default function PostProcessingDoc() {
   return (
     <article className="flex flex-col gap-4">
       <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold text-white">Post-Processing</h1>
+        <h1 className="text-2xl font-semibold text-white">Pós-processamento</h1>
         <P>
-          O Post-Processing é a página onde você abre gravações em WAV e as examina: forma de onda, espectro, espectrograma,
+          O Pós-processamento é a página onde você abre gravações em WAV e as examina: forma de onda, espectro, espectrograma,
           bandas de 1/3 de oitava, envelope e as métricas de qualidade sonora (loudness, sharpness, roughness, fluctuation
           strength, tonalidade e impulsividade). Aqui você também filtra, aplica janelas e ponderações, e compara vários arquivos
           de uma só vez.
@@ -70,7 +70,7 @@ export default function PostProcessingDoc() {
       {/* ── atalhos ── */}
       <Section id="atalhos" title="Atalhos de teclado">
         <P>
-          O Post-Processing tem atalhos para o que se repete o dia todo. Aperte <K>?</K> (ou o botão de teclado na barra de cima) para ver a lista na tela; <K>Esc</K> fecha. Eles não funcionam enquanto você
+          O Pós-processamento tem atalhos para o que se repete o dia todo. Aperte <K>?</K> (ou o botão de teclado na barra de cima) para ver a lista na tela; <K>Esc</K> fecha. Eles não funcionam enquanto você
           digita numa caixa ou lista, nem com uma janela aberta, e não usam combinações com Ctrl, Alt ou Cmd, que ficam com o navegador.
         </P>
         <Table
@@ -139,12 +139,12 @@ export default function PostProcessingDoc() {
           As métricas psicoacústicas dependem do nível real do som. Quando o arquivo não está calibrado, o PySQA assume que o fundo de
           escala vale 1 Pa (um tom de amplitude máxima seria ≈ 91 dB SPL). Os números servem para <em>comparar</em> arquivos gravados
           do mesmo jeito, mas não são valores absolutos. Para calibrar, use um calibrador acústico <Cite ids={['iec60942']} /> na
-          página Data Acquisition e leve a gravação já calibrada ao Post-Processing, ou calibre aqui mesmo (veja abaixo): digitando a sensibilidade ou medindo-a numa gravação do calibrador.
+          página Aquisição de dados e leve a gravação já calibrada ao Pós-processamento, ou calibre aqui mesmo (veja abaixo): digitando a sensibilidade ou medindo-a numa gravação do calibrador.
         </Callout>
         <P>
           Para que isso não passe despercebido, o PySQA marca os resultados de arquivos sem calibração: o cartão de resultado de cada métrica
           ganha o selo <em>Não calibrado: fundo de escala = 1 Pa</em> (um tom de amplitude máxima tem 1 Pa de pico, ≈ 91 dB SPL), e a lista de arquivos mostra em cada um o selo <em>cal X mV/Pa</em> ou <em>sem cal.</em> (âmbar).
-          No Batch, esses arquivos levam um asterisco âmbar na lista e na tabela, e a planilha XLSX traz uma coluna <em>Calibração</em>
+          No Lote, esses arquivos levam um asterisco âmbar na lista e na tabela, e a planilha XLSX traz uma coluna <em>Calibração</em>
           (a sensibilidade em mV/Pa, ou <em>Não calibrado</em>) e uma nota. Não compare esses números com um limite de especificação.
         </P>
         <Section id="cal-opcoes" title="Como calibrar: digitar, aplicar a todos, usar um calibrador" level={3}>
@@ -165,7 +165,7 @@ export default function PostProcessingDoc() {
           </P>
           <P>
             O resultado vem com a frequência em que o tom foi achado, o seu nível em dBFS, o trecho usado e avisos (saturação, tom impuro ou instável, frequência longe da informada). Depois, <K>Aplicar ao arquivo selecionado</K> ou <K>Aplicar a todos</K>.
-            A página Data Acquisition tem um assistente que mede o calibrador ao vivo, no navegador; aqui a medida é feita no servidor, sobre um arquivo já carregado.
+            A página Aquisição de dados tem um assistente que mede o calibrador ao vivo, no navegador; aqui a medida é feita no servidor, sobre um arquivo já carregado.
           </P>
         </Section>
         <P>

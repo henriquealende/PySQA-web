@@ -11,6 +11,7 @@ import LanguageSwitch from './LanguageSwitch'
 import AppHeader from './AppHeader'
 import { EventLogButton, EventLogHost } from './EventLog'
 import TourHost from './TourHost'
+import TouchTips from './TouchTips'
 import { TourButton } from './TourButton'
 import { pageFor } from './pageInfo'
 import { useT } from '../i18n'
@@ -162,7 +163,7 @@ export default function Layout() {
           <div className="flex-1" />
           <TourButton size="w-10 h-10" />
           <EventLogButton size="w-10 h-10" />
-          <button
+          <button title={t('nav.menu')}
             className="p-2 mr-3 rounded text-muted hover:text-white hover:bg-panel transition-colors"
             onClick={() => setMenuOpen(!menuOpen)}
             aria-label={t('nav.menu')}
@@ -209,6 +210,7 @@ export default function Layout() {
       <BusyOverlay />
       <EventLogHost />
       <TourHost />
+      <TouchTips />
     </div>
   )
 }

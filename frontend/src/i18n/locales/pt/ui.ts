@@ -1,5 +1,6 @@
 // Shared pieces of the work pages (issue #84): help on demand, card titles, short versions of texts whose full form moved into an "i"
 export default {
+  'ui.close': 'Fechar',
   'ui.info': 'Mais informações',
   'ui.infoAbout': 'Sobre: {what}',
 

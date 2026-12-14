@@ -60,7 +60,7 @@ export default function AudioPlayer({ src, fileName, alts = [], refColor, onErro
     <div className="flex items-center gap-3 px-4 py-2 bg-panel border-t border-border rounded-b-lg">
       {/* Controls */}
       <div className="flex items-center gap-1 shrink-0">
-        <button
+        <button title={t(isPlaying ? 'aur.ab.pause' : 'aur.ab.play')}
           onClick={isPlaying ? pause : play}
           disabled={!src}
           aria-label={t(isPlaying ? 'aur.ab.pause' : 'aur.ab.play')}
@@ -68,7 +68,7 @@ export default function AudioPlayer({ src, fileName, alts = [], refColor, onErro
         >
           {isPlaying ? <Pause size={16} /> : <Play size={16} className="ml-0.5" />}
         </button>
-        <button
+        <button title={t('pp.proc.live.stop')}
           onClick={stop}
           disabled={!src}
           aria-label={t('pp.proc.live.stop')}

@@ -333,7 +333,7 @@ export default function AuralizationPage() {
               <Upload size={13} aria-hidden="true" /> {sofaBusy ? t('aur.hrtf.reading') : t('aur.hrtf.upload')}
             </button>
             {hrtf.asset !== SPHERE_ID && (
-              <button onClick={() => void removeAsset()} aria-label={t('aur.hrtf.remove')} className="text-muted hover:text-red-400 p-1">
+              <button title={t('aur.hrtf.remove')} onClick={() => void removeAsset()} aria-label={t('aur.hrtf.remove')} className="text-muted hover:text-red-400 p-1">
                 <Trash2 size={14} />
               </button>
             )}

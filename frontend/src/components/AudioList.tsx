@@ -72,14 +72,14 @@ export default function AudioList({ files, selectedId, onSelect, onRemove, onEdi
               '[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100',
               '[@media(hover:hover)]:group-focus-within:opacity-100 transition-opacity'
             )}>
-              <button
+              <button aria-label={t('pp.list.processing')}
                 className="p-1 rounded text-muted hover:text-teal hover:bg-teal/10 transition-colors"
                 onClick={(e) => { e.stopPropagation(); onEdit(f.audio_id) }}
                 title={t('pp.list.processing')}
               >
                 <Settings size={13} />
               </button>
-              <button
+              <button aria-label={t('pp.list.remove')}
                 className="p-1 rounded text-muted hover:text-red-400 hover:bg-red-400/10 transition-colors"
                 onClick={(e) => { e.stopPropagation(); onRemove(f.audio_id) }}
                 title={t('pp.list.remove')}

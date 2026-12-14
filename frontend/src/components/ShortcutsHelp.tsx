@@ -13,7 +13,7 @@ export default function ShortcutsHelp({ onClose }: { onClose: () => void }) {
         className="bg-surface border border-border rounded-xl w-[460px] max-w-full max-h-[90vh] overflow-y-auto shadow-2xl outline-none" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-4 py-3 border-b border-border sticky top-0 bg-surface">
           <span className="text-sm font-semibold text-white">{t('sc.title')}</span>
-          <button onClick={onClose} className="text-muted hover:text-white" aria-label={t('sc.close')}><X size={15} /></button>
+          <button title={t('sc.close')} onClick={onClose} className="text-muted hover:text-white" aria-label={t('sc.close')}><X size={15} /></button>
         </div>
         <div className="p-4 space-y-4">
           {SHORTCUT_GROUPS.map((g) => (

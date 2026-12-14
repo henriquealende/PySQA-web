@@ -423,7 +423,7 @@ export default function ProcessingModal({
           <span className="text-sm font-semibold text-white truncate max-w-xs" title={audioName}>
             {t('pp.proc.header', { name: audioName.replace(AUDIO_EXT_RE, '') })}
           </span>
-          <button onClick={onClose} aria-label={t('pp.proc.close')} className="text-muted hover:text-white transition-colors ml-2">
+          <button title={t('pp.proc.close')} onClick={onClose} aria-label={t('pp.proc.close')} className="text-muted hover:text-white transition-colors ml-2">
             <X size={15} />
           </button>
         </div>
