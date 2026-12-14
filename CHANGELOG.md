@@ -76,6 +76,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   stay on one line; the full name is the button's tooltip.
 
 ### Fixed
+- **Metric charts too short when comparing files** (#126): with compared files the result card, the statistics and the legend left
+  about 130 px to the two charts of the metric view on a 1366 × 768 screen; each chart now keeps at least 300 px and the panel scrolls.
 - **Chart height on a computer** (#106): at a common laptop size (1366 × 768) each Time and frequency chart was ~156 px high, with
   few y-axis divisions. A view now keeps its charts at a readable height (at least 600-680 px for the view) and the
   panel scrolls when the window is shorter. Audio Preparation: *Settings (optional)* opens with a real button (*Open settings*) that says what is inside.
