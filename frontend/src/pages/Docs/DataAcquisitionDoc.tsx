@@ -69,6 +69,12 @@ export default function DataAcquisitionDoc() {
           O sistema operacional e alguns microfones USB têm um controle de volume de entrada. Qualquer mudança nele depois da calibração invalida a calibração.
           Ajuste o ganho uma vez, calibre e não mexa mais.
         </Callout>
+        <Callout kind="info" title="iPhone e iPad">
+          No iPhone todo navegador (Chrome também) usa o motor do Safari. O Chrome precisa do iOS 14.3 ou mais novo. Se o microfone foi recusado,
+          libere em <strong>Ajustes &gt; Chrome</strong> (ou Safari) <strong>&gt; Microfone</strong> e recarregue a página. O iPhone grava na taxa do
+          próprio aparelho (48 kHz no microfone interno; menos com fone Bluetooth): a página avisa e essa passa a ser a taxa do arquivo.
+          Se nada for gravado, o registro de eventos mostra em que passo parou.
+        </Callout>
       </Section>
 
       <Section id="amostragem" title="Taxa de amostragem, canais e bits">
@@ -86,7 +92,7 @@ export default function DataAcquisitionDoc() {
           <UL>
             <li><strong>44,1 e 48 kHz</strong> cobrem toda a audição (até 20 kHz) e são adequadas às métricas psicoacústicas.</li>
             <li><strong>96 kHz</strong> serve para conteúdo ultrassônico ou análise de transientes muito rápidos; o arquivo fica duas vezes maior.</li>
-            <li>A taxa escolhida é a do arquivo gravado; se o dispositivo trabalhar em outra, o navegador converte.</li>
+            <li>A taxa escolhida é a do arquivo gravado; se o dispositivo trabalhar em outra, o navegador converte. No iPhone e no iPad vale a taxa do aparelho.</li>
           </UL>
         </Section>
 

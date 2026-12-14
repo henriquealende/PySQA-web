@@ -26,10 +26,12 @@ import { RECORDER_WORKLET_URL } from './worklet'
 import { toast } from '../../store/useToast'
 import { saveTake, deleteTake, loadTakes } from '../../api/recordingsStore'
 import { useNavigate } from 'react-router'
-import { t as tr, useT } from '../../i18n'
+import { t as tr, useT, useLang } from '../../i18n'
 import BugReportButton from '../../components/BugReportButton'
 import { provenanceLines } from '../../api/provenance'
 import { handoffCalibration } from '../../utils/handoff'
+import { canAskMic, contextOptions, isAppleMobile, micErrorKey } from '../../utils/micAccess'
+import { logEvent } from '../../store/useEventLog'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -669,6 +671,8 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
   const [devices,      setDevices]      = useState<DeviceInfo[]>([])
   const [selectedDev,  setSelectedDev]  = useState<string>('default')
   const [sampleRate,   setSampleRate]   = useState<number>(48000)
+  const [liveRate,     setLiveRate]     = useState<number | null>(null)   // the rate the device really runs at (iPhone: its own)
+  const locale = useLang((s) => (s.lang === 'pt' ? 'pt-BR' : 'en-US'))
   const [channels,     setChannels]     = useState<1|2>(1)
   const [bitDepth,     setBitDepth]     = useState<16|32>(16)
 
@@ -903,8 +907,21 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
   // ── Arm stream ───────────────────────────────────────────────────────────────
 
   const armStream = async () => {
+    // iPhone / iPad (any browser there is WebKit): the AudioContext is made and resumed now, inside the tap, before the
+    // permission is awaited, or it stays suspended and nothing is captured (#104). Elsewhere it is made here too.
+    const apple = isAppleMobile({ userAgent: navigator.userAgent, platform: navigator.platform, maxTouchPoints: navigator.maxTouchPoints })
+    if (!canAskMic(navigator.mediaDevices, window.isSecureContext)) {
+      logEvent('error', 'recording: this browser gives the page no access to the microphone')
+      toast.error(tr(apple ? 'rec.mic.noApiIos' : 'rec.mic.noApi'))
+      return
+    }
+    let ctx: AudioContext
+    try { ctx = new AudioContext(contextOptions(apple, sampleRate)) }
+    catch { ctx = new AudioContext() }              // a rate the browser refuses: its own
+    const resumed = ctx.resume().catch(() => {})     // started inside the tap; awaited below
     setRecState('armed')
     wavePosRef.current = 0
+    logEvent('info', `recording: opening the microphone (${apple ? 'iPhone/iPad, WebKit' : 'browser'}; asked ${sampleRate} Hz, context ${ctx.sampleRate} Hz)`)
     try {
       // Build constraints with progressive fallback for mobile compatibility.
       // - Use { ideal } (not { exact }) for deviceId: exact fails on 'default' and
@@ -919,20 +936,30 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
         noiseSuppression: false,
         autoGainControl:  false,
       }
+      if (apple) delete audioConstraints.sampleRate     // the hardware rate; asking for another one can give silence
       let stream: MediaStream
       try {
         stream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints })
-      } catch {
+      } catch (e: any) {
+        if (e?.name === 'NotAllowedError' || e?.name === 'SecurityError') throw e
         // Retry with minimal constraints (mobile fallback)
         stream = await navigator.mediaDevices.getUserMedia({ audio: true })
       }
       streamRef.current = stream
       listDevices().catch(() => {})   // permission is granted now: device names become readable
-      const ctx = new AudioContext({ sampleRate })
       audioCtxRef.current = ctx
-      // Mobile browsers (iOS Safari, some Android) start AudioContext suspended
-      // even inside a user-gesture handler — resume explicitly before using it.
-      if (ctx.state === 'suspended') await ctx.resume()
+      await Promise.race([resumed, new Promise((r) => setTimeout(r, 1500))])
+      if (ctx.state !== 'running') await Promise.race([ctx.resume().catch(() => {}), new Promise((r) => setTimeout(r, 1500))])
+      if (ctx.state !== 'running') {
+        logEvent('warn', `recording: the audio context is ${ctx.state} after the permission`)
+        toast.error(tr('rec.mic.suspended'))
+        stopStream(); setRecState('idle')
+        return
+      }
+      setLiveRate(ctx.sampleRate)
+      if (ctx.sampleRate !== sampleRate) toast.info(tr('rec.mic.rate', { khz: (ctx.sampleRate / 1000).toLocaleString(locale, { maximumFractionDigits: 1 }) }))
+      const track = stream.getAudioTracks()[0]
+      logEvent('info', `recording: microphone open (${track?.label || 'no name'}; ${ctx.sampleRate} Hz; ${track?.getSettings?.().channelCount ?? '?'} channel(s))`)
       const src  = ctx.createMediaStreamSource(stream)
       const node = ctx.createAnalyser(); node.fftSize = FFT_SIZE
       src.connect(node)
@@ -982,9 +1009,12 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
         useWorklet = true
       } catch { /* AudioWorklet unavailable */ }
       setWorkletActive(useWorklet)
+      if (!useWorklet) logEvent('warn', 'recording: AudioWorklet unavailable, using MediaRecorder')
     } catch (e: any) {
-      toast.error(tr('rec.toast.openFail', { msg: e.message }))
-      setRecState('idle')
+      logEvent('error', `recording: cannot open the microphone: ${e?.name ?? ''} ${e?.message ?? e}`)
+      toast.error(tr(micErrorKey(e?.name, apple), { msg: e?.message ?? String(e) }))
+      if (audioCtxRef.current !== ctx) ctx.close().catch(() => {})
+      stopStream(); setRecState('idle')
     }
   }
 
@@ -1083,7 +1113,12 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
     finalizedRef.current = true
     const chunks = pcmChunksRef.current
     const totalLen = chunks.reduce((s,c)=>s+c.length, 0)
-    if (totalLen === 0) { stopStream(); setRecState('idle'); return }
+    if (totalLen === 0) {
+      // nothing reached the page: say so instead of going back to the start in silence
+      logEvent('warn', `recording: no audio captured (context ${audioCtxRef.current?.state ?? 'closed'})`)
+      toast.error(tr('rec.mic.nothing'))
+      stopStream(); setRecState('idle'); return
+    }
     const pcm = new Float32Array(totalLen); let off=0
     for (const c of chunks) { pcm.set(c,off); off+=c.length }
     const sr = audioCtxRef.current?.sampleRate ?? sampleRate
@@ -1093,6 +1128,10 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
   // ── Finalize: MediaRecorder fallback ──────────────────────────────────────────
 
   const finalizeMediaRecorder = async () => {
+    if (!mediaChunksRef.current.length) {
+      logEvent('warn', 'recording: MediaRecorder gave no data')
+      toast.error(tr('rec.mic.nothing')); stopStream(); setRecState('idle'); return
+    }
     const blob = new Blob(mediaChunksRef.current, { type: mediaChunksRef.current[0]?.type??'audio/webm' })
     try {
       const ab = await blob.arrayBuffer()
@@ -1510,7 +1549,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
       <div className="bg-surface border border-border rounded-xl p-4 flex flex-col gap-3">
         <div className="flex flex-col gap-1">
           <span className="eyebrow">{t('rec.live.waveform')}</span>
-          <LiveWaveform bufRef={waveBufRef} posRef={wavePosRef} sampleRate={sampleRate}
+          <LiveWaveform bufRef={waveBufRef} posRef={wavePosRef} sampleRate={liveRate ?? sampleRate}
             idleMessage={isActive ? undefined : t('rec.live.idle')}/>
         </div>
         <div className="flex flex-col gap-1">
@@ -1521,7 +1560,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
               <span className="text-muted">{t('rec.live.average')}</span>
             </label>
           </div>
-          <LiveSpectrum analyser={analyser} sampleRate={sampleRate}
+          <LiveSpectrum analyser={analyser} sampleRate={liveRate ?? sampleRate}
             thresholdDb={captureMode==='triggered'?trigThresh:undefined}
             showThreshold={captureMode==='triggered'&&(isWaiting||isArmed)}
             avgMode={fftAvg}
