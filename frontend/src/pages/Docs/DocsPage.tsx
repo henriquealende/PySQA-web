@@ -5,6 +5,7 @@ import clsx from 'clsx'
 import { CiteContext } from './ui'
 import { AURALIZATION_TOC, DATA_ACQUISITION_TOC, JURY_TOC, POST_PROCESSING_TOC, SYSTEM_ANALYSIS_TOC, VALIDATION_TOC } from './tocs'
 import { ABOUT_TOC } from './AboutDoc'
+import { GLOSSARY_GROUPS } from './glossary'
 import { useLang, useT } from '../../i18n'
 import BugReportButton from '../../components/BugReportButton'
 
@@ -19,10 +20,12 @@ const AuralizationDoc = lazy(() => import('./AuralizationDoc'))
 const AuralizationDocEn = lazy(() => import('./AuralizationDocEn'))
 const JuryDoc = lazy(() => import('./JuryDoc'))
 const JuryDocEn = lazy(() => import('./JuryDocEn'))
+const GlossaryDoc = lazy(() => import('./GlossaryDoc'))
 const ValidationDoc = lazy(() => import('./ValidationDoc'))     // loads validation.json (a separate chunk) when opened
 
 const PAGES = [
   { key: 'sobre',            label: 'docs.about',       ready: true },
+  { key: 'glossario',        label: 'docs.glossary',    ready: true },
   { key: 'data-acquisition', label: 'nav.dataAcq',      ready: true },
   { key: 'post-processing',  label: 'nav.postProc',     ready: true },
   { key: 'system-analysis',  label: 'nav.sysAnalysis',  ready: true },
@@ -38,6 +41,10 @@ const TOCS: Record<string, Record<'pt' | 'en', { id: string; title: string }[]>>
   'audio-preparation': AURALIZATION_TOC,
   'listening-test': JURY_TOC,
   'validacao': VALIDATION_TOC,
+  'glossario': {
+    pt: [{ id: 'nomes', title: 'Por que estes nomes' }, ...GLOSSARY_GROUPS.map((g) => ({ id: g.id, title: g.title.pt }))],
+    en: [{ id: 'nomes', title: 'About the Portuguese names' }, ...GLOSSARY_GROUPS.map((g) => ({ id: g.id, title: g.title.en }))],
+  },
 }
 
 export default function DocsPage() {
@@ -123,6 +130,7 @@ export default function DocsPage() {
     : page === 'audio-preparation' ? (en ? <AuralizationDocEn /> : <AuralizationDoc />)
     : page === 'listening-test' ? (en ? <JuryDocEn /> : <JuryDoc />)
     : page === 'validacao' ? <ValidationDoc />
+    : page === 'glossario' ? <GlossaryDoc />
     : (en ? <PostProcessingDocEn /> : <PostProcessingDoc />)
 
   return (

@@ -626,11 +626,11 @@ export default function PostProcessingDoc() {
 
         <Section id="m-roughness" title="Roughness – Daniel e Weber e ECMA-418-2" level={3}>
           <P>
-            <strong>O que é:</strong> a sensação de “aspereza” de sons modulados rapidamente (entre uns 20 e 300 Hz): motores, rolamentos,
+            <strong>O que é:</strong> a <strong>flutuação rápida</strong>, a sensação de um som que vibra ou trepida quando modulado rapidamente (entre uns 20 e 300 Hz): motores, rolamentos,
             vozes roucas. Unidade: <strong>asper</strong>. 1 asper é a roughness de um tom de 1 kHz a 60 dB com 100 % de modulação em amplitude a 70 Hz.
           </P>
           <Figure n={11} title="Roughness (Daniel e Weber) de um tom de 1 kHz a 60 dB com 100 % de modulação, em função da frequência de modulação."
-            note="O máximo está perto de 70 Hz (1 asper), onde o ouvido é mais sensível a essa “aspereza”.">
+            note="O máximo está perto de 70 Hz (1 asper), onde o ouvido é mais sensível a essa flutuação rápida.">
             <RoughnessChart />
           </Figure>
           <UL>

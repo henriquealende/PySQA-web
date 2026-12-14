@@ -10,6 +10,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **Glossary** in the Documentation (#110, first item of the epic #109, an intuitive and educational platform): every term of the app
+  in plain words, in Portuguese and English, with what a high or a low value means, a link to the technical section and, for the
+  sensations, the reference sound to listen to; search box. Portuguese names fixed: *agudeza* (sharpness), *flutuação rápida*
+  (roughness), *flutuação lenta* (fluctuation strength); "aspereza" removed from the home page and the Documentation. The Roadmap
+  has the epic as a phase.
 - Order and RPM analysis, a new **Orders** view in Post-Processing (#45, stage 1). The RPM comes from a tachometer channel of the
   file (edges with hysteresis, pulses per revolution, missed pulses dropped) or from the sound itself (the ridge of an order you
   name, within an RPM range). Four charts: RPM × order (angle resampling, so an order stays on a straight line in a run-up),

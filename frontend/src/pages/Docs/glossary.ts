@@ -1,0 +1,377 @@
+/**
+ * Glossary of the Documentation (issue #110, epic #109): every term in plain words, in Portuguese and English, with what a high
+ * or low value means, the technical section that explains it and, where there is one, the reference sound to listen to.
+ * Pure data: GlossaryDoc.tsx draws it, dev-tests/test_glossary.js checks it (ids, both languages, links, banned words).
+ *
+ * Portuguese terminology (decided by Henrique): sharpness = agudeza, roughness = flutuação rápida, fluctuation strength =
+ * flutuação lenta. Never "aspereza" nor "rugosidade".
+ */
+
+export type Lang = 'pt' | 'en'
+type L = Record<Lang, string>
+
+export interface GlossaryGroup { id: string; title: L }
+
+export interface GlossaryEntry {
+  /** anchor of the entry (same in both languages) */
+  id: string
+  group: string
+  /** the name shown on the page */
+  term: L
+  /** another name the user meets in the app, in standards or in papers */
+  aka?: L
+  unit?: string
+  /** what it is, in plain words */
+  what: L
+  /** what a high or a low value means */
+  reading?: L
+  /** technical section: "<docs page>#<section id>" */
+  doc?: string
+  /** a sound of the reference library (GET /api/reference-sounds/<id>.wav) */
+  sound?: 'sone' | 'acum' | 'asper' | 'vacil' | 'tu' | 'calibrator' | 'bursts' | 'pink'
+}
+
+export const GLOSSARY_GROUPS: GlossaryGroup[] = [
+  { id: 'g-sensacoes', title: { pt: 'Sensações (métricas psicoacústicas)', en: 'Sensations (psychoacoustic metrics)' } },
+  { id: 'g-tons', title: { pt: 'Tons, impulsos e fala', en: 'Tones, impulses and speech' } },
+  { id: 'g-niveis', title: { pt: 'Níveis e medição', en: 'Levels and measurement' } },
+  { id: 'g-sinal', title: { pt: 'Sinal e frequência', en: 'Signal and frequency' } },
+  { id: 'g-escuta', title: { pt: 'Escuta e testes com pessoas', en: 'Listening and tests with people' } },
+]
+
+export const GLOSSARY: GlossaryEntry[] = [
+  // ── Sensations ───────────────────────────────────────────────────────────
+  {
+    id: 'loudness', group: 'g-sensacoes', unit: 'sone',
+    term: { pt: 'Loudness (intensidade subjetiva)', en: 'Loudness' },
+    what: {
+      pt: 'O quanto um som parece forte para quem ouve. Não é o mesmo que o nível em dB: o ouvido é mais sensível a umas frequências que a outras, e dobrar a loudness pede cerca de 10 dB a mais.',
+      en: 'How strong a sound seems to the listener. It is not the same as the level in dB: the ear is more sensitive to some frequencies than to others, and doubling the loudness takes about 10 dB more.',
+    },
+    reading: {
+      pt: 'Proporcional: 2 sone soa duas vezes mais forte que 1 sone. 1 sone é um tom de 1 kHz a 40 dB. Para sons que variam no tempo, use o N5 (o valor superado em 5 % do tempo).',
+      en: 'Proportional: 2 sone sounds twice as strong as 1 sone. 1 sone is a 1 kHz tone at 40 dB. For sounds that vary in time, use N5 (the value exceeded 5 % of the time).',
+    },
+    doc: 'post-processing#m-loudness-iso', sound: 'sone',
+  },
+  {
+    id: 'agudeza', group: 'g-sensacoes', unit: 'acum',
+    term: { pt: 'Agudeza (sharpness)', en: 'Sharpness' },
+    what: {
+      pt: 'O quanto o som é agudo ou estridente: o peso das frequências altas no que se ouve. Um chiado é agudo; um ronco grave, não.',
+      en: 'How high-pitched or shrill the sound is: the weight of the high frequencies in what is heard. A hiss is sharp; a low rumble is not.',
+    },
+    reading: {
+      pt: 'Alta: som estridente, metálico, que cansa. Baixa: som abafado, grave. 1 acum é um ruído estreito em torno de 1 kHz a 60 dB.',
+      en: 'High: a shrill, metallic, tiring sound. Low: a muffled, deep sound. 1 acum is a narrow noise around 1 kHz at 60 dB.',
+    },
+    doc: 'post-processing#m-sharpness', sound: 'acum',
+  },
+  {
+    id: 'flutuacao-rapida', group: 'g-sensacoes', unit: 'asper',
+    term: { pt: 'Flutuação rápida (roughness)', en: 'Roughness' },
+    what: {
+      pt: 'A sensação de um som que vibra ou trepida, quando o volume sobe e desce rápido demais para se acompanhar cada batida (de uns 20 a 300 vezes por segundo, com o máximo perto de 70). Motores, rolamentos, vozes roucas.',
+      en: 'The sensation of a sound that rattles or buzzes, when its volume rises and falls too fast to follow each beat (from about 20 to 300 times a second, strongest near 70). Engines, bearings, hoarse voices.',
+    },
+    reading: {
+      pt: 'Alta: som “sujo”, áspero ao ouvido, em geral desagradável. Baixa: som liso, estável. 1 asper é um tom de 1 kHz a 60 dB modulado 100 % a 70 Hz.',
+      en: 'High: a “dirty” sound, harsh to the ear, usually unpleasant. Low: a smooth, steady sound. 1 asper is a 1 kHz tone at 60 dB, 100 % modulated at 70 Hz.',
+    },
+    doc: 'post-processing#m-roughness', sound: 'asper',
+  },
+  {
+    id: 'flutuacao-lenta', group: 'g-sensacoes', unit: 'vacil',
+    term: { pt: 'Flutuação lenta (fluctuation strength)', en: 'Fluctuation strength' },
+    what: {
+      pt: 'A sensação de um volume que sobe e desce devagar, a ponto de se contar as batidas (até uns 20 por segundo, com o máximo perto de 4). Sirene, motor em marcha irregular, batimento entre dois tons próximos.',
+      en: 'The sensation of a volume that rises and falls slowly enough to count the beats (up to about 20 a second, strongest near 4). A siren, an engine idling unevenly, the beat between two close tones.',
+    },
+    reading: {
+      pt: 'Alta: som que pulsa e chama a atenção. Baixa: volume estável. 1 vacil é um tom de 1 kHz a 60 dB modulado 100 % a 4 Hz.',
+      en: 'High: a sound that pulses and draws attention. Low: a steady volume. 1 vacil is a 1 kHz tone at 60 dB, 100 % modulated at 4 Hz.',
+    },
+    doc: 'post-processing#m-fluctuation', sound: 'vacil',
+  },
+  {
+    id: 'tonalidade', group: 'g-sensacoes', unit: 'tu',
+    term: { pt: 'Tonalidade', en: 'Tonality' },
+    what: {
+      pt: 'O quanto se ouve um tom (um “apito”, uma nota) dentro do som, em vez de um ruído sem altura definida. Ventiladores, transformadores e engrenagens costumam ter tons.',
+      en: 'How much a tone (a whistle, a note) is heard within the sound, instead of a noise with no definite pitch. Fans, transformers and gears often have tones.',
+    },
+    reading: {
+      pt: 'Alta: um tom que se destaca e incomoda mesmo em nível baixo. Perto de zero: ruído sem tons. 1 tu é um tom puro de 1 kHz a 60 dB.',
+      en: 'High: a tone that stands out and annoys even at a low level. Near zero: noise without tones. 1 tu is a pure 1 kHz tone at 60 dB.',
+    },
+    doc: 'post-processing#m-tonality', sound: 'tu',
+  },
+  {
+    id: 'incomodo', group: 'g-sensacoes',
+    term: { pt: 'Incômodo psicoacústico', en: 'Psychoacoustic annoyance' },
+    what: {
+      pt: 'Um número que junta loudness, agudeza, flutuação rápida, flutuação lenta e, em alguns modelos, tonalidade, para estimar o quanto um som incomoda. O PySQA calcula os modelos de Zwicker e Fastl, More e Di na análise em lote.',
+      en: 'A number that combines loudness, sharpness, roughness, fluctuation strength and, in some models, tonality, to estimate how annoying a sound is. PySQA computes the Zwicker and Fastl, More and Di models in the batch analysis.',
+    },
+    reading: {
+      pt: 'Serve para comparar sons parecidos: maior = mais incômodo. O valor absoluto depende do modelo.',
+      en: 'It compares similar sounds: higher = more annoying. The absolute value depends on the model.',
+    },
+    doc: 'post-processing#lote',
+  },
+  {
+    id: 'modulacao', group: 'g-sensacoes',
+    term: { pt: 'Profundidade de modulação', en: 'Modulation depth' },
+    what: {
+      pt: 'O quanto o volume de um som oscila, de 0 (constante) a 1 (vai a zero e volta). O espectro de modulação mostra em que ritmo ele oscila em cada faixa do ouvido: ritmos lentos viram flutuação lenta, rápidos viram flutuação rápida.',
+      en: 'How much the volume of a sound swings, from 0 (constant) to 1 (it goes down to zero and back). The modulation spectrum shows at what rate it swings in each band of the ear: slow rates are heard as fluctuation, fast ones as roughness.',
+    },
+    doc: 'post-processing#m-modulation',
+  },
+
+  // ── Tones, impulses and speech ───────────────────────────────────────────
+  {
+    id: 'tnr-pr', group: 'g-tons', unit: 'dB',
+    term: { pt: 'TNR e PR (razão tom-ruído e de proeminência)', en: 'TNR and PR (tone-to-noise and prominence ratios)' },
+    what: {
+      pt: 'Quanto um tom está acima do ruído em volta dele, em dB. Usados para equipamentos de informática e escritório (ECMA-74).',
+      en: 'How far a tone stands above the noise around it, in dB. Used for IT and office equipment (ECMA-74).',
+    },
+    reading: {
+      pt: 'Quanto maior, mais o tom se destaca. Acima do limite da norma (que depende da frequência), o tom é considerado proeminente.',
+      en: 'The higher, the more the tone stands out. Above the limit of the standard (which depends on the frequency), the tone is called prominent.',
+    },
+    doc: 'post-processing#m-tnr-pr',
+  },
+  {
+    id: 'audibilidade-tonal', group: 'g-tons', unit: 'dB',
+    term: { pt: 'Audibilidade tonal (ΔL)', en: 'Tonal audibility (ΔL)' },
+    what: {
+      pt: 'Quanto um tom passa do limiar a partir do qual ele começa a ser ouvido dentro do ruído (ISO/TS 20065). Usada em ruído ambiental, por exemplo de turbinas e máquinas.',
+      en: 'How far a tone goes above the threshold at which it starts to be heard within the noise (ISO/TS 20065). Used for environmental noise, from wind turbines and machines for example.',
+    },
+    reading: {
+      pt: 'Acima de 0 dB o tom é audível; quanto maior, mais evidente.',
+      en: 'Above 0 dB the tone is audible; the higher, the more evident.',
+    },
+    doc: 'post-processing#m-audibility',
+  },
+  {
+    id: 'ipm', group: 'g-tons',
+    term: { pt: 'IPM (proeminência impulsiva)', en: 'IPM (Impulsive Prominence Metric)' },
+    what: {
+      pt: 'O quanto se destacam os impulsos de um som: estalos, batidas, cliques. Métrica do autor do PySQA (tese de 2024).',
+      en: 'How much the impulses of a sound stand out: clicks, knocks, snaps. The PySQA author’s own metric (thesis, 2024).',
+    },
+    reading: {
+      pt: 'Alto: impulsos que se destacam do fundo. Baixo: som sem batidas marcantes.',
+      en: 'High: impulses that stand out from the background. Low: a sound without marked knocks.',
+    },
+    doc: 'post-processing#m-ipm', sound: 'bursts',
+  },
+  {
+    id: 'sii', group: 'g-tons',
+    term: { pt: 'SII (índice de inteligibilidade da fala)', en: 'SII (Speech Intelligibility Index)' },
+    what: {
+      pt: 'O quanto da fala normal continua compreensível com o ruído gravado ao fundo (ANSI S3.5). Precisa de um arquivo calibrado.',
+      en: 'How much of normal speech stays understandable with the recorded noise in the background (ANSI S3.5). It needs a calibrated file.',
+    },
+    reading: {
+      pt: 'De 0 a 1. Perto de 1: a fala se entende bem. Abaixo de uns 0,45: a conversa fica difícil.',
+      en: 'From 0 to 1. Near 1: speech is easily understood. Below about 0.45: conversation becomes hard.',
+    },
+    doc: 'post-processing#m-sii',
+  },
+
+  // ── Levels and measurement ───────────────────────────────────────────────
+  {
+    id: 'db-spl', group: 'g-niveis', unit: 'dB SPL',
+    term: { pt: 'Nível de pressão sonora (dB SPL)', en: 'Sound pressure level (dB SPL)' },
+    what: {
+      pt: 'A pressão do som em escala logarítmica, em relação a 20 µPa (o limiar da audição a 1 kHz). Cada 20 dB multiplicam a pressão por 10.',
+      en: 'The pressure of the sound on a logarithmic scale, relative to 20 µPa (the threshold of hearing at 1 kHz). Every 20 dB multiply the pressure by 10.',
+    },
+    reading: {
+      pt: 'Uns 30 dB: quarto silencioso. 60 dB: conversa. 85 dB: limite de exposição de uma jornada de trabalho.',
+      en: 'About 30 dB: a quiet bedroom. 60 dB: conversation. 85 dB: exposure limit for a working day.',
+    },
+    doc: 'post-processing#niveis', sound: 'calibrator',
+  },
+  {
+    id: 'dbfs', group: 'g-niveis', unit: 'dBFS',
+    term: { pt: 'dBFS (decibel em relação ao fundo de escala)', en: 'dBFS (decibels relative to full scale)' },
+    what: {
+      pt: 'O nível dentro do arquivo digital, sem saber a pressão real. 0 dBFS é o maior valor que o arquivo guarda; tudo fica abaixo disso. Só com a calibração o PySQA converte para dB SPL.',
+      en: 'The level inside the digital file, without knowing the real pressure. 0 dBFS is the largest value the file holds; everything is below it. Only with the calibration does PySQA convert it to dB SPL.',
+    },
+    doc: 'post-processing#niveis',
+  },
+  {
+    id: 'calibracao', group: 'g-niveis', unit: 'mV/Pa',
+    term: { pt: 'Calibração', en: 'Calibration' },
+    what: {
+      pt: 'A ligação entre os números do arquivo e a pressão real: a sensibilidade do microfone (mV/Pa) e a tensão do fundo de escala da placa. Pode ser digitada ou medida com a gravação de um calibrador (um tom de 1 kHz a 94 dB).',
+      en: 'The link between the numbers in the file and the real pressure: the microphone sensitivity (mV/Pa) and the full-scale voltage of the interface. It can be typed or measured from a recording of a calibrator (a 1 kHz tone at 94 dB).',
+    },
+    reading: {
+      pt: 'Sem calibração, as métricas que dependem do nível (loudness, SII, níveis) dão valores sem sentido absoluto.',
+      en: 'Without calibration, the metrics that depend on level (loudness, SII, levels) give values without absolute meaning.',
+    },
+    doc: 'post-processing#cal-opcoes', sound: 'calibrator',
+  },
+  {
+    id: 'ponderacao-a', group: 'g-niveis', unit: 'dB(A)',
+    term: { pt: 'Ponderação A, C e Z', en: 'A, C and Z weighting' },
+    what: {
+      pt: 'Filtros que imitam a sensibilidade do ouvido antes de medir o nível. A tira graves e um pouco dos agudos, como o ouvido em níveis moderados; C quase não mexe; Z é o sinal sem filtro.',
+      en: 'Filters that imitate the ear’s sensitivity before measuring the level. A removes bass and a little treble, like the ear at moderate levels; C barely changes anything; Z is the unfiltered signal.',
+    },
+    reading: {
+      pt: 'Quando LC fica bem acima de LA, há muita energia em baixa frequência.',
+      en: 'When LC is well above LA, there is much low-frequency energy.',
+    },
+    doc: 'post-processing#p-ponderacao',
+  },
+  {
+    id: 'laeq', group: 'g-niveis', unit: 'dB(A)',
+    term: { pt: 'LAeq, LAF e LAS', en: 'LAeq, LAF and LAS' },
+    what: {
+      pt: 'LAeq é o nível médio em energia no período (o “nível equivalente”). LAF e LAS seguem o nível ao longo do tempo, como o ponteiro de um medidor: F (rápido, 125 ms) e S (lento, 1 s).',
+      en: 'LAeq is the energy-average level over the period (the “equivalent level”). LAF and LAS follow the level over time, like a meter’s needle: F (fast, 125 ms) and S (slow, 1 s).',
+    },
+    doc: 'post-processing#m-levels',
+  },
+  {
+    id: 'percentil', group: 'g-niveis',
+    term: { pt: 'Percentis (N5, L10, L90...)', en: 'Percentiles (N5, L10, L90...)' },
+    what: {
+      pt: 'O valor superado durante uma parte do tempo. N5 é a loudness superada em 5 % do tempo (os picos que se percebem); L90 é o nível superado em 90 % do tempo (o ruído de fundo).',
+      en: 'The value exceeded during a share of the time. N5 is the loudness exceeded 5 % of the time (the peaks that are noticed); L90 is the level exceeded 90 % of the time (the background noise).',
+    },
+    doc: 'post-processing#v-estatisticas',
+  },
+  {
+    id: 'campo', group: 'g-niveis',
+    term: { pt: 'Campo livre e campo difuso', en: 'Free field and diffuse field' },
+    what: {
+      pt: 'De onde o som chega ao ouvinte. Campo livre: de uma direção, de frente (ao ar livre, sala sem eco). Campo difuso: de todas as direções ao mesmo tempo (sala com muito eco). Algumas métricas mudam um pouco com essa escolha.',
+      en: 'Where the sound reaches the listener from. Free field: from one direction, from the front (outdoors, an anechoic room). Diffuse field: from every direction at once (a very reverberant room). Some metrics change a little with this choice.',
+    },
+    doc: 'post-processing#campo',
+  },
+
+  // ── Signal and frequency ─────────────────────────────────────────────────
+  {
+    id: 'espectro', group: 'g-sinal',
+    term: { pt: 'Espectro', en: 'Spectrum' },
+    what: {
+      pt: 'Quanto de cada frequência existe no som: os graves à esquerda, os agudos à direita. Um tom aparece como um pico estreito; um ruído, como uma faixa larga.',
+      en: 'How much of each frequency there is in the sound: bass on the left, treble on the right. A tone shows as a narrow peak; a noise as a broad band.',
+    },
+    doc: 'post-processing#v-espectro',
+  },
+  {
+    id: 'oitava', group: 'g-sinal',
+    term: { pt: 'Bandas de 1/3 de oitava', en: 'One-third octave bands' },
+    what: {
+      pt: 'O espectro agrupado em faixas cuja largura cresce com a frequência, parecido com o jeito que o ouvido separa os sons. É a forma usual de apresentar medições em acústica.',
+      en: 'The spectrum grouped in bands whose width grows with frequency, much like the way the ear separates sounds. It is the usual way to present measurements in acoustics.',
+    },
+    doc: 'post-processing#v-oitava', sound: 'pink',
+  },
+  {
+    id: 'espectrograma', group: 'g-sinal',
+    term: { pt: 'Espectrograma', en: 'Spectrogram' },
+    what: {
+      pt: 'O espectro ao longo do tempo, como um mapa: tempo na horizontal, frequência na vertical e a cor dizendo o nível. Mostra tons que mudam, partidas de motor e eventos curtos.',
+      en: 'The spectrum over time, as a map: time across, frequency up and the colour giving the level. It shows changing tones, engine run-ups and short events.',
+    },
+    doc: 'post-processing#v-espectrograma',
+  },
+  {
+    id: 'bark', group: 'g-sinal', unit: 'Bark',
+    term: { pt: 'Banda crítica e escala Bark', en: 'Critical band and Bark scale' },
+    what: {
+      pt: 'O ouvido analisa o som em cerca de 24 faixas, as bandas críticas; a escala Bark numera essas faixas. Sons dentro da mesma banda se misturam e se mascaram.',
+      en: 'The ear analyses sound in about 24 bands, the critical bands; the Bark scale numbers them. Sounds within the same band mix and mask each other.',
+    },
+    doc: 'post-processing#metricas',
+  },
+  {
+    id: 'amostragem', group: 'g-sinal', unit: 'Hz',
+    term: { pt: 'Frequência de amostragem', en: 'Sample rate' },
+    what: {
+      pt: 'Quantas vezes por segundo o som foi registrado no arquivo. O arquivo guarda frequências até a metade desse valor: 48 kHz cobre até 24 kHz, toda a audição.',
+      en: 'How many times a second the sound was recorded in the file. The file holds frequencies up to half of that value: 48 kHz covers up to 24 kHz, all of hearing.',
+    },
+    doc: 'post-processing#formatos',
+  },
+  {
+    id: 'envelope', group: 'g-sinal',
+    term: { pt: 'Envelope', en: 'Envelope' },
+    what: {
+      pt: 'O contorno do volume do som ao longo do tempo, sem as oscilações rápidas da onda. Mostra ataques, batidas e modulações.',
+      en: 'The outline of the sound’s volume over time, without the fast swings of the wave. It shows attacks, beats and modulations.',
+    },
+    doc: 'post-processing#v-envelope',
+  },
+  {
+    id: 'ordens', group: 'g-sinal',
+    term: { pt: 'Ordem e RPM', en: 'Order and RPM' },
+    what: {
+      pt: 'Em máquinas que giram, um som que se repete a cada volta é a ordem 1; duas vezes por volta, ordem 2. A análise de ordens acompanha esses sons quando a rotação (RPM) muda.',
+      en: 'In rotating machines, a sound that repeats once per revolution is order 1; twice per revolution, order 2. Order analysis follows these sounds as the speed (RPM) changes.',
+    },
+    doc: 'post-processing#v-ordens',
+  },
+
+  // ── Listening and tests with people ──────────────────────────────────────
+  {
+    id: 'binaural', group: 'g-escuta',
+    term: { pt: 'Binaural e HRTF', en: 'Binaural and HRTF' },
+    what: {
+      pt: 'Binaural: com um sinal para cada orelha, como se ouve de verdade. A HRTF descreve como a cabeça e as orelhas mudam o som conforme a direção de onde ele vem; com ela, um fone dá a sensação de direção.',
+      en: 'Binaural: with one signal for each ear, as we really hear. The HRTF describes how the head and ears change the sound depending on the direction it comes from; with it, headphones give the sense of direction.',
+    },
+    doc: 'audio-preparation#hrtf',
+  },
+  {
+    id: 'auralizacao', group: 'g-escuta',
+    term: { pt: 'Auralização', en: 'Auralization' },
+    what: {
+      pt: 'Ouvir como um som soaria num lugar que não é o da gravação: numa cozinha, num carro, com um ruído de fundo, num certo fone. É o que a Preparação de áudios faz.',
+      en: 'Hearing how a sound would sound in a place other than where it was recorded: in a kitchen, in a car, with background noise, on given headphones. It is what Audio Preparation does.',
+    },
+    doc: 'audio-preparation#visao-geral',
+  },
+  {
+    id: 'teste-juri', group: 'g-escuta',
+    term: { pt: 'Teste de júri', en: 'Listening test (jury test)' },
+    what: {
+      pt: 'Pessoas ouvem os sons e dão sua opinião, de um jeito controlado. É a referência que as métricas tentam prever: uma métrica só é útil se concorda com o que as pessoas sentem.',
+      en: 'People listen to the sounds and give their opinion in a controlled way. It is the reference the metrics try to predict: a metric is only useful if it agrees with what people feel.',
+    },
+    doc: 'listening-test#visao-geral',
+  },
+  {
+    id: 'pareada', group: 'g-escuta',
+    term: { pt: 'Comparação pareada', en: 'Paired comparison' },
+    what: {
+      pt: 'O avaliador ouve dois sons e escolhe um (por exemplo, o mais incômodo). Com todos os pares, sai uma escala de cada som. É simples para quem ouve e funciona bem até uns 10 sons.',
+      en: 'The listener hears two sounds and picks one (the more annoying, for example). From all the pairs comes a scale for each sound. It is simple for the listener and works well up to about 10 sounds.',
+    },
+    doc: 'listening-test#metodos',
+  },
+  {
+    id: 'diferencial-semantico', group: 'g-escuta',
+    term: { pt: 'Diferencial semântico', en: 'Semantic differential' },
+    what: {
+      pt: 'O avaliador marca cada som entre pares de adjetivos opostos (agradável – desagradável, abafado – estridente...). Mostra por que um som incomoda, não só quanto. Os adjetivos precisam ser claros na língua de quem ouve.',
+      en: 'The listener rates each sound between pairs of opposite adjectives (pleasant – unpleasant, muffled – shrill...). It shows why a sound annoys, not only how much. The adjectives must be clear in the listener’s language.',
+    },
+    doc: 'listening-test#metodos',
+  },
+]
+
+/** The Portuguese words the glossary replaces: never in the Portuguese interface or Documentation. */
+export const BANNED_PT = [/aspereza/i, /rugosidade/i]
