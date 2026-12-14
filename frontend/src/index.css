@@ -112,6 +112,10 @@ input[type=range]:disabled { opacity: 0.4; cursor: default; }
 .plot-fill { position: relative; height: 44dvh; min-height: 280px; }
 .plot-tall { height: 62dvh; min-height: 360px; }
 @media (min-width: 640px) {
+  /* #106: a view never squeezes its charts below a readable height: on a short window the panel scrolls instead.
+     The view keeps height 100 % of the panel, so it still fills a tall window and shrinks back with it. */
+  .view-scroll { overflow-y: auto; }
+  .view-scroll > * { min-height: var(--view-min, 680px); }
   .plot-box  { flex: 1 1 0%; height: auto; min-height: 0; }
   .plot-fill { height: 100%; min-height: 0; }
   .plot-tall { height: auto; min-height: 0; }

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { AlertTriangle, Check, ChevronDown, ChevronUp, Download, ExternalLink, Headphones, Trash2, Upload, Wand2 } from 'lucide-react'
+import { AlertTriangle, Check, ChevronDown, ChevronUp, Download, ExternalLink, Headphones, SlidersHorizontal, Trash2, Upload, Wand2 } from 'lucide-react'
 import clsx from 'clsx'
 import FileDropzone from '../../components/FileDropzone'
 import ImportCallout from '../../components/ImportCallout'
@@ -276,15 +276,27 @@ export default function AuralizationPage() {
 
               {/* ── Fine adjustments (optional) ───────────────────────── */}
               <section className="space-y-4" aria-labelledby="aur-fine">
-                <div className="flex items-center gap-2 flex-wrap rounded-xl border border-border bg-surface px-4 py-3">
-                  <h2 id="aur-fine" className="text-sm font-semibold mr-1">{t('aur.guide.fine')}</h2>
-                  {!adv && chips.map((c, i) => <span key={i} className="rounded bg-panel px-2 py-0.5 text-xs text-muted">{c}</span>)}
-                  <button
-                    onClick={() => setAdv(!adv)} aria-expanded={adv} aria-controls="aur-fine-body"
-                    className="ml-auto flex items-center gap-1 text-xs text-teal hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal rounded"
-                  >
-                    {adv ? t('aur.guide.collapse') : t('aur.guide.adjust')} {adv ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
-                  </button>
+                {/* #106: the settings are a real button that says what is inside, not a small link at the far right */}
+                <div className="rounded-xl border border-border bg-surface px-4 py-3 space-y-2">
+                  <div className="flex items-center gap-3 flex-wrap">
+                    <div className="min-w-0 flex-1">
+                      <h2 id="aur-fine" className="text-sm font-semibold">{t('aur.guide.fine')}</h2>
+                      <p className="text-xs text-muted">{t('aur.guide.fineHint')}</p>
+                    </div>
+                    <button
+                      onClick={() => setAdv(!adv)} aria-expanded={adv} aria-controls="aur-fine-body" data-testid="aur-adjust"
+                      className={clsx('btn btn-sm shrink-0', adv ? 'btn-secondary' : 'border border-teal/60 bg-teal/10 text-teal hover:bg-teal/20')}
+                    >
+                      <SlidersHorizontal size={14} aria-hidden="true" />
+                      {adv ? t('aur.guide.collapse') : t('aur.guide.adjust')}
+                      {adv ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
+                    </button>
+                  </div>
+                  {!adv && (
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      {chips.map((c, i) => <span key={i} className="rounded bg-panel px-2 py-0.5 text-xs text-muted">{c}</span>)}
+                    </div>
+                  )}
                 </div>
 
                 {adv && (

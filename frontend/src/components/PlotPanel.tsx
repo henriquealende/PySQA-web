@@ -51,10 +51,12 @@ export default function PlotPanel() {
       <div className="relative sm:flex-1 sm:min-h-0">
         {cardTitle ? (
           <Card title={t(cardTitle)} testId="card-view" className="sm:absolute sm:inset-0" bodyClassName="relative sm:flex-1 sm:min-h-0">
-            <div className="relative sm:absolute sm:inset-0" data-report-root="post">{view}</div>
+            {/* a view in the card (one chart, or Envelope's two) keeps at least 600 px and the card scrolls below that (#106) */}
+            <div className="relative sm:absolute sm:inset-0 view-scroll" style={{ ['--view-min' as string]: '600px' }} data-report-root="post">{view}</div>
           </Card>
         ) : (
-          <div className="relative sm:absolute sm:inset-0" data-report-root="post">{view}</div>
+          // Time & frequency and the metric view (result card and two charts) keep at least 680 px together and the panel scrolls below that (#106)
+          <div className="relative sm:absolute sm:inset-0 view-scroll" data-report-root="post">{view}</div>
         )}
       </div>
     </div>

@@ -51,6 +51,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   stay on one line; the full name is the button's tooltip.
 
 ### Fixed
+- **Chart height on a computer** (#106): at a common laptop size (1366 × 768) each Time and frequency chart was ~156 px high, with
+  few y-axis divisions. A view now keeps its charts at a readable height (at least 600-680 px for the view) and the
+  panel scrolls when the window is shorter. Audio Preparation: *Settings (optional)* opens with a real button (*Open settings*) that says what is inside.
 - **Recording on an iPhone** (#104): Data Acquisition now opens the audio inside the tap on *Monitor* (WebKit, which every iPhone
   browser uses, Chrome included, left it suspended and recorded nothing), records at the device's own rate there (the page says which),
   says where to allow the microphone (Settings > browser > Microphone), warns when a take comes back empty and writes each step to the event log.

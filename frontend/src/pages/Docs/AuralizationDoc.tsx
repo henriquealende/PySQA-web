@@ -23,9 +23,9 @@ export default function AuralizationDoc() {
           <li><strong>Ouvir e gerar:</strong> a barra fixa no rodapé toca o resultado, alterna entre <K>Processado</K> e <K>Original</K> sem perder o ponto da reprodução e tem o botão <K>Gerar arquivo estéreo</K>. Ele processa o arquivo inteiro e o coloca na sua lista; depois, <K>Abrir no Pós-processamento</K> ou <K>Baixar WAV</K>.</li>
         </ol>
         <P>
-          Os ajustes finos ficam em <K>Configurações (opcional)</K>, fechadas por padrão. Cada cartão mostra, em uma linha, o que está definido (por exemplo, “Cabine de carro”, “Marrom · 12 dB”) e <K>Ajustar</K> abre as abas
+          Os ajustes finos ficam em <K>Configurações (opcional)</K>, fechadas por padrão. Cada cartão mostra, em uma linha, o que está definido (por exemplo, “Cabine de carro”, “Marrom · 12 dB”) e <K>Abrir ajustes</K> abre as abas
           <K>Ambiente</K> (respostas ao impulso de sala, seção Ambiente), <K>Direção do som</K> (HRTF, azimute, elevação e distância: clique no mapa ou use os controles), <K>Ruído</K>, <K>Fone</K> e <K>Nível</K>.
-          Escolher um cenário já preenche essas abas, e você pode alterar o que quiser depois. <K>Recolher</K> fecha as configurações.
+          Escolher um cenário já preenche essas abas, e você pode alterar o que quiser depois. <K>Fechar ajustes</K> fecha as configurações.
         </P>
         <P>
           O arquivo final é estéreo. Em telas estreitas (celular) a barra do rodapé fica mais compacta: o aviso sobre fones de ouvido some dela, mas continua valendo.
