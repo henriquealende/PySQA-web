@@ -189,7 +189,7 @@ export default function SystemAnalysisPage() {
             {s.files.map((f) => (
               <div key={f.id} className="flex items-center gap-1 text-[11px] text-muted bg-panel/60 rounded px-2 py-1">
                 <span className="truncate flex-1" title={f.name}>{f.name}</span>
-                <button onClick={() => s.removeFile(f.id)} className="hover:text-red-400" aria-label={t('sa.page.removeFile', { name: f.name })}><X size={12} /></button>
+                <button title={t('sa.page.removeFile', { name: f.name })} onClick={() => s.removeFile(f.id)} className="hover:text-red-400" aria-label={t('sa.page.removeFile', { name: f.name })}><X size={12} /></button>
               </div>
             ))}
           </div>

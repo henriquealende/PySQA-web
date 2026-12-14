@@ -39,11 +39,11 @@ export default function LiveFilterPreview({ sessionId, audioId, sampleRate, filt
     <div className="border border-border rounded-lg p-3 bg-dark/40 space-y-2" role="group" aria-label={t('pp.proc.live.title')}>
       <p className="text-[11px] text-muted uppercase tracking-wider">{t('pp.proc.live.title')}</p>
       <div className="flex items-center gap-2 flex-wrap">
-        <button onClick={toggle} aria-label={playing ? t('pp.proc.live.pause') : t('pp.proc.live.play')}
+        <button title={playing ? t('pp.proc.live.pause') : t('pp.proc.live.play')} onClick={toggle} aria-label={playing ? t('pp.proc.live.pause') : t('pp.proc.live.play')}
           className="icon-btn icon-btn-primary">
           {playing ? <Pause size={16} /> : <Play size={16} className="ml-0.5" />}
         </button>
-        <button onClick={stop} aria-label={t('pp.proc.live.stop')}
+        <button title={t('pp.proc.live.stop')} onClick={stop} aria-label={t('pp.proc.live.stop')}
           className="icon-btn icon-btn-ghost">
           <Square size={14} />
         </button>

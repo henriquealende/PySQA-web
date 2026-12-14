@@ -11,7 +11,7 @@ export default {
   'ord.chart.vk': 'Vold-Kalman',
   'ord.chart.parts': 'Métrica das ordens',
   'ord.parts.title': 'Métrica das ordens',
-  'ord.parts.help': 'Separa o arquivo inteiro com o filtro Vold-Kalman (mesmas ordens, banda e polos do gráfico Vold-Kalman) em um arquivo por ordem e um com o resto (o arquivo sem as ordens), e calcula a métrica escolhida no arquivo inteiro e em cada parte, no mesmo trecho e canal. Assim se vê quanto de loudness, sharpness, flutuação rápida etc. vem de cada ordem. As partes entram na lista de arquivos: dá para ouvir, comparar e usar no Batch. As métricas não se somam: a loudness das partes não dá a do arquivo inteiro.',
+  'ord.parts.help': 'Separa o arquivo inteiro com o filtro Vold-Kalman (mesmas ordens, banda e polos do gráfico Vold-Kalman) em um arquivo por ordem e um com o resto (o arquivo sem as ordens), e calcula a métrica escolhida no arquivo inteiro e em cada parte, no mesmo trecho e canal. Assim se vê quanto de loudness, sharpness, flutuação rápida etc. vem de cada ordem. As partes entram na lista de arquivos: dá para ouvir, comparar e usar no Lote. As métricas não se somam: a loudness das partes não dá a do arquivo inteiro.',
   'ord.parts.intro': 'Separe o arquivo nas ordens {orders} e no resto para calcular a métrica em cada parte. Os arquivos novos entram na lista.',
   'ord.parts.split': 'Separar as ordens',
   'ord.parts.made': '{n} arquivos criados (cada ordem e o resto)',

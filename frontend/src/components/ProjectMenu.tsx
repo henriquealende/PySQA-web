@@ -25,7 +25,7 @@ function Dialog({ title, onClose, children, testId }: { title: string; onClose: 
         className="text-left bg-surface border border-border rounded-xl w-[440px] max-w-[94vw] max-h-[92vh] overflow-y-auto shadow-2xl outline-none" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-4 py-3 border-b border-border">
           <span className="text-sm font-semibold text-white">{title}</span>
-          <button onClick={onClose} className="text-muted hover:text-white" aria-label={t('pp.export.close')}><X size={15} /></button>
+          <button title={t('pp.export.close')} onClick={onClose} className="text-muted hover:text-white" aria-label={t('pp.export.close')}><X size={15} /></button>
         </div>
         <div className="p-4 space-y-3">{children}</div>
       </div>

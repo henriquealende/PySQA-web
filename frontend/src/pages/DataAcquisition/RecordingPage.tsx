@@ -1648,11 +1648,12 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
           <div className="flex items-center justify-between mb-1">
             <span className="eyebrow">{t('rec.list.title', { n: recordings.length })}<span className="ml-2 normal-case font-normal tracking-normal text-muted/70">{t('rec.list.kept')}</span></span>
             <div className="flex items-center gap-1.5">
-              <button onClick={()=>setPlayMuted(m=>!m)} className="text-muted hover:text-white transition-colors">
+              <button onClick={()=>setPlayMuted(m=>!m)} title={t('aur.ab.mute')} aria-label={t('aur.ab.mute')} aria-pressed={playMuted} className="text-muted hover:text-white transition-colors">
                 {playMuted?<VolumeX size={13}/>:<Volume2 size={13}/>}
               </button>
               <input type="range" min={0} max={1} step={0.01} value={playMuted?0:playVolume}
                 onChange={e=>{setPlayVolume(Number(e.target.value));setPlayMuted(false)}}
+                aria-label={t('aur.ab.volume')} title={t('aur.ab.volume')}
                 className="w-16 h-1 cursor-pointer" style={{accentColor:'#50b89e'}}/>
             </div>
           </div>
@@ -1674,7 +1675,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
                 </div>
 
                 {/* Download WAV */}
-                <button onClick={()=>downloadRecording(rec)} title={t('rec.list.downloadWav')}
+                <button aria-label={t('rec.list.downloadWav')} onClick={()=>downloadRecording(rec)} title={t('rec.list.downloadWav')}
                   className="text-muted hover:text-white transition-colors shrink-0 p-1 rounded hover:bg-panel">
                   <Download size={13}/>
                 </button>
@@ -1701,7 +1702,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
                     <button onClick={()=>setDeleteConfId(null)} className="text-xs text-muted hover:text-white px-1">{t('rec.list.no')}</button>
                   </div>
                 ) : (
-                  <button onClick={()=>setDeleteConfId(rec.id)} title={t('rec.list.delete')}
+                  <button aria-label={t('rec.list.delete')} onClick={()=>setDeleteConfId(rec.id)} title={t('rec.list.delete')}
                     className="text-muted hover:text-orange transition-colors shrink-0">
                     <Trash2 size={13}/>
                   </button>

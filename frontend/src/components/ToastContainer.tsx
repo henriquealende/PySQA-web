@@ -1,4 +1,5 @@
 import { useToast } from '../store/useToast'
+import { useT } from '../i18n'
 import { X, CheckCircle, AlertCircle, Info } from 'lucide-react'
 
 const ICONS = {
@@ -15,6 +16,7 @@ const BORDER = {
 
 export default function ToastContainer() {
   const { toasts, remove } = useToast()
+  const tr = useT()
 
   if (!toasts.length) return null
 
@@ -31,6 +33,7 @@ export default function ToastContainer() {
           <span className="text-xs text-white flex-1">{t.message}</span>
           <button
             onClick={() => remove(t.id)}
+            title={tr('ui.close')} aria-label={tr('ui.close')}
             className="text-muted hover:text-white transition-colors ml-1"
           >
             <X size={12} />

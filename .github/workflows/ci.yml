@@ -63,6 +63,7 @@ jobs:
           node ../dev-tests/test_metric_explain.js
           node ../dev-tests/test_tours.js
           node ../dev-tests/test_error_help.js
+          node ../dev-tests/test_touch_tips.js
           node ../dev-tests/test_batch_report.js
           node ../dev-tests/test_batch_picker.js
           node ../dev-tests/test_event_log.js

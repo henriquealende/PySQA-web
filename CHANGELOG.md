@@ -10,6 +10,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **Buttons and texts** (#114): every icon-only button has a tip and a name (28 were missing one; `test_touch_tips.js` scans
+  the code for new ones); on a touch screen, resting a finger on a button shows its tip without pressing it
+  (`components/TouchTips.tsx`, `utils/touchTip.ts`); the Portuguese Documentation and texts call the pages by their
+  Portuguese names, as the menu does (Pós-processamento, Aquisição de dados, Análise de sistemas, Lote).
 - **Every error says what to do next** (#117): one layer for the errors shown on screen (`messageOf`, `errorText`; pure
   part `utils/errorHelp.ts`, `test_error_help.js`): no answer from the server, a proxy page (502/504, never shown as HTML),
   a crash (500), invalid values (422) and a full browser storage each get a sentence with the next step; files of a format

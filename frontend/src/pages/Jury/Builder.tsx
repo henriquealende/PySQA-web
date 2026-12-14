@@ -177,7 +177,7 @@ export default function Builder({ test, update, locked, onDuplicate }: {
                       <button onClick={() => void play(i)} className="icon-btn icon-btn-ghost !w-7 !h-7" aria-label={t(playing === i ? 'jury.stop' : 'jury.listen')}>{playing === i ? <Square size={12} /> : <Play size={12} />}</button>
                       <button onClick={() => move(i, -1)} disabled={dis || i === 0} className="icon-btn icon-btn-ghost !w-7 !h-7" aria-label={t('jury.up')}>↑</button>
                       <button onClick={() => move(i, 1)} disabled={dis || i === n - 1} className="icon-btn icon-btn-ghost !w-7 !h-7" aria-label={t('jury.down')}>↓</button>
-                      <button onClick={() => update({ stimuli: test.stimuli.filter((_, k) => k !== i) })} disabled={dis} className="icon-btn icon-btn-ghost !w-7 !h-7 hover:!text-orange" aria-label={t('jury.remove')}><Trash2 size={12} /></button>
+                      <button title={t('jury.remove')} onClick={() => update({ stimuli: test.stimuli.filter((_, k) => k !== i) })} disabled={dis} className="icon-btn icon-btn-ghost !w-7 !h-7 hover:!text-orange" aria-label={t('jury.remove')}><Trash2 size={12} /></button>
                     </td>
                   </tr>
                 )
@@ -220,7 +220,7 @@ export default function Builder({ test, update, locked, onDuplicate }: {
                 <input value={a} disabled={dis} aria-label={t('jury.adjLeft', { n: k + 1 })} onChange={(e) => update({ adjectives: test.adjectives.map((p, j) => (j === k ? [e.target.value, p[1]] : p)) })} className={clsx(input, 'w-40')} />
                 <span className="text-muted text-xs">1 · · · 7</span>
                 <input value={b} disabled={dis} aria-label={t('jury.adjRight', { n: k + 1 })} onChange={(e) => update({ adjectives: test.adjectives.map((p, j) => (j === k ? [p[0], e.target.value] : p)) })} className={clsx(input, 'w-40')} />
-                <button disabled={dis || test.adjectives.length <= 1} onClick={() => update({ adjectives: test.adjectives.filter((_, j) => j !== k) })} className="icon-btn icon-btn-ghost !w-7 !h-7" aria-label={t('jury.remove')}><Trash2 size={12} /></button>
+                <button title={t('jury.remove')} disabled={dis || test.adjectives.length <= 1} onClick={() => update({ adjectives: test.adjectives.filter((_, j) => j !== k) })} className="icon-btn icon-btn-ghost !w-7 !h-7" aria-label={t('jury.remove')}><Trash2 size={12} /></button>
               </div>
             ))}
             <button disabled={dis || test.adjectives.length >= 12} onClick={() => update({ adjectives: [...test.adjectives, ['', '']] })} className="btn btn-sm btn-ghost self-start"><Plus size={13} aria-hidden="true" />{t('jury.addPair')}</button>

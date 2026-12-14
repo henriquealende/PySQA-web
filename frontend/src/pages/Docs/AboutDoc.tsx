@@ -110,6 +110,10 @@ function AboutPt() {
           cabeçalho abre os cartões da página de novo, e em Configurações você pode desligá-los ou mostrá-los outra vez.
         </P>
         <P>
+          Todo botão mostra o que faz: no computador, ao passar o mouse por cima; no celular ou tablet, ao <strong>segurar o dedo</strong> sobre ele por um
+          instante (o toque longo só mostra a dica, não aperta o botão).
+        </P>
+        <P>
           Cada recurso está explicado nas páginas desta Documentação, com demonstrações gráficas e referências em ABNT:{' '}
           <Link to="/docs/data-acquisition" className="text-teal underline">Aquisição de dados</Link>,{' '}
           <Link to="/docs/post-processing" className="text-teal underline">Pós-processamento</Link> e{' '}
@@ -224,6 +228,10 @@ function AboutEn() {
           The first time you open each tool (Post-Processing, Batch, System Analysis, Data Acquisition, Audio Preparation and Listening test), a few
           <strong> tutorial cards</strong> say what it does and what the steps are. Then they go away; the <strong>graduation cap</strong> in the header opens
           the page's cards again, and Settings can turn them off or show them once more.
+        </P>
+        <P>
+          Every button says what it does: on a computer when the mouse rests on it; on a phone or tablet when you <strong>rest a finger</strong> on it
+          for a moment (the long touch only shows the tip, it does not press the button).
         </P>
         <P>
           Every feature is explained in the pages of this Documentation, with graphical demonstrations and references (currently in Portuguese; the English version is in preparation):{' '}

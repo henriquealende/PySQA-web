@@ -109,7 +109,7 @@ export default function HeadphoneSection() {
               <Upload size={13} aria-hidden="true" /> {busy ? t('aur.hrtf.reading') : t('aur.hp.upload')}
             </button>
             {headphone.asset && !inLibrary && (
-              <button onClick={() => void remove()} aria-label={t('aur.hp.remove')} className="text-muted hover:text-red-400 p-1">
+              <button title={t('aur.hp.remove')} onClick={() => void remove()} aria-label={t('aur.hp.remove')} className="text-muted hover:text-red-400 p-1">
                 <Trash2 size={14} />
               </button>
             )}

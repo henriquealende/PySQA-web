@@ -62,7 +62,7 @@ export default function AbPlayer({ originalUrl, processedUrl, busy, labels, orde
         onTimeUpdate={(e) => setPos(e.currentTarget.currentTime)}
         onLoadedMetadata={(e) => setDur(e.currentTarget.duration)}
       />
-      <button
+      <button title={playing ? t('aur.ab.pause') : t('aur.ab.play')}
         onClick={toggle} disabled={!url}
         aria-label={playing ? t('aur.ab.pause') : t('aur.ab.play')}
         className="icon-btn icon-btn-primary"

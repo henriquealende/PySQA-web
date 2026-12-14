@@ -49,7 +49,7 @@ function VideoThumb() {
         className="m-auto p-0 bg-transparent backdrop:bg-black/80 max-w-[min(960px,94vw)] w-full"
       >
         <div className="relative rounded-xl overflow-hidden border border-[#035D66]" style={{ background: NOITE }}>
-          <button onClick={close} aria-label={t('aur.ad.video.close')} className="absolute right-2 top-2 z-10 w-8 h-8 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black/80">
+          <button title={t('aur.ad.video.close')} onClick={close} aria-label={t('aur.ad.video.close')} className="absolute right-2 top-2 z-10 w-8 h-8 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black/80">
             <X size={16} />
           </button>
           {open && (

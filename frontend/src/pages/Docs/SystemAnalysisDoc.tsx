@@ -7,9 +7,9 @@ export default function SystemAnalysisDoc() {
   return (
     <article className="flex flex-col gap-4">
       <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold text-white">System Analysis</h1>
+        <h1 className="text-2xl font-semibold text-white">Análise de sistemas</h1>
         <P>
-          A System Analysis responde à pergunta: <em>“se eu empurro este sistema, como ele responde?”</em> A partir de uma medição de entrada (uma força, um
+          A Análise de sistemas responde à pergunta: <em>“se eu empurro este sistema, como ele responde?”</em> A partir de uma medição de entrada (uma força, um
           sinal de excitação) e de uma ou mais respostas (aceleração, pressão sonora), ela calcula a <strong>função de resposta em frequência</strong> (FRF), mostra
           os diagramas de Bode, mede a qualidade da medição pela coerência e encontra os <strong>modos</strong> do sistema, com suas frequências naturais e seu amortecimento.
         </P>

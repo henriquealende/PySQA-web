@@ -187,7 +187,7 @@ export default function CalibrationWizard({ deviceId, deviceKeys, deviceLabel, s
         onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-4 py-3 border-b border-border">
           <span className="text-sm font-semibold text-white">{t('cal.wizard.title')}</span>
-          <button onClick={onClose} disabled={busy} className="text-muted hover:text-white disabled:opacity-40" aria-label={t('cal.wizard.close')}><X size={15} /></button>
+          <button title={t('cal.wizard.close')} onClick={onClose} disabled={busy} className="text-muted hover:text-white disabled:opacity-40" aria-label={t('cal.wizard.close')}><X size={15} /></button>
         </div>
 
         <div className="p-4 flex flex-col gap-3 text-xs">

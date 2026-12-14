@@ -76,7 +76,7 @@ function EventLogDialog() {
           <span className="text-sm font-semibold text-white">{t('log.title')}</span>
           <span className="text-[11px] text-muted">{t('log.count', { n: events.length, cap: LOG_CAP })}</span>
           <div className="flex-1" />
-          <button onClick={close} className="text-muted hover:text-white" aria-label={t('log.close')}><X size={16} /></button>
+          <button title={t('log.close')} onClick={close} className="text-muted hover:text-white" aria-label={t('log.close')}><X size={16} /></button>
         </div>
         <div className="flex flex-wrap items-center gap-2 px-4 py-2 border-b border-border">
           <div role="group" aria-label={t('log.filter')} className="seg">

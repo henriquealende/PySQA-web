@@ -138,7 +138,7 @@ export default function Results({ test, sessions, refresh }: { test: JuryTest; s
                     : <td className="pr-2 text-right tabular-nums">{ratings.map((x) => fmt(x.r.repeatDiff[k], 1)).join(' · ')}</td>}
                   <td className="pr-2 text-right tabular-nums">{s.headphoneScore ? `${s.headphoneScore.correct}/${s.headphoneScore.of}` : '—'}</td>
                   <td className="pr-2">{s.finished ? t('jury.res.finished') : <span className="text-amber-300">{t('jury.x.unfinished')}</span>}</td>
-                  <td className="text-right"><button onClick={() => void remove(s)} className="icon-btn icon-btn-ghost !w-7 !h-7 hover:!text-orange" aria-label={t('jury.res.deleteSession', { code: s.participant })}><Trash2 size={12} /></button></td>
+                  <td className="text-right"><button title={t('jury.res.deleteSession', { code: s.participant })} onClick={() => void remove(s)} className="icon-btn icon-btn-ghost !w-7 !h-7 hover:!text-orange" aria-label={t('jury.res.deleteSession', { code: s.participant })}><Trash2 size={12} /></button></td>
                 </tr>
               )
             })}

@@ -6,10 +6,10 @@ export default function DataAcquisitionDoc() {
   return (
     <article className="flex flex-col gap-4">
       <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold text-white">Data Acquisition</h1>
+        <h1 className="text-2xl font-semibold text-white">Aquisição de dados</h1>
         <P>
-          A Data Acquisition grava o som direto do microfone do seu computador, tablet ou celular, no navegador. Ela mostra o nível em tempo real, calibra o
-          microfone, dispara a gravação por nível, calcula médias de várias gravações e leva o resultado, já calibrado, ao Post-Processing. Nada é enviado ao
+          A Aquisição de dados grava o som direto do microfone do seu computador, tablet ou celular, no navegador. Ela mostra o nível em tempo real, calibra o
+          microfone, dispara a gravação por nível, calcula médias de várias gravações e leva o resultado, já calibrado, ao Pós-processamento. Nada é enviado ao
           servidor até você pedir.
         </P>
         <Callout kind="tip" title="Como ler esta página">
@@ -26,10 +26,10 @@ export default function DataAcquisitionDoc() {
           <li><strong>Monitorar</strong> (<K>Monitorar</K>): abre o microfone e mostra nível, forma de onda e espectro ao vivo, sem gravar.</li>
           <li><strong>Gravar</strong> (<K>Gravar</K>, ou <K>Aguardar</K> no modo por nível) e parar (<K>Parar</K>).</li>
           <li><strong>Revisar:</strong> ouça e veja a gravação; <K>Aceitar</K> guarda, <K>Descartar</K> descarta.</li>
-          <li><strong>Usar:</strong> baixar WAV ou CSV, ou enviar ao Post-Processing.</li>
+          <li><strong>Usar:</strong> baixar WAV ou CSV, ou enviar ao Pós-processamento.</li>
         </ol>
         <Callout kind="info" title="Funciona em segundo plano">
-          Se você trocar de página com o microfone aberto, ele continua aberto e a gravação segue. Um ponto pulsante na aba “Data Acquisition” avisa
+          Se você trocar de página com o microfone aberto, ele continua aberto e a gravação segue. Um ponto pulsante na item “Aquisição de dados” do menu avisa
           (âmbar: monitorando; laranja: gravando). Ao fechar a aba com uma gravação não salva, o navegador pergunta antes.
         </Callout>
       </Section>
@@ -170,7 +170,7 @@ export default function DataAcquisitionDoc() {
         </Figure>
         <Callout kind="warn" title="Não use para ruído aleatório">
           Se o som é um ruído contínuo (um motor, um ventilador), as gravações não coincidem no tempo e a média simplesmente <em>reduz</em> o sinal. Para esses sons,
-          faça uma gravação mais longa e use o <em>Average</em> do espectro ao vivo ou as análises do Post-Processing.
+          faça uma gravação mais longa e use o <em>Average</em> do espectro ao vivo ou as análises do Pós-processamento.
         </Callout>
       </Section>
 
@@ -201,7 +201,7 @@ export default function DataAcquisitionDoc() {
         <UL>
           <li>A calibração fica guardada <strong>no seu navegador</strong>, para aquele microfone. Ela vale enquanto o ganho de entrada não mudar.</li>
           <li>O assistente avisa quando o tom está saturado, baixo demais, na frequência errada ou misturado com muito ruído; saturação e nível muito baixo impedem salvar.</li>
-          <li>Gravações feitas com microfone calibrado carregam a calibração. Ao enviá-las ao Post-Processing, ela é aplicada ao arquivo automaticamente (“xx mV/Pa ✓”), e a lista marca <em>calibrated</em>.</li>
+          <li>Gravações feitas com microfone calibrado carregam a calibração. Ao enviá-las ao Pós-processamento, ela é aplicada ao arquivo automaticamente (“xx mV/Pa ✓”), e a lista marca <em>calibrated</em>.</li>
           <li>O CSV exportado traz uma linha <K># Calibration:</K> com a pressão do fundo de escala.</li>
         </UL>
       </Section>
@@ -227,7 +227,7 @@ export default function DataAcquisitionDoc() {
           </UL>
           <P>
             Os botões <K>A</K> e <K>Z</K> escolhem a ponderação em frequência: A (a curva dos medidores de nível sonoro, dB(A), veja a Figura 7 da
-            documentação do <Link to="/docs/post-processing" className="text-teal underline">Post-Processing</Link>) ou Z (nenhuma). O filtro A é projetado para a taxa de amostragem em uso e fica a
+            documentação do <Link to="/docs/post-processing" className="text-teal underline">Pós-processamento</Link>) ou Z (nenhuma). O filtro A é projetado para a taxa de amostragem em uso e fica a
             menos de 0,8 dB da norma até 10 kHz. <K>Zerar</K> reinicia o Leq e o máximo.
           </P>
           <Figure n={6} title="Resposta do medidor a uma rajada de 1 s a 94 dB sobre um fundo de 40 dB."
@@ -271,7 +271,7 @@ export default function DataAcquisitionDoc() {
           <li><strong>Reproduzir</strong> e ver forma de onda e espectro (clique no nome).</li>
           <li><strong>WAV:</strong> baixa o arquivo gravado, sem perdas, no formato escolhido (16 bits ou 32 bits flutuante).</li>
           <li><strong>CSV:</strong> tabela tempo × amplitude, com um cabeçalho que registra dispositivo, data, modo, taxa, bits, duração e calibração. Acima de 500 mil amostras, a exportação reduz a densidade e avisa.</li>
-          <li><strong>Enviar ao Post-Processing:</strong> envia o WAV ao servidor para análise e, se a gravação é calibrada, já aplica a calibração.</li>
+          <li><strong>Enviar ao Pós-processamento:</strong> envia o WAV ao servidor para análise e, se a gravação é calibrada, já aplica a calibração.</li>
           <li><strong>Apagar:</strong> pede confirmação.</li>
         </UL>
       </Section>
