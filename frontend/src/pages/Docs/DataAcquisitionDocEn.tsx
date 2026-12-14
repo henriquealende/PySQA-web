@@ -69,6 +69,12 @@ export default function DataAcquisitionDocEn() {
           The operating system and some USB microphones have an input volume control. Any change to it after calibration invalidates the calibration.
           Set the gain once, calibrate and leave it alone.
         </Callout>
+        <Callout kind="info" title="iPhone and iPad">
+          On an iPhone every browser (Chrome too) uses Safari's engine. Chrome needs iOS 14.3 or later. If the microphone was refused, allow it in
+          <strong> Settings &gt; Chrome</strong> (or Safari) <strong>&gt; Microphone</strong> and reload the page. The iPhone records at the device's own rate
+          (48 kHz with the built-in microphone; less with a Bluetooth headset): the page says so and that becomes the file's rate.
+          If nothing is recorded, the event log shows at which step it stopped.
+        </Callout>
       </Section>
 
       <Section id="amostragem" title="Sample rate, channels and bits">
@@ -86,7 +92,7 @@ export default function DataAcquisitionDocEn() {
           <UL>
             <li><strong>44.1 and 48 kHz</strong> cover the whole range of hearing (up to 20 kHz) and are suitable for psychoacoustic metrics.</li>
             <li><strong>96 kHz</strong> is for ultrasonic content or the analysis of very fast transients; the file is twice as large.</li>
-            <li>The chosen rate is that of the recorded file; if the device works at another rate, the browser converts.</li>
+            <li>The chosen rate is that of the recorded file; if the device works at another rate, the browser converts. On an iPhone or iPad the device's rate applies.</li>
           </UL>
         </Section>
 

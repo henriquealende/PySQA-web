@@ -51,6 +51,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   stay on one line; the full name is the button's tooltip.
 
 ### Fixed
+- **Recording on an iPhone** (#104): Data Acquisition now opens the audio inside the tap on *Monitor* (WebKit, which every iPhone
+  browser uses, Chrome included, left it suspended and recorded nothing), records at the device's own rate there (the page says which),
+  says where to allow the microphone (Settings > browser > Microphone), warns when a take comes back empty and writes each step to the event log.
 - **Phones** (#97): Post-Processing and Audio Preparation scroll as one page with the player kept at the bottom, so every chart
   has its phone height (the Orders charts had 19-123 px, cutting the y-axis title); on a phone the chart tool bar shows on a tap,
   an x axis shows at most 6 numbers, the order bars have short names, the Batch file list shows more files and the footer is one line.
