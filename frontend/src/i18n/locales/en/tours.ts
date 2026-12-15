@@ -44,6 +44,8 @@ export default {
   'tour.system.estimate.title': 'Estimate',
   'tour.system.estimate.body': 'Choose the estimator (H1, H2 or Hv), the averaging (continuous signal or impact) and the block length. It recomputes by itself on every change.',
   'tour.system.read.title': 'Examine and export',
+  'tour.system.mdof.title': 'Modal analysis (MDOF)',
+  'tour.system.mdof.body': 'With many points or close modes, the Modal (MDOF) view fits all FRFs together: pick the poles in the stabilization diagram and see mode shapes and MAC.',
   'tour.system.read.body': 'See the Bode plot, coherence, real and imaginary parts, Nyquist and the modes with their damping. Export the FRF and the modes to CSV.',
 
   'tour.daq.intro.title': 'Data acquisition',

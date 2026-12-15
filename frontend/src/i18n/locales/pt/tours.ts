@@ -44,6 +44,8 @@ export default {
   'tour.system.estimate.title': 'Estime',
   'tour.system.estimate.body': 'Escolha o estimador (H1, H2 ou Hv), a média (sinal contínuo ou impacto) e o tamanho do bloco. O cálculo se refaz sozinho a cada mudança.',
   'tour.system.read.title': 'Examine e exporte',
+  'tour.system.mdof.title': 'Análise modal (MDOF)',
+  'tour.system.mdof.body': 'Com vários pontos ou modos próximos, a vista Modal (MDOF) ajusta todas as FRFs juntas: escolha os polos no diagrama de estabilização e veja formas modais e MAC.',
   'tour.system.read.body': 'Veja o Bode, a coerência, as partes real e imaginária, o Nyquist e os modos com o amortecimento. Exporte a FRF e os modos em CSV.',
 
   'tour.daq.intro.title': 'Aquisição de dados',

@@ -136,6 +136,21 @@ for recovery as an `order-filter` step and remade bit for bit); chart `parts` of
 the metric `orderMetric` on the whole file and each part, bars or × RPM; store `orderSplits` keyed by `splitKey`). The seven
 chart buttons become a `<select>` on phones.
 
+## MDOF modal analysis (#50)
+
+System Analysis view `mdof` (`pages/SystemAnalysis/ModalPanel.tsx`, lazy; pure part `utils/modal.ts`, `dev-tests/test_modal_ui.js`; texts
+`md.*` in `locales/*/modal.ts`). Backend `processing/modal.py` (NumPy only): pLSCF (right matrix-fraction, z-domain basis, reduced
+normal equations, block companion), stabilization codes o/f/d/v/s against the previous order (1 % frequency, 5 % damping, MAC 0.98 of
+the participation vector; one reference: f+d = s), `suggest` (columns stable in ≥ 4 orders), LSFD with upper/lower residuals and
+tied conjugate residues, rank-one SVD for shapes and participation, MPC, MAC, and the simulated chains (`chain_system`,
+`exact_modes`, `receptance`) the tests and validation use. `services/frf_service.py`: `_curves` (every FRF with its (row, reference)
+pair; several `excitations` = multiple-input H1 by `_mimo_spectra`, multiple coherence, H1 only, impact refused), `_matrix` (rows ×
+refs × lines as receptance when the response type is known; UFF FRFs pair by `node`/`ref`), `modal_stabilization`, `modal_fit`
+(exponential window: the diagram shows λ + k, the fit runs with λ − k on the windowed FRFs), `export_uff` (pyuff 58 + 55; points
+without a node 1, 2, … +Z, references 1001, …). Caps: 64 rows, 8 refs, order 80, 4000 lines in the diagram. Store
+`useFrfStore.excitations[]` (was `excitation`) and `modal {maxOrder, stab, picked, fit}`. `dev-tests/test_modal.py`, validation
+group "Modal analysis (pLSCF)".
+
 ## Undo / redo of processing (#57)
 
 Every processing request goes through `remember` in `api/processingApi.ts` (`post` and `splitOrders`), which pushes a step (files with the
@@ -226,7 +241,7 @@ the code's own output; a doubtful reference is left out or marked `source_checke
 
 Run from `backend/` with the virtualenv's Python. Server tests start their own server on a port 83xx (they need the whole backend, including `auralization/catalog.json`):
 `test_jobs`, `test_fidelity`, `test_section`, `test_limits`, `test_ids`, `test_export` (149 checks, all must end `FAILS: 0 []`), plus `test_lang` and `test_aural` (needs `h5py`).
-No server: `test_tonality_aures`, `test_tonal_audibility`, `test_binaural` (Phase 3B), `test_roughness_lean` (#46), `test_frf`, `test_extra_metrics`, `test_batch_limits`, `test_static_paths`, `test_channels`, `test_octave_iec`, `test_spectrum_welch`, `test_spectrogram_cal`, `test_loudness_n5`, `test_calibrator` (TestClient), `test_removed_metric` (TestClient), `test_levels_modulation` (TestClient: levels, modulation, reference sounds router and an upload round trip). `test_aweight.js`, `test_worklet.js` and `test_annoyance.js` run under Node. `measure_cost.py` measures `COST`/`TIME` on the machine it runs on (meant for the Render Shell). `bench_ecma.py` benchmarks the ECMA-418-2 code against the
+No server: `test_modal` (#50, TestClient), `test_tonality_aures`, `test_tonal_audibility`, `test_binaural` (Phase 3B), `test_roughness_lean` (#46), `test_frf`, `test_extra_metrics`, `test_batch_limits`, `test_static_paths`, `test_channels`, `test_octave_iec`, `test_spectrum_welch`, `test_spectrogram_cal`, `test_loudness_n5`, `test_calibrator` (TestClient), `test_removed_metric` (TestClient), `test_levels_modulation` (TestClient: levels, modulation, reference sounds router and an upload round trip). `test_aweight.js`, `test_worklet.js` and `test_annoyance.js` run under Node. `measure_cost.py` measures `COST`/`TIME` on the machine it runs on (meant for the Render Shell). `bench_ecma.py` benchmarks the ECMA-418-2 code against the
 package. When a new metric touches `limits.py`, run at least `test_limits`, `test_section` and `test_extra_metrics`.
 
 ## Hosting limits (Render Standard: 2 GB, 1 CPU, ephemeral disk)

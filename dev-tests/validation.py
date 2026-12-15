@@ -644,6 +644,36 @@ for _k, (_o, _a) in enumerate(_ampj.items()):
          note=("Banda 5 Hz, 2 polos, extração conjunta; de 1 a 9 s. Uma a uma, as duas ordens vazam uma na outra (até 1,7 dB).",
                "Band 5 Hz, 2 poles, joint extraction; from 1 to 9 s. One at a time, the two orders leak into each other (up to 1.7 dB)."))
 
+# ── Modal analysis, pLSCF + LSFD (#50) ──────────────────────────────────────────
+G = "Modal analysis (pLSCF)"
+SRC_MOD = ("Definição: modos do problema de autovalores K·φ = ω²·M·φ do sistema simulado; amortecimento proporcional C = αM + βK, "
+           "ζ = (α/ω + βω)/2", "Definition: modes of the eigenproblem K·φ = ω²·M·φ of the simulated system; proportional damping "
+           "C = αM + βK, ζ = (α/ω + βω)/2")
+from processing import modal as md                    # noqa: E402
+_M, _C, _K = md.chain_system([1.0, 0.8, 1.2], [4e5, 3e5, 2e5], 2.0, 2e-5)
+_fn, _z, _phi = md.exact_modes(_M, _C, _K)
+_f = np.linspace(5, 300, 1500)
+_rng = np.random.default_rng(1)
+_H = md.receptance(_M, _C, _K, _f)[:, [0, 2], :]
+_H = _H * (1 + 0.01 * (_rng.standard_normal(_H.shape) + 1j * _rng.standard_normal(_H.shape)))
+_sug = sorted(md.suggest(md.stabilization(_f, _H, 30)["orders"]), key=lambda s: s["fn_hz"])
+_msig = ("Cadeia massa-mola de 3 graus de liberdade (massas 1; 0,8; 1,2 kg; molas 4e5, 3e5, 2e5 N/m; α = 2 1/s, β = 2e-5 s); "
+         "receptância exata de 5 a 300 Hz (1500 linhas) com 1 % de ruído complexo; referências nas massas 1 e 3; ordem até 30",
+         "3-degree-of-freedom mass-spring chain (masses 1, 0.8, 1.2 kg; springs 4e5, 3e5, 2e5 N/m; α = 2 1/s, β = 2e-5 s); "
+         "exact receptance from 5 to 300 Hz (1500 lines) with 1 % complex noise; references at masses 1 and 3; order up to 30")
+if len(_sug) == 3:
+    _mm = md.modal_model(_f, _H, [s["lambda_re"] + 1j * s["lambda_im"] for s in _sug])
+    _macs = np.diag(md.mac(_mm["psi"], _phi.astype(complex)))
+    for _k in range(3):
+        _t, _tt = rel(0.002, _fn[_k])
+        case(G, (f"Frequência natural do modo {_k + 1}", f"Natural frequency of mode {_k + 1}"), SRC_MOD, _msig, _fn[_k], _mm["fn_hz"][_k], _t, "Hz", _tt)
+        case(G, (f"Amortecimento do modo {_k + 1}", f"Damping ratio of mode {_k + 1}"), SRC_MOD, _msig, _z[_k] * 100, _mm["zeta"][_k] * 100,
+             0.05 * _z[_k] * 100, "%", "±5 % rel.")
+        case(G, (f"MAC entre a forma estimada e a exata, modo {_k + 1}", f"MAC between the estimated and the exact shape, mode {_k + 1}"),
+             SRC_MOD, _msig, 0.999, float(_macs[_k]), 0.0, "", "≥ 0.999", mode="min")
+else:
+    case(G, ("Três polos sugeridos", "Three poles suggested"), SRC_MOD, _msig, 3, len(_sug), 0, "")
+
 # ── Reference sounds (the library of Documentation > Validation) ──────────────
 G = "Reference sounds"
 import io as _io                                     # noqa: E402

@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-13 22:44:31 UTC",
+ "generated": "2026-12-15 14:15:21 UTC",
  "app_version": "0.6.0",
  "libraries": {
   "python": "3.13.18",
@@ -11,8 +11,8 @@
   "openpyxl": "3.1.5",
   "libsndfile": "1.2.2"
  },
- "n_cases": 126,
- "n_pass": 126,
+ "n_cases": 135,
+ "n_pass": 135,
  "n_pending_source": 12,
  "command": "python dev-tests/validation.py",
  "cases": [
@@ -2401,6 +2401,213 @@
     "pt": "Banda 5 Hz, 2 polos, extração conjunta; de 1 a 9 s. Uma a uma, as duas ordens vazam uma na outra (até 1,7 dB).",
     "en": "Band 5 Hz, 2 poles, joint extraction; from 1 to 9 s. One at a time, the two orders leak into each other (up to 1.7 dB)."
    }
+  },
+  {
+   "group": "Modal analysis (pLSCF)",
+   "case": {
+    "pt": "Frequência natural do modo 1",
+    "en": "Natural frequency of mode 1"
+   },
+   "source": [
+    "Definição: modos do problema de autovalores K·φ = ω²·M·φ do sistema simulado; amortecimento proporcional C = αM + βK, ζ = (α/ω + βω)/2",
+    "Definition: modes of the eigenproblem K·φ = ω²·M·φ of the simulated system; proportional damping C = αM + βK, ζ = (α/ω + βω)/2"
+   ],
+   "signal": {
+    "pt": "Cadeia massa-mola de 3 graus de liberdade (massas 1; 0,8; 1,2 kg; molas 4e5, 3e5, 2e5 N/m; α = 2 1/s, β = 2e-5 s); receptância exata de 5 a 300 Hz (1500 linhas) com 1 % de ruído complexo; referências nas massas 1 e 3; ordem até 30",
+    "en": "3-degree-of-freedom mass-spring chain (masses 1, 0.8, 1.2 kg; springs 4e5, 3e5, 2e5 N/m; α = 2 1/s, β = 2e-5 s); exact receptance from 5 to 300 Hz (1500 lines) with 1 % complex noise; references at masses 1 and 3; order up to 30"
+   },
+   "expected": 38.892002616255006,
+   "obtained": 38.89252788587696,
+   "mode": "abs",
+   "tolerance": 0.07778400523251001,
+   "tolerance_text": "±0.2 %",
+   "unit": "Hz",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Modal analysis (pLSCF)",
+   "case": {
+    "pt": "Amortecimento do modo 1",
+    "en": "Damping ratio of mode 1"
+   },
+   "source": [
+    "Definição: modos do problema de autovalores K·φ = ω²·M·φ do sistema simulado; amortecimento proporcional C = αM + βK, ζ = (α/ω + βω)/2",
+    "Definition: modes of the eigenproblem K·φ = ω²·M·φ of the simulated system; proportional damping C = αM + βK, ζ = (α/ω + βω)/2"
+   ],
+   "signal": {
+    "pt": "Cadeia massa-mola de 3 graus de liberdade (massas 1; 0,8; 1,2 kg; molas 4e5, 3e5, 2e5 N/m; α = 2 1/s, β = 2e-5 s); receptância exata de 5 a 300 Hz (1500 linhas) com 1 % de ruído complexo; referências nas massas 1 e 3; ordem até 30",
+    "en": "3-degree-of-freedom mass-spring chain (masses 1, 0.8, 1.2 kg; springs 4e5, 3e5, 2e5 N/m; α = 2 1/s, β = 2e-5 s); exact receptance from 5 to 300 Hz (1500 lines) with 1 % complex noise; references at masses 1 and 3; order up to 30"
+   },
+   "expected": 0.653588462001107,
+   "obtained": 0.6554319250569063,
+   "mode": "abs",
+   "tolerance": 0.03267942310005535,
+   "tolerance_text": "±5 % rel.",
+   "unit": "%",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Modal analysis (pLSCF)",
+   "case": {
+    "pt": "MAC entre a forma estimada e a exata, modo 1",
+    "en": "MAC between the estimated and the exact shape, mode 1"
+   },
+   "source": [
+    "Definição: modos do problema de autovalores K·φ = ω²·M·φ do sistema simulado; amortecimento proporcional C = αM + βK, ζ = (α/ω + βω)/2",
+    "Definition: modes of the eigenproblem K·φ = ω²·M·φ of the simulated system; proportional damping C = αM + βK, ζ = (α/ω + βω)/2"
+   ],
+   "signal": {
+    "pt": "Cadeia massa-mola de 3 graus de liberdade (massas 1; 0,8; 1,2 kg; molas 4e5, 3e5, 2e5 N/m; α = 2 1/s, β = 2e-5 s); receptância exata de 5 a 300 Hz (1500 linhas) com 1 % de ruído complexo; referências nas massas 1 e 3; ordem até 30",
+    "en": "3-degree-of-freedom mass-spring chain (masses 1, 0.8, 1.2 kg; springs 4e5, 3e5, 2e5 N/m; α = 2 1/s, β = 2e-5 s); exact receptance from 5 to 300 Hz (1500 lines) with 1 % complex noise; references at masses 1 and 3; order up to 30"
+   },
+   "expected": 0.999,
+   "obtained": 0.9999960471026492,
+   "mode": "min",
+   "tolerance": 0.0,
+   "tolerance_text": "≥ 0.999",
+   "unit": "",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Modal analysis (pLSCF)",
+   "case": {
+    "pt": "Frequência natural do modo 2",
+    "en": "Natural frequency of mode 2"
+   },
+   "source": [
+    "Definição: modos do problema de autovalores K·φ = ω²·M·φ do sistema simulado; amortecimento proporcional C = αM + βK, ζ = (α/ω + βω)/2",
+    "Definition: modes of the eigenproblem K·φ = ω²·M·φ of the simulated system; proportional damping C = αM + βK, ζ = (α/ω + βω)/2"
+   ],
+   "signal": {
+    "pt": "Cadeia massa-mola de 3 graus de liberdade (massas 1; 0,8; 1,2 kg; molas 4e5, 3e5, 2e5 N/m; α = 2 1/s, β = 2e-5 s); receptância exata de 5 a 300 Hz (1500 linhas) com 1 % de ruído complexo; referências nas massas 1 e 3; ordem até 30",
+    "en": "3-degree-of-freedom mass-spring chain (masses 1, 0.8, 1.2 kg; springs 4e5, 3e5, 2e5 N/m; α = 2 1/s, β = 2e-5 s); exact receptance from 5 to 300 Hz (1500 lines) with 1 % complex noise; references at masses 1 and 3; order up to 30"
+   },
+   "expected": 101.83945081073799,
+   "obtained": 101.84081573172195,
+   "mode": "abs",
+   "tolerance": 0.20367890162147598,
+   "tolerance_text": "±0.2 %",
+   "unit": "Hz",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Modal analysis (pLSCF)",
+   "case": {
+    "pt": "Amortecimento do modo 2",
+    "en": "Damping ratio of mode 2"
+   },
+   "source": [
+    "Definição: modos do problema de autovalores K·φ = ω²·M·φ do sistema simulado; amortecimento proporcional C = αM + βK, ζ = (α/ω + βω)/2",
+    "Definition: modes of the eigenproblem K·φ = ω²·M·φ of the simulated system; proportional damping C = αM + βK, ζ = (α/ω + βω)/2"
+   ],
+   "signal": {
+    "pt": "Cadeia massa-mola de 3 graus de liberdade (massas 1; 0,8; 1,2 kg; molas 4e5, 3e5, 2e5 N/m; α = 2 1/s, β = 2e-5 s); receptância exata de 5 a 300 Hz (1500 linhas) com 1 % de ruído complexo; referências nas massas 1 e 3; ordem até 30",
+    "en": "3-degree-of-freedom mass-spring chain (masses 1, 0.8, 1.2 kg; springs 4e5, 3e5, 2e5 N/m; α = 2 1/s, β = 2e-5 s); exact receptance from 5 to 300 Hz (1500 lines) with 1 % complex noise; references at masses 1 and 3; order up to 30"
+   },
+   "expected": 0.7961563858860475,
+   "obtained": 0.7973384259660062,
+   "mode": "abs",
+   "tolerance": 0.03980781929430238,
+   "tolerance_text": "±5 % rel.",
+   "unit": "%",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Modal analysis (pLSCF)",
+   "case": {
+    "pt": "MAC entre a forma estimada e a exata, modo 2",
+    "en": "MAC between the estimated and the exact shape, mode 2"
+   },
+   "source": [
+    "Definição: modos do problema de autovalores K·φ = ω²·M·φ do sistema simulado; amortecimento proporcional C = αM + βK, ζ = (α/ω + βω)/2",
+    "Definition: modes of the eigenproblem K·φ = ω²·M·φ of the simulated system; proportional damping C = αM + βK, ζ = (α/ω + βω)/2"
+   ],
+   "signal": {
+    "pt": "Cadeia massa-mola de 3 graus de liberdade (massas 1; 0,8; 1,2 kg; molas 4e5, 3e5, 2e5 N/m; α = 2 1/s, β = 2e-5 s); receptância exata de 5 a 300 Hz (1500 linhas) com 1 % de ruído complexo; referências nas massas 1 e 3; ordem até 30",
+    "en": "3-degree-of-freedom mass-spring chain (masses 1, 0.8, 1.2 kg; springs 4e5, 3e5, 2e5 N/m; α = 2 1/s, β = 2e-5 s); exact receptance from 5 to 300 Hz (1500 lines) with 1 % complex noise; references at masses 1 and 3; order up to 30"
+   },
+   "expected": 0.999,
+   "obtained": 0.9999935367294177,
+   "mode": "min",
+   "tolerance": 0.0,
+   "tolerance_text": "≥ 0.999",
+   "unit": "",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Modal analysis (pLSCF)",
+   "case": {
+    "pt": "Frequência natural do modo 3",
+    "en": "Natural frequency of mode 3"
+   },
+   "source": [
+    "Definição: modos do problema de autovalores K·φ = ω²·M·φ do sistema simulado; amortecimento proporcional C = αM + βK, ζ = (α/ω + βω)/2",
+    "Definition: modes of the eigenproblem K·φ = ω²·M·φ of the simulated system; proportional damping C = αM + βK, ζ = (α/ω + βω)/2"
+   ],
+   "signal": {
+    "pt": "Cadeia massa-mola de 3 graus de liberdade (massas 1; 0,8; 1,2 kg; molas 4e5, 3e5, 2e5 N/m; α = 2 1/s, β = 2e-5 s); receptância exata de 5 a 300 Hz (1500 linhas) com 1 % de ruído complexo; referências nas massas 1 e 3; ordem até 30",
+    "en": "3-degree-of-freedom mass-spring chain (masses 1, 0.8, 1.2 kg; springs 4e5, 3e5, 2e5 N/m; α = 2 1/s, β = 2e-5 s); exact receptance from 5 to 300 Hz (1500 lines) with 1 % complex noise; references at masses 1 and 3; order up to 30"
+   },
+   "expected": 160.9363118059013,
+   "obtained": 160.9389118705997,
+   "mode": "abs",
+   "tolerance": 0.32187262361180263,
+   "tolerance_text": "±0.2 %",
+   "unit": "Hz",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Modal analysis (pLSCF)",
+   "case": {
+    "pt": "Amortecimento do modo 3",
+    "en": "Damping ratio of mode 3"
+   },
+   "source": [
+    "Definição: modos do problema de autovalores K·φ = ω²·M·φ do sistema simulado; amortecimento proporcional C = αM + βK, ζ = (α/ω + βω)/2",
+    "Definition: modes of the eigenproblem K·φ = ω²·M·φ of the simulated system; proportional damping C = αM + βK, ζ = (α/ω + βω)/2"
+   ],
+   "signal": {
+    "pt": "Cadeia massa-mola de 3 graus de liberdade (massas 1; 0,8; 1,2 kg; molas 4e5, 3e5, 2e5 N/m; α = 2 1/s, β = 2e-5 s); receptância exata de 5 a 300 Hz (1500 linhas) com 1 % de ruído complexo; referências nas massas 1 e 3; ordem até 30",
+    "en": "3-degree-of-freedom mass-spring chain (masses 1, 0.8, 1.2 kg; springs 4e5, 3e5, 2e5 N/m; α = 2 1/s, β = 2e-5 s); exact receptance from 5 to 300 Hz (1500 lines) with 1 % complex noise; references at masses 1 and 3; order up to 30"
+   },
+   "expected": 1.110085791677935,
+   "obtained": 1.107837381102747,
+   "mode": "abs",
+   "tolerance": 0.05550428958389675,
+   "tolerance_text": "±5 % rel.",
+   "unit": "%",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "Modal analysis (pLSCF)",
+   "case": {
+    "pt": "MAC entre a forma estimada e a exata, modo 3",
+    "en": "MAC between the estimated and the exact shape, mode 3"
+   },
+   "source": [
+    "Definição: modos do problema de autovalores K·φ = ω²·M·φ do sistema simulado; amortecimento proporcional C = αM + βK, ζ = (α/ω + βω)/2",
+    "Definition: modes of the eigenproblem K·φ = ω²·M·φ of the simulated system; proportional damping C = αM + βK, ζ = (α/ω + βω)/2"
+   ],
+   "signal": {
+    "pt": "Cadeia massa-mola de 3 graus de liberdade (massas 1; 0,8; 1,2 kg; molas 4e5, 3e5, 2e5 N/m; α = 2 1/s, β = 2e-5 s); receptância exata de 5 a 300 Hz (1500 linhas) com 1 % de ruído complexo; referências nas massas 1 e 3; ordem até 30",
+    "en": "3-degree-of-freedom mass-spring chain (masses 1, 0.8, 1.2 kg; springs 4e5, 3e5, 2e5 N/m; α = 2 1/s, β = 2e-5 s); exact receptance from 5 to 300 Hz (1500 lines) with 1 % complex noise; references at masses 1 and 3; order up to 30"
+   },
+   "expected": 0.999,
+   "obtained": 0.9999979914794189,
+   "mode": "min",
+   "tolerance": 0.0,
+   "tolerance_text": "≥ 0.999",
+   "unit": "",
+   "pass": true,
+   "source_checked": true
   },
   {
    "group": "Reference sounds",

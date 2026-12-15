@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { Bibliography, Callout, Cite, Eq, Figure, K, P, Section, Table, UL } from './ui'
 import {
   BodeCoherenceChart, EstimatorsChart, HalfPowerDemo, ImpactWindowsDemo, ModesCheckTable, ModesFoundChart, NyquistModeChart, ResolutionDemo,
@@ -184,6 +185,7 @@ export default function SystemAnalysisDocEn() {
           <li><strong>Real / Imag:</strong> the real and imaginary parts. Good for seeing the shape of each resonance: the imaginary part peaks at the resonance.</li>
           <li><strong>Nyquist:</strong> the imaginary part against the real part. Each mode draws a circle (figure below); well-separated modes are separate circles.</li>
           <li><strong>Modes:</strong> the mode indicator with the peaks marked and the results table.</li>
+          <li><strong>Modal (MDOF):</strong> the stabilization diagram, the choice of poles, the mode shapes, the MAC and the synthesized FRF (see <Link to="/docs/system-analysis#mdof" className="text-teal underline">MDOF modal analysis</Link>).</li>
         </UL>
         <Figure n={5} title="Nyquist diagram of the receptance of one mode (100 Hz, ζ = 3%). The circle is traversed clockwise, from right to left, as the frequency rises."
           source="PySQA (simulation on this page)." note="When passing through the resonance, the point crosses the lowest point of the circle, where the imaginary part is largest in magnitude.">
@@ -262,9 +264,76 @@ export default function SystemAnalysisDocEn() {
         </Section>
       </Section>
 
+      <Section id="mdof" title="Multi-degree-of-freedom modal analysis (MDOF)">
+        <P>
+          Peak picking treats each mode on its own. With close modes, several responses and several references, the way is to fit <strong>a model of all modes at once</strong>
+          to all FRFs. The <K>Modal (MDOF)</K> view does it in three steps: the stabilization diagram finds the poles, you choose the physical poles and PySQA computes the mode shapes.
+        </P>
+        <Section id="mdof-entradas" title="One or several inputs" level={3}>
+          <P>
+            Mark every force channel as <K>Input</K>. With one input, each FRF is estimated as before. With two or more (for example two shakers driven by independent noise),
+            PySQA uses the multiple-input H1 estimator <Cite ids={['bendat2010']} />, which separates the contribution of each force to each response:
+          </P>
+          <Eq n={6} where={<>G<sub>xx</sub>(f): cross-spectral matrix of the inputs; g<sub>xy</sub>(f): cross spectra between the inputs and the response y; H<sub>y</sub>(f): the FRFs of response y, one per input.</>}>
+            H<sub>y</sub>(f) = G<sub>xx</sub>(f)<sup>−1</sup> · g<sub>xy</sub>(f)
+          </Eq>
+          <P>
+            The coherence shown becomes the <strong>multiple coherence</strong> of each response (the share of the response explained by all forces together).
+            When the forces resemble each other, G<sub>xx</sub> is ill-conditioned and PySQA warns: use independent signals in each shaker.
+            With several inputs the estimator is always H1, and impact averaging does not apply. UFF files with measured FRFs carry the point and reference of each curve
+            and build the same matrix with nothing to mark.
+          </P>
+        </Section>
+        <Section id="mdof-estabilizacao" title="Stabilization diagram" level={3}>
+          <P>
+            PySQA fits the right matrix-fraction polynomial model of the pLSCF method (poly-reference least-squares complex frequency-domain, the basis of PolyMAX)
+            <Cite ids={['guillaume2003', 'peeters2004']} /> to the FRFs, for every model order from 1 to the <K>Max. order</K> (default 32). Each order gives poles λ, from which
+            the natural frequency and the damping follow:
+          </P>
+          <Eq n={7} where={<>λ: pole (rad/s), with a negative real part; f<sub>n</sub>: natural frequency (Hz); ζ: damping ratio.</>}>
+            f<sub>n</sub> = |λ| / 2π, &nbsp; ζ = −Re(λ) / |λ|
+          </Eq>
+          <P>
+            A physical mode comes back at the same place at every order and forms a column in the diagram; poles that move from one order to the next are numerical (noise, leakage).
+            Each pole gets a symbol from the previous order: <strong>○ new</strong>; <strong>△ stable frequency</strong> (changes less than 1 %); <strong>□ stable frequency and damping</strong> (less than 5 %);
+            <strong> ◇ stable frequency and shape</strong> (MAC of the participation vector above 0.98); <strong>+ stable</strong> (all three). With a single reference, stable frequency and
+            damping already count as stable. The light curve behind is the sum of the FRFs.
+          </P>
+          <P>
+            PySQA suggests one pole per column that stays stable over several orders in a row. Click a pole to choose or remove it; clicking another pole of the same mode replaces the choice.
+            Limit the <K>Frequency range</K> to the region of the modes: below and above it the model spends orders on what does not matter.
+          </P>
+        </Section>
+        <Section id="mdof-formas" title="Mode shapes, MPC and MAC" level={3}>
+          <P>
+            With the chosen poles, PySQA fits the <strong>residues</strong> of each mode by least squares in the frequency domain (LSFD), with two residual terms
+            (mass and stiffness of the modes outside the band) <Cite ids={['peeters2004']} />. The fit runs on the receptance when the response quantity is known.
+            Each residue gives the mode shape and the participation factor of each reference:
+          </P>
+          <Eq n={8} where={<>H<sub>pq</sub>(ω): FRF of point p with reference q; ψ<sub>p</sub>: mode shape at point p; L<sub>q</sub>: participation of reference q; LR, UR: residual terms; * : complex conjugate.</>}>
+            H<sub>pq</sub>(ω) = Σ<sub>r</sub> [ ψ<sub>pr</sub> L<sub>qr</sub> / (jω − λ<sub>r</sub>) + ψ*<sub>pr</sub> L*<sub>qr</sub> / (jω − λ*<sub>r</sub>) ] + UR<sub>pq</sub> − LR<sub>pq</sub>/ω²
+          </Eq>
+          <UL>
+            <li><strong>Mode shapes:</strong> the real part of each shape, scaled so its largest component is 1. With no geometry, each bar is one measurement point.</li>
+            <li><strong>MPC</strong> (modal phase collinearity) <Cite ids={['pappa1993']} />: 1 for a real mode (all points in phase or in opposition); low values point to a complex or poorly estimated mode.</li>
+            <li><strong>MAC</strong> <Cite ids={['allemang2003']} /> between the chosen modes: 1 on the diagonal and near 0 off it. Values above 0.9 off the diagonal point to one mode chosen twice or too few measurement points.</li>
+            <li><strong>Measured × synthesized FRF:</strong> the FRF rebuilt from the model, for each response–reference pair, with the difference in %. Where the curves part, a mode is missing.</li>
+          </UL>
+          <Callout kind="info" title="Impact testing">
+            The poles and damping values shown already remove the exponential window (λ + k); the shape fit uses the FRFs as measured, with the windowed poles.
+          </Callout>
+          <P>
+            Check: with a simulated three-mass system and two references (exact receptance with 1 % noise), the frequencies are within 0.01 % of the true ones,
+            the damping within 0.5 % and the MAC with the exact shapes above 0.9999 (Documentation &gt; Validation, group “Modal analysis (pLSCF)”). The same holds for two modes 2 % apart.
+          </P>
+        </Section>
+      </Section>
+
       <Section id="exportacao" title="Export">
         <UL>
           <li><strong>FRF CSV:</strong> one row per frequency, with, for each response, magnitude (dB), phase (°), real part, imaginary part and coherence.</li>
+          <li><strong>Modes (CSV)</strong> of the Modal (MDOF) view: frequency, damping, MPC and, for each point, magnitude and phase of the mode shape.</li>
+          <li><strong>UFF</strong> of the Modal (MDOF) view: universal file with every FRF of the matrix (dataset 58) and the complex mode shapes of the chosen modes (dataset 55), for other modal analysis programs. Points without a UFF node (WAV and CSV records) are numbered 1, 2, … in +Z; references without one, 1001, 1002, …</li>
           <li><strong>Modes CSV:</strong> one row per mode: frequency, damping (%) total, from the half-power and from the fit, Q, −3 dB bandwidth, coherence at the peak and level.</li>
         </UL>
       </Section>
@@ -276,7 +345,8 @@ export default function SystemAnalysisDocEn() {
           <li><strong>Leakage.</strong> If the response does not die out within the block, use an exponential window (impact) or more overlap and a Hann window (continuous).</li>
           <li><strong>Clean hits.</strong> Avoid double hits; check the force window. A hard hit excites more high frequencies, a soft one fewer.</li>
           <li><strong>Sensors.</strong> PySQA does not apply the sensors' sensitivity: use signals already in engineering units (N, m/s²) or remember that the FRF is in the units of the file.</li>
-          <li><strong>Close modes.</strong> If two peaks merge, the half-power method fails; trust the fit and increase the resolution.</li>
+          <li><strong>Close modes.</strong> If two peaks merge, the half-power method fails; trust the fit, increase the resolution or use the Modal (MDOF) view, preferably with two references.</li>
+          <li><strong>MDOF analysis.</strong> Up to 64 responses, 8 references and order 80; above 4,000 spectral lines the diagram uses evenly spaced lines (the shape fit uses all of them).</li>
           <li><strong>Server limits.</strong> The server stores a limited number of records per session and reports if they do not fit.</li>
         </UL>
       </Section>

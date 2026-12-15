@@ -45,6 +45,8 @@ class Channel:
     fs: float = 0.0                             # time: sample rate (Hz)
     freqs: Optional[np.ndarray] = None          # frf: frequency axis (Hz)
     unit: str = ""
+    node: str = ""                              # UFF: the response point "node:dir" (dataset 58), for the modal export
+    ref: str = ""                               # UFF FRF: the reference (excitation) point "node:dir"
 
     @property
     def n(self) -> int:
@@ -61,6 +63,10 @@ class Channel:
             out.update(fs=self.fs, duration_s=round(self.n / self.fs, 4))
         else:
             out.update(f_min=float(self.freqs[0]), f_max=float(self.freqs[-1]))
+        if self.node:
+            out["node"] = self.node
+        if self.ref:
+            out["ref"] = self.ref
         return out
 
 
@@ -236,10 +242,12 @@ def read_uff(file_id: str, filename: str, raw: bytes) -> List[Channel]:
         name = f"{base} · {label or len(out) + 1}{ref}"
         unit = str(s.get("ordinate_axis_units_lab") or s.get("ord_axis_units_lab") or "").strip()
         unit = "" if unit.upper() == "NONE" else unit
+        node = f"{s.get('rsp_node')}:{s.get('rsp_dir')}" if s.get("rsp_node") is not None else ""
+        refpt = f"{s.get('ref_node')}:{s.get('ref_dir')}" if ftype in (4, 3) and s.get("ref_node") is not None else ""
         if np.iscomplexobj(y) or ftype in (4, 3):
             f = x if np.all(np.diff(x) > 0) else np.sort(x)
             out.append(Channel(f"{file_id}_{len(out)}", name, _clean_name(filename), "frf",
-                               np.ascontiguousarray(y.astype(complex)), freqs=f.astype(float), unit=unit))
+                               np.ascontiguousarray(y.astype(complex)), freqs=f.astype(float), unit=unit, node=node, ref=refpt))
         elif ftype in (0, 1) or ftype == 0:
             step = float(np.median(np.diff(x))) if len(x) > 1 else 0.0
             if step <= 0:
@@ -248,7 +256,7 @@ def read_uff(file_id: str, filename: str, raw: bytes) -> List[Channel]:
                 grid = np.arange(x[0], x[-1], step)
                 y = np.interp(grid, x, y.real)
             out.append(Channel(f"{file_id}_{len(out)}", name, _clean_name(filename), "time",
-                               np.ascontiguousarray(np.asarray(y, dtype=float)), fs=1.0 / step, unit=unit))
+                               np.ascontiguousarray(np.asarray(y, dtype=float)), fs=1.0 / step, unit=unit, node=node))
     if not out:
         raise FrfError(msg(f"{filename}: este arquivo UFF não tem registros no tempo (dataset 58, tipo 1) nem FRFs (tipo 4).",
                            f"{filename}: no time records (dataset 58, type 1) or FRFs (type 4) were found in this UFF file."))
@@ -522,51 +530,71 @@ def _res_label(response_type: str) -> str:
             "displacement": msg("Receptância", "Receptance")}.get(response_type, "FRF")
 
 
-def analyse(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
-    """Compute FRFs (and optionally modes) from stored channels. `p` is the request body (see the router)."""
+def _mimo_spectra(xs: List[np.ndarray], ys: List[np.ndarray], fs: float, nperseg: int, overlap_pct: float,
+                  window: str, detrend: str) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, int]:
+    """Welch auto and cross spectra of several inputs and outputs: Sxx (Ni, Ni, Nf), Sxy (Ni, No, Nf), Syy (No, Nf)."""
+    win = _WINDOWS.get(window.lower(), "hann")
+    noverlap = int(nperseg * min(max(overlap_pct, 0.0), 95.0) / 100.0)
+    det = detrend if detrend in ("constant", "linear") else False
+    kw = dict(fs=fs, window=win, nperseg=nperseg, noverlap=noverlap, detrend=det, scaling="spectrum")
+    Ni, No = len(xs), len(ys)
+    f = None
+    Sxx = Sxy = Syy = None
+    for i in range(Ni):
+        for j in range(i, Ni):
+            f, v = sps.csd(xs[i], xs[j], **kw)
+            if Sxx is None:
+                Sxx = np.zeros((Ni, Ni, len(f)), complex)
+            Sxx[i, j] = v
+            Sxx[j, i] = np.conj(v)
+        for o in range(No):
+            f, v = sps.csd(xs[i], ys[o], **kw)
+            if Sxy is None:
+                Sxy = np.zeros((Ni, No, len(f)), complex)
+            Sxy[i, o] = v
+    Syy = np.stack([sps.welch(y, **kw)[1] for y in ys])
+    step = nperseg - noverlap
+    navg = 1 + max(0, (len(xs[0]) - nperseg) // step)
+    return f, Sxx, Sxy, Syy, navg
+
+
+def _curves(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
+    """Every FRF of the request on one frequency grid (before the band and the quantity are applied): the curves, their
+    coherence, and for each curve its response (row) and reference (column) for the modal matrix."""
     warnings: List[str] = []
-    try:
-        resp_chs = [get_channel(session_id, cid) for cid in p["responses"]]
-        exc = get_channel(session_id, p["excitation"]) if p.get("excitation") else None
-    except KeyError:
-        raise
+    exc_ids = [e for e in (p.get("excitations") or []) if e] or ([p["excitation"]] if p.get("excitation") else [])
+    resp_chs = [get_channel(session_id, cid) for cid in p["responses"]]
+    excs = [get_channel(session_id, e) for e in exc_ids]
     if not resp_chs:
         raise FrfError(msg("Escolha ao menos um canal de resposta.", "Choose at least one response channel."))
 
     estimator = str(p.get("estimator", "H1")).upper()
     mode = str(p.get("averaging", "welch"))
-    resp_type = str(p.get("response_type", "none"))
-    show_as = str(p.get("show_as", resp_type))
-    if resp_type == "none":
-        show_as = "none"
-    pre_conv = show_as != resp_type
-
-    time_resp = [c for c in resp_chs if c.kind == "time"]
+    time_resp = [c for c in resp_chs if c.kind == "time" and c.id not in exc_ids]
     frf_resp = [c for c in resp_chs if c.kind == "frf"]
-    results: List[Dict[str, Any]] = []
     df = None
     n_avg = 0
     hits = None
     exp_decay = 0.0
     coh_valid = True
-
     grid_f: Optional[np.ndarray] = None
     H_list: List[np.ndarray] = []
     C_list: List[Optional[np.ndarray]] = []
     names: List[Tuple[str, str]] = []
+    pairs: List[Tuple[str, str, str, str]] = []          # (row key, row name, ref key, ref name)
 
     if time_resp:
-        if exc is None or exc.kind != "time":
+        if not excs or any(e.kind != "time" for e in excs):
             raise FrfError(msg("Escolha um canal de excitação (um registro no tempo) para os canais de resposta.",
                                "Choose an excitation channel (a time record) for the response channels."))
-        fs = exc.fs
-        for c in time_resp:
+        fs = excs[0].fs
+        for c in time_resp + excs:
             if abs(c.fs - fs) > 1e-6 * fs:
                 raise FrfError(msg(f"'{c.name}' tem taxa de amostragem de {c.fs:g} Hz, mas a excitação tem {fs:g} Hz. "
                                    "Use registros com a mesma taxa de amostragem.",
                                    f"'{c.name}' has sample rate {c.fs:g} Hz but the excitation has {fs:g} Hz. "
                                    "Use records with the same sample rate."))
-        n = min([exc.n] + [c.n for c in time_resp])
+        n = min([e.n for e in excs] + [c.n for c in time_resp])
         if n < 64:
             raise FrfError(msg("Os registros são curtos demais. Use registros mais longos ou um bloco menor.",
                                "The records are too short. Use longer records or a shorter block."))
@@ -576,28 +604,63 @@ def analyse(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
             warnings.append(msg(f"O tamanho do bloco foi reduzido de {nperseg} para {n} amostras (o tamanho do registro).",
                                 f"The block length was reduced from {nperseg} to {n} samples (the record length)."))
             nperseg = n
-        x = exc.data[:n]
-        Sxx0 = None
-        for c in time_resp:
-            y = c.data[:n]
+        if len(excs) == 1:
+            exc = excs[0]
+            x = exc.data[:n]
+            for c in time_resp:
+                y = c.data[:n]
+                if mode == "impact":
+                    imp = p.get("impact") or {}
+                    f, Sxx, Syy, Sxy, navg, exp_decay = _impact_spectra(
+                        x, y, fs, nperseg, float(imp.get("trigger_pct", 20)), float(imp.get("pretrigger_pct", 5)),
+                        float(imp.get("force_ms", 8)), float(imp.get("exp_end_pct", 1)))
+                    hits = navg
+                else:
+                    f, Sxx, Syy, Sxy, navg = _welch_spectra(x, y, fs, nperseg, float(p.get("overlap", 50)),
+                                                             str(p.get("window", "hann")), str(p.get("detrend", "constant")))
+                n_avg = navg
+                if navg < 2:
+                    coh_valid = False
+                H_list.append(estimate(Sxx, Syy, Sxy, estimator))
+                C_list.append(coherence(Sxx, Syy, Sxy) if navg >= 2 else None)
+                grid_f = f
+                names.append((c.id, c.name))
+                pairs.append((c.id, c.name, exc.id, exc.name))
+        else:
+            # Several inputs (multi-reference): H1 = Syx Sxx^-1 at every frequency, multiple coherence per output
             if mode == "impact":
-                imp = p.get("impact") or {}
-                f, Sxx, Syy, Sxy, navg, exp_decay = _impact_spectra(
-                    x, y, fs, nperseg, float(imp.get("trigger_pct", 20)), float(imp.get("pretrigger_pct", 5)),
-                    float(imp.get("force_ms", 8)), float(imp.get("exp_end_pct", 1)))
-                hits = navg
-            else:
-                f, Sxx, Syy, Sxy, navg = _welch_spectra(x, y, fs, nperseg, float(p.get("overlap", 50)),
-                                                         str(p.get("window", "hann")), str(p.get("detrend", "constant")))
+                raise FrfError(msg("A média de impactos usa uma entrada só. Com mais de uma entrada use 'Aleatório / contínuo'.",
+                                   "Impact averaging takes one input. With more than one input use 'Random / continuous'."))
+            if estimator != "H1":
+                warnings.append(msg("Com mais de uma entrada o estimador é H1 (H2 e Hv valem para uma entrada).",
+                                    "With more than one input the estimator is H1 (H2 and Hv are for one input)."))
+                estimator = "H1"
+            f, Sxx, Sxy, Syy, navg = _mimo_spectra([e.data[:n] for e in excs], [c.data[:n] for c in time_resp], fs, nperseg,
+                                                   float(p.get("overlap", 50)), str(p.get("window", "hann")), str(p.get("detrend", "constant")))
             n_avg = navg
-            if navg < 2:
-                coh_valid = False
-            H = estimate(Sxx, Syy, Sxy, estimator)
-            C = coherence(Sxx, Syy, Sxy) if navg >= 2 else None
+            Ni = len(excs)
+            if navg < Ni + 1:
+                raise FrfError(msg(f"Com {Ni} entradas são precisas ao menos {Ni + 1} médias. Use um registro mais longo ou um bloco menor.",
+                                   f"With {Ni} inputs at least {Ni + 1} averages are needed. Use a longer record or a shorter block."))
+            A = np.moveaxis(Sxx, 2, 0)                                   # (Nf, Ni, Ni)
+            B = np.moveaxis(Sxy, 2, 0)                                   # (Nf, Ni, No)
+            band = f > 0
+            cond = np.linalg.cond(A[band]) if band.any() else np.array([1.0])
+            if np.nanmax(cond) > 1e3:
+                warnings.append(msg("As entradas estão muito correlacionadas em parte da faixa: as FRFs ali são pouco confiáveis. "
+                                    "Use excitações independentes (ruídos diferentes em cada excitador).",
+                                    "The inputs are strongly correlated in part of the range: the FRFs there are unreliable. "
+                                    "Use independent excitations (different noise in each shaker)."))
+            Hm = np.linalg.solve(A + 1e-300 * np.eye(Ni)[None], B)      # (Nf, Ni, No)
+            for o, c in enumerate(time_resp):
+                gam = np.real(np.sum(np.conj(B[:, :, o]) * Hm[:, :, o], axis=1)) / np.maximum(Syy[o], 1e-300)
+                gam = np.clip(gam, 0.0, 1.0)
+                for i, e in enumerate(excs):
+                    H_list.append(Hm[:, i, o])
+                    C_list.append(gam)
+                    names.append((f"{c.id}|{e.id}", f"{c.name} ← {e.name}"))
+                    pairs.append((c.id, c.name, e.id, e.name))
             grid_f = f
-            H_list.append(H)
-            C_list.append(C)
-            names.append((c.id, c.name))
         df = float(grid_f[1] - grid_f[0])
         if not coh_valid:
             warnings.append(msg("Só uma média: a coerência não pode ser estimada. Use um registro mais longo, um bloco mais curto "
@@ -620,20 +683,41 @@ def analyse(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
         H_list.append(H)
         C_list.append(None)
         names.append((c.id, c.name))
+        row = c.node or c.id
+        pairs.append((row, c.name.split(" ← ")[0], c.ref or "ref", c.ref or "ref"))
     if f_all is None:
         raise FrfError(msg("Não há nada para analisar. Carregue um arquivo e marque a entrada e ao menos uma saída.",
                            "Nothing to analyse. Load a file and mark the input and at least one output."))
     if df is None:
         df = float(f_all[1] - f_all[0]) if len(f_all) > 1 else 1.0
+    return {"f_all": f_all, "H": H_list, "C": C_list, "names": names, "pairs": pairs, "df": df, "n_avg": n_avg,
+            "coh_valid": coh_valid, "exp_decay": exp_decay, "warnings": warnings, "estimator": estimator, "mode": mode,
+            "channels": {c.id: c for c in resp_chs + excs}}
 
+
+def _band(cv: Dict[str, Any], p: Dict[str, Any]) -> Tuple[np.ndarray, float, float]:
+    f_all = cv["f_all"]
     fmax_nyq = float(f_all[-1])
     fmin = max(float(p.get("fmin", 0) or 0), 0.0)
-    fmax = float(p.get("fmax") or fmax_nyq)
-    fmax = min(fmax, fmax_nyq)
+    fmax = min(float(p.get("fmax") or fmax_nyq), fmax_nyq)
     keep = (f_all > 0) & (f_all >= fmin) & (f_all <= fmax)
     if keep.sum() < 8:
         raise FrfError(msg("A faixa de frequência é estreita demais para esta resolução em frequência. Amplie a faixa ou aumente o bloco.",
                            "The frequency range is too narrow for this frequency resolution. Widen the range or use a longer block."))
+    return keep, fmin, fmax
+
+
+def analyse(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
+    """Compute FRFs (and optionally modes) from stored channels. `p` is the request body (see the router)."""
+    cv = _curves(session_id, p)
+    warnings: List[str] = cv["warnings"]
+    resp_type = str(p.get("response_type", "none"))
+    show_as = str(p.get("show_as", resp_type))
+    if resp_type == "none":
+        show_as = "none"
+    f_all, H_list, C_list, names = cv["f_all"], cv["H"], cv["C"], cv["names"]
+    coh_valid, exp_decay, df = cv["coh_valid"], cv["exp_decay"], cv["df"]
+    keep, fmin, fmax = _band(cv, p)
     f = f_all[keep]
 
     unwrap = bool(p.get("unwrap", False))
@@ -642,6 +726,7 @@ def analyse(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
         if resp_type != "none" else H_show
     coh_arr = np.array([c[keep] for c in C_list if c is not None]) if all(c is not None for c in C_list) and C_list else None
 
+    results: List[Dict[str, Any]] = []
     for i, (cid, name) in enumerate(names):
         h = H_show[i]
         mag = 20 * np.log10(np.maximum(np.abs(h), 1e-300))
@@ -660,9 +745,9 @@ def analyse(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
     out: Dict[str, Any] = {
         "freqs": np.round(f, 4).tolist(),
         "responses": results,
-        "estimator": estimator,
-        "averaging": mode,
-        "n_averages": int(n_avg),
+        "estimator": cv["estimator"],
+        "averaging": cv["mode"],
+        "n_averages": int(cv["n_avg"]),
         "df_hz": round(df, 6),
         "coherence_valid": coh_valid,
         "quantity": _res_label(show_as),
@@ -687,3 +772,185 @@ def analyse(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
                 "Response type is 'Not specified', so damping uses the FRF as it is. "
                 "Pick acceleration, velocity or displacement for best damping estimates."))
     return out
+
+
+# ── MDOF modal analysis (issue #50): processing/modal.py on the FRF matrix ────────────────────────────────────────────
+
+MAX_MODAL_ORDER = 80          # pLSCF model order
+MAX_MODAL_LINES = 4000        # spectral lines used by the fit (a finer FRF is thinned evenly)
+MAX_MODAL_ROWS = 64
+MAX_MODAL_REFS = 8
+
+
+def _matrix(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
+    """The FRF matrix (No, Ni, Nf) in the chosen band as receptance (when the response quantity is known), with its row
+    and reference labels."""
+    cv = _curves(session_id, p)
+    keep, fmin, fmax = _band(cv, p)
+    resp_type = str(p.get("response_type", "none"))
+    f = cv["f_all"][keep]
+    rows: List[Tuple[str, str]] = []
+    refs: List[Tuple[str, str]] = []
+    for rk, rn, ck, cn in cv["pairs"]:
+        if rk not in [r[0] for r in rows]:
+            rows.append((rk, rn))
+        if ck not in [c[0] for c in refs]:
+            refs.append((ck, cn))
+    if len(rows) > MAX_MODAL_ROWS or len(refs) > MAX_MODAL_REFS:
+        raise FrfError(msg(f"A análise modal aceita até {MAX_MODAL_ROWS} respostas e {MAX_MODAL_REFS} referências. Escolha menos canais.",
+                           f"Modal analysis takes up to {MAX_MODAL_ROWS} responses and {MAX_MODAL_REFS} references. Choose fewer channels."))
+    H = np.full((len(rows), len(refs), len(f)), np.nan + 0j)
+    rindex = {r[0]: k for k, r in enumerate(rows)}
+    cindex = {c[0]: k for k, c in enumerate(refs)}
+    for (rk, _, ck, _), Hc in zip(cv["pairs"], cv["H"]):
+        H[rindex[rk], cindex[ck]] = _convert(Hc, cv["f_all"], resp_type, "displacement")[keep] if resp_type != "none" else Hc[keep]
+    if np.isnan(H.real).any():
+        raise FrfError(msg("A matriz de FRFs está incompleta: cada resposta precisa de uma FRF para cada referência. "
+                           "Marque as mesmas respostas para todas as referências.",
+                           "The FRF matrix is incomplete: every response needs an FRF for every reference. "
+                           "Mark the same responses for every reference."))
+    nodes = []
+    for k, (rk, rn) in enumerate(rows):
+        ch = cv["channels"].get(rk)
+        nodes.append(ch.node if ch is not None and ch.node else (rk if ":" in rk else ""))
+    return {"f": f, "H": H, "rows": rows, "refs": refs, "nodes": nodes, "exp_decay": cv["exp_decay"],
+            "warnings": cv["warnings"], "resp_type": resp_type, "fmin": fmin, "fmax": fmax}
+
+
+def _thin(f: np.ndarray, H: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+    step = int(np.ceil(len(f) / MAX_MODAL_LINES))
+    return (f[::step], H[:, :, ::step]) if step > 1 else (f, H)
+
+
+def modal_stabilization(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
+    from processing import modal as md
+    mx = _matrix(session_id, p)
+    m = p.get("modal") or {}
+    max_order = int(min(max(int(m.get("max_order", 32)), 2), MAX_MODAL_ORDER))
+    f, H = _thin(mx["f"], mx["H"])
+    st = md.stabilization(f, H, max_order)
+    k = mx["exp_decay"]
+    if k > 0:                      # undo the damping the exponential window added: lambda_re + k
+        for o in st["orders"]:
+            lam = np.array(o["lambda_re"]) + k + 1j * np.array(o["lambda_im"])
+            fn, z = md.fn_zeta(lam)
+            o["zeta"] = [float(v) for v in z]
+            o["fn_hz"] = [float(v) for v in fn]
+            o["lambda_re"] = [float(v) for v in lam.real]
+    mif = np.sum(np.abs(mx["H"]) ** 2, axis=(0, 1))
+    warnings = list(mx["warnings"])
+    if mx["resp_type"] == "none":
+        warnings.append(msg("O tipo de resposta é 'Não especificado': as formas modais usam a FRF como ela está. Escolha "
+                            "aceleração, velocidade ou deslocamento para ajustar sobre a receptância.",
+                            "Response type is 'Not specified': the mode shapes use the FRF as it is. Pick acceleration, "
+                            "velocity or displacement to fit on the receptance."))
+    return {
+        "orders": st["orders"], "suggested": md.suggest(st["orders"]), "max_order": max_order,
+        "n_inputs": st["n_inputs"], "n_outputs": st["n_outputs"],
+        "freqs": np.round(mx["f"], 4).tolist(), "indicator_db": np.round(10 * np.log10(np.maximum(mif, 1e-300)), 3).tolist(),
+        "rows": [r[1] for r in mx["rows"]], "refs": [c[1] for c in mx["refs"]],
+        "exp_decay_rate": round(k, 4), "lines_used": int(len(f)), "warnings": warnings,
+    }
+
+
+def modal_fit(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
+    from processing import modal as md
+    mx = _matrix(session_id, p)
+    poles = (p.get("modal") or {}).get("poles") or []
+    if not poles:
+        raise FrfError(msg("Escolha ao menos um polo no diagrama de estabilização.", "Choose at least one pole in the stabilization diagram."))
+    k = mx["exp_decay"]
+    # the fit runs on the windowed FRFs, so it uses the poles as they are there (lambda_re - k)
+    lam = np.array([complex(float(q["lambda_re"]) - k, float(q["lambda_im"])) for q in poles])
+    mm = md.modal_model(mx["f"], mx["H"], lam)
+    lam_true = mm["lambda"] + k
+    fn, z = md.fn_zeta(lam_true)
+    No, Ni = mx["H"].shape[:2]
+    db = lambda a: np.round(20 * np.log10(np.maximum(np.abs(a), 1e-300)), 3).tolist()
+    curves = [{"row": mx["rows"][o][1], "ref": mx["refs"][i][1], "measured_db": db(mx["H"][o, i]), "synth_db": db(mm["synth"][o, i]),
+               "error_pct": round(float(mm["fit_error"][o, i]) * 100, 2)} for o in range(No) for i in range(Ni)]
+    modes = []
+    for m in range(len(lam_true)):
+        psi = mm["psi"][:, m]
+        modes.append({
+            "fn_hz": float(fn[m]), "zeta": float(z[m]), "lambda_re": float(lam_true[m].real), "lambda_im": float(lam_true[m].imag),
+            "mpc": round(float(mm["mpc"][m]), 4),
+            "shape_mag": [round(float(v), 5) for v in np.abs(psi)],
+            "shape_phase_deg": [round(float(v), 2) for v in np.degrees(np.angle(psi))],
+            "shape_re": [float(f"{v:.6g}") for v in psi.real], "shape_im": [float(f"{v:.6g}") for v in psi.imag],
+            "participation": [[float(f"{v.real:.6g}"), float(f"{v.imag:.6g}")] for v in mm["participation"][:, m]],
+        })
+    return {"modes": modes, "automac": np.round(mm["automac"], 4).tolist(), "rows": [r[1] for r in mx["rows"]],
+            "refs": [c[1] for c in mx["refs"]], "nodes": mx["nodes"], "freqs": np.round(mx["f"], 4).tolist(), "curves": curves,
+            "warnings": mx["warnings"]}
+
+
+def _node_dir(label: str, k: int, base: int = 1) -> Tuple[int, int]:
+    """'12:3' or '12:-3' -> (12, 3); anything else -> (base + k, 3)."""
+    try:
+        n, d = label.split(":")
+        return int(float(n)), int(float(d))
+    except (ValueError, AttributeError):
+        return base + k, 3
+
+
+def export_uff(session_id: str, p: Dict[str, Any]) -> bytes:
+    """UFF file: dataset 58 for every FRF of the matrix (as shown: accelerance, mobility or receptance) and, when poles are
+    given, dataset 55 with the complex mode shapes. Points without a UFF node (WAV and CSV channels) are numbered 1, 2,
+    ... in +Z; references without one 1001, 1002, ... in +Z."""
+    import pyuff
+    from processing import modal as md
+    mx = _matrix(session_id, p)
+    resp_type = str(p.get("response_type", "none"))
+    show_as = str(p.get("show_as", resp_type)) if resp_type != "none" else "none"
+    f = mx["f"]
+    rows = [_node_dir(mx["nodes"][k] or r[0], k) for k, r in enumerate(mx["rows"])]
+    refs = [_node_dir(c[0], k, 1001) for k, c in enumerate(mx["refs"])]
+    sets: List[Dict[str, Any]] = []
+    unit = {"acceleration": "m/s2/N", "velocity": "m/s/N", "displacement": "m/N"}.get(show_as, "")
+    _UFF58 = dict(abscissa_spec_data_type=18, ordinate_spec_data_type={"acceleration": 12, "velocity": 11, "displacement": 8}.get(show_as, 0),
+                  orddenom_spec_data_type=13, z_axis_spec_data_type=0, orddenom_axis_units_lab="N", z_axis_axis_units_lab="",
+                  spec_data_type=1)
+    for pre in ("abscissa", "ordinate", "orddenom", "z_axis"):
+        for u in ("len", "force", "temp"):
+            _UFF58[f"{pre}_{u}_unit_exp"] = 0
+    for o, (rn, rd) in enumerate(rows):
+        for i, (cn, cd) in enumerate(refs):
+            H = mx["H"][o, i]
+            if resp_type != "none":
+                H = _convert(H, f, "displacement", show_as)
+            ds = pyuff.prepare_58(
+                binary=0, func_type=4, rsp_node=rn, rsp_dir=rd, ref_node=cn, ref_dir=cd, data=np.asarray(H, dtype=complex),
+                x=np.asarray(f, dtype=float), id1=f"{mx['rows'][o][1]} / {mx['refs'][i][1]}"[:80], id2="PySQA Web",
+                ord_data_type=6, ordinate_axis_units_lab=unit, abscissa_axis_units_lab="Hz", **_UFF58)
+            sets.append(ds)
+    poles = (p.get("modal") or {}).get("poles") or []
+    if poles:
+        k = mx["exp_decay"]
+        lam = np.array([complex(float(q["lambda_re"]) - k, float(q["lambda_im"])) for q in poles])
+        mm = md.modal_model(f, mx["H"], lam)
+        nodes = sorted({n for n, _ in rows})
+        for m in range(len(mm["lambda"])):
+            r = {n: [0j, 0j, 0j] for n in nodes}
+            for o, (rn, rd) in enumerate(rows):
+                if 1 <= abs(rd) <= 3:
+                    r[rn][abs(rd) - 1] = mm["psi"][o, m] * (1 if rd > 0 else -1)
+            lt = mm["lambda"][m] + k
+            sets.append(pyuff.prepare_55(
+                id1=f"Mode {m + 1}", id2="PySQA Web pLSCF + LSFD", model_type=1, analysis_type=3, data_ch=2,
+                spec_data_type=8, data_type=5, n_data_per_node=3, node_nums=np.array(nodes),
+                r1=np.array([r[n][0] for n in nodes]), r2=np.array([r[n][1] for n in nodes]), r3=np.array([r[n][2] for n in nodes]),
+                load_case=1, mode_n=m + 1, eig=complex(lt), modal_a=0j, modal_b=0j))
+    fd, path = tempfile.mkstemp(suffix=".uff")
+    os.close(fd)
+    try:
+        os.remove(path)
+        uf = pyuff.UFF(path)
+        uf.write_sets(sets, mode="add")
+        with open(path, "rb") as fh:
+            return fh.read()
+    finally:
+        try:
+            os.remove(path)
+        except OSError:
+            pass

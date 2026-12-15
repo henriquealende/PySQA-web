@@ -6,7 +6,9 @@ import { newClientId } from '../api/http'
 import { messageOf } from '../api/errors'
 import {
   computeFrf, FrfChannel, FrfExpiredError, FrfParams, FrfResult, loadFrfFiles, removeFrfFile,
+  modalFit, modalStabilization, modalUff, ModalFit, ModalPole, ModalStab,
 } from '../api/frfApi'
+import { togglePole } from '../utils/modal'
 
 export const DEFAULT_PARAMS: FrfParams = {
   estimator: 'H1',
@@ -29,7 +31,8 @@ interface LoadedFile { id: string; name: string; file: File }
 interface FrfState {
   files: LoadedFile[]
   channels: FrfChannel[]
-  excitation: string | null
+  /** Inputs (forces). One is the usual case; several make a multi-reference (MIMO H1) estimate. */
+  excitations: string[]
   responses: string[]
   params: FrfParams
   csvFs: string
@@ -37,23 +40,48 @@ interface FrfState {
   busy: boolean
   loading: boolean
   error: string
+  /** MDOF modal analysis (#50): the stabilization diagram, the poles chosen in it and their fit. */
+  modal: { maxOrder: number; stab: ModalStab | null; picked: ModalPole[]; fit: ModalFit | null; busy: boolean; fitting: boolean; error: string }
 
   addFiles: (list: File[]) => Promise<void>
   removeFile: (id: string) => void
-  setExcitation: (id: string | null) => void
+  toggleExcitation: (id: string) => void
   toggleResponse: (id: string) => void
   setParams: (p: Partial<FrfParams>) => void
   setImpact: (p: Partial<FrfParams['impact']>) => void
   setModes: (p: Partial<FrfParams['modes']>) => void
   setCsvFs: (v: string) => void
   compute: () => Promise<void>
+  setMaxOrder: (n: number) => void
+  runStabilization: () => Promise<void>
+  pickPole: (p: ModalPole) => void
+  setPicked: (p: ModalPole[]) => void
+  runFit: () => Promise<void>
+  exportUff: () => Promise<Blob>
 }
 
+const MODAL0 = { maxOrder: 32, stab: null, picked: [], fit: null, busy: false, fitting: false, error: '' }
+
 let ctrl: AbortController | null = null
+let mctrl: AbortController | null = null
+let fctrl: AbortController | null = null
+
+/** Runs a request; when the server lost the records, puts them back from the files kept in this browser and asks again. */
+async function withReload<R>(run: () => Promise<R>): Promise<R> {
+  try {
+    return await run()
+  } catch (e) {
+    if (!(e instanceof FrfExpiredError)) throw e
+    const s = useFrfStore.getState()
+    const fs = parseFloat(s.csvFs)
+    await loadFrfFiles(useStore.getState().sessionId, s.files.map((f) => ({ id: f.id, file: f.file })), fs > 0 ? fs : undefined)
+    return run()
+  }
+}
 
 export const useFrfStore = create<FrfState>((set, get) => ({
-  files: [], channels: [], excitation: null, responses: [], params: DEFAULT_PARAMS,
-  csvFs: '', result: null, busy: false, loading: false, error: '',
+  files: [], channels: [], excitations: [], responses: [], params: DEFAULT_PARAMS,
+  csvFs: '', result: null, busy: false, loading: false, error: '', modal: MODAL0,
 
   addFiles: async (list) => {
     const sessionId = useStore.getState().sessionId
@@ -67,15 +95,15 @@ export const useFrfStore = create<FrfState>((set, get) => ({
       set((s) => {
         const allCh = [...s.channels, ...channels]
         const time = allCh.filter((c) => c.kind === 'time')
-        let { excitation, responses } = s
+        let { excitations, responses } = s
         // The common case of one force and one response record needs no clicking
-        if (!excitation && responses.length === 0 && time.length === 2) {
-          excitation = time[0].id
+        if (!excitations.length && responses.length === 0 && time.length === 2) {
+          excitations = [time[0].id]
           responses = [time[1].id]
         }
         const frfs = channels.filter((c) => c.kind === 'frf').map((c) => c.id)
         return {
-          files: [...s.files, ...okFiles], channels: allCh, excitation,
+          files: [...s.files, ...okFiles], channels: allCh, excitations,
           responses: [...new Set([...responses, ...frfs])],
         }
       })
@@ -94,17 +122,20 @@ export const useFrfStore = create<FrfState>((set, get) => ({
       return {
         files: s.files.filter((f) => f.id !== id),
         channels: s.channels.filter((c) => !gone(c.id)),
-        excitation: s.excitation && gone(s.excitation) ? null : s.excitation,
+        excitations: s.excitations.filter((e) => !gone(e)),
         responses: s.responses.filter((r) => !gone(r)),
         result: null,
+        modal: { ...s.modal, stab: null, fit: null, picked: [] },
       }
     })
   },
 
-  setExcitation: (id) => set((s) => ({ excitation: id, responses: id ? s.responses.filter((r) => r !== id) : s.responses })),
+  toggleExcitation: (id) => set((s) => (s.excitations.includes(id)
+    ? { excitations: s.excitations.filter((e) => e !== id) }
+    : { excitations: [...s.excitations, id], responses: s.responses.filter((r) => r !== id) })),
   toggleResponse: (id) => set((s) => ({
     responses: s.responses.includes(id) ? s.responses.filter((r) => r !== id) : [...s.responses, id],
-    excitation: s.excitation === id ? null : s.excitation,
+    excitations: s.excitations.filter((e) => e !== id),
   })),
   setParams: (p) => set((s) => ({ params: { ...s.params, ...p } })),
   setImpact: (p) => set((s) => ({ params: { ...s.params, impact: { ...s.params.impact, ...p } } })),
@@ -112,24 +143,14 @@ export const useFrfStore = create<FrfState>((set, get) => ({
   setCsvFs: (v) => set({ csvFs: v }),
 
   compute: async () => {
-    const { excitation, responses, params, files } = get()
+    const { excitations, responses, params } = get()
     ctrl?.abort()
     const mine = new AbortController()
     ctrl = mine
     const sessionId = useStore.getState().sessionId
     set({ busy: true, error: '' })
-    const run = () => computeFrf(sessionId, excitation, responses, params, mine.signal)
     try {
-      let result: FrfResult
-      try {
-        result = await run()
-      } catch (e) {
-        if (!(e instanceof FrfExpiredError)) throw e
-        // The server lost the records: put them back from the files kept in this browser, then ask again
-        const fs = parseFloat(get().csvFs)
-        await loadFrfFiles(sessionId, files.map((f) => ({ id: f.id, file: f.file })), fs > 0 ? fs : undefined)
-        result = await run()
-      }
+      const result: FrfResult = await withReload(() => computeFrf(sessionId, excitations, responses, params, mine.signal))
       if (mine.signal.aborted) return
       set({ result, busy: false })
     } catch (e: any) {
@@ -138,5 +159,56 @@ export const useFrfStore = create<FrfState>((set, get) => ({
     } finally {
       if (ctrl === mine) ctrl = null
     }
+  },
+
+  setMaxOrder: (n) => set((s) => ({ modal: { ...s.modal, maxOrder: Math.max(4, Math.min(80, Math.round(n))) } })),
+
+  runStabilization: async () => {
+    const { excitations, responses, params, modal } = get()
+    mctrl?.abort()
+    const mine = new AbortController()
+    mctrl = mine
+    const sessionId = useStore.getState().sessionId
+    set((s) => ({ modal: { ...s.modal, busy: true, error: '' } }))
+    try {
+      const stab = await withReload(() => modalStabilization(sessionId, excitations, responses, params, modal.maxOrder, mine.signal))
+      if (mine.signal.aborted) return
+      // a new diagram starts from the poles it suggests; the fit follows them
+      set((s) => ({ modal: { ...s.modal, stab, picked: stab.suggested, fit: null, busy: false } }))
+    } catch (e: any) {
+      if (e?.name === 'AbortError') return
+      set((s) => ({ modal: { ...s.modal, busy: false, stab: null, fit: null, error: messageOf(e) } }))
+    } finally {
+      if (mctrl === mine) mctrl = null
+    }
+  },
+
+  pickPole: (p) => set((s) => ({ modal: { ...s.modal, picked: togglePole(s.modal.picked, p) } })),
+  setPicked: (p) => set((s) => ({ modal: { ...s.modal, picked: p } })),
+
+  runFit: async () => {
+    const { excitations, responses, params, modal } = get()
+    fctrl?.abort()
+    if (!modal.picked.length) { set((s) => ({ modal: { ...s.modal, fit: null } })); return }
+    const mine = new AbortController()
+    fctrl = mine
+    const sessionId = useStore.getState().sessionId
+    set((s) => ({ modal: { ...s.modal, fitting: true, error: '' } }))
+    try {
+      const fit = await withReload(() => modalFit(sessionId, excitations, responses, params, { maxOrder: modal.maxOrder, poles: modal.picked }, mine.signal))
+      if (mine.signal.aborted) return
+      set((s) => ({ modal: { ...s.modal, fit, fitting: false } }))
+    } catch (e: any) {
+      if (e?.name === 'AbortError') return
+      set((s) => ({ modal: { ...s.modal, fitting: false, fit: null, error: messageOf(e) } }))
+    } finally {
+      if (fctrl === mine) fctrl = null
+    }
+  },
+
+  exportUff: async () => {
+    const { excitations, responses, params, modal } = get()
+    const sessionId = useStore.getState().sessionId
+    return withReload(() => modalUff(sessionId, excitations, responses, params, { maxOrder: modal.maxOrder, poles: modal.picked }))
   },
 }))
