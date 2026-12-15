@@ -86,6 +86,18 @@ dialog or blocking task is on screen; the graduation cap `TourButton` in both he
 in `locales/*/tours.ts`. **A new tool page gets a tour there.** Playwright checks of a page must set `pysqa.tours` to `{"off":true}` first or
 close the deck.
 
+## Learning paths (#118)
+
+Documentation > Learning paths (`/docs/trilhas`, `pages/Docs/TrailsDoc.tsx`; also a button on the empty Post-Processing page). Paths are
+data in `utils/trails.ts` (pure, PT/EN texts inline like the glossary): each step has a `check` read from the store (files of a site
+sound open, calibrated, view, metric on screen, compared, Δ, a Batch run), an optional `action` for *Do it for me* (`api/trailActions.ts`,
+the same calls as the buttons; a sound already open is reused) and optional questions (`quiz`, the first answer counts, explained).
+The panel `components/TrailPanel.tsx` (once in `Layout`, not modal; folded on phones) keeps a step ticked once seen done
+(`store/useTrails.ts`, localStorage `pysqa.trails`); tours stay closed while a path runs. Sounds are named by their served file names
+(`soundFiles`). `dev-tests/test_trails.js` follows every path with *Do it for me* on a simulated store and checks sounds, metrics,
+glossary ids, texts and the banned words. Texts `trail.*` in `locales/*/trails.ts`. **A new path step needs a check the site can see**
+(or `manual`).
+
 ## Home page and header (#65)
 
 `/` is `pages/Home/HomePage.tsx` (lazy; `Start` in `App.tsx` sends the first page of a visit to Post-Processing when Settings say so). Cards, steps and quantities are data in `pages/Home/content.ts`; `Art.tsx` draws SVG placeholders until real screenshots (`image` field, `public/home/`). `components/AppHeader.tsx` (tablet/desktop; phones keep their top bar) reads `components/pageInfo.ts` (one entry per page: label, `hdr.desc.*`, documentation link): **a new page goes there and in the side menu**. Settings live in `store/usePrefs.ts` (`html[data-motion=reduce]` stops decorative animation, rules in `index.css`). Texts in `locales/*/home.ts`. `dev-tests/test_home.js` checks routes, doc anchors, reference sounds and keys.

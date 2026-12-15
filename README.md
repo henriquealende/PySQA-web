@@ -478,6 +478,7 @@ PySQA web/
 | Error messages and empty screens that say the next step | Done |
 | A tip on every button: on hover, and on a long touch on phones and tablets | Done |
 | Tutorial cards the first time each tool is opened (what it does, its steps), opened again from the header | Done (graduation cap in the header; Settings) |
+| Learning paths for students: guided analyses with self-checking steps, *Do it for me* and explained questions | Done (Documentation > Learning paths; three paths) |
 | Filters (HP / LP / BP / Notch) | Done |
 | Time windowing | Done |
 | Analyse only a section of a file (drag on the waveform or type the limits) | Done |

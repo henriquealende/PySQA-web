@@ -11,6 +11,7 @@ import LanguageSwitch from './LanguageSwitch'
 import AppHeader from './AppHeader'
 import { EventLogButton, EventLogHost } from './EventLog'
 import TourHost from './TourHost'
+import TrailPanel from './TrailPanel'
 import TouchTips from './TouchTips'
 import { TourButton } from './TourButton'
 import { pageFor } from './pageInfo'
@@ -210,6 +211,7 @@ export default function Layout() {
       <BusyOverlay />
       <EventLogHost />
       <TourHost />
+      <TrailPanel />
       <TouchTips />
     </div>
   )

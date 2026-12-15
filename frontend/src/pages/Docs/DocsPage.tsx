@@ -22,12 +22,14 @@ const JuryDoc = lazy(() => import('./JuryDoc'))
 const JuryDocEn = lazy(() => import('./JuryDocEn'))
 const GlossaryDoc = lazy(() => import('./GlossaryDoc'))
 const ExamplesDoc = lazy(() => import('./ExamplesDoc'))
+const TrailsDoc = lazy(() => import('./TrailsDoc'))
 const ValidationDoc = lazy(() => import('./ValidationDoc'))     // loads validation.json (a separate chunk) when opened
 
 const PAGES = [
   { key: 'sobre',            label: 'docs.about',       ready: true },
   { key: 'glossario',        label: 'docs.glossary',    ready: true },
   { key: 'exemplos',         label: 'docs.examples',    ready: true },
+  { key: 'trilhas',          label: 'docs.trails',      ready: true },
   { key: 'data-acquisition', label: 'nav.dataAcq',      ready: true },
   { key: 'post-processing',  label: 'nav.postProc',     ready: true },
   { key: 'system-analysis',  label: 'nav.sysAnalysis',  ready: true },
@@ -50,6 +52,10 @@ const TOCS: Record<string, Record<'pt' | 'en', { id: string; title: string }[]>>
   'exemplos': {
     pt: [{ id: 'como-usar', title: 'Como usar' }, { id: 'banco', title: 'Banco de sons' }],
     en: [{ id: 'como-usar', title: 'How to use it' }, { id: 'banco', title: 'Sound bank' }],
+  },
+  'trilhas': {
+    pt: [{ id: 'como-funciona', title: 'Como funciona' }, { id: 'trilhas', title: 'Trilhas' }],
+    en: [{ id: 'como-funciona', title: 'How it works' }, { id: 'trilhas', title: 'Paths' }],
   },
 }
 
@@ -138,6 +144,7 @@ export default function DocsPage() {
     : page === 'validacao' ? <ValidationDoc />
     : page === 'glossario' ? <GlossaryDoc />
     : page === 'exemplos' ? <ExamplesDoc />
+    : page === 'trilhas' ? <TrailsDoc />
     : (en ? <PostProcessingDocEn /> : <PostProcessingDoc />)
 
   return (

@@ -7,6 +7,7 @@ import { useEffect } from 'react'
 import { useLocation } from 'react-router'
 import { useTours } from '../store/useTours'
 import { useBusy } from '../store/useBusy'
+import { useTrails } from '../store/useTrails'
 import { tourForPath } from '../utils/tours'
 import TourCards from './TourCards'
 
@@ -27,6 +28,7 @@ export default function TourHost() {
 
   useEffect(() => {
     if (!id || !useTours.getState().wants(id)) return
+    if (useTrails.getState().active) return            // a learning path is guiding the student already (#118)
     const started = Date.now()
     let timer = window.setTimeout(function attempt() {
       if (!useTours.getState().wants(id)) return
