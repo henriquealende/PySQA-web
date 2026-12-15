@@ -10,6 +10,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **Audio Preparation chain as a file, and straight to Post-Processing** (#31): *Save chain* / *Open chain* write and read a
+  JSON with every block (`utils/auralChain.ts`: uploaded files by name, the synthetic room by its parameters, values clamped to
+  the server's ranges, missing files listed); the browser keeps the last chain (`pysqa.auralChain`). The result panel is back
+  with *Open in Post-Processing*; a file rendered with a level arrives calibrated at the ear (full scale = L_FS, so
+  `calibration_pa = √2·20 µPa·10^(L_FS/20)`), and the calibration survives a reload (`/audio/list` returns it). `test_aural_chain.js`
 - **Learning paths for students** (#118): Documentation > Learning paths has three guided analyses (*First analysis*, *Sensations
   of sound*, *Compare products*) on the site's reference and example sounds. A panel in a corner follows the student on the real
   pages: each step ticks itself when the site sees it done, *Do it for me* does it (open, calibrate from the calibrator,

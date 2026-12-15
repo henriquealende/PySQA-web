@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { AlertTriangle, Check, ChevronDown, ChevronUp, Download, ExternalLink, Headphones, SlidersHorizontal, Trash2, Upload, Wand2 } from 'lucide-react'
+import { AlertTriangle, Check, ChevronDown, ChevronUp, Download, ExternalLink, Headphones, SlidersHorizontal, Trash2, Upload, Wand2, X } from 'lucide-react'
 import clsx from 'clsx'
 import FileDropzone from '../../components/FileDropzone'
 import ImportCallout from '../../components/ImportCallout'
@@ -22,11 +22,17 @@ import HeadphoneSection from './HeadphoneSection'
 import LevelSection from './LevelSection'
 import NoiseSection from './NoiseSection'
 import ScenesBar from './ScenesBar'
+import ChainMenu from './ChainMenu'
+import { applyChain, currentChain, storeChain, storedChain } from './chainIO'
+import { isDefault, parseChainFile } from '../../utils/auralChain'
 import { AUDIO_EXT_RE } from '../../utils/audioFormats'
 import { filesDetail, useBusyWhile } from '../../store/useBusy'
 import { messageOf } from '../../api/errors'
 
 const STEPS: StepId[] = ['environment', 'hrtf', 'noise', 'headphone', 'level']
+
+// the chain kept in this browser is put back once per visit of the site, after the server's files are known (#31)
+let restoreTried = false
 
 /** "Sennheiser HD600" from a library id such as lib:sbaf:cEAR32:Sennheiser-HD600 */
 const libName = (id: string) => id.split(':').slice(3).join(':').replace(/-/g, ' ')
@@ -77,8 +83,8 @@ export default function AuralizationPage() {
   const locale = useLocale()
   const fmt = (n: number, d = 1) => n.toLocaleString(locale, { minimumFractionDigits: d, maximumFractionDigits: d })
   const navigate = useNavigate()
-  const { sessionId, files, addFiles, selectFile, calibrations } = useStore()
-  const { step, setStep, sourceId, scene, hrtf, env, noise, headphone, level, assets, lastRender, setSource, setHrtf, setEnv, setHeadphone, setAssets, setLastRender } = useAuralStore()
+  const { sessionId, files, addFiles, selectFile, calibrations, setCalibration } = useStore()
+  const { step, setStep, sourceId, scene, hrtf, env, noise, headphone, level, synth, synthAssetId, assets, lastRender, setSource, setHrtf, setEnv, setHeadphone, setAssets, setLastRender } = useAuralStore()
   // keeping the level of a recording needs the calibration of the microphone; without it there is nothing to keep
   const calibrated = sourceId != null && calibrations[sourceId] != null
   const lvEff = useMemo(() => (level.mode === 'source' && !calibrated ? NO_LEVEL : level), [level, calibrated])
@@ -117,10 +123,25 @@ export default function AuralizationPage() {
       if (hrtf.asset !== SPHERE_ID && !list.some((a) => a.asset_id === hrtf.asset)) setHrtf({ asset: SPHERE_ID })
       if (env.asset && !list.some((a) => a.asset_id === env.asset)) setEnv({ type: 'none', asset: null })
       if (headphone.asset && !headphone.asset.startsWith('lib:') && !list.some((a) => a.asset_id === headphone.asset)) setHeadphone({ mode: 'off', asset: null })
+      if (restoreTried) return
+      restoreTried = true
+      const raw = storedChain()
+      const kept = raw ? parseChainFile(raw) : null
+      if (!kept?.ok || !isDefault(currentChain())) return
+      void fetchCatalog().catch(() => null).then((cat) => {
+        const name = cat?.scenes?.find((sc) => sc.id === kept.chain.scene)?.name[lang] ?? t('aur.chain.synthName')
+        return applyChain(kept.chain, sessionId, fs, name)
+      }).then((missing) => toast.info(missing.length ? t('aur.chain.missing', { list: missing.join(', ') }) : t('aur.chain.restored')))
+        .catch(() => undefined)
     })
     void fetchCatalog().then(setCatalog).catch(() => undefined)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId])
+
+  // every change of the chain is kept in this browser (once the kept one was put back)
+  useEffect(() => {
+    if (restoreTried) storeChain(currentChain())
+  }, [hrtf, env, noise, headphone, level, synth, synthAssetId, scene, assets])
 
   // Response of the ears: cheap, so it follows every change
   useEffect(() => {
@@ -187,6 +208,7 @@ export default function AuralizationPage() {
     try {
       const r = await renderToSession(sessionId, sourceId, hrtf, envEff, noise, hpEff, lvEff)
       addFiles([r])
+      if (r.calibration) setCalibration(r.audio_id, r.calibration.sensitivity_mv_pa, r.calibration.fs_voltage)   // the level at the ear (#31)
       setLastRender(r)
       toast.success(t('aur.render.done', { name: r.name }))
     } catch (e: any) { toast.error(messageOf(e)) } finally { setRendering(false) }
@@ -284,6 +306,7 @@ export default function AuralizationPage() {
                       <h2 id="aur-fine" className="text-sm font-semibold">{t('aur.guide.fine')}</h2>
                       <p className="text-xs text-muted">{t('aur.guide.fineHint')}</p>
                     </div>
+                    <ChainMenu fs={fs} synthName={sceneName ?? t('aur.chain.synthName')} />
                     <button
                       onClick={() => setAdv(!adv)} aria-expanded={adv} aria-controls="aur-fine-body" data-testid="aur-adjust"
                       className={clsx('btn btn-sm shrink-0', adv ? 'btn-secondary' : 'border border-teal/60 bg-teal/10 text-teal hover:bg-teal/20')}
@@ -405,6 +428,29 @@ export default function AuralizationPage() {
                 <Headphones size={12} aria-hidden="true" /> {t('aur.ab.note')}
               </p>
               {previewError && <p className="text-xs text-red-400">{previewError}</p>}
+              {lastRender && files.some((f) => f.audio_id === lastRender.audio_id) && (
+                <div className="rounded-lg border border-teal/40 bg-teal/5 px-3 py-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs" data-testid="aur-result" role="status">
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <p><span className="text-muted">{t('aur.result.title')}:</span> <span className="font-semibold">{lastRender.name}</span> · {fmt(lastRender.duration_s)} s · {t('aur.render.peak', { db: fmt(lastRender.peak_dbfs) })}</p>
+                    {lastRender.calibration ? (
+                      <p className="text-teal flex items-center gap-1.5">
+                        {t('aur.result.cal', { mv: fmt(lastRender.calibration.sensitivity_mv_pa, 1), spl: fmt(lastRender.calibration.fs_db_spl, 0) })}
+                        <InfoTip label={t('aur.result.title')} testId="aur-result-tip">{t('aur.result.earTip', { spl: fmt(lastRender.calibration.fs_db_spl, 0) })}</InfoTip>
+                      </p>
+                    ) : <p className="text-muted">{t('aur.result.uncal')}</p>}
+                    {lastRender.notes.map((n) => <p key={n} className="text-amber">{n}</p>)}
+                  </div>
+                  <button type="button" onClick={() => { selectFile(lastRender.audio_id); navigate('/post-processing') }} className="btn btn-primary btn-sm" data-testid="aur-open-pp">
+                    <ExternalLink size={13} aria-hidden="true" /> {t('aur.render.open')}
+                  </button>
+                  <a href={getStreamUrl(sessionId, lastRender.audio_id)} download={lastRender.name} className="btn btn-secondary btn-sm">
+                    <Download size={13} aria-hidden="true" /> {t('aur.render.download')}
+                  </a>
+                  <button type="button" onClick={() => setLastRender(null)} className="p-1 rounded text-muted hover:text-white" title={t('aur.result.close')} aria-label={t('aur.result.close')}>
+                    <X size={14} aria-hidden="true" />
+                  </button>
+                </div>
+              )}
               {clipped && (
                 <p className="text-xs text-amber flex items-center gap-1.5">
                   <AlertTriangle size={13} aria-hidden="true" /> {t('aur.ab.clip', { db: fmt(preview!.peakDbfs) })}

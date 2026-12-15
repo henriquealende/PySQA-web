@@ -34,6 +34,8 @@ class AudioMeta(BaseModel):
     sample_rate: int
     channels: int
     duration_s: float
+    sensitivity_mv_pa: Optional[float] = None    # the calibration the server holds (the list after a reload shows it, #31)
+    fs_voltage: Optional[float] = None
 
 
 class MetricRequest(BaseModel):
@@ -140,7 +142,9 @@ def list_audio(session_id: str):
     return [
         AudioMeta(audio_id=e.audio_id, name=e.name,
                   sample_rate=e.sample_rate, channels=e.channels,
-                  duration_s=e.duration_s)
+                  duration_s=e.duration_s,
+                  sensitivity_mv_pa=e.sensitivity_mv_pa if e.calibration_pa else None,
+                  fs_voltage=e.fs_voltage if e.calibration_pa else None)
         for e in list_entries(session_id)
     ]
 

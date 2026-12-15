@@ -1,0 +1,20 @@
+// Preparação de áudios: salvar e abrir a cadeia (JSON) e mandar o resultado ao Pós-processamento (issue #31).
+export default {
+  'aur.chain.save': 'Salvar cadeia',
+  'aur.chain.open': 'Abrir cadeia',
+  'aur.chain.saveTip': 'Salvar ambiente, direção, ruído, fone e nível num arquivo JSON',
+  'aur.chain.openTip': 'Abrir uma cadeia salva (arquivo .json)',
+  'aur.chain.opened': 'Cadeia aberta.',
+  'aur.chain.missing': 'Cadeia aberta, mas estes arquivos não estão nesta sessão: {list}. Envie-os de novo e abra a cadeia outra vez.',
+  'aur.chain.errJson': 'O arquivo não é um JSON válido. Escolha um arquivo .json salvo por “Salvar cadeia”.',
+  'aur.chain.errFormat': 'Este JSON não é uma cadeia do PySQA. Escolha um arquivo salvo por “Salvar cadeia”.',
+  'aur.chain.errNewer': 'Esta cadeia foi salva por uma versão mais nova do PySQA. Recarregue a página e tente de novo.',
+  'aur.chain.restored': 'A cadeia da última visita foi restaurada.',
+  'aur.chain.synthName': 'Sala sintética',
+  'aur.result.title': 'Arquivo criado',
+  'aur.result.cal': 'Calibrado: {mv} mV/Pa (fundo de escala a {spl} dB SPL no ouvido).',
+  'aur.result.uncal': 'Sem calibração: defina o nível de audição para o Pós-processamento ler dB SPL no ouvido.',
+  'aur.result.earTip': 'A calibração vem do nível de audição: um seno no fundo de escala toca a {spl} dB SPL no seu fone. Assim o Pós-processamento mede o que chega à orelha, com a cabeça (HRTF) e o fone. Não é um valor em campo livre: compare estímulos preparados da mesma forma.',
+  'aur.result.close': 'Fechar o resumo do arquivo criado',
+  'busy.chain': 'Abrindo a cadeia…',
+}

@@ -49,6 +49,12 @@ def calibrated_spl_db(x: np.ndarray, fs: float, calibration_pa: float, weighting
     return fs_spl + level
 
 
+def full_scale_pa(fs_spl: float) -> float:
+    """Peak pressure, in Pa, of a full-scale sine on equipment where that sine plays at `fs_spl` dB SPL: the calibration of a
+    stimulus whose level was set with `fs_spl` (so Post-Processing reads the level at the ear the listener hears)."""
+    return float(np.sqrt(2.0) * P_REF_PA * 10.0 ** (fs_spl / 20.0))
+
+
 def gain_db(current_digital_db: float, target_spl: float, fs_spl: float) -> float:
     """Gain in dB that takes a signal at `current_digital_db` to `target_spl` on equipment where a full-scale sine is `fs_spl`."""
     return target_spl - fs_spl - current_digital_db

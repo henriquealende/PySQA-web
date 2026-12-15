@@ -163,7 +163,7 @@ The work is a chain of six steps, shown as cards at the top:
 5. **Headphone**: a correction curve for the headphones, from a built-in library or your own CSV.
 6. **Level**: the final listening level.
 
-**Quick scenes** (Kitchen, Living room, Car cabin, Aircraft cabin) set the whole chain in one click with typical starting values. They are *orders of magnitude, not measurements of a real place*, so adjust them or use a measured response. An **A/B player** lets you compare before and after.
+**Quick scenes** (Kitchen, Living room, Car cabin, Aircraft cabin) set the whole chain in one click with typical starting values. They are *orders of magnitude, not measurements of a real place*, so adjust them or use a measured response. An **A/B player** lets you compare before and after. **Save chain** / **Open chain** keep the whole set-up in a JSON file (the browser also remembers the last one), and **Open in Post-Processing** takes the generated file there, already calibrated at the ear when a level was set.
 
 ---
 
