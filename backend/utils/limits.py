@@ -169,7 +169,7 @@ COST: Dict[str, Tuple[float, float]] = {
     "spectrum":             (2.0,   2.0),
     "spectrogram":          (4.0,   3.1),
     "octave":               (3.0,   1.8),
-    "orders":               (10.0,  4.5),      # order/RPM maps (#45), measured away from Render, not on it: +44 MB at 10 s, +209 at 60 s
+    "orders":               (10.0,  6.0),      # order/RPM maps (#45), measured away from Render, not on it: +44 MB at 10 s, +209 at 60 s (tacho); RPM from the sound +425 at 72 s
     "vold_kalman":          (10.0,  3.0),      # Vold-Kalman (#45 stage 3), away from Render: levels +27 MB at 10 s, +164 at 60 s;
                                                # a new file is checked per channel-second (+254 MB for 60 s x 2 channels)
                                                # (3.3 MB/s, with a margin; 0.75 s for 60 s)

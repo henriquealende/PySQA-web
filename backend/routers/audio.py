@@ -18,12 +18,29 @@ from services import calibrator_service
 from services.session_store import (
     add_entry, check_session_id, ensure_room, get_entry, list_entries, new_audio_id, remove_entry, persist_session
 )
-from utils import audio_io, limits
+from utils import audio_io, limits, single_flight
 from utils.lang import msg
 from utils.series_stats import default_batch_statistic, pick_statistic
 from psychoacoustics.binaural import BINAURAL_METRICS
 
 router = APIRouter()
+
+
+def _view(request: Request, kind: str, session_id: str, audio_id: str, fn):
+    """A chart calculation: one identical request computes at a time, and it holds the compute slot.
+
+    Views used to run outside the slot, so several of them (and repeated identical requests) allocated at
+    once and the service was killed for memory (Render, 2026-12-15). Now they queue behind each other and
+    behind metrics; a request whose browser left leaves the queue, and duplicates share one result.
+    """
+    entry = _get(session_id, audio_id)
+    gone = lambda: anyio.from_thread.run(request.is_disconnected)
+    key = (kind, session_id, audio_id, entry.calibration_pa, tuple(sorted(request.query_params.multi_items())))
+
+    def compute():
+        with limits.heavy_slot(gone, "", kind):
+            return fn(entry)
+    return single_flight.run(key, compute, cancelled=gone)
 
 
 # ── Schemas ───────────────────────────────────────────────────────────────────
@@ -204,6 +221,7 @@ def spectrum(
 
 @router.get("/{session_id}/{audio_id}/spectrogram")
 def spectrogram(
+    request: Request,
     session_id: str, audio_id: str,
     nfft:       int   = Query(2048, ge=64, le=16384),
     overlap:    float = Query(75.0, ge=0,  le=95),
@@ -219,11 +237,12 @@ def spectrogram(
 ):
     params = dict(nfft=nfft, overlap=overlap, window=window, kaiser_beta=kaiser_beta,
                   cmap=cmap, freq_scale=freq_scale, fmax=fmax, dyn_range=dyn_range, channel=channel)
-    return svc.compute_spectrogram(_get(session_id, audio_id), params=params, t0=t0, t1=t1)
+    return _view(request, "spectrogram", session_id, audio_id, lambda e: svc.compute_spectrogram(e, params=params, t0=t0, t1=t1))
 
 
 @router.get("/{session_id}/{audio_id}/orders")
 def orders(
+    request: Request,
     session_id: str, audio_id: str,
     channel:          int   = Query(0, ge=0),                 # the analysed channel
     rpm_source:       str   = Query("tacho"),                 # "tacho" | "sound"
@@ -248,13 +267,14 @@ def orders(
                   ref_order=ref_order, rpm_min=rpm_min, rpm_max=rpm_max, max_order=max_order,
                   order_resolution=order_resolution, nfft=nfft, fmax=fmax, rpm_step=rpm_step, dyn_range=dyn_range, cuts=cuts)
     try:
-        return compute_orders(_get(session_id, audio_id), params, t0=t0, t1=t1)
+        return _view(request, "orders", session_id, audio_id, lambda e: compute_orders(e, params, t0=t0, t1=t1))
     except OrderError as exc:
         raise HTTPException(400, str(exc)) from None
 
 
 @router.get("/{session_id}/{audio_id}/orders/vk")
 def orders_vold_kalman(
+    request: Request,
     session_id: str, audio_id: str,
     channel:          int   = Query(0, ge=0),
     rpm_source:       str   = Query("tacho"),
@@ -278,13 +298,14 @@ def orders_vold_kalman(
                   ref_order=ref_order, rpm_min=rpm_min, rpm_max=rpm_max, rpm_step=rpm_step, vk_orders=vk_orders,
                   vk_bandwidth=vk_bandwidth, vk_poles=vk_poles, vk_joint=vk_joint)
     try:
-        return compute_vold_kalman(_get(session_id, audio_id), params, t0=t0, t1=t1)
+        return _view(request, "vold_kalman", session_id, audio_id, lambda e: compute_vold_kalman(e, params, t0=t0, t1=t1))
     except OrderError as exc:
         raise HTTPException(400, str(exc)) from None
 
 
 @router.get("/{session_id}/{audio_id}/octave")
 def octave(
+    request: Request,
     session_id: str, audio_id: str,
     weighting: str = Query("Z"),   # "Z" | "A" | "C"
     t0: Optional[float] = Query(None, ge=0),
@@ -292,11 +313,13 @@ def octave(
     channel: Optional[int] = Query(None, ge=0),
     channel2: Optional[int] = Query(None, ge=0),
 ):
-    return svc.compute_octave_bands(_get(session_id, audio_id), weighting=weighting, t0=t0, t1=t1, channel=channel, channel2=channel2)
+    return _view(request, "octave", session_id, audio_id,
+                 lambda e: svc.compute_octave_bands(e, weighting=weighting, t0=t0, t1=t1, channel=channel, channel2=channel2))
 
 
 @router.get("/{session_id}/{audio_id}/envelope")
 def envelope(
+    request: Request,
     session_id: str, audio_id: str,
     smoothing_ms: float = Query(0.0, ge=0),
     lpf_hz:       Optional[float] = Query(None),
@@ -305,13 +328,13 @@ def envelope(
     channel:      Optional[int] = Query(None, ge=0),
     channel2:     Optional[int] = Query(None, ge=0),
 ):
-    return svc.compute_envelope(
-        _get(session_id, audio_id),
+    return _view(request, "envelope", session_id, audio_id, lambda e: svc.compute_envelope(
+        e,
         smoothing_ms=smoothing_ms,
         lpf_hz=lpf_hz,
         t0=t0, t1=t1,
         channel=channel, channel2=channel2,
-    )
+    ))
 
 
 # ── Metrics ───────────────────────────────────────────────────────────────────

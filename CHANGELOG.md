@@ -9,6 +9,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 
 ## [Unreleased]
 
+### Fixed
+- **Server killed for memory by several charts at once** (#135, Render, 2026-12-15): the 1/3-octave, envelope, spectrogram, order
+  and Vold-Kalman views now take the single compute slot that metrics take (they queue; a request whose browser left
+  leaves the queue), and identical requests made while the first still computes share its result
+  (`utils/single_flight.py`). The memory estimate of the order map rises from 4.5 to 6.0 MB per second (RPM from the
+  sound measured +425 MB for 72 s). `dev-tests/test_view_slot.py`.
+
 ### Added
 - **MDOF modal analysis in System Analysis** (#50): a new *Modal (MDOF)* view fits all FRFs at once with the poly-reference
   least-squares complex frequency-domain method (pLSCF, the basis of PolyMAX; `backend/processing/modal.py`, NumPy only):
