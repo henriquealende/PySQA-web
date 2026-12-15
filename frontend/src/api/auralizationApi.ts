@@ -166,6 +166,7 @@ export interface RenderResult extends AudioFile {
   azimuth: number
   elevation: number
   notes: string[]
+  calibration: { sensitivity_mv_pa: number; fs_voltage: number; fs_db_spl: number } | null   // set when the level was: the pressure scale at the ear
 }
 
 const json = { 'Content-Type': 'application/json' }
@@ -292,5 +293,7 @@ export async function renderToSession(sessionId: string, audioId: string, h: Hrt
   await checkResponse(res)
   const result: RenderResult = await res.json()
   if (h.asset === SPHERE_ID && env.type === 'none' && (hp.mode === 'off' || hp.asset?.startsWith('lib:'))) await recovery.recordDerived(sessionId, result, `${BASE}/render`, body, [audioId])
+  // a level was set: the server calibrated the file at the ear (#31); the browser keeps it like any calibration
+  if (result.calibration) await recovery.recordCalibration(sessionId, result.audio_id, { sensitivityMvPa: result.calibration.sensitivity_mv_pa, fsVoltage: result.calibration.fs_voltage })
   return result
 }

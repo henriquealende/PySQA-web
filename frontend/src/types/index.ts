@@ -4,6 +4,9 @@ export interface AudioFile {
   sample_rate: number
   channels: number
   duration_s: number
+  /** The calibration the server holds (only in the file list: GET /audio/list). */
+  sensitivity_mv_pa?: number | null
+  fs_voltage?: number | null
   /** Set by the browser, never by the server. 'calibrator': a recording of an acoustic calibrator, not a file to analyse. */
   role?: 'calibrator'
 }

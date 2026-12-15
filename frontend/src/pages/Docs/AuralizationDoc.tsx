@@ -336,6 +336,23 @@ export default function AuralizationDoc() {
         </P>
       </Section>
 
+      <Section id="cadeia" title="Salvar a cadeia e levar ao Pós-processamento">
+        <P>
+          <K>Salvar cadeia</K>, no cartão Configurações (opcional), baixa um arquivo JSON com todos os blocos: sala (cenário, sala sintética ou arquivo enviado), direção, ruído,
+          fone e nível. <K>Abrir cadeia</K> lê esse arquivo e refaz a configuração; a sala sintética é refeita a partir dos parâmetros. Arquivos enviados (SOFA, resposta de sala,
+          medição de fone) não vão dentro do JSON, só o nome: se o arquivo com esse nome não estiver na sessão, o PySQA avisa quais faltam e usa o padrão naquele bloco. O navegador
+          também guarda a última cadeia e a restaura quando você volta à página.
+        </P>
+        <P>
+          Depois de <K>Gerar arquivo estéreo</K>, o painel do resultado tem <K>Abrir no Pós-processamento</K>. Quando o bloco Nível está ativo, o arquivo já chega
+          <strong> calibrado no ouvido</strong>: a escala máxima vale o L<sub>FS</sub> informado (um seno em 0 dBFS = L<sub>FS</sub> dB SPL), então as métricas leem o nível que a pessoa ouve.
+        </P>
+        <Callout kind="warn" title="Calibração no ouvido não é campo livre">
+          O sinal gerado é a pressão no tímpano (passou pela cabeça e, com fone, pela curva do fone). As métricas de sonoridade pedem o tipo de campo (livre ou difuso) de um microfone
+          sem a cabeça; leia os valores como comparação entre estímulos, não como o valor de campo livre do som original.
+        </Callout>
+      </Section>
+
       <Section id="sala-propria" title="Quer uma sala própria?">
         <P>
           Se a sala que você precisa não está nos cenários, o <strong>Auralize Salas</strong> (<a href="https://auralize.com.br/salas?utm_source=pysqa&utm_medium=app&utm_campaign=docs" target="_blank" rel="noopener noreferrer" className="text-teal underline">auralize.com.br/salas</a>),

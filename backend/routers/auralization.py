@@ -332,6 +332,14 @@ def render(body: RenderRequest):
     new_entry.channels = 2
     new_entry.sensitivity_mv_pa = new_entry.fs_voltage = None
     new_entry.calibration_pa = None         # the pressure scale of the original recording does not carry over
+    calibration = None
+    if res.gain_db is not None:
+        # the level was set for equipment where a full-scale sine plays at fs_db_spl: that is the file's pressure scale at the ear
+        cal_pa = level_mod.full_scale_pa(body.blocks.level.fs_db_spl)
+        new_entry.calibration_pa = cal_pa
+        new_entry.fs_voltage = 1.0
+        new_entry.sensitivity_mv_pa = 1000.0 / cal_pa
+        calibration = {"sensitivity_mv_pa": round(new_entry.sensitivity_mv_pa, 6), "fs_voltage": 1.0, "fs_db_spl": body.blocks.level.fs_db_spl}
     add_entry(body.session_id, new_entry)
     return {
         "audio_id": new_entry.audio_id,
@@ -345,6 +353,7 @@ def render(body: RenderRequest):
         "azimuth": res.azimuth,
         "elevation": res.elevation,
         "notes": res.notes,
+        "calibration": calibration,         # null when the level was not set: the file has no pressure scale
     }
 
 

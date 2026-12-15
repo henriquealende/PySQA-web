@@ -573,6 +573,19 @@ try:
     check("api: the stored file is a 2-channel float WAV of the right length", info.channels == 2 and info.frames > 96000 and "FLOAT" in info.subtype, (info.channels, info.frames, info.subtype))
     st, wf = srv.json("GET", f"/api/audio/{S}/abcd1234abcd1234/waveform")
     check("api: Post-Processing can draw the new file", st == 200, wf if st != 200 else "")
+    check("api: without a level the new file has no calibration", j.get("calibration") is None, j.get("calibration"))
+
+    # #31: a stimulus whose level was set carries its pressure scale at the ear into Post-Processing
+    check("level: full scale of 100 dB SPL equipment = 2*sqrt(2) Pa", abs(LV.full_scale_pa(100.0) - 2.0 * np.sqrt(2.0)) < 1e-9, LV.full_scale_pa(100.0))
+    lvb = {"session_id": S, "audio_id": aid, "new_audio_id": "cafe1234cafe1234",
+           "blocks": {"hrtf": {"azimuth": 0}, "level": {"mode": "spl", "target_db_spl": 70, "fs_db_spl": 100, "weighting": "Z"}}}
+    st, jl = srv.json("POST", "/api/auralization/render", lvb)
+    cal = (jl or {}).get("calibration") if st == 200 else None
+    check("api: with a level the render returns its calibration (mV/Pa at 1 V)",
+          cal is not None and abs(cal["sensitivity_mv_pa"] - 1000.0 / LV.full_scale_pa(100.0)) < 1e-3 and cal["fs_voltage"] == 1.0, jl)
+    st, ml = srv.json("POST", f"/api/audio/{S}/cafe1234cafe1234/metrics", {"metric_key": "level_laf"})
+    lzeq = (ml or {}).get("levels", {}).get("lzeq") if st == 200 else None
+    check("api: Post-Processing reads the target level of the stimulus (LZeq = 70 dB SPL)", lzeq is not None and abs(lzeq - 70.0) < 0.3, ml if st != 200 else lzeq)
 
     st, am = srv.form("/api/auralization/assets", {"session_id": S, "kind": "hrtf"}, "mine.sofa", make_sofa())
     check("api: SOFA upload", st == 200 and am["n_directions"] == 3, am)

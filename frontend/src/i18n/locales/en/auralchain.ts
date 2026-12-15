@@ -1,0 +1,20 @@
+// Audio Preparation: save and open the chain (JSON) and send the result to Post-Processing (issue #31).
+export default {
+  'aur.chain.save': 'Save chain',
+  'aur.chain.open': 'Open chain',
+  'aur.chain.saveTip': 'Save room, direction, noise, headphone and level to a JSON file',
+  'aur.chain.openTip': 'Open a saved chain (.json file)',
+  'aur.chain.opened': 'Chain opened.',
+  'aur.chain.missing': 'Chain opened, but these files are not in this session: {list}. Upload them again and open the chain once more.',
+  'aur.chain.errJson': 'The file is not valid JSON. Choose a .json file saved with “Save chain”.',
+  'aur.chain.errFormat': 'This JSON is not a PySQA chain. Choose a file saved with “Save chain”.',
+  'aur.chain.errNewer': 'This chain was saved by a newer PySQA. Reload the page and try again.',
+  'aur.chain.restored': 'The chain of your last visit was restored.',
+  'aur.chain.synthName': 'Synthetic room',
+  'aur.result.title': 'File created',
+  'aur.result.cal': 'Calibrated: {mv} mV/Pa (full scale at {spl} dB SPL at the ear).',
+  'aur.result.uncal': 'No calibration: set the listening level so Post-Processing reads dB SPL at the ear.',
+  'aur.result.earTip': 'The calibration comes from the listening level: a full-scale sine plays at {spl} dB SPL on your headphones. So Post-Processing measures what reaches the ear, with the head (HRTF) and the headphone. It is not a free-field value: compare stimuli prepared the same way.',
+  'aur.result.close': 'Close the summary of the created file',
+  'busy.chain': 'Opening the chain…',
+}

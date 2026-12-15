@@ -98,6 +98,13 @@ The panel `components/TrailPanel.tsx` (once in `Layout`, not modal; folded on ph
 glossary ids, texts and the banned words. Texts `trail.*` in `locales/*/trails.ts`. **A new path step needs a check the site can see**
 (or `manual`).
 
+## Audio Preparation chain (#31)
+
+*Save chain* / *Open chain* (`pages/Auralization/ChainMenu.tsx`) write a JSON `pysqa-aural-chain` (pure part `utils/auralChain.ts`: uploaded assets by
+name, synthetic room by its parameters, `RANGES` = the server schema, `AURAL_CHAIN_FORMAT_VERSION`); `chainIO.ts` applies it and keeps the last chain
+in localStorage `pysqa.auralChain`. A render with a level is calibrated at the ear: `calibration_pa = full_scale_pa(fs_db_spl)` (`auralization/level.py`),
+returned as `calibration` and listed by `/audio/list` (`sensitivity_mv_pa`, `fs_voltage`, which `syncFiles` prefers). `dev-tests/test_aural_chain.js`.
+
 ## Home page and header (#65)
 
 `/` is `pages/Home/HomePage.tsx` (lazy; `Start` in `App.tsx` sends the first page of a visit to Post-Processing when Settings say so). Cards, steps and quantities are data in `pages/Home/content.ts`; `Art.tsx` draws SVG placeholders until real screenshots (`image` field, `public/home/`). `components/AppHeader.tsx` (tablet/desktop; phones keep their top bar) reads `components/pageInfo.ts` (one entry per page: label, `hdr.desc.*`, documentation link): **a new page goes there and in the side menu**. Settings live in `store/usePrefs.ts` (`html[data-motion=reduce]` stops decorative animation, rules in `index.css`). Texts in `locales/*/home.ts`. `dev-tests/test_home.js` checks routes, doc anchors, reference sounds and keys.

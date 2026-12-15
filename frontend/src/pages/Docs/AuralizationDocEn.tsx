@@ -336,6 +336,23 @@ export default function AuralizationDocEn() {
         </P>
       </Section>
 
+      <Section id="cadeia" title="Saving the chain and sending it to Post-Processing">
+        <P>
+          <K>Save chain</K>, on the Settings (optional) card, downloads a JSON file with every block: room (scene, synthetic room or uploaded file), direction, noise,
+          headphone and level. <K>Open chain</K> reads that file and sets everything again; the synthetic room is rebuilt from its parameters. Uploaded files (SOFA, room response,
+          headphone measurement) are not inside the JSON, only their name: if no file with that name is in the session, PySQA lists the missing ones and uses the default for that
+          block. The browser also keeps the last chain and restores it when you come back to the page.
+        </P>
+        <P>
+          After <K>Create stereo file</K>, the result panel has <K>Open in Post-Processing</K>. When the Level block is on, the file arrives
+          <strong> calibrated at the ear</strong>: full scale equals the L<sub>FS</sub> you entered (a 0 dBFS sine = L<sub>FS</sub> dB SPL), so the metrics read the level the listener hears.
+        </P>
+        <Callout kind="warn" title="Calibrated at the ear is not free field">
+          The generated signal is the pressure at the eardrum (it went through the head and, with headphones, through the headphone curve). Loudness metrics ask for the field type
+          (free or diffuse) of a microphone without a head; read the values as a comparison between stimuli, not as the free-field value of the original sound.
+        </Callout>
+      </Section>
+
       <Section id="sala-propria" title="Want a room of your own?">
         <P>
           If the room you need is not among the scenes, <strong>Auralize Salas</strong> (<a href="https://auralize.com.br/salas?utm_source=pysqa&utm_medium=app&utm_campaign=docs" target="_blank" rel="noopener noreferrer" className="text-teal underline">auralize.com.br/salas</a>),

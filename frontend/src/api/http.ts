@@ -179,6 +179,10 @@ export async function syncFiles(): Promise<void> {
     if (r.calibration) { calibrations[r.audioId] = r.calibration.sensitivityMvPa; fsVoltages[r.audioId] = r.calibration.fsVoltage }
     if (r.role) roles[r.audioId] = r.role
   })
+  // the server's own calibration wins: it is what the metrics use (e.g. a stimulus calibrated at the ear by Audio Preparation, #31)
+  shown.forEach((f) => {
+    if (f.sensitivity_mv_pa) { calibrations[f.audio_id] = f.sensitivity_mv_pa; fsVoltages[f.audio_id] = f.fs_voltage ?? 1 }
+  })
   useStore.getState().hydrate(shown, calibrations, fsVoltages, roles, channelSel)
 }
 
