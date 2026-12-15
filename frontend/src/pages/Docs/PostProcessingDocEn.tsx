@@ -275,6 +275,14 @@ export default function PostProcessingDocEn() {
             groups the columns and shows, for each frequency, the <em>largest</em> value of the group, so a click of a few milliseconds does not disappear from the image
             (before, one column in every <em>k</em> was dropped).
           </Callout>
+          <P>
+            <strong>Cursors.</strong> A click on the spectrogram marks cursor 1; the next one, cursor 2 (clicks alternate; the buttons of the
+            <em> Cursors</em> bar, under the chart, choose which comes next, and × removes them). Each cursor reads the cell under it: the time and frequency of the
+            cell centre and the level, in the colour bar unit. The bar also shows <strong>Δ = cursor 2 − cursor 1</strong>: time, frequency, interval in
+            octaves (log₂ f₂/f₁) and level. With compared files the cursors stay at the same time and frequency when you switch the file shown, and a table gives the level
+            of every file at those points, each with its own section and calibration (“—” when the point lies outside the file's section). With a reduced
+            time axis (more than 400 columns), the level read is the maximum of the group of columns.
+          </P>
         </Section>
 
         <Section id="v-oitava" title="1/3-octave bands" level={3}>

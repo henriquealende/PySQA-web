@@ -66,7 +66,7 @@ The main workbench. Load WAV or FLAC files, look at them in four ways, compute p
 
 | View | What it shows | Good for |
 |---|---|---|
-| **Spectrogram** | Frequency (vertical) against time (horizontal), colour = level | Seeing how a sound changes: engine run-up, whistles, clicks |
+| **Spectrogram** | Frequency (vertical) against time (horizontal), colour = level | Seeing how a sound changes: engine run-up, whistles, clicks. Click to place two cursors: time, frequency, level and their difference, for every compared file |
 | **1/3 Octave** | Level in 31 bands, IEC 61260-1 class 1 filters (base 10), with optional A- or C-weighting | Comparing with standards, noise reports |
 | **Envelope** | The slow "outline" of the signal's amplitude | Beating, modulation, impulsive events |
 | **Orders** | RPM (from a tachometer channel or from the sound itself), RPM × order and RPM × frequency maps, order cuts, Vold-Kalman order tracking, joint by default (level, file with only / without the orders), any metric with a time curve against RPM, any metric of each order and of the rest | Rotating machines: engines, compressors, fans, gears in a run-up or coast-down |

@@ -136,6 +136,12 @@ for recovery as an `order-filter` step and remade bit for bit); chart `parts` of
 the metric `orderMetric` on the whole file and each part, bars or × RPM; store `orderSplits` keyed by `splitKey`). The seven
 chart buttons become a `<select>` on phones.
 
+## Spectrogram cursors (#55)
+
+A click on the spectrogram places cursor 1, then 2, alternately (`utils/tfCursor.ts`, pure: nearest cell, log snapping on a log axis,
+Δ in s, Hz, octaves and dB; `dev-tests/test_tf_cursor.js`); `components/plot/TfCursorBar.tsx` is the readout under the chart. With
+compared files the other files' spectrograms are fetched one at a time once a cursor exists, and the table reads each at the same point.
+
 ## Comparison of files
 
 The store keeps `selectedId` (A, the reference) and `compareIds` (up to 7 others: `MAX_COMPARED_FILES = 8` counts A), `deltaMode` ("Δ vs A") and `resultCardOpen` (card fold, folded on phones by default). `hooks/useCompare.ts` gives
@@ -244,4 +250,4 @@ The open items below are GitHub issues now (milestones "Fase 3B", "Contínuo", "
 - **Next:** the distinctness criterion and uncertainty of ISO/TS 20065 (needs the full text); binaural option in the setup file; IPM alignment with the thesis.
 - **Pending checks:** the ECMA-74 D.10 band edges of PR in the standard's text; measure the `COST` of the new metrics on Render (the entries come from a sandbox).
 - **Not planned:** PyTorch-based libraries (memory), MATLAB-only toolboxes, ISO 532-3 (licence), EPNL (aircraft noise).
-- Product ideas from the old list, not checked since (some may already exist): PDF report, time-frequency cursor readout, theme toggle, keyboard shortcuts, undo/redo of processing steps.
+- Product ideas from the old list, not checked since (some may already exist): PDF report, theme toggle, keyboard shortcuts, undo/redo of processing steps.

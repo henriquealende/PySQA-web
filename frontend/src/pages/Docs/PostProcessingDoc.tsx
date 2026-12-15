@@ -276,6 +276,14 @@ export default function PostProcessingDoc() {
             agrupa as colunas e mostra, para cada frequência, o <em>maior</em> valor do grupo, de modo que um estalo de poucos milissegundos não desaparece da imagem
             (antes, uma coluna a cada <em>k</em> era descartada).
           </Callout>
+          <P>
+            <strong>Cursores.</strong> Um clique no espectrograma marca o cursor 1; o seguinte, o cursor 2 (os cliques alternam; os botões da barra
+            <em> Cursores</em>, abaixo do gráfico, escolhem qual vem a seguir, e o × os remove). Cada cursor lê a célula sob ele: o instante e a frequência do
+            centro da célula e o nível, na unidade da barra de cores. A barra mostra também <strong>Δ = cursor 2 − cursor 1</strong>: tempo, frequência, intervalo em
+            oitavas (log₂ f₂/f₁) e nível. Com arquivos comparados, os cursores ficam no mesmo instante e frequência ao trocar o arquivo mostrado, e uma tabela dá o nível
+            de cada arquivo nesses pontos, cada um com o seu trecho e a sua calibração (“—” quando o ponto fica fora do trecho do arquivo). Com o eixo de tempo
+            reduzido (mais de 400 colunas), o nível lido é o máximo do grupo de colunas.
+          </P>
         </Section>
 
         <Section id="v-oitava" title="Bandas de 1/3 de oitava" level={3}>
