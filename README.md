@@ -182,7 +182,7 @@ Runs a **listening test** with the stimuli you prepared, one listener at a time,
 
 ### Documentation
 
-A full help section inside the app, in Portuguese and English, with the theory, guided examples and the references behind every module. Open it with the **Documentation** button at the top right. Its **Example sounds** page has scales to hear a sensation low, medium and high (opened together and compared in Post-Processing) and two synthetic scenes to try the views. Its **Glossary** explains every term in plain words, with what a high or a low value means, a small drawing where a picture helps and, where there is one, the reference sound to listen to.
+A full help section inside the app, in Portuguese and English, with the theory, guided examples and the references behind every module. Open it with the **Documentation** button at the top right. Its **Examples** page has scales to hear a sensation low, medium and high (opened together and compared in Post-Processing), two synthetic scenes to try the views and three simulated vibration tests for System Analysis, with the exact modes they should give. Its **Glossary** explains every term in plain words, with what a high or a low value means, a small drawing where a picture helps and, where there is one, the reference sound to listen to.
 
 ![Documentation page](docs/img/documentation.png)
 
@@ -478,7 +478,8 @@ PySQA web/
 | Modulation spectrum per critical band (map band × modulation frequency, power-weighted depth) | Done (validated on AM tones) |
 | Library of reference sounds (1 sone, 1 acum, 1 asper, 1 vacil, calibrator, tone bursts, pink noise), open calibrated in Post-Processing | Done (Documentation > Validation; checked by the validation suite) |
 | Glossary of the terms in plain words (PT/EN), with what a high or low value means, the technical section and the reference sound | Done (Documentation > Glossary) |
-| Example sounds to try without a recording: low / medium / high scales of five sensations and two synthetic scenes | Done (Documentation > Example sounds; empty Post-Processing page) |
+| Example sounds to try without a recording: low / medium / high scales of five sensations and two synthetic scenes | Done (Documentation > Examples; empty Post-Processing page) |
+| Example measurements for System Analysis (shaker, noisy load cell, impact hammer on a simulated bar with exact modes) and the learning path *First FRF and modes* | Done (Documentation > Examples; empty System Analysis page) |
 | Error messages and empty screens that say the next step | Done |
 | A tip on every button: on hover, and on a long touch on phones and tablets | Done |
 | Tutorial cards the first time each tool is opened (what it does, its steps), opened again from the header | Done (graduation cap in the header; Settings) |

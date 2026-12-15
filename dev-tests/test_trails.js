@@ -25,8 +25,11 @@ const glossary = read('pages/Docs/glossary.ts')
 const refPy = fs.readFileSync(path.join(ROOT, 'backend/utils/reference_sounds.py'), 'utf8')
 const exPy = fs.readFileSync(path.join(ROOT, 'backend/utils/example_sounds.py'), 'utf8')
 const annoyance = read('pages/Batch/config.ts')
+const frfPy = fs.readFileSync(path.join(ROOT, 'backend/utils/example_frf.py'), 'utf8')
+const FRF_VIEWS = new Set(['bode', 'complex', 'nyquist', 'modes', 'mdof'])
+const frfOk = (x) => frfPy.includes(`{"id": "${x.example}"`) && FRF_VIEWS.has(x.view ?? 'bode')
 
-check('three paths, ids unique', T.TRAILS.length === 3 && new Set(T.TRAIL_IDS).size === 3)
+check('four paths, ids unique', T.TRAILS.length === 4 && new Set(T.TRAIL_IDS).size === 4)
 const bad = []
 const textOk = (x, max) => x && typeof x.pt === 'string' && typeof x.en === 'string' && x.pt.trim() && x.en.trim() && x.pt.length <= max && x.en.length <= max
 const soundOk = (s) => s.source === 'ref' ? refPy.includes(`"id": "${s.id}"`) : exPy.includes(`"id": "${s.id}"`)
@@ -43,11 +46,13 @@ for (const tr of T.TRAILS) {
     if (s.glossary && !glossary.includes(`id: '${s.glossary}'`)) bad.push(`${where}: glossary ${s.glossary}`)
     const c = s.check, a = s.action
     if (c.sound && !soundOk(c.sound)) bad.push(`${where}: check sound`)
-    if (!metricOk(c.metric) || !viewOk(c.view)) bad.push(`${where}: check metric/view`)
+    if (c.kind === 'frf' && !frfOk(c)) bad.push(`${where}: check example/view`)
+    if (a && a.kind === 'frf' && !frfOk(a)) bad.push(`${where}: action example/view`)
+    if (!metricOk(c.metric) || (c.kind !== 'frf' && !viewOk(c.view))) bad.push(`${where}: check metric/view`)
     if (c.kind === 'batch' && !(c.metrics.every((m) => METRICS.has(m)) && (!c.annoyance || annoyance.includes(`key: '${c.annoyance}'`)))) bad.push(`${where}: batch`)
     if (a) {
       if ((a.sound && !soundOk(a.sound)) || (a.target && !soundOk(a.target))) bad.push(`${where}: action sound`)
-      if (!metricOk(a.metric === 'none' ? undefined : a.metric) || !viewOk(a.view)) bad.push(`${where}: action metric/view`)
+      if (!metricOk(a.metric === 'none' ? undefined : a.metric) || (a.kind !== 'frf' && !viewOk(a.view))) bad.push(`${where}: action metric/view`)
       if (a.kind === 'batch' && !a.metrics.every((m) => METRICS.has(m))) bad.push(`${where}: action batch`)
     } else if (!['none', 'manual'].includes(c.kind)) bad.push(`${where}: a step the site checks needs "Do it for me"`)
     for (const [i, q] of (s.quiz ?? []).entries()) {
@@ -114,6 +119,29 @@ s.batchAnnoyance = ['zwk']
 check('batch: done', T.checkDone(bc, s))
 check('manual never ticks by itself, none always', !T.checkDone({ kind: 'manual' }, s) && T.checkDone({ kind: 'none' }, s))
 
+// System Analysis (#137): channels as (file name, column of the file)
+check('example file name as served', frfPy.includes('return f"pysqa_frf_{example_id}.csv"') && T.frfExampleFileName('hammer') === 'pysqa_frf_hammer.csv')
+const SH = 'pysqa_frf_shaker.csv', ch = (file, col) => ({ file, col })
+const fc = { kind: 'frf', example: 'shaker', outputs: 1, view: 'bode' }
+s = base()
+check('frf: nothing open', !T.checkDone(fc, s))
+s.frf = { inputs: [ch(SH, 0)], outputs: [ch(SH, 1)], view: 'bode', result: null, fitModes: 0 }
+check('frf: chosen but no result yet', !T.checkDone(fc, s))
+s.frf.result = { estimator: 'H1', averaging: 'welch' }
+check('frf: force -> Acel. 1 with a result', T.checkDone(fc, s))
+s.frf.inputs = [ch(SH, 1)]; s.frf.outputs = [ch(SH, 0)]
+check('frf: input and response swapped does not count', !T.checkDone(fc, s))
+s.frf.inputs = [ch('mine.csv', 0)]; s.frf.outputs = [ch(SH, 1)]
+check('frf: another file as input does not count', !T.checkDone(fc, s))
+s.frf.inputs = [ch(SH, 0)]
+check('frf: another chart does not count', !T.checkDone({ ...fc, view: 'nyquist' }, s))
+check('frf: estimator read from the result', !T.checkDone({ kind: 'frf', example: 'shaker', outputs: 1, estimator: 'H2' }, s))
+const md = { kind: 'frf', example: 'shaker', outputs: 3, view: 'mdof', fitModes: 3 }
+s.frf.outputs = [ch(SH, 1), ch(SH, 2), ch(SH, 3)]; s.frf.view = 'mdof'
+check('frf: MDOF needs the fit', !T.checkDone(md, s))
+s.frf.fitModes = 3
+check('frf: MDOF with three modes', T.checkDone(md, s))
+
 // "Do it for me" leaves the screen the check wants: simulate each action's effect on the store
 function simulate(snap, a) {
   const ids = (sound) => { if (T.idsOf(snap, sound).length < T.soundFiles(sound).length) withFiles(snap, sound, `${sound.id}-`); return T.idsOf(snap, sound) }
@@ -125,6 +153,12 @@ function simulate(snap, a) {
     case 'view': snap.metricKey = 'none'; snap.viewMode = a.view; break
     case 'metric': snap.viewMode = 'normal'; snap.metricKey = a.metric; break
     case 'delta': snap.metricKey = 'none'; snap.viewMode = 'normal'; snap.deltaMode = true; break
+    case 'frf': { // openFrfExample: force -> Acel. 1 (or all three), the example's averaging; the page then computes
+      const name = T.frfExampleFileName(a.example)
+      snap.frf = { inputs: [{ file: name, col: 0 }], outputs: (a.responses === 'all' ? [1, 2, 3] : [1]).map((col) => ({ file: name, col })),
+        view: a.view, result: { estimator: a.estimator ?? 'H1', averaging: a.example === 'hammer' ? 'impact' : 'welch' },
+        fitModes: a.view === 'mdof' ? 3 : 0 }
+      break }
     case 'batch': { // the student then clicks Compute: the run has the ticked metrics on the ticked files
       snap.batch = { keys: a.metrics, rows: a.sound ? T.idsOf(snap, a.sound).length : snap.files.length }
       if (a.annoyance) snap.batchAnnoyance = [a.annoyance]; break }
@@ -174,6 +208,8 @@ check('every text of the panel and page exists in PT and EN', missing.length ===
 check('the panel is rendered once in Layout', (read('components/Layout.tsx').match(/<TrailPanel \/>/g) ?? []).length === 1)
 check('Documentation has the page', read('pages/Docs/DocsPage.tsx').includes("key: 'trilhas'") && read('pages/Docs/DocsPage.tsx').includes('<TrailsDoc />'))
 check('the empty Post-Processing page links it', read('pages/PostProcessing/PostProcessingPage.tsx').includes('to="/docs/trilhas"'))
+check('the empty System Analysis page links the frf path and the examples', read('pages/SystemAnalysis/SystemAnalysisPage.tsx').includes('to="/docs/trilhas#trilha-frf"') && read('pages/SystemAnalysis/SystemAnalysisPage.tsx').includes('<ExamplesDialog kind="frf"'))
+check('"Do it for me" opens an example with its averaging (hammer = impact)', /averaging: id === 'hammer' \? 'impact' : 'welch'/.test(read('api/exampleFrf.ts')))
 check('tours stay closed while a path runs', read('components/TourHost.tsx').includes('useTrails.getState().active'))
 check('the panel is not a modal dialog', !/aria-modal/.test(read('components/TrailPanel.tsx')))
 

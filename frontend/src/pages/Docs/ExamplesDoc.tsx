@@ -1,6 +1,7 @@
 import { Callout, P, Section } from './ui'
 import { useLang } from '../../i18n'
 import ExampleSounds from '../../components/ExampleSounds'
+import ExampleFrf from '../../components/ExampleFrf'
 
 /** Documentation > Example sounds (#116): how to use the bank, then the bank itself (`components/ExampleSounds.tsx`). */
 export default function ExamplesDoc() {
@@ -21,6 +22,14 @@ export default function ExamplesDoc() {
       </Section>
       <Section id="banco" title={L ? 'Banco de sons' : 'Sound bank'}>
         <ExampleSounds />
+      </Section>
+      <Section id="medicoes" title={L ? 'Medições para a Análise de Sistemas' : 'Measurements for System Analysis'}>
+        <P>
+          {L
+            ? 'Três ensaios simulados da mesma barra, para treinar FRF, coerência, estimadores H1 e H2, média por impacto e análise modal MDOF. Como a barra é simulada, os modos exatos são conhecidos: compare-os com o que a análise estima.'
+            : 'Three simulated tests of the same bar, to practise FRFs, coherence, the H1 and H2 estimators, impact averaging and MDOF modal analysis. As the bar is simulated, its exact modes are known: compare them with what the analysis estimates.'}
+        </P>
+        <ExampleFrf />
       </Section>
     </div>
   )

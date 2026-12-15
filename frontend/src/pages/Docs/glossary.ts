@@ -44,6 +44,7 @@ export const GLOSSARY_GROUPS: GlossaryGroup[] = [
   { id: 'g-tons', title: { pt: 'Tons, impulsos e fala', en: 'Tones, impulses and speech' } },
   { id: 'g-niveis', title: { pt: 'Níveis e medição', en: 'Levels and measurement' } },
   { id: 'g-sinal', title: { pt: 'Sinal e frequência', en: 'Signal and frequency' } },
+  { id: 'g-vibracao', title: { pt: 'Vibração e análise modal', en: 'Vibration and modal analysis' } },
   { id: 'g-escuta', title: { pt: 'Escuta e testes com pessoas', en: 'Listening and tests with people' } },
 ]
 
@@ -331,6 +332,87 @@ export const GLOSSARY: GlossaryEntry[] = [
       en: 'In rotating machines, a sound that repeats once per revolution is order 1; twice per revolution, order 2. Order analysis follows these sounds as the speed (RPM) changes.',
     },
     doc: 'post-processing#v-ordens',
+  },
+
+  // ── Vibration and modal analysis (#137) ──────────────────────────────────
+  {
+    id: 'frf', group: 'g-vibracao', refs: ['ewins2000', 'brandt2011'],
+    term: { pt: 'FRF (função de resposta em frequência)', en: 'FRF (frequency response function)' },
+    aka: { pt: 'acelerância, mobilidade, receptância', en: 'accelerance, mobility, receptance' },
+    what: {
+      pt: 'Quanto uma estrutura responde a cada frequência para cada newton de força: a resposta dividida pela força. Com aceleração é a acelerância; com velocidade, a mobilidade; com deslocamento, a receptância.',
+      en: 'How much a structure responds at each frequency per newton of force: the response divided by the force. With acceleration it is the accelerance; with velocity, the mobility; with displacement, the receptance.',
+    },
+    reading: {
+      pt: 'Cada pico é uma ressonância (um modo); cada vale fundo, uma antirressonância. Na ressonância a fase gira 180°.',
+      en: 'Each peak is a resonance (a mode); each deep dip an antiresonance. At a resonance the phase turns by 180°.',
+    },
+    doc: 'system-analysis#conceitos',
+  },
+  {
+    id: 'coerencia', group: 'g-vibracao', refs: ['bendat2010'],
+    term: { pt: 'Coerência', en: 'Coherence' },
+    what: {
+      pt: 'Diz, de 0 a 1, quanto da resposta é explicado pela força medida, frequência a frequência. Ruído, não linearidade e vazamento a fazem cair.',
+      en: 'Says, from 0 to 1, how much of the response is explained by the measured force, frequency by frequency. Noise, non-linearity and leakage make it drop.',
+    },
+    reading: {
+      pt: 'Perto de 1: a FRF é confiável ali. Cai nas antirressonâncias, onde a resposta é fraca e o ruído pesa mais.',
+      en: 'Close to 1: the FRF can be trusted there. It drops at the antiresonances, where the response is weak and noise weighs more.',
+    },
+    doc: 'system-analysis#e-coerencia',
+  },
+  {
+    id: 'h1-h2', group: 'g-vibracao', refs: ['bendat2010', 'brandt2011'],
+    term: { pt: 'Estimadores H1 e H2', en: 'H1 and H2 estimators' },
+    what: {
+      pt: 'Duas formas de calcular a FRF a partir de médias. H1 divide o espectro cruzado pelo da força e não sofre com ruído na resposta; H2 divide o espectro da resposta pelo cruzado e não sofre com ruído na força.',
+      en: 'Two ways to compute the FRF from averages. H1 divides the cross spectrum by the force spectrum and is not hurt by noise on the response; H2 divides the response spectrum by the cross spectrum and is not hurt by noise on the force.',
+    },
+    reading: {
+      pt: 'A FRF real fica entre H1 (abaixo) e H2 (acima). Se os dois diferem nos picos, há ruído na força.',
+      en: 'The true FRF lies between H1 (below) and H2 (above). If they differ at the peaks, there is noise on the force.',
+    },
+    doc: 'system-analysis#e-estimadores',
+  },
+  {
+    id: 'amortecimento', group: 'g-vibracao', refs: ['ewins2000'], unit: '%',
+    term: { pt: 'Frequência natural e amortecimento', en: 'Natural frequency and damping' },
+    what: {
+      pt: 'Cada modo vibra numa frequência natural e perde energia num ritmo dado pelo fator de amortecimento ζ. Quanto menor ζ, mais alto e estreito o pico e mais longa a vibração depois de uma batida.',
+      en: 'Each mode vibrates at a natural frequency and loses energy at a rate given by the damping ratio ζ. The smaller ζ, the higher and narrower the peak and the longer the ringing after a hit.',
+    },
+    reading: {
+      pt: 'Estruturas metálicas soldadas: ζ abaixo de 1 %; com juntas e borrachas, alguns %. A largura de meia potência do pico vale 2ζ·fn.',
+      en: 'Welded metal structures: ζ below 1 %; with joints and rubber, a few %. The half-power width of the peak is 2ζ·fn.',
+    },
+    doc: 'system-analysis#m-amortecimento',
+  },
+  {
+    id: 'estabilizacao', group: 'g-vibracao', refs: ['peeters2004', 'guillaume2003'],
+    term: { pt: 'Diagrama de estabilização', en: 'Stabilization diagram' },
+    what: {
+      pt: 'O mesmo ajuste é feito com modelos cada vez maiores; cada polo encontrado vira um ponto. Os modos físicos voltam na mesma frequência em ordem após ordem e formam colunas; os polos numéricos mudam de lugar.',
+      en: 'The same fit is made with larger and larger models; each pole found becomes a dot. Physical modes come back at the same frequency order after order and form columns; numerical poles move around.',
+    },
+    reading: {
+      pt: 's = estável em frequência, amortecimento e vetor. Escolha um polo em cada coluna de “s”.',
+      en: 's = stable in frequency, damping and vector. Pick one pole in each column of “s”.',
+    },
+    doc: 'system-analysis#mdof-estabilizacao',
+  },
+  {
+    id: 'mac', group: 'g-vibracao', refs: ['allemang2003'],
+    term: { pt: 'MAC (critério de confiança modal)', en: 'MAC (modal assurance criterion)' },
+    what: {
+      pt: 'Compara duas formas modais, de 0 a 1, sem ligar para a escala: 1 é a mesma forma; 0, formas sem nada em comum.',
+      en: 'Compares two mode shapes, from 0 to 1, whatever their scale: 1 is the same shape; 0, shapes with nothing in common.',
+    },
+    reading: {
+      pt: 'Entre modos diferentes de uma mesma análise, espera-se MAC baixo (abaixo de 0,3). Um MAC alto entre dois modos sugere um modo repetido ou poucos pontos de medição.',
+      en: 'Between different modes of one analysis, a low MAC is expected (below 0.3). A high MAC between two modes suggests a repeated mode or too few measurement points.',
+    },
+    doc: 'system-analysis#mdof-formas',
   },
 
   // ── Listening and tests with people ──────────────────────────────────────

@@ -1,10 +1,10 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { Upload, Loader2, Download, X, Waves, Activity, CircleDot, LineChart, Layers } from 'lucide-react'
+import { Upload, Loader2, Download, X, Waves, Activity, CircleDot, LineChart, Layers, FlaskConical, GraduationCap } from 'lucide-react'
+import { Link } from 'react-router'
 import clsx from 'clsx'
-import { useFrfStore } from '../../store/useFrfStore'
+import { useFrfStore, type FrfPageView } from '../../store/useFrfStore'
 import { toast } from '../../store/useToast'
 import type { FrfResult, RespType } from '../../api/frfApi'
-import type { FrfView } from './FrfPlots'
 import ImportCallout from '../../components/ImportCallout'
 import Notice from '../../components/Notice'
 import { useT, currentLocale } from '../../i18n'
@@ -20,8 +20,9 @@ const FRF_EXTENSIONS = ['.uff', '.unv', '.wav', '.csv', '.txt', '.dat', '.tsv']
 
 const FrfPlots = lazy(() => import('./FrfPlots'))
 const ModalPanel = lazy(() => import('./ModalPanel'))
+const ExamplesDialog = lazy(() => import('../../components/ExamplesDialog'))
 
-type PageView = FrfView | 'mdof'
+type PageView = FrfPageView
 
 const VIEWS: { key: PageView; label: string; Icon: React.ElementType }[] = [
   { key: 'bode',    label: 'sa.page.view.bode',    Icon: Activity },
@@ -128,10 +129,12 @@ export default function SystemAnalysisPage() {
   const t = useT()
   const s = useFrfStore()
   const { params, channels, excitations, responses, result, busy, loading, error } = s
-  const [view, setView] = useState<PageView>('bode')
+  const view = s.view
+  const setView = s.setView
   const [xLog, setXLog] = useState(true)
   const [showModes, setShowModes] = useState(true)
   const [drag, setDrag] = useState(false)
+  const [examplesOpen, setExamplesOpen] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
   const timeCh = channels.filter((c) => c.kind === 'time')
@@ -208,7 +211,7 @@ export default function SystemAnalysisPage() {
               <div key={c.id} className="flex items-center gap-1 text-xs bg-panel/40 rounded px-1 py-1">
                 <span className="flex-1 min-w-0">
                   <span className="block truncate" title={c.name}>{c.name}</span>
-                  <span className="block text-[11px] text-muted">{c.fs?.toLocaleString("en-US")} Hz · {c.duration_s} s{c.unit ? ` · ${c.unit}` : ''}</span>
+                  <span className="block text-[11px] text-muted">{c.fs?.toLocaleString(currentLocale())} Hz · {c.duration_s} s{c.unit ? ` · ${c.unit}` : ''}</span>
                 </span>
                 <button className="w-12 flex justify-center" onClick={() => s.toggleExcitation(c.id)}
                   title={t('sa.page.useAsExcitation', { name: c.name })}
@@ -256,7 +259,7 @@ export default function SystemAnalysisPage() {
                   <label className="flex flex-col gap-0.5">
                     <span className="text-[11px] text-muted">{t('sa.page.blockLength')}{blockInfo ? ` · ${blockInfo}` : ''}</span>
                     <select className={sel} value={params.nperseg} onChange={(e) => s.setParams({ nperseg: Number(e.target.value) })}>
-                      {BLOCKS.map((b) => <option key={b} value={b}>{t('sa.page.samples', { n: b.toLocaleString("en-US") })}</option>)}
+                      {BLOCKS.map((b) => <option key={b} value={b}>{t('sa.page.samples', { n: b.toLocaleString(currentLocale()) })}</option>)}
                     </select>
                   </label>
                   {!impact ? (
@@ -423,6 +426,13 @@ export default function SystemAnalysisPage() {
             <div className="flex flex-col flex-1 min-h-[320px]">
               <ImportCallout onFiles={(l) => { void s.addFiles(l) }} disabled={loading}
                 title={t('sa.empty.title')} steps={[t('sa.empty.s1'), t('sa.empty.s2'), t('sa.empty.s3')]} extensions={FRF_EXTENSIONS}
+                secondary={<>
+                  <button type="button" onClick={() => setExamplesOpen(true)} className="btn btn-secondary" data-testid="open-frf-examples">
+                    <FlaskConical size={14} aria-hidden="true" /> {t('ex.frfTry')}
+                  </button>
+                  <Link to="/docs/trilhas#trilha-frf" className="btn btn-secondary" data-testid="open-frf-trail">
+                    <GraduationCap size={14} aria-hidden="true" /> {t('trail.try')}
+                  </Link></>}
                 footer={
                   <label className="flex items-center justify-center gap-2 text-[11px] text-muted" title={t('sa.page.csvFsTitle')}>
                     {t('sa.page.csvFs')}
@@ -456,6 +466,7 @@ export default function SystemAnalysisPage() {
           )}
         </div>
       </section>
+      {examplesOpen && <Suspense fallback={null}><ExamplesDialog kind="frf" onClose={() => setExamplesOpen(false)} /></Suspense>}
     </div>
   )
 }

@@ -8,7 +8,7 @@
  * the glossary; the panel's own words are `trail.*` in `locales/*\/trails.ts`.
  */
 
-export type TrailId = 'first' | 'senses' | 'compare'
+export type TrailId = 'first' | 'senses' | 'compare' | 'frf'
 export interface Txt { pt: string; en: string }
 
 /** A sound of the site: a reference sound (`/api/reference-sounds`) or a scale / scene of the example bank (`/api/example-sounds`). */
@@ -22,6 +22,10 @@ export type Check =
   | { kind: 'compare'; sound: SoundRef; min: number }                  // files of the sound open and at least `min` compared
   | { kind: 'delta' }                                                  // "Δ vs A" on, with files compared
   | { kind: 'batch'; metrics: string[]; minRows: number; annoyance?: string }   // a Batch run with these metrics (and model ticked)
+  | { kind: 'frf'; example: FrfExampleRef; outputs: number; view?: FrfView; estimator?: 'H1' | 'H2'; averaging?: 'welch' | 'impact'; fitModes?: number }
+                                                                       // System Analysis (#137): force -> at least `outputs` accelerations of the
+                                                                       // example, a result on screen (computed with that estimator / averaging),
+                                                                       // that chart, and an MDOF fit with at least `fitModes` modes
   | { kind: 'manual' }                                                 // the student says it is done
   | { kind: 'none' }                                                   // nothing to do: only the questions
 
@@ -33,6 +37,7 @@ export type Action =
   | { kind: 'delta' }
   | { kind: 'batch'; metrics: string[]; annoyance?: string; sound?: SoundRef }   // `sound`: tick only its files on the Batch page
   | { kind: 'goto'; path: string }
+  | { kind: 'frf'; example: FrfExampleRef; responses: 'driving' | 'all'; view: FrfView; estimator?: 'H1' | 'H2' }   // open the example measurement
 
 export interface Quiz { q: Txt; options: Txt[]; answer: number; why: Txt }
 
@@ -47,6 +52,11 @@ export interface TrailStep {
 }
 
 export interface Trail { id: TrailId; minutes: number; title: Txt; about: Txt; steps: TrailStep[] }
+
+/** Example measurements of System Analysis (`backend/utils/example_frf.py`, #137) and the charts of that page. */
+export type FrfExampleRef = 'shaker' | 'shaker_noisy' | 'hammer'
+export type FrfView = 'bode' | 'complex' | 'nyquist' | 'modes' | 'mdof'
+export const frfExampleFileName = (id: string): string => `pysqa_frf_${id}.csv`
 
 /** Calibration of every sound the site generates: full scale = 10 Pa, so 100 mV/Pa at 1 V (`backend/utils/reference_sounds.py`). */
 export const SITE_SENSITIVITY_MV_PA = 100
@@ -395,6 +405,156 @@ export const TRAILS: Trail[] = [
       },
     ],
   },
+  {
+    id: 'frf', minutes: 15,
+    title: { pt: 'Primeira FRF e modos', en: 'First FRF and modes' },
+    about: {
+      pt: 'Na Análise de Sistemas, de uma medição simulada de uma barra até os modos: FRF, coerência, H1 e H2, Nyquist, martelo de impacto e análise modal MDOF.',
+      en: 'In System Analysis, from a simulated measurement of a bar to its modes: FRF, coherence, H1 and H2, Nyquist, impact hammer and MDOF modal analysis.',
+    },
+    steps: [
+      {
+        id: 'open', glossary: 'frf',
+        title: { pt: 'Abra o ensaio com shaker', en: 'Open the shaker test' },
+        body: {
+          pt: 'Uma barra simulada de três massas recebe ruído de um shaker na massa 1. Escolha a Força como entrada e a Acel. 1 como resposta: o Bode mostra a FRF, com três picos.',
+          en: 'A simulated bar of three masses gets noise from a shaker on mass 1. Choose Force as the input and Accel. 1 as the response: the Bode chart shows the FRF, with three peaks.',
+        },
+        check: { kind: 'frf', example: 'shaker', outputs: 1, view: 'bode' },
+        action: { kind: 'frf', example: 'shaker', responses: 'driving', view: 'bode' },
+        quiz: [{
+          q: { pt: 'Com acelerômetros, a FRF mostrada é a acelerância. Ela divide o quê pelo quê?', en: 'With accelerometers, the FRF shown is the accelerance. What does it divide by what?' },
+          options: [{ pt: 'A aceleração pela força', en: 'The acceleration by the force' }, { pt: 'A força pela aceleração', en: 'The force by the acceleration' }, { pt: 'A aceleração pelo tempo', en: 'The acceleration by the time' }],
+          answer: 0,
+          why: {
+            pt: 'FRF = resposta ÷ força, em cada frequência: aqui (m/s²)/N. A força pela aceleração seria a massa aparente, o inverso.',
+            en: 'FRF = response ÷ force, at each frequency: here (m/s²)/N. The force by the acceleration would be the apparent mass, the inverse.',
+          },
+        }],
+      },
+      {
+        id: 'coherence', glossary: 'coerencia',
+        title: { pt: 'Leia a coerência', en: 'Read the coherence' },
+        body: {
+          pt: 'Abaixo do Bode está a coerência. Ela fica perto de 1 nos picos e cai nos vales entre eles.',
+          en: 'Below the Bode chart is the coherence. It stays close to 1 at the peaks and drops in the dips between them.',
+        },
+        check: { kind: 'none' },
+        quiz: [{
+          q: { pt: 'Por que a coerência cai nas antirressonâncias (os vales)?', en: 'Why does the coherence drop at the antiresonances (the dips)?' },
+          options: [
+            { pt: 'A resposta ali é fraca e o ruído do sensor pesa mais', en: 'The response there is weak and the sensor noise weighs more' },
+            { pt: 'A estrutura deixa de ser linear', en: 'The structure stops being linear' },
+            { pt: 'O shaker para de excitar', en: 'The shaker stops driving' },
+          ],
+          answer: 0,
+          why: {
+            pt: 'O ruído do acelerômetro é o mesmo em todas as frequências; onde a resposta quase some, ele vira uma parte grande do sinal e a força já não o explica.',
+            en: 'The accelerometer noise is the same at every frequency; where the response nearly vanishes it becomes a large part of the signal, and the force no longer explains it.',
+          },
+        }],
+      },
+      {
+        id: 'h1h2', glossary: 'h1-h2',
+        title: { pt: 'Compare H1 e H2', en: 'Compare H1 and H2' },
+        body: {
+          pt: 'Abra o ensaio com célula de carga ruidosa e alterne o estimador entre H1 e H2. Veja a altura dos picos e a coerência neles.',
+          en: 'Open the test with a noisy load cell and switch the estimator between H1 and H2. Watch the height of the peaks and the coherence there.',
+        },
+        check: { kind: 'frf', example: 'shaker_noisy', outputs: 1, estimator: 'H2' },
+        action: { kind: 'frf', example: 'shaker_noisy', responses: 'driving', view: 'bode', estimator: 'H2' },
+        quiz: [{
+          q: { pt: 'Com ruído no sinal de força, qual estimador lê os picos mais baixos do que são?', en: 'With noise on the force signal, which estimator reads the peaks lower than they are?' },
+          options: [{ pt: 'H1', en: 'H1' }, { pt: 'H2', en: 'H2' }, { pt: 'Os dois igualmente', en: 'Both alike' }],
+          answer: 0,
+          why: {
+            pt: 'H1 divide pelo espectro da força, que o ruído aumenta. Na ressonância o shaker entrega pouca força, então o ruído pesa mais ali: os picos caem 2 a 5 dB. H2 não usa esse espectro.',
+            en: 'H1 divides by the force spectrum, which the noise raises. At resonance the shaker delivers little force, so the noise weighs most there: the peaks drop 2 to 5 dB. H2 does not use that spectrum.',
+          },
+        }],
+      },
+      {
+        id: 'nyquist', glossary: 'amortecimento',
+        title: { pt: 'Veja o Nyquist', en: 'Look at the Nyquist plot' },
+        body: {
+          pt: 'De volta ao ensaio com shaker, abra o Nyquist: a parte imaginária contra a real. Cada modo desenha uma volta.',
+          en: 'Back on the shaker test, open the Nyquist plot: the imaginary part against the real part. Each mode draws a loop.',
+        },
+        check: { kind: 'frf', example: 'shaker', outputs: 1, view: 'nyquist' },
+        action: { kind: 'frf', example: 'shaker', responses: 'driving', view: 'nyquist' },
+        quiz: [{
+          q: { pt: 'Perto de um modo bem separado dos outros, a curva de Nyquist se parece com…', en: 'Near a mode well apart from the others, the Nyquist curve looks like…' },
+          options: [{ pt: 'Um círculo', en: 'A circle' }, { pt: 'Uma reta', en: 'A straight line' }, { pt: 'Uma espiral para fora', en: 'An outward spiral' }],
+          answer: 0,
+          why: {
+            pt: 'Um modo isolado traça um círculo; os pontos andam mais depressa perto da ressonância, e o tamanho do círculo cresce quando o amortecimento diminui.',
+            en: 'An isolated mode traces a circle; the points move fastest near the resonance, and the circle grows as the damping gets smaller.',
+          },
+        }],
+      },
+      {
+        id: 'hammer',
+        title: { pt: 'Use o martelo de impacto', en: 'Use the impact hammer' },
+        body: {
+          pt: 'Abra o ensaio com martelo: cinco batidas na massa 1. A média por impacto recorta cada batida, aplica a janela de força e a exponencial e faz a média.',
+          en: 'Open the hammer test: five hits on mass 1. Impact averaging cuts out each hit, applies the force and exponential windows and averages.',
+        },
+        check: { kind: 'frf', example: 'hammer', outputs: 1, averaging: 'impact' },
+        action: { kind: 'frf', example: 'hammer', responses: 'driving', view: 'bode' },
+        quiz: [{
+          q: { pt: 'A janela exponencial faz a resposta morrer antes do fim do bloco e aumenta o amortecimento aparente. O que o PySQA faz com isso?', en: 'The exponential window makes the response die out before the block ends and raises the apparent damping. What does PySQA do about it?' },
+          options: [
+            { pt: 'Desconta o amortecimento que a janela acrescentou', en: 'It subtracts the damping the window added' },
+            { pt: 'Nada: o amortecimento mostrado fica maior', en: 'Nothing: the damping shown is larger' },
+            { pt: 'Desliga a janela', en: 'It turns the window off' },
+          ],
+          answer: 0,
+          why: {
+            pt: 'A janela e^(−t/τ) soma 1/(ωτ) ao amortecimento de cada modo. Como τ é conhecido, ele é descontado: os ζ da tabela de modos batem com os do shaker (cerca de 1,6 a 2,1 %).',
+            en: 'The window e^(−t/τ) adds 1/(ωτ) to the damping of each mode. As τ is known, it is subtracted: the ζ in the modes table match the shaker ones (about 1.6 to 2.1 %).',
+          },
+        }],
+      },
+      {
+        id: 'mdof', glossary: 'estabilizacao',
+        title: { pt: 'Encontre os modos (MDOF)', en: 'Find the modes (MDOF)' },
+        body: {
+          pt: 'Com as três acelerações como respostas, abra Modal (MDOF). O diagrama de estabilização sugere três polos; o ajuste dá as formas e a MAC. Compare com a tabela exata em Documentação > Exemplos.',
+          en: 'With the three accelerations as responses, open Modal (MDOF). The stabilization diagram suggests three poles; the fit gives the shapes and the MAC. Compare with the exact table in Documentation > Examples.',
+        },
+        check: { kind: 'frf', example: 'shaker', outputs: 3, view: 'mdof', fitModes: 3 },
+        action: { kind: 'frf', example: 'shaker', responses: 'all', view: 'mdof' },
+        quiz: [
+          {
+            q: { pt: 'No diagrama de estabilização, um polo “s” é um polo que…', en: 'In the stabilization diagram, an “s” pole is one that…' },
+            options: [
+              { pt: 'Se repete na ordem seguinte com a mesma frequência, amortecimento e vetor', en: 'Repeats at the next order with the same frequency, damping and vector' },
+              { pt: 'Tem o maior pico da FRF', en: 'Has the highest FRF peak' },
+              { pt: 'Aparece só na maior ordem', en: 'Appears at the highest order only' },
+            ],
+            answer: 0,
+            why: {
+              pt: 'Um modo físico não depende do tamanho do modelo: volta em ordem após ordem (1 % em frequência, 5 % em amortecimento). Polos numéricos mudam de lugar.',
+              en: 'A physical mode does not depend on the size of the model: it comes back order after order (1 % in frequency, 5 % in damping). Numerical poles move around.',
+            },
+          },
+          {
+            q: { pt: 'A MAC entre o modo 1 e o modo 2 deu perto de 0. Isso indica…', en: 'The MAC between mode 1 and mode 2 is close to 0. That means…' },
+            options: [
+              { pt: 'Formas diferentes, como esperado', en: 'Different shapes, as expected' },
+              { pt: 'Um erro no ajuste', en: 'A fitting error' },
+              { pt: 'O mesmo modo contado duas vezes', en: 'The same mode counted twice' },
+            ],
+            answer: 0,
+            why: {
+              pt: 'MAC perto de 1 é a mesma forma; perto de 0, formas sem nada em comum. Modos diferentes da mesma estrutura devem ter MAC baixo entre si.',
+              en: 'A MAC near 1 is the same shape; near 0, shapes with nothing in common. Different modes of one structure should have a low MAC with each other.',
+            },
+          },
+        ],
+      },
+    ],
+  },
 ]
 
 export const TRAIL_IDS: TrailId[] = TRAILS.map((t) => t.id)
@@ -417,6 +577,15 @@ export interface TrailSnapshot {
   deltaMode: boolean
   batch: { keys: string[]; rows: number } | null
   batchAnnoyance: string[]
+  /** System Analysis (#137): the record chosen as input and as responses (file name, column of the file), the chart, the
+   *  estimator and averaging of the result on screen (null: none) and the modes of the MDOF fit. */
+  frf?: {
+    inputs: { file: string; col: number }[]
+    outputs: { file: string; col: number }[]
+    view: string
+    result: { estimator: string; averaging: string } | null
+    fitModes: number
+  }
 }
 
 /** Analysis files (not calibrator recordings) whose name is one of the sound's files, in the sound's order. */
@@ -454,6 +623,17 @@ export function checkDone(c: Check, snap: TrailSnapshot): boolean {
       if (!snap.batch || snap.batch.rows < c.minRows) return false
       if (!c.metrics.every((m) => snap.batch!.keys.includes(m))) return false
       return !c.annoyance || snap.batchAnnoyance.includes(c.annoyance)
+    }
+    case 'frf': {
+      const f = snap.frf
+      const name = frfExampleFileName(c.example)
+      if (!f || !f.result) return false
+      if (f.inputs.length !== 1 || f.inputs[0].file !== name || f.inputs[0].col !== 0) return false        // the force, alone
+      if (f.outputs.length < c.outputs || !f.outputs.every((o) => o.file === name && o.col >= 1)) return false
+      if (c.view && f.view !== c.view) return false
+      if (c.estimator && f.result.estimator !== c.estimator) return false
+      if (c.averaging && f.result.averaging !== c.averaging) return false
+      return !c.fitModes || f.fitModes >= c.fitModes
     }
     case 'manual': return false
     case 'none': return true

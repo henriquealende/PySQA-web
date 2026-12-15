@@ -15,8 +15,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   leaves the queue), and identical requests made while the first still computes share its result
   (`utils/single_flight.py`). The memory estimate of the order map rises from 4.5 to 6.0 MB per second (RPM from the
   sound measured +425 MB for 72 s). `dev-tests/test_view_slot.py`.
+- System Analysis showed sample rates and block lengths with the English thousands separator in Portuguese (“1,024 Hz”).
 
 ### Added
+- **Example measurements and a learning path for System Analysis** (#137): three simulated tests of a three-mass bar whose modes
+  are known exactly (`backend/utils/example_frf.py`, `GET /api/example-frf`): a shaker with random noise (its armature makes the
+  force drop at the resonances), the same with a noisy load cell (H1 reads the peaks 2-5 dB low, H2 does not) and an impact hammer.
+  They open from the empty System Analysis page and Documentation > Examples, with the exact frequencies, damping and shapes beside
+  them. The path *First FRF and modes* (6 steps: FRF, coherence, H1 x H2, Nyquist, impact hammer, MDOF) checks each step on the page
+  and has *Do it for me*; six new glossary terms (group *Vibration and modal analysis*). `dev-tests/test_example_frf.py`.
 - **MDOF modal analysis in System Analysis** (#50): a new *Modal (MDOF)* view fits all FRFs at once with the poly-reference
   least-squares complex frequency-domain method (pLSCF, the basis of PolyMAX; `backend/processing/modal.py`, NumPy only):
   a stabilization diagram (orders 1 to 32 by default, up to 80; codes new / frequency / damping / shape / stable), poles suggested

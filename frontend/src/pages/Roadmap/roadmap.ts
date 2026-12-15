@@ -223,6 +223,7 @@ export const PHASES: Phase[] = [
       it('edu-samples', 'pp', 'Arquivos de exemplo para experimentar', 'Example files to try', 116),
       it('edu-errors', 'docs', 'Erros e telas vazias que dizem o que fazer', 'Errors and empty screens that say what to do', 117),
       it('edu-paths', 'docs', 'Trilhas de aprendizado para estudantes', 'Learning paths for students', 118),
+      it('edu-frf', 'sa', 'Medições de exemplo e trilha da Análise de Sistemas', 'Example measurements and a learning path for System Analysis', 137),
     ],
   },
   {
