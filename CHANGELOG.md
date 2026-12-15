@@ -10,6 +10,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **Learning paths for students** (#118): Documentation > Learning paths has three guided analyses (*First analysis*, *Sensations
+  of sound*, *Compare products*) on the site's reference and example sounds. A panel in a corner follows the student on the real
+  pages: each step ticks itself when the site sees it done, *Do it for me* does it (open, calibrate from the calibrator,
+  view, metric, Batch), and questions explain their answer with a link to the Glossary. Progress stays in the browser
+  (`pysqa.trails`); `test_trails.js` follows every path with *Do it for me* and checks the sounds and texts
 - **Buttons and texts** (#114): every icon-only button has a tip and a name (28 were missing one; `test_touch_tips.js` scans
   the code for new ones); on a touch screen, resting a finger on a button shows its tip without pressing it
   (`components/TouchTips.tsx`, `utils/touchTip.ts`); the Portuguese Documentation and texts call the pages by their

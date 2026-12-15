@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useMemo, lazy, Suspense } from 'react'
 import { Link } from 'react-router'
-import { Download, Keyboard, Music, PanelLeftOpen, PanelLeftClose, BarChart3, Waves, LayoutGrid, BarChart2, TrendingUp, Gauge } from 'lucide-react'
+import { Download, GraduationCap, Keyboard, Music, PanelLeftOpen, PanelLeftClose, BarChart3, Waves, LayoutGrid, BarChart2, TrendingUp, Gauge } from 'lucide-react'
 import clsx from 'clsx'
 import { useStore } from '../../store/useStore'
 import { toast } from '../../store/useToast'
@@ -285,7 +285,10 @@ export default function PostProcessingPage() {
                     secondary={<><ProjectMenu variant="empty" />
                       <button type="button" onClick={() => setExamplesOpen(true)} className="btn btn-secondary" data-testid="open-examples">
                         <Music size={14} aria-hidden="true" /> {t('ex.try')}
-                      </button></>} />
+                      </button>
+                      <Link to="/docs/trilhas" className="btn btn-secondary" data-testid="open-trails">
+                        <GraduationCap size={14} aria-hidden="true" /> {t('trail.try')}
+                      </Link></>} />
                 : <Suspense fallback={<ChartFallback />}><PlotPanel /></Suspense>}
             </div>
             {selectedFile && (
