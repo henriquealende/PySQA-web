@@ -142,6 +142,8 @@ Measures how a structure (a plate, a car door, a machine frame) responds to a fo
 
 Turn on **Detect modes and damping** to list each resonance with its frequency, damping ratio, Q, bandwidth and coherence, together with plain-language warnings (for example "coherence is low here, the estimate is noisy"). Export the FRF or the modes table as CSV.
 
+For close modes and several measurement points, the **Modal (MDOF)** view fits every FRF at once (pLSCF, the method behind PolyMAX): a **stabilization diagram** where physical modes line up as columns, poles chosen with a click (a suggestion comes ready), **mode shapes** with their MPC, the **MAC** between modes, the measured FRF against the one rebuilt from the modes, and a **UFF** export (FRFs and mode shapes) for other modal analysis software. Mark two or more force channels as inputs for a **multi-reference** test (multiple-input H1 with the multiple coherence).
+
 ![Detected modes and damping](docs/img/analysis-modes.png)
 
 The example is a simulated system with three known resonances (about 87, 214 and 390 Hz). Peaks at very low frequency, where coherence is near zero, are flagged as unreliable by the app itself.

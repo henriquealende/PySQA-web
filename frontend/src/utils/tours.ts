@@ -36,7 +36,7 @@ export const TOURS: Tour[] = [
     s('intro', 'table'), s('files', 'files'), s('columns', 'columns', 'orange'), s('run', 'play', 'amber'), s('read', 'bars', 'orange'),
   ] },
   { id: 'system', path: '/system-analysis', doc: '/docs/system-analysis', steps: [
-    s('intro', 'bars', 'orange'), s('load', 'upload'), s('channels', 'plug', 'amber'), s('estimate', 'sliders', 'orange'), s('read', 'chart'),
+    s('intro', 'bars', 'orange'), s('load', 'upload'), s('channels', 'plug', 'amber'), s('estimate', 'sliders', 'orange'), s('read', 'chart'), s('mdof', 'bars', 'amber'),
   ] },
   { id: 'daq', path: '/data-acquisition', doc: '/docs/data-acquisition', steps: [
     s('intro', 'mic'), s('setup', 'sliders', 'orange'), s('calibrate', 'gauge', 'amber'), s('record', 'wave'), s('review', 'check', 'orange'),

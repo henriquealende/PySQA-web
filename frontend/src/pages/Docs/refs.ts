@@ -89,6 +89,22 @@ export const REFS: Record<string, Ref> = {
     id: 'ewins2000', cite: 'EWINS, 2000', sort: 'EWINS',
     entry: 'EWINS, D. J. **Modal testing**: theory, practice and application. 2. ed. Baldock: Research Studies Press, 2000.',
   },
+  guillaume2003: {
+    id: 'guillaume2003', cite: 'GUILLAUME et al., 2003', sort: 'GUILLAUME',
+    entry: 'GUILLAUME, P. et al. A poly-reference implementation of the least-squares complex frequency-domain estimator. In: INTERNATIONAL MODAL ANALYSIS CONFERENCE, 21., 2003, Kissimmee. **Proceedings** [...]. Bethel: Society for Experimental Mechanics, 2003.',
+  },
+  peeters2004: {
+    id: 'peeters2004', cite: 'PEETERS et al., 2004', sort: 'PEETERS 2004',
+    entry: 'PEETERS, B. et al. The PolyMAX frequency-domain method: a new standard for modal parameter estimation? **Shock and Vibration**, [s. l.], v. 11, n. 3-4, p. 395-409, 2004.',
+  },
+  allemang2003: {
+    id: 'allemang2003', cite: 'ALLEMANG, 2003', sort: 'ALLEMANG',
+    entry: 'ALLEMANG, R. J. The modal assurance criterion: twenty years of use and abuse. **Sound and Vibration**, [s. l.], v. 37, n. 8, p. 14-23, 2003.',
+  },
+  pappa1993: {
+    id: 'pappa1993', cite: 'PAPPA; ELLIOTT; SCHENK, 1993', sort: 'PAPPA',
+    entry: 'PAPPA, R. S.; ELLIOTT, K. B.; SCHENK, A. Consistent-mode indicator for the eigensystem realization algorithm. **Journal of Guidance, Control, and Dynamics**, [s. l.], v. 16, n. 5, p. 852-858, 1993.',
+  },
   iso76265: {
     id: 'iso76265', cite: 'ISO, 2019', sort: 'INTERNATIONAL ORGANIZATION 2019',
     entry: 'INTERNATIONAL ORGANIZATION FOR STANDARDIZATION. **ISO 7626-5:2019**: vibration and shock – experimental determination of mechanical mobility – Part 5: measurements using impact excitation with an exciter which is not attached to the structure. 2. ed. Geneva: ISO, 2019.',

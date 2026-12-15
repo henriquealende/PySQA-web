@@ -5,6 +5,7 @@ from typing import Dict, List, Optional
 
 import anyio
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi.responses import Response
 from pydantic import BaseModel
 
 import services.frf_service as frf
@@ -30,8 +31,19 @@ class ModeParams(BaseModel):
     method: str = "both"            # "half_power" | "fit" | "both"
 
 
+class ModalPole(BaseModel):
+    lambda_re: float
+    lambda_im: float
+
+
+class ModalParams(BaseModel):
+    max_order: int = 32             # highest pLSCF model order of the stabilization diagram
+    poles: List[ModalPole] = []     # the poles chosen in the diagram (for the fit and the UFF export)
+
+
 class ComputeRequest(BaseModel):
     excitation: Optional[str] = None
+    excitations: List[str] = []     # several inputs (multi-reference H1); takes the place of `excitation`
     responses: List[str]
     estimator: str = "H1"           # H1 | H2 | HV
     averaging: str = "welch"        # welch (random / continuous) | impact
@@ -46,6 +58,7 @@ class ComputeRequest(BaseModel):
     unwrap: bool = False
     impact: ImpactParams = ImpactParams()
     modes: Optional[ModeParams] = None
+    modal: ModalParams = ModalParams()
 
 
 @router.post("/{session_id}/load")
@@ -79,13 +92,36 @@ def remove(session_id: str, file_id: str):
     return {"ok": True}
 
 
-@router.post("/{session_id}/compute")
-def compute(session_id: str, body: ComputeRequest):
+def _run(fn, session_id: str, body: ComputeRequest):
     check_session_id(session_id)
     try:
-        return frf.analyse(session_id, body.model_dump())
+        return fn(session_id, body.model_dump())
     except KeyError:
         # The server forgot these records (restart, or idle for too long): the browser re-sends them
         raise HTTPException(status_code=404, detail=msg("O servidor não tem mais estes registros.", "The server no longer has these records."))
     except frf.FrfError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+
+
+@router.post("/{session_id}/compute")
+def compute(session_id: str, body: ComputeRequest):
+    return _run(frf.analyse, session_id, body)
+
+
+@router.post("/{session_id}/modal")
+def modal(session_id: str, body: ComputeRequest):
+    """Stabilization diagram (pLSCF, orders 1..max_order) of the FRF matrix and the poles it suggests."""
+    return _run(frf.modal_stabilization, session_id, body)
+
+
+@router.post("/{session_id}/modal/fit")
+def modal_fit(session_id: str, body: ComputeRequest):
+    """Mode shapes (LSFD) of the chosen poles, their MPC and MAC and the synthesized FRFs."""
+    return _run(frf.modal_fit, session_id, body)
+
+
+@router.post("/{session_id}/export/uff")
+def export_uff(session_id: str, body: ComputeRequest):
+    data = _run(frf.export_uff, session_id, body)
+    return Response(content=data, media_type="application/octet-stream",
+                    headers={"Content-Disposition": 'attachment; filename="pysqa_modal.uff"'})

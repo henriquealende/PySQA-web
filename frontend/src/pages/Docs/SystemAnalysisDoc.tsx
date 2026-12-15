@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { Bibliography, Callout, Cite, Eq, Figure, K, P, Section, Table, UL } from './ui'
 import {
   BodeCoherenceChart, EstimatorsChart, HalfPowerDemo, ImpactWindowsDemo, ModesCheckTable, ModesFoundChart, NyquistModeChart, ResolutionDemo,
@@ -184,6 +185,7 @@ export default function SystemAnalysisDoc() {
           <li><strong>Real / Imag:</strong> as partes real e imaginária. Bons para ver a forma de cada ressonância: a parte imaginária tem seu máximo no pico.</li>
           <li><strong>Nyquist:</strong> a parte imaginária contra a real. Cada modo desenha um círculo (figura abaixo); modos bem separados são círculos separados.</li>
           <li><strong>Modos:</strong> o indicador de modos com os picos marcados e a tabela de resultados.</li>
+          <li><strong>Modal (MDOF):</strong> o diagrama de estabilização, a escolha dos polos, as formas modais, o MAC e a FRF sintetizada (veja <Link to="/docs/system-analysis#mdof" className="text-teal underline">Análise modal MDOF</Link>).</li>
         </UL>
         <Figure n={5} title="Diagrama de Nyquist da receptância de um modo (100 Hz, ζ = 3 %). O círculo é percorrido no sentido horário, da direita para a esquerda, conforme a frequência sobe."
           source="PySQA (simulação nesta página)." note="Ao passar pela ressonância, o ponto atravessa o ponto mais baixo do círculo, onde a parte imaginária é máxima em módulo.">
@@ -262,9 +264,77 @@ export default function SystemAnalysisDoc() {
         </Section>
       </Section>
 
+      <Section id="mdof" title="Análise modal com vários graus de liberdade (MDOF)">
+        <P>
+          A detecção de picos trata cada modo sozinho. Quando há modos próximos, várias respostas e várias referências, o caminho é ajustar <strong>um modelo de
+          todos os modos ao mesmo tempo</strong> a todas as FRFs. A vista <K>Modal (MDOF)</K> faz isso em três passos: o diagrama de estabilização acha os polos,
+          você escolhe os polos físicos e o PySQA calcula as formas modais.
+        </P>
+        <Section id="mdof-entradas" title="Uma ou várias entradas" level={3}>
+          <P>
+            Marque como <K>Entrada</K> todos os canais de força. Com uma entrada, cada FRF é estimada como antes. Com duas ou mais (por exemplo, dois excitadores com
+            ruídos independentes), o PySQA usa o estimador H1 de múltiplas entradas <Cite ids={['bendat2010']} />, que separa a contribuição de cada força em cada resposta:
+          </P>
+          <Eq n={6} where={<>G<sub>xx</sub>(f): matriz de espectros cruzados entre as entradas; g<sub>xy</sub>(f): espectros cruzados entre as entradas e a resposta y; H<sub>y</sub>(f): as FRFs da resposta y, uma por entrada.</>}>
+            H<sub>y</sub>(f) = G<sub>xx</sub>(f)<sup>−1</sup> · g<sub>xy</sub>(f)
+          </Eq>
+          <P>
+            A coerência mostrada passa a ser a <strong>coerência múltipla</strong> de cada resposta (a fração da resposta explicada por todas as forças juntas).
+            Se as forças forem parecidas entre si, a matriz G<sub>xx</sub> fica mal condicionada e o PySQA avisa: use sinais independentes em cada excitador.
+            Com várias entradas o estimador é sempre o H1, e a média de impactos não se aplica. Arquivos UFF com FRFs já medidas trazem o ponto e a referência de cada curva,
+            e montam a mesma matriz sem nada a marcar.
+          </P>
+        </Section>
+        <Section id="mdof-estabilizacao" title="Diagrama de estabilização" level={3}>
+          <P>
+            O PySQA ajusta às FRFs o modelo de matriz-fração polinomial do método pLSCF (<em>poly-reference least-squares complex frequency-domain</em>, a base do PolyMAX)
+            <Cite ids={['guillaume2003', 'peeters2004']} />, para cada ordem do modelo, de 1 até a <K>Ordem máx.</K> (padrão 32). Cada ordem fornece polos λ, dos quais saem a
+            frequência natural e o amortecimento:
+          </P>
+          <Eq n={7} where={<>λ: polo (rad/s), com parte real negativa; f<sub>n</sub>: frequência natural (Hz); ζ: razão de amortecimento.</>}>
+            f<sub>n</sub> = |λ| / 2π, &nbsp; ζ = −Re(λ) / |λ|
+          </Eq>
+          <P>
+            Um modo físico reaparece no mesmo lugar em todas as ordens e forma uma coluna no diagrama; polos que mudam de lugar de uma ordem para a outra são numéricos (ruído, vazamento).
+            Cada polo recebe um símbolo conforme a ordem anterior: <strong>○ novo</strong>; <strong>△ frequência estável</strong> (muda menos de 1 %); <strong>□ frequência e amortecimento estáveis</strong> (menos de 5 %);
+            <strong> ◇ frequência e forma estáveis</strong> (MAC do vetor de participação acima de 0,98); <strong>+ estável</strong> (as três coisas). Com uma só referência, frequência e
+            amortecimento estáveis já valem como estável. A curva clara ao fundo é a soma das FRFs.
+          </P>
+          <P>
+            O PySQA já sugere um polo por coluna que fica estável em várias ordens seguidas. Clique num polo para escolhê-lo ou tirá-lo; clicar em outro polo do mesmo modo troca a escolha.
+            Limite a <K>Faixa de frequência</K> à região dos modos: abaixo e acima dela o modelo gasta ordens com o que não interessa.
+          </P>
+        </Section>
+        <Section id="mdof-formas" title="Formas modais, MPC e MAC" level={3}>
+          <P>
+            Com os polos escolhidos, o PySQA ajusta os <strong>resíduos</strong> de cada modo por mínimos quadrados no domínio da frequência (LSFD), com dois termos residuais
+            (massa e rigidez dos modos fora da faixa) <Cite ids={['peeters2004']} />. O ajuste é feito sobre a receptância, quando a grandeza da resposta é conhecida.
+            De cada resíduo saem a forma modal e o fator de participação de cada referência:
+          </P>
+          <Eq n={8} where={<>H<sub>pq</sub>(ω): FRF do ponto p com a referência q; ψ<sub>p</sub>: forma modal no ponto p; L<sub>q</sub>: participação da referência q; LR, UR: termos residuais; * : conjugado complexo.</>}>
+            H<sub>pq</sub>(ω) = Σ<sub>r</sub> [ ψ<sub>pr</sub> L<sub>qr</sub> / (jω − λ<sub>r</sub>) + ψ*<sub>pr</sub> L*<sub>qr</sub> / (jω − λ*<sub>r</sub>) ] + UR<sub>pq</sub> − LR<sub>pq</sub>/ω²
+          </Eq>
+          <UL>
+            <li><strong>Formas modais:</strong> a parte real de cada forma, escalada para que o maior componente seja 1. Sem geometria, cada barra é um ponto de medição.</li>
+            <li><strong>MPC</strong> (colinearidade de fase) <Cite ids={['pappa1993']} />: 1 para um modo real (todos os pontos em fase ou em oposição); valores baixos indicam modo complexo ou mal estimado.</li>
+            <li><strong>MAC</strong> <Cite ids={['allemang2003']} /> entre os modos escolhidos: 1 na diagonal e perto de 0 fora dela. Valores acima de 0,9 fora da diagonal indicam o mesmo modo escolhido duas vezes ou pontos de medição de menos.</li>
+            <li><strong>FRF medida × sintetizada:</strong> a FRF refeita com o modelo, para cada par resposta–referência, com a diferença em %. Onde as curvas se separam, falta um modo.</li>
+          </UL>
+          <Callout kind="info" title="Ensaio de impacto">
+            Os polos e os amortecimentos mostrados já descontam a janela exponencial (λ + k); o ajuste das formas usa as FRFs como foram medidas, com os polos janelados.
+          </Callout>
+          <P>
+            Conferência: com um sistema simulado de três massas e duas referências (receptância exata com 1 % de ruído), as frequências ficam a menos de 0,01 % das verdadeiras,
+            o amortecimento a menos de 0,5 % e o MAC com as formas exatas acima de 0,9999 (Documentação &gt; Validação, grupo “Análise modal (pLSCF)”). O mesmo acontece com dois modos a 2 % um do outro.
+          </P>
+        </Section>
+      </Section>
+
       <Section id="exportacao" title="Exportação">
         <UL>
           <li><strong>FRF CSV:</strong> uma linha por frequência, com, para cada resposta, módulo (dB), fase (°), parte real, parte imaginária e coerência.</li>
+          <li><strong>Modos (CSV)</strong> da vista Modal (MDOF): frequência, amortecimento, MPC e, para cada ponto, módulo e fase da forma modal.</li>
+          <li><strong>UFF</strong> da vista Modal (MDOF): arquivo universal com cada FRF da matriz (dataset 58) e as formas modais complexas dos modos escolhidos (dataset 55), para outros programas de análise modal. Pontos sem nó UFF (registros WAV e CSV) são numerados 1, 2, … na direção +Z; referências sem nó, 1001, 1002, …</li>
           <li><strong>Modos CSV:</strong> uma linha por modo: frequência, amortecimento (%) total, pela meia-potência e pelo ajuste, Q, largura de −3 dB, coerência no pico e nível.</li>
         </UL>
       </Section>
@@ -276,7 +346,8 @@ export default function SystemAnalysisDoc() {
           <li><strong>Vazamento.</strong> Se a resposta não se extingue no bloco, use janela exponencial (impacto) ou mais sobreposição e janela de Hann (contínuo).</li>
           <li><strong>Golpes limpos.</strong> Evite golpes duplos; confira a janela de força. Um golpe duro excita mais altas frequências, um macio, menos.</li>
           <li><strong>Sensores.</strong> O PySQA não aplica a sensibilidade dos sensores: use sinais já em unidades de engenharia (N, m/s²) ou lembre-se de que a FRF está em unidades do arquivo.</li>
-          <li><strong>Modos próximos.</strong> Se dois picos se fundem, a meia-potência falha; confie no ajuste e aumente a resolução.</li>
+          <li><strong>Modos próximos.</strong> Se dois picos se fundem, a meia-potência falha; confie no ajuste, aumente a resolução ou use a vista Modal (MDOF), de preferência com duas referências.</li>
+          <li><strong>Análise MDOF.</strong> Até 64 respostas, 8 referências e ordem 80; acima de 4 000 linhas espectrais o diagrama usa linhas espaçadas por igual (o ajuste das formas usa todas).</li>
           <li><strong>Limites do servidor.</strong> O servidor guarda uma quantidade limitada de registros por sessão e informa se não couber.</li>
         </UL>
       </Section>

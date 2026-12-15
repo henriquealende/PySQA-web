@@ -10,6 +10,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **MDOF modal analysis in System Analysis** (#50): a new *Modal (MDOF)* view fits all FRFs at once with the poly-reference
+  least-squares complex frequency-domain method (pLSCF, the basis of PolyMAX; `backend/processing/modal.py`, NumPy only):
+  a stabilization diagram (orders 1 to 32 by default, up to 80; codes new / frequency / damping / shape / stable), poles suggested
+  where a column stays stable, chosen or removed by a click; mode shapes and participation by LSFD with residual terms, MPC,
+  auto-MAC, measured × synthesized FRF with the difference; CSV of the modes and a UFF file (dataset 58 per FRF, dataset 55 per
+  mode). **Several inputs** (multi-reference): mark two or more force channels and the FRFs come from the multiple-input H1
+  estimator with the multiple coherence (correlated inputs are flagged; impact averaging stays single-input). UFF FRFs keep their
+  point and reference, so a measured matrix loads with nothing to mark. Endpoints `POST /api/frf/{s}/modal`, `/modal/fit`,
+  `/export/uff`; `dev-tests/test_modal.py` (simulated chains: 1 and 2 references, two modes 2 % apart, a Welch MIMO run through
+  the server, UFF round trip), `test_modal_ui.js`, and the validation group "Modal analysis (pLSCF)" (9 cases)
 - **Undo / redo of processing steps** (#57): Ctrl+Z / Ctrl+Shift+Z (Cmd on a Mac, also Ctrl+Y) and buttons in the
   Post-Processing toolbar, with a history of the last 30 steps. Undo deletes the file(s) a step made (filter, window, weighting,
   loudness, order filter, order split) and shows the source again; redo makes them again with the same ids and bodies, so they are

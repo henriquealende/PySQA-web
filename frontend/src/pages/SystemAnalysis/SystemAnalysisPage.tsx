@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { Upload, Loader2, Download, X, Waves, Activity, CircleDot, LineChart } from 'lucide-react'
+import { Upload, Loader2, Download, X, Waves, Activity, CircleDot, LineChart, Layers } from 'lucide-react'
 import clsx from 'clsx'
 import { useFrfStore } from '../../store/useFrfStore'
 import { toast } from '../../store/useToast'
@@ -19,12 +19,16 @@ type T = (key: string, vars?: Record<string, string | number>) => string
 const FRF_EXTENSIONS = ['.uff', '.unv', '.wav', '.csv', '.txt', '.dat', '.tsv']
 
 const FrfPlots = lazy(() => import('./FrfPlots'))
+const ModalPanel = lazy(() => import('./ModalPanel'))
 
-const VIEWS: { key: FrfView; label: string; Icon: React.ElementType }[] = [
+type PageView = FrfView | 'mdof'
+
+const VIEWS: { key: PageView; label: string; Icon: React.ElementType }[] = [
   { key: 'bode',    label: 'sa.page.view.bode',    Icon: Activity },
   { key: 'complex', label: 'sa.page.view.complex', Icon: Waves },
   { key: 'nyquist', label: 'sa.page.view.nyquist', Icon: CircleDot },
   { key: 'modes',   label: 'sa.page.view.modes',   Icon: LineChart },
+  { key: 'mdof',    label: 'sa.page.view.mdof',    Icon: Layers },
 ]
 
 const BLOCKS = [512, 1024, 2048, 4096, 8192, 16384, 32768, 65536]
@@ -80,8 +84,8 @@ function download(name: string, text: string) {
 /** `# label: value` lines at the top of a CSV: version, date, libraries, and how the FRF was estimated. */
 async function frfHeader(r: FrfResult, s: ReturnType<typeof useFrfStore.getState>, t: T): Promise<string> {
   const p = s.params
-  const excCh = s.channels.find((c) => c.id === s.excitation)
-  const used = s.channels.filter((c) => c.id === s.excitation || s.responses.includes(c.id))
+  const excCh = s.channels.filter((c) => s.excitations.includes(c.id))
+  const used = s.channels.filter((c) => s.excitations.includes(c.id) || s.responses.includes(c.id))
   const extra: MetaRow[] = [
     [t('sa.page.meta.quantity'), `${r.quantity} (${r.show_as})`],
     [t('sa.page.meta.estimator'), r.estimator],
@@ -92,7 +96,7 @@ async function frfHeader(r: FrfResult, s: ReturnType<typeof useFrfStore.getState
     [t('sa.page.meta.block'), String(p.nperseg)],
     [t('sa.page.meta.overlap'), `${p.overlap} %`],
     [t('sa.page.meta.detrend'), p.detrend],
-    [t('sa.page.meta.excitation'), excCh?.name ?? ''],
+    [t('sa.page.meta.excitation'), excCh.map((c) => c.name).join('; ')],
     [t('sa.page.meta.channels'), used.map((c) => `${c.name}${c.fs ? ` (${c.fs} Hz)` : ''}`).join('; ')],
   ]
   if (r.modes && r.modes.length) extra.push([t('sa.page.meta.modes'), `${p.modes.method}, prominence ${p.modes.prominence_db} dB`])
@@ -123,8 +127,8 @@ function modesCsv(r: FrfResult, t: T): string {
 export default function SystemAnalysisPage() {
   const t = useT()
   const s = useFrfStore()
-  const { params, channels, excitation, responses, result, busy, loading, error } = s
-  const [view, setView] = useState<FrfView>('bode')
+  const { params, channels, excitations, responses, result, busy, loading, error } = s
+  const [view, setView] = useState<PageView>('bode')
   const [xLog, setXLog] = useState(true)
   const [showModes, setShowModes] = useState(true)
   const [drag, setDrag] = useState(false)
@@ -132,11 +136,11 @@ export default function SystemAnalysisPage() {
 
   const timeCh = channels.filter((c) => c.kind === 'time')
   const frfCh = channels.filter((c) => c.kind === 'frf')
-  const excCh = channels.find((c) => c.id === excitation)
+  const excCh = channels.find((c) => c.id === excitations[0])
   const fs = excCh?.fs ?? timeCh[0]?.fs
   const impact = params.averaging === 'impact'
   const hasTimeResp = responses.some((r) => channels.find((c) => c.id === r)?.kind === 'time')
-  const ready = responses.length > 0 && (!hasTimeResp || !!excitation)
+  const ready = responses.length > 0 && (!hasTimeResp || excitations.length > 0)
 
   const onFiles = (list: FileList | null) => {
     if (!list || !list.length) return
@@ -144,7 +148,7 @@ export default function SystemAnalysisPage() {
   }
 
   // Recompute a moment after any change that matters, so the plots always match the settings
-  const key = useMemo(() => JSON.stringify([excitation, responses, params]), [excitation, responses, params])
+  const key = useMemo(() => JSON.stringify([excitations, responses, params]), [excitations, responses, params])
   useEffect(() => {
     if (!ready) return
     const tm = window.setTimeout(() => { void s.compute() }, 350)
@@ -206,11 +210,13 @@ export default function SystemAnalysisPage() {
                   <span className="block truncate" title={c.name}>{c.name}</span>
                   <span className="block text-[11px] text-muted">{c.fs?.toLocaleString("en-US")} Hz · {c.duration_s} s{c.unit ? ` · ${c.unit}` : ''}</span>
                 </span>
-                <button className="w-12 flex justify-center" onClick={() => s.setExcitation(excitation === c.id ? null : c.id)}
-                  aria-label={t('sa.page.useAsExcitation', { name: c.name })} aria-pressed={excitation === c.id}>
-                  <span className={clsx('w-3.5 h-3.5 rounded-full border-2', excitation === c.id ? 'bg-orange border-orange' : 'border-border')} />
+                <button className="w-12 flex justify-center" onClick={() => s.toggleExcitation(c.id)}
+                  title={t('sa.page.useAsExcitation', { name: c.name })}
+                  aria-label={t('sa.page.useAsExcitation', { name: c.name })} aria-pressed={excitations.includes(c.id)}>
+                  <span className={clsx('w-3.5 h-3.5 rounded-full border-2', excitations.includes(c.id) ? 'bg-orange border-orange' : 'border-border')} />
                 </button>
                 <button className="w-12 flex justify-center" onClick={() => s.toggleResponse(c.id)}
+                  title={t('sa.page.useAsResponse', { name: c.name })}
                   aria-label={t('sa.page.useAsResponse', { name: c.name })} aria-pressed={responses.includes(c.id)}>
                   <span className={clsx('w-3.5 h-3.5 rounded border-2', responses.includes(c.id) ? 'bg-teal border-teal' : 'border-border')} />
                 </button>
@@ -369,7 +375,7 @@ export default function SystemAnalysisPage() {
               ))}
             </div>
           )}
-          {result?.modes && result.modes.length > 0 && view !== 'modes' && (
+          {result?.modes && result.modes.length > 0 && view !== 'modes' && view !== 'mdof' && (
             <label className="flex items-center gap-1.5 text-[11px] text-muted cursor-pointer ml-1">
               <input type="checkbox" className="accent-teal" checked={showModes} onChange={(e) => setShowModes(e.target.checked)} />
               {t('sa.page.markModes')}
@@ -433,7 +439,12 @@ export default function SystemAnalysisPage() {
               </div>
             </div>
           )}
-          {result && (
+          {result && view === 'mdof' && (
+            <Suspense fallback={<div className="flex h-40 items-center justify-center text-xs text-teal animate-pulse">{t('sa.page.loadingCharts')}</div>}>
+              <ModalPanel xLog={xLog} settingsKey={key} ready={ready} />
+            </Suspense>
+          )}
+          {result && view !== 'mdof' && (
             <Card fill title={t(VIEWS.find((v) => v.key === view)?.label ?? 'sa.page.view.bode')} testId="card-frf">
               <div className={clsx(view === 'modes' ? 'h-[300px] shrink-0 min-h-[300px]' : clsx('plot-box sm:!min-h-[340px]', view === 'bode' && 'plot-tall'))}>
                 <Suspense fallback={<div className="flex h-full items-center justify-center text-xs text-teal animate-pulse">{t('sa.page.loadingCharts')}</div>}>

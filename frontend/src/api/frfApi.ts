@@ -96,19 +96,83 @@ export async function removeFrfFile(sessionId: string, fileId: string): Promise<
   try { await fetch(`${BASE}/${sessionId}/${fileId}`, { method: 'DELETE' }) } catch { /* nothing to undo */ }
 }
 
-export async function computeFrf(
-  sessionId: string, excitation: string | null, responses: string[], p: FrfParams, signal?: AbortSignal,
-): Promise<FrfResult> {
-  const res = await fetch(`${BASE}/${sessionId}/compute`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    signal,
-    body: JSON.stringify({
-      excitation, responses, ...p,
-      modes: p.modes.enabled ? { ...p.modes, min_sep_hz: p.modes.min_sep_hz ?? undefined } : null,
-    }),
+function frfBody(excitations: string[], responses: string[], p: FrfParams, modal?: ModalRequest) {
+  return JSON.stringify({
+    excitations, responses, ...p,
+    modes: p.modes.enabled ? { ...p.modes, min_sep_hz: p.modes.min_sep_hz ?? undefined } : null,
+    ...(modal ? { modal: { max_order: modal.maxOrder, poles: modal.poles.map((q) => ({ lambda_re: q.lambda_re, lambda_im: q.lambda_im })) } } : {}),
   })
+}
+
+async function postFrf(path: string, body: string, signal?: AbortSignal): Promise<Response> {
+  const res = await fetch(`${BASE}/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal, body })
   if (res.status === 404) throw new FrfExpiredError()
   if (!res.ok) throw new Error(await errorText(res))
-  return res.json()
+  return res
+}
+
+export async function computeFrf(
+  sessionId: string, excitations: string[], responses: string[], p: FrfParams, signal?: AbortSignal,
+): Promise<FrfResult> {
+  return (await postFrf(`${sessionId}/compute`, frfBody(excitations, responses, p), signal)).json()
+}
+
+// ── MDOF modal analysis (#50) ──────────────────────────────────────────────────
+
+/** A pole of the stabilization diagram: lambda = lambda_re + j lambda_im (rad/s), fn and zeta from it. */
+export interface ModalPole { fn_hz: number; zeta: number; lambda_re: number; lambda_im: number; order?: number }
+
+export interface ModalOrder { order: number; fn_hz: number[]; zeta: number[]; lambda_re: number[]; lambda_im: number[]; code: string[] }
+
+export interface ModalStab {
+  orders: ModalOrder[]
+  suggested: ModalPole[]
+  max_order: number
+  n_inputs: number
+  n_outputs: number
+  freqs: number[]
+  indicator_db: number[]
+  rows: string[]
+  refs: string[]
+  exp_decay_rate: number
+  lines_used: number
+  warnings: string[]
+}
+
+export interface ModalMode {
+  fn_hz: number; zeta: number; lambda_re: number; lambda_im: number; mpc: number
+  shape_mag: number[]; shape_phase_deg: number[]; shape_re: number[]; shape_im: number[]
+  participation: [number, number][]
+}
+
+export interface ModalFit {
+  modes: ModalMode[]
+  automac: number[][]
+  rows: string[]
+  refs: string[]
+  nodes: string[]
+  freqs: number[]
+  curves: { row: string; ref: string; measured_db: number[]; synth_db: number[]; error_pct: number }[]
+  warnings: string[]
+}
+
+export interface ModalRequest { maxOrder: number; poles: ModalPole[] }
+
+export async function modalStabilization(
+  sessionId: string, excitations: string[], responses: string[], p: FrfParams, maxOrder: number, signal?: AbortSignal,
+): Promise<ModalStab> {
+  return (await postFrf(`${sessionId}/modal`, frfBody(excitations, responses, p, { maxOrder, poles: [] }), signal)).json()
+}
+
+export async function modalFit(
+  sessionId: string, excitations: string[], responses: string[], p: FrfParams, req: ModalRequest, signal?: AbortSignal,
+): Promise<ModalFit> {
+  return (await postFrf(`${sessionId}/modal/fit`, frfBody(excitations, responses, p, req), signal)).json()
+}
+
+/** UFF file: dataset 58 per FRF of the matrix and dataset 55 per chosen mode. */
+export async function modalUff(
+  sessionId: string, excitations: string[], responses: string[], p: FrfParams, req: ModalRequest,
+): Promise<Blob> {
+  return (await postFrf(`${sessionId}/export/uff`, frfBody(excitations, responses, p, req))).blob()
 }
