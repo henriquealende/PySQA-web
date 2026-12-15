@@ -1,7 +1,7 @@
 export default {
   'docs.validation': 'Validação',
   'docs.glossary': 'Glossário',
-  'docs.examples': 'Sons de exemplo',
+  'docs.examples': 'Exemplos',
   'docs.about': 'Sobre',
   'docs.title': 'Documentação do PySQA',
   'docs.indexLabel': 'Índice da documentação',

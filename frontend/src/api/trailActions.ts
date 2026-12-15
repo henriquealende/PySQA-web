@@ -5,6 +5,8 @@
  */
 import type { NavigateFunction } from 'react-router'
 import { useStore } from '../store/useStore'
+import { useFrfStore } from '../store/useFrfStore'
+import { openFrfExample } from './exampleFrf'
 import { measureCalibrator, setCalibration as apiSetCalibration, uploadFiles } from './audioApi'
 import { errorText } from './errors'
 import { CALIBRATOR, SITE_FS_VOLTAGE, SITE_SENSITIVITY_MV_PA, idsOf, soundFiles, type Action, type SoundRef, type TrailSnapshot } from '../utils/trails'
@@ -23,6 +25,23 @@ export function snapshot(): TrailSnapshot {
     deltaMode: s.deltaMode,
     batch: s.batchResult ? { keys: s.batchResult.keys, rows: s.batchResult.rows.length } : null,
     batchAnnoyance: s.batchAnnoyance,
+    frf: frfSnapshot(),
+  }
+}
+
+/** System Analysis: each chosen channel as (file name, column), so a path recognises the example records (#137). */
+function frfSnapshot(): TrailSnapshot['frf'] {
+  const f = useFrfStore.getState()
+  const where = (id: string) => {
+    const file = f.files.find((x) => id.startsWith(x.id + '_'))
+    return { file: file?.name ?? '', col: file ? Number(id.slice(file.id.length + 1)) : -1 }
+  }
+  return {
+    inputs: f.excitations.map(where),
+    outputs: f.responses.map(where),
+    view: f.view,
+    result: f.result ? { estimator: f.result.estimator, averaging: f.result.averaging } : null,
+    fitModes: f.modal.fit?.modes.length ?? 0,
   }
 }
 
@@ -119,6 +138,11 @@ export async function runAction(action: Action, navigate: NavigateFunction): Pro
     }
     case 'goto':
       navigate(action.path)
+      return
+    case 'frf':
+      await openFrfExample(action.example, { responses: action.responses, view: action.view,
+        params: action.estimator ? { estimator: action.estimator } : undefined })
+      navigate('/system-analysis')
       return
   }
 }

@@ -49,6 +49,8 @@ export default {
   'mx.glossary': 'No glossário',
   'mx.hear': 'Ouvir baixo, médio e alto',
   'ex.title': 'Sons de exemplo',
+  'ex.frfTitle': 'Medições de exemplo',
+  'ex.frfTry': 'Experimentar com medições de exemplo',
   'ex.close': 'Fechar',
   'sa.empty.title': 'Carregue uma medição de FRF',
   'sa.empty.s1': 'Arquivo UFF, WAV (excitação + resposta) ou CSV',

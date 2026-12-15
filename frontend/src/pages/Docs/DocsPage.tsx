@@ -50,8 +50,8 @@ const TOCS: Record<string, Record<'pt' | 'en', { id: string; title: string }[]>>
     en: [{ id: 'nomes', title: 'About the Portuguese names' }, ...GLOSSARY_GROUPS.map((g) => ({ id: g.id, title: g.title.en })), { id: 'referencias', title: 'References' }],
   },
   'exemplos': {
-    pt: [{ id: 'como-usar', title: 'Como usar' }, { id: 'banco', title: 'Banco de sons' }],
-    en: [{ id: 'como-usar', title: 'How to use it' }, { id: 'banco', title: 'Sound bank' }],
+    pt: [{ id: 'como-usar', title: 'Como usar' }, { id: 'banco', title: 'Banco de sons' }, { id: 'medicoes', title: 'Medições (Análise de Sistemas)' }],
+    en: [{ id: 'como-usar', title: 'How to use it' }, { id: 'banco', title: 'Sound bank' }, { id: 'medicoes', title: 'Measurements (System Analysis)' }],
   },
   'trilhas': {
     pt: [{ id: 'como-funciona', title: 'Como funciona' }, { id: 'trilhas', title: 'Trilhas' }],

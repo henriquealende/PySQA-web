@@ -28,6 +28,9 @@ export const DEFAULT_PARAMS: FrfParams = {
 
 interface LoadedFile { id: string; name: string; file: File }
 
+/** The chart on screen (kept here, not in the page, so a learning path can see and set it, #137). */
+export type FrfPageView = 'bode' | 'complex' | 'nyquist' | 'modes' | 'mdof'
+
 interface FrfState {
   files: LoadedFile[]
   channels: FrfChannel[]
@@ -42,7 +45,11 @@ interface FrfState {
   error: string
   /** MDOF modal analysis (#50): the stabilization diagram, the poles chosen in it and their fit. */
   modal: { maxOrder: number; stab: ModalStab | null; picked: ModalPole[]; fit: ModalFit | null; busy: boolean; fitting: boolean; error: string }
+  view: FrfPageView
 
+  setView: (v: FrfPageView) => void
+  /** Chooses the inputs and responses at once (examples and learning paths). */
+  select: (excitations: string[], responses: string[]) => void
   addFiles: (list: File[]) => Promise<void>
   removeFile: (id: string) => void
   toggleExcitation: (id: string) => void
@@ -81,7 +88,10 @@ async function withReload<R>(run: () => Promise<R>): Promise<R> {
 
 export const useFrfStore = create<FrfState>((set, get) => ({
   files: [], channels: [], excitations: [], responses: [], params: DEFAULT_PARAMS,
-  csvFs: '', result: null, busy: false, loading: false, error: '', modal: MODAL0,
+  csvFs: '', result: null, busy: false, loading: false, error: '', modal: MODAL0, view: 'bode',
+
+  setView: (view) => set({ view }),
+  select: (excitations, responses) => set({ excitations, responses: responses.filter((r) => !excitations.includes(r)) }),
 
   addFiles: async (list) => {
     const sessionId = useStore.getState().sessionId

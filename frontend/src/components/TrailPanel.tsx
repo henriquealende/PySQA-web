@@ -10,6 +10,7 @@ import { BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Gra
 import clsx from 'clsx'
 import { useLang, useT } from '../i18n'
 import { useStore } from '../store/useStore'
+import { useFrfStore } from '../store/useFrfStore'
 import { useShallow } from 'zustand/react/shallow'
 import { useTrails } from '../store/useTrails'
 import { useBusyWhile } from '../store/useBusy'
@@ -36,6 +37,7 @@ function Panel({ trail }: { trail: Trail }) {
 
   // re-render on every store change the checks read
   useStore(useShallow((s) => [s.files, s.selectedId, s.compareIds, s.calibrations, s.viewMode, s.metricKey, s.deltaMode, s.batchResult, s.batchAnnoyance]))
+  useFrfStore(useShallow((s) => [s.files, s.excitations, s.responses, s.view, s.result, s.modal.fit]))
   const n = trail.steps.length
   const step: TrailStep | undefined = trail.steps[at]
   const doneNow = step ? checkDone(step.check, snapshot()) : false

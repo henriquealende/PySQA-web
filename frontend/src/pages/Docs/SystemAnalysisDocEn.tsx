@@ -93,6 +93,11 @@ export default function SystemAnalysisDocEn() {
           responses (as many as you like: all of them will be computed against the same input). With exactly two records, PySQA already marks the first as the input and the second as the output.
           FRFs that already come in a UFF file appear under <K>Measured FRFs in the files</K> and are drawn as they are, with no need for an input.
         </P>
+        <Callout kind="info" title="No measurement? Use the examples">
+          <K>Try with example measurements</K>, on the empty page, opens three simulated tests of a three-mass bar (shaker, shaker with a noisy load cell and
+          impact hammer), whose exact modes are listed in <Link to="/docs/exemplos#medicoes" className="text-teal underline">Examples</Link>. The path
+          {' '}<Link to="/docs/trilhas#trilha-frf" className="text-teal underline">First FRF and modes</Link> walks through the page step by step with them.
+        </Callout>
         <Callout kind="info" title="Records and the server">
           The records are kept on the server during the session (up to 30 minutes without use), and the browser keeps the original files. If the server restarts, PySQA re-uploads them
           by itself and redoes the calculation. All records of an analysis must have the same sample rate.

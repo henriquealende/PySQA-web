@@ -17,7 +17,7 @@ check('every text has PT and EN', G.GLOSSARY.every((e) => both(e.term) && both(e
 check('group titles have PT and EN', G.GLOSSARY_GROUPS.every((g) => both(g.title)))
 
 // links to the technical sections point to a section that exists on that page
-const PAGES = { 'post-processing': 'pages/Docs/PostProcessingDoc.tsx', 'audio-preparation': 'pages/Docs/AuralizationDoc.tsx', 'listening-test': 'pages/Docs/JuryDoc.tsx' }
+const PAGES = { 'post-processing': 'pages/Docs/PostProcessingDoc.tsx', 'audio-preparation': 'pages/Docs/AuralizationDoc.tsx', 'listening-test': 'pages/Docs/JuryDoc.tsx', 'system-analysis': 'pages/Docs/SystemAnalysisDoc.tsx' }
 const bad = G.GLOSSARY.filter((e) => e.doc).filter((e) => {
   const [page, id] = e.doc.split('#')
   return !PAGES[page] || !id || !read(PAGES[page]).includes(`id="${id}"`)
