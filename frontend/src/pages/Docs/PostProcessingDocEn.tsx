@@ -71,7 +71,7 @@ export default function PostProcessingDocEn() {
       <Section id="atalhos" title="Keyboard shortcuts">
         <P>
           Post-Processing has shortcuts for what you repeat all day. Press <K>?</K> (or the keyboard button in the top bar) to see the list on screen; <K>Esc</K> closes it. They do not work while you type
-          in a box or a list, or while a window is open, and they use no Ctrl, Alt or Cmd combination, which stay with the browser.
+          in a box or a list, or while a window is open, and they use no Ctrl, Alt or Cmd combination, which stay with the browser, except undo and redo (<K>Ctrl</K> <K>Z</K>, <K>Ctrl</K> <K>Shift</K> <K>Z</K>).
         </P>
         <Table
           head={['Key', 'What it does']}
@@ -84,6 +84,8 @@ export default function PostProcessingDocEn() {
             [<K>C</K>, 'Turn the Δ vs A mode on / off. Needs at least one compared file.'],
             [<K>Esc</K>, 'Clear the section of the selected file and the pins on the charts. Inside a box it gives the value up; in a menu it closes it.'],
             [<K>?</K>, 'Show the list of shortcuts.'],
+            [<><K>Ctrl</K> <K>Z</K></>, 'Undo the last processing step (Cmd+Z on a Mac). In a text box it undoes the typing, as always.'],
+            [<><K>Ctrl</K> <K>Shift</K> <K>Z</K></>, 'Redo the undone step (also Ctrl+Y).'],
             [<><K>A</K> <K>B</K> <K>1</K>…<K>8</K></>, 'Hear file A, B ... (1 is A, 2 is B ...), when files are compared. These already existed and still work.'],
             [<K>Enter</K>, 'In the section start and end boxes: apply the value.'],
             [<><K>↑</K> <K>↓</K></>, 'In the right-click menu of a chart: move through the options.'],
@@ -275,6 +277,14 @@ export default function PostProcessingDocEn() {
             groups the columns and shows, for each frequency, the <em>largest</em> value of the group, so a click of a few milliseconds does not disappear from the image
             (before, one column in every <em>k</em> was dropped).
           </Callout>
+          <P>
+            <strong>Cursors.</strong> A click on the spectrogram marks cursor 1; the next one, cursor 2 (clicks alternate; the buttons of the
+            <em> Cursors</em> bar, under the chart, choose which comes next, and × removes them). Each cursor reads the cell under it: the time and frequency of the
+            cell centre and the level, in the colour bar unit. The bar also shows <strong>Δ = cursor 2 − cursor 1</strong>: time, frequency, interval in
+            octaves (log₂ f₂/f₁) and level. With compared files the cursors stay at the same time and frequency when you switch the file shown, and a table gives the level
+            of every file at those points, each with its own section and calibration (“—” when the point lies outside the file's section). With a reduced
+            time axis (more than 400 columns), the level read is the maximum of the group of columns.
+          </P>
         </Section>
 
         <Section id="v-oitava" title="1/3-octave bands" level={3}>
@@ -430,6 +440,13 @@ export default function PostProcessingDocEn() {
         <P>
           The edit button of each file opens four tabs. All of them generate a <strong>new file</strong> (32-bit floating point, so it does
           not clip) and preserve the original.
+        </P>
+        <P>
+          <strong>Undo and redo.</strong> The arrow buttons in the top bar (and <K>Ctrl</K> <K>Z</K> / <K>Ctrl</K> <K>Shift</K> <K>Z</K>) undo and redo the
+          processing steps: filters, window, weighting, loudness adjustment and the order filters and splits. Undo removes the file the step made and goes back
+          to the source file; redo asks the server for the same file again, with the same id, so it comes out identical and returns with the calibration and
+          channels it had. The clock button shows the history (up to 30 steps). It belongs to the open tab and is lost on a reload; removing a file by hand
+          takes out the steps that depend on it.
         </P>
 
         <Section id="p-filtros" title="Filters" level={3}>

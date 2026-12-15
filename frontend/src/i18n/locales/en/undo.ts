@@ -1,0 +1,21 @@
+// Undo/redo of processing steps (issue #57): components/UndoBar.tsx and api/undoActions.ts.
+export default {
+  'undo.kind.filter': 'Filter',
+  'undo.kind.window': 'Window',
+  'undo.kind.weighting': 'Weighting',
+  'undo.kind.loudness': 'Loudness adjustment',
+  'undo.kind.orderFilter': 'Order filter',
+  'undo.kind.orderSplit': 'Split orders',
+  'undo.kind.other': 'Processing',
+  'undo.undoTip': 'Undo: {step} (Ctrl+Z)',
+  'undo.redoTip': 'Redo: {step} (Ctrl+Shift+Z)',
+  'undo.nothing': 'Nothing to undo',
+  'undo.nothingRedo': 'Nothing to redo',
+  'undo.history': 'Processing history',
+  'undo.undoneTip': 'Undone: Ctrl+Shift+Z redoes it',
+  'undo.note': 'Undo removes the file the step made; redo makes it again, identical. The history belongs to this tab and is lost on a reload.',
+  'undo.done': 'Undone: {step}',
+  'undo.redone': 'Redone: {step}',
+  'undo.parentGone': 'Cannot redo: the source file ({name}) was removed.',
+  'busy.undo': 'Undoing or redoing the step…',
+}

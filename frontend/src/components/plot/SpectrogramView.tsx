@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useCompare } from '../../hooks/useCompare'
 import Plot from '../Plot'
 import { useStore } from '../../store/useStore'
@@ -12,6 +12,8 @@ import { PLOT_CONFIG, BASE_LAYOUT } from './common'
 import { Spinner, ErrorMsg, SessionExpiredMsg, SettingsOverlay, GearButton, ChannelToggle } from './parts'
 import { SpectrogramSettings } from './Settings'
 import { messageOf } from '../../api/errors'
+import TfCursorBar, { CURSOR_COLORS } from './TfCursorBar'
+import { place, readAt, type Cursors, type TfGrid } from '../../utils/tfCursor'
 
 export default function SpectrogramView({ sessionId, audioId: refId }: { sessionId: string; audioId: string; section: Section|null }) {
   const t = useT()
@@ -28,16 +30,46 @@ export default function SpectrogramView({ sessionId, audioId: refId }: { session
   const [showSettings, setShowSettings] = useState(false)
   const [pending, setPending]         = useState(spectrogramParams)
   const [applied, setApplied]         = useState(spectrogramParams)
+  // Cursors (#55): absolute time and frequency, kept when another compared file is shown
+  const [cursors, setCursors] = useState<Cursors>([null, null])
+  const [active, setActive]   = useState<0 | 1>(0)
+  // Spectrograms of the other compared files, fetched only once a cursor is placed, to read their level under it
+  const stampOf = (id: string) => `${JSON.stringify(applied)}|${sectionKey(cmp.byId[id]?.section ?? null)}|${calibrations[id] ?? ''}|${fsVoltages[id] ?? ''}|${channelStamp(id)}`
+  const [grids, setGrids] = useState<Record<string, { stamp: string; grid: TfGrid }>>({})
 
   useEffect(() => {
     let alive = true
     const ctrl = new AbortController()
     setData(null); setErr('')
-    fetchSpectrogram(sessionId, audioId, applied, section, ctrl.signal).then(d => { if (alive) setData(d) })
+    fetchSpectrogram(sessionId, audioId, applied, section, ctrl.signal).then(d => {
+      if (!alive) return
+      setData(d)
+      setGrids(g => ({ ...g, [audioId]: { stamp: stampOf(audioId), grid: { t: d.t, f: d.f, z: d.power_db } } }))
+    })
       .catch(e => { if (alive && !isAbort(e)) setErr(e instanceof SessionExpiredError ? '__session_expired__' : messageOf(e)) })
     return () => { alive = false; ctrl.abort() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId, audioId, applied, secKey, calKey])
+
+  const anyCursor = !!(cursors[0] || cursors[1])
+  const missing = cmp.multi && anyCursor ? cmp.ids.filter(id => grids[id]?.stamp !== stampOf(id)) : []
+  const missingKey = missing.join(',')
+  useEffect(() => {
+    if (!missing.length) return
+    let alive = true
+    const ctrl = new AbortController()
+    ;(async () => {
+      for (const id of missing) {   // one at a time: the server has one compute slot
+        if (!alive) return
+        try {
+          const d = await fetchSpectrogram(sessionId, id, applied, cmp.byId[id]?.section ?? null, ctrl.signal)
+          if (alive) setGrids(g => ({ ...g, [id]: { stamp: stampOf(id), grid: { t: d.t, f: d.f, z: d.power_db } } }))
+        } catch { /* a file that fails reads "—" */ if (!alive) return }
+      }
+    })()
+    return () => { alive = false; ctrl.abort() }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionId, missingKey])
 
   const handleApply = () => { setSpectrogramParams(pending); setApplied({...pending}); setShowSettings(false) }
   const chooseChannel = (channel: number) => { setSpectrogramParams({ channel }); setApplied(a => ({ ...a, channel })) }
@@ -52,9 +84,38 @@ export default function SpectrogramView({ sessionId, audioId: refId }: { session
   const cmapMap: Record<string,string> = { magma:'Magma', viridis:'Viridis', inferno:'Inferno', plasma:'Plasma', hot:'Hot', jet:'Jet', greys:'Greys' }
   const colorscale = data ? (cmapMap[data.cmap ?? applied.cmap] ?? 'Magma') : 'Magma'
   const yAxisType  = data ? ((data.freq_scale ?? applied.freq_scale)==='log' ? 'log' : 'linear') : 'log'
+  const logF = yAxisType === 'log'
+  const unit = data?.unit ?? 'dB'
+  const shownGrid: TfGrid | null = data ? { t: data.t, f: data.f, z: data.power_db } : null
+  // Crosshairs at the cell each cursor reads (annotations on a log axis take log10 of the value)
+  const marks = useMemo(() => {
+    const shapes: any[] = [], notes: any[] = []
+    cursors.forEach((c, k) => {
+      const r = readAt(shownGrid, c, logF)
+      if (!r) return
+      const line = { color: CURSOR_COLORS[k], width: 1.2, dash: k ? 'dash' : 'solid' }
+      shapes.push({ type: 'line', xref: 'x', yref: 'paper', x0: r.t, x1: r.t, y0: 0, y1: 1, line })
+      shapes.push({ type: 'line', xref: 'paper', yref: 'y', x0: 0, x1: 1, y0: r.f, y1: r.f, line })
+      notes.push({ x: r.t, y: logF ? Math.log10(Math.max(r.f, 1e-6)) : r.f, text: String(k + 1), showarrow: false, xanchor: 'left', yanchor: 'bottom',
+        xshift: 3, font: { size: 11, color: '#0b1520' }, bgcolor: CURSOR_COLORS[k], borderpad: 1 })
+    })
+    return { shapes, notes }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cursors, data, logF])
+  const onClick = (e: any) => {
+    const p = e?.points?.[0]
+    if (!p || typeof p.x !== 'number' || typeof p.y !== 'number') return
+    const r = place(cursors, active, { t: p.x, f: p.y })
+    setCursors(r.cursors); setActive(r.active)
+  }
+  const cursorFiles = (cmp.multi ? cmp.list : cmp.list.filter(f => f.id === audioId)).map(f => {
+    const g = f.id === audioId ? shownGrid : (grids[f.id]?.stamp === stampOf(f.id) ? grids[f.id].grid : null)
+    return { id: f.id, letter: f.letter, color: f.color, short: f.short, grid: g, loading: !g }
+  })
 
   return (
-    <div className="plot-fill w-full">
+    // a phone: the chart keeps its plot-box height and the cursor bar goes below it (#97); from sm up the view fills the panel
+    <div className="relative w-full flex flex-col sm:h-full">
       <GearButton onClick={() => { setPending({...applied}); setShowSettings(!showSettings) }} />
       {shown.length > 1 && <ChannelToggle channel={Math.min(channel, shown.length - 1)} names={shown} onChange={chooseChannel} />}
       {cmp.multi && (
@@ -75,16 +136,22 @@ export default function SpectrogramView({ sessionId, audioId: refId }: { session
           <button onClick={handleApply} className="btn btn-primary btn-sm mt-2 w-full">{t('plot.apply')}</button>
         </SettingsOverlay>
       )}
-      {!data ? <Spinner /> : (
+      {!data ? <div className="plot-box"><Spinner /></div> : (<>
+        <div className="plot-box">
         <Plot data={[{ x: data.t, y: data.f, z: data.power_db, type: 'heatmap', colorscale,
           zmin: data.z_min, zmax: data.z_max,
           colorbar: { title: { text: data.unit ?? 'dB' }, thickness: 12, len: 0.8, tickfont: { size: 9, color: '#8ab4c9' } },
           hovertemplate: `%{x:.3f} s — %{y:.0f} Hz — %{z:.1f} ${data.unit ?? 'dB'}<extra></extra>` } as any]}
+          onClick={onClick}
           layout={{ ...BASE_LAYOUT, margin: { l: 58, r: 64, t: cmp.multi ? 58 : 32, b: 48 },
+            shapes: marks.shapes, annotations: marks.notes, clickmode: 'event', hovermode: 'closest',
             xaxis: { ...BASE_LAYOUT.xaxis, title: { text: t('plot.axis.time') } },
             yaxis: { ...BASE_LAYOUT.yaxis, title: { text: t('plot.axis.frequency') }, type: yAxisType as any } }}
           config={PLOT_CONFIG} className="w-full h-full" useResizeHandler style={{ width:'100%', height:'100%' }} />
-      )}
+        </div>
+        <TfCursorBar cursors={cursors} active={active} onActive={setActive} onClear={() => { setCursors([null, null]); setActive(0) }}
+          files={cursorFiles} shownId={audioId} unit={unit} logF={logF} />
+      </>)}
     </div>
   )
 }

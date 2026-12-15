@@ -1,0 +1,21 @@
+// Desfazer/refazer etapas de processamento (issue #57): components/UndoBar.tsx e api/undoActions.ts.
+export default {
+  'undo.kind.filter': 'Filtro',
+  'undo.kind.window': 'Janela',
+  'undo.kind.weighting': 'Ponderação',
+  'undo.kind.loudness': 'Ajuste de sonoridade',
+  'undo.kind.orderFilter': 'Filtro de ordens',
+  'undo.kind.orderSplit': 'Separar ordens',
+  'undo.kind.other': 'Processamento',
+  'undo.undoTip': 'Desfazer: {step} (Ctrl+Z)',
+  'undo.redoTip': 'Refazer: {step} (Ctrl+Shift+Z)',
+  'undo.nothing': 'Nada para desfazer',
+  'undo.nothingRedo': 'Nada para refazer',
+  'undo.history': 'Histórico de processamento',
+  'undo.undoneTip': 'Desfeita: Ctrl+Shift+Z refaz',
+  'undo.note': 'Desfazer remove o arquivo criado pela etapa; refazer o cria de novo, igual. O histórico vale para esta aba e some ao recarregar a página.',
+  'undo.done': 'Desfeito: {step}',
+  'undo.redone': 'Refeito: {step}',
+  'undo.parentGone': 'Não dá para refazer: o arquivo de origem ({name}) foi removido.',
+  'busy.undo': 'Desfazendo ou refazendo a etapa…',
+}

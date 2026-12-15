@@ -80,6 +80,8 @@ export default {
   'sc.delta': 'Mostrar / ocultar Δ vs A (quando há arquivos comparados)',
   'sc.escape': 'Limpar o trecho do arquivo selecionado (e os marcadores dos gráficos)',
   'sc.help': 'Mostrar esta lista',
+  'sc.undo': 'Desfazer a última etapa de processamento (Cmd+Z no Mac)',
+  'sc.redo': 'Refazer a etapa desfeita (também Ctrl+Y)',
   'sc.listenAB': 'Ouvir A ou B (os arquivos comparados com A)',
   'sc.listenN': 'Ouvir do 1º ao 8º arquivo (1 é A, 2 é B ...)',
   'sc.fieldEnter': 'Aplicar o valor digitado (início e fim do trecho)',

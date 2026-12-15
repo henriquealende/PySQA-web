@@ -80,6 +80,8 @@ export default {
   'sc.delta': 'Show / hide Δ vs A (when files are compared)',
   'sc.escape': 'Clear the section of the selected file (and the pins on the charts)',
   'sc.help': 'Show this list',
+  'sc.undo': 'Undo the last processing step (Cmd+Z on a Mac)',
+  'sc.redo': 'Redo the undone step (also Ctrl+Y)',
   'sc.listenAB': 'Hear A or B (the files compared with A)',
   'sc.listenN': 'Hear the 1st to the 8th file (1 is A, 2 is B ...)',
   'sc.fieldEnter': 'Apply the value typed (section start and end)',

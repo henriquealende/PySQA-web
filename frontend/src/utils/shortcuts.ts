@@ -2,12 +2,13 @@
  * Keyboard shortcuts of Post-Processing: the decision "which action does this key press mean?" is a pure function (tested by
  * dev-tests/test_shortcuts.js); hooks/useShortcuts.ts applies it to the app.
  *
- * Free keys only: no Ctrl/Alt/Meta combination (those are the browser's), nothing while typing in a field, nothing while a dialog is open
+ * Free keys only: no Ctrl/Alt/Meta combination (those are the browser's) except Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y (Cmd on a Mac), which undo
+ * and redo processing steps (#57); nothing while typing in a field (there Ctrl+Z undoes the typing), nothing while a dialog is open
  * (except the dialog's own keys), and none of the keys the file player already listens to (A, B and 1-8).
  */
 import type { ViewMode } from '../types'
 
-export type ShortcutAction = 'playPause' | 'prevFile' | 'nextFile' | 'cycleView' | 'focusMetric' | 'toggleDelta' | 'clearSection' | 'help'
+export type ShortcutAction = 'playPause' | 'prevFile' | 'nextFile' | 'cycleView' | 'focusMetric' | 'toggleDelta' | 'clearSection' | 'help' | 'undo' | 'redo'
 
 export interface KeyInfo { key: string; ctrlKey: boolean; metaKey: boolean; altKey: boolean; shiftKey: boolean; repeat: boolean; isComposing: boolean }
 /** What the key press was aimed at. */
@@ -23,9 +24,16 @@ export const isTyping = (t: TargetInfo): boolean => t.editable || TYPING_TAGS.ha
 
 /** The action of a key press, or null when it is not ours (the browser or another handler gets it). */
 export function actionFor(k: KeyInfo, target: TargetInfo, modalOpen: boolean): ShortcutAction | null {
-  if (k.isComposing || k.ctrlKey || k.metaKey || k.altKey) return null
+  if (k.isComposing || k.altKey) return null
   if (isTyping(target)) return null
   if (modalOpen) return null                                    // a dialog owns the keyboard (it closes on Esc by itself)
+  if (k.ctrlKey || k.metaKey) {
+    if (k.ctrlKey && k.metaKey) return null
+    const key = k.key.toLowerCase()
+    if (key === 'z') return k.shiftKey ? 'redo' : 'undo'
+    if (key === 'y' && !k.shiftKey) return 'redo'
+    return null
+  }
   switch (k.key) {
     case ' ': case 'Spacebar': return target.inInteractive || k.repeat || k.shiftKey ? null : 'playPause'     // on a focused button Space presses the button
     case 'ArrowLeft': return k.shiftKey ? null : 'prevFile'
@@ -69,6 +77,8 @@ export const SHORTCUT_GROUPS: { title: string; items: { keys: string[]; label: s
       { keys: ['C'], label: 'sc.delta' },
       { keys: ['Esc'], label: 'sc.escape' },
       { keys: ['?'], label: 'sc.help' },
+      { keys: ['Ctrl', 'Z'], label: 'sc.undo' },
+      { keys: ['Ctrl', 'Shift', 'Z'], label: 'sc.redo' },
     ],
   },
   {

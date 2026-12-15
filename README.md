@@ -66,7 +66,7 @@ The main workbench. Load WAV or FLAC files, look at them in four ways, compute p
 
 | View | What it shows | Good for |
 |---|---|---|
-| **Spectrogram** | Frequency (vertical) against time (horizontal), colour = level | Seeing how a sound changes: engine run-up, whistles, clicks |
+| **Spectrogram** | Frequency (vertical) against time (horizontal), colour = level | Seeing how a sound changes: engine run-up, whistles, clicks. Click to place two cursors: time, frequency, level and their difference, for every compared file |
 | **1/3 Octave** | Level in 31 bands, IEC 61260-1 class 1 filters (base 10), with optional A- or C-weighting | Comparing with standards, noise reports |
 | **Envelope** | The slow "outline" of the signal's amplitude | Beating, modulation, impulsive events |
 | **Orders** | RPM (from a tachometer channel or from the sound itself), RPM × order and RPM × frequency maps, order cuts, Vold-Kalman order tracking, joint by default (level, file with only / without the orders), any metric with a time curve against RPM, any metric of each order and of the rest | Rotating machines: engines, compressors, fans, gears in a run-up or coast-down |
@@ -448,6 +448,8 @@ PySQA web/
 |---------|--------|
 | WAV upload (drag-and-drop or click); FLAC (16/24-bit) and AIFF too, MP3/Ogg refused (lossy) | Done |
 | Keyboard shortcuts (Space, ←/→, V, M, C, Esc, ? for the list) | Done |
+| Undo / redo of processing steps (Ctrl+Z / Ctrl+Shift+Z, history) | Done |
+| Time-frequency cursors on the spectrogram (two cursors, Δ, every compared file) | Done |
 | Files with any number of channels: choose the channel the metrics use and the one or two the charts show (per file, saved in the setup and the browser copy; shown in the result card, Batch and export metadata) | Done |
 | File list with metadata | Done |
 | Waveform + averaged Spectrum (Welch; level per line or PSD; block, overlap and window chosen) | Done |
