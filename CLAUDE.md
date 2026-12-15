@@ -37,7 +37,7 @@ Deployed on Render as one FastAPI service that also serves the built frontend. `
   Libraries: MoSQITo (Apache-2.0), `sottek-hearing-model==0.1.13`, scipy, numpy, soundfile, h5py (SOFA), openpyxl, pyuff.
 - **File formats:** the upload reads WAV (8/16/24/32-bit int, 32/64-bit float, A-law ...), FLAC and AIFF with **one reader** (`utils/audio_io.py`: libsndfile through `soundfile`, scipy only as a fallback for 64-bit PCM WAV), always to float64 with full scale 1.0 (bit-identical to the old scipy path, `dev-tests/test_formats.py`), then **kept in RAM as float32** (`AudioEntry.__post_init__`, #41: half the memory; exact for any file up to 24 bits). Calculations read their channel as float64: `_mono()`, `_section()` (a one-channel view or section becomes float64, only the part analysed), `_as64()` for processing; `_derive` stores float32; the upload budget counts 4 bytes per sample. `dev-tests/test_float32_storage.py`. The original bytes are kept on disk when a browser plays them (WAV of 8/16/24/32-bit or 32-bit float, FLAC); AIFF, double precision and the like are rewritten as float WAV. MP3/Ogg are refused (lossy); the content decides, not the name. Header-only limit checks (`audio_io.describe`) come before decoding.
 - **Channels:** a file has any number of channels (numbered from 0 in the API, named L/R for stereo and 1..N otherwise on screen). Store field `channelSel[audio_id] = {metric, view[]}` (absent = metric channel 0, charts show the first two): `utils/channels.ts` (pure) and `utils/channelState.ts` (reads the store; `api/audioApi.ts` adds `channel`/`channel2` to every view request and `channel` to metrics and Batch, so every caller follows). Backend: `channel` on `/metrics` (cache key suffix `_ch{n}` only when n > 0), `/spectrogram`, `/calibrator`; `channel`+`channel2` on `/waveform`, `/spectrum`, `/octave`, `/envelope` and `/stream` (more than 2 channels is streamed as a float WAV of the chosen ones); invalid channel = `ChannelError` = 400. The choice is saved in the setup file (`files[].channels`), in the IndexedDB copy (`recordChannels`) and written to the export metadata (`channels` in `MetaRequest`). Memory counts every channel (`data.nbytes`).
-- **Keyboard shortcuts** (Post-Processing only): `hooks/useShortcuts.ts` applies the pure decision in `utils/shortcuts.ts` (tested by `dev-tests/test_shortcuts.js`): Space, ←/→, V, M, C, Esc, `?` (help window `components/ShortcutsHelp.tsx`, list = `SHORTCUT_GROUPS`, PT/EN keys `sc.*`). Rules: nothing while typing, with a dialog open or with Ctrl/Alt/Cmd; A, B and 1-8 belong to the player. A new shortcut goes in `actionFor`, `SHORTCUT_GROUPS`, the `sc.*` texts and the Documentation table.
+- **Keyboard shortcuts** (Post-Processing only): `hooks/useShortcuts.ts` applies the pure decision in `utils/shortcuts.ts` (tested by `dev-tests/test_shortcuts.js`): Space, ←/→, V, M, C, Esc, `?`, Ctrl+Z / Ctrl+Shift+Z (#57, the only Ctrl keys) (help window `components/ShortcutsHelp.tsx`, list = `SHORTCUT_GROUPS`, PT/EN keys `sc.*`). Rules: nothing while typing, with a dialog open or with Ctrl/Alt/Cmd; A, B and 1-8 belong to the player. A new shortcut goes in `actionFor`, `SHORTCUT_GROUPS`, the `sc.*` texts and the Documentation table.
 - **Sessions** live in memory and in `tmp_sessions/` (ephemeral on Render: lost on restart; the browser keeps a copy of the uploaded files and restores them).
 - **Phones** (#97): Post-Processing and Audio Preparation scroll as one column on a phone (the player `sticky bottom-0`); from sm up each panel
   fills the window as before. A chart's phone height comes from `.plot-box` / `.plot-fill` (`index.css`), never from what is left over: a view with
@@ -135,6 +135,14 @@ one with the rest, from one extraction; `_vk_parts` is shared with `vold_kalman_
 for recovery as an `order-filter` step and remade bit for bit); chart `parts` of `OrderView` (`components/plot/OrderParts.tsx`:
 the metric `orderMetric` on the whole file and each part, bars or × RPM; store `orderSplits` keyed by `splitKey`). The seven
 chart buttons become a `<select>` on phones.
+
+## Undo / redo of processing (#57)
+
+Every processing request goes through `remember` in `api/processingApi.ts` (`post` and `splitOrders`), which pushes a step (files with the
+path and body that remake them) on `store/useUndo.ts` (tab memory; pure part `utils/undoStack.ts`: push, afterUndo/afterRedo, prune,
+describe; `dev-tests/test_undo.js`). `api/undoActions.ts` deletes the files on undo and re-posts them with the same `new_audio_id` on redo,
+restoring calibration and channels; `components/UndoBar.tsx` (toolbar) and Ctrl+Z / Ctrl+Shift+Z in `utils/shortcuts.ts`. **A new processing
+endpoint must go through `post()` (or call `remember`) to be undoable.**
 
 ## Spectrogram cursors (#55)
 
@@ -250,4 +258,4 @@ The open items below are GitHub issues now (milestones "Fase 3B", "Contínuo", "
 - **Next:** the distinctness criterion and uncertainty of ISO/TS 20065 (needs the full text); binaural option in the setup file; IPM alignment with the thesis.
 - **Pending checks:** the ECMA-74 D.10 band edges of PR in the standard's text; measure the `COST` of the new metrics on Render (the entries come from a sandbox).
 - **Not planned:** PyTorch-based libraries (memory), MATLAB-only toolboxes, ISO 532-3 (licence), EPNL (aircraft noise).
-- Product ideas from the old list, not checked since (some may already exist): PDF report, theme toggle, keyboard shortcuts, undo/redo of processing steps.
+- Product ideas from the old list, not checked since (some may already exist): PDF report, theme toggle.

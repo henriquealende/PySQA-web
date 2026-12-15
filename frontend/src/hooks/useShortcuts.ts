@@ -4,6 +4,7 @@ import { toast } from '../store/useToast'
 import { t } from '../i18n'
 import { audioControls } from './useAudioPlayer'
 import { analysisFiles } from '../utils/fileRoles'
+import { redo, undo } from '../api/undoActions'
 import { actionFor, neighbourId, nextView, type TargetInfo } from '../utils/shortcuts'
 
 const INTERACTIVE = 'button,a[href],summary,[role="button"],[role="menuitem"],[role="tab"],[role="switch"],[role="checkbox"],[role="slider"],[role="option"]'
@@ -75,6 +76,13 @@ export function useShortcuts(openHelp: () => void, openPanel: () => void) {
           e.preventDefault()
           help.current()
           return
+        case 'undo':
+        case 'redo': {
+          if (!s.sessionId || e.repeat) return
+          e.preventDefault()
+          void (action === 'undo' ? undo(s.sessionId) : redo(s.sessionId))
+          return
+        }
       }
     }
     window.addEventListener('keydown', onKey)

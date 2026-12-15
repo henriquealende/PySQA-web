@@ -71,7 +71,7 @@ export default function PostProcessingDoc() {
       <Section id="atalhos" title="Atalhos de teclado">
         <P>
           O Pós-processamento tem atalhos para o que se repete o dia todo. Aperte <K>?</K> (ou o botão de teclado na barra de cima) para ver a lista na tela; <K>Esc</K> fecha. Eles não funcionam enquanto você
-          digita numa caixa ou lista, nem com uma janela aberta, e não usam combinações com Ctrl, Alt ou Cmd, que ficam com o navegador.
+          digita numa caixa ou lista, nem com uma janela aberta, e não usam combinações com Ctrl, Alt ou Cmd, que ficam com o navegador, exceto desfazer e refazer (<K>Ctrl</K> <K>Z</K>, <K>Ctrl</K> <K>Shift</K> <K>Z</K>).
         </P>
         <Table
           head={['Tecla', 'O que faz']}
@@ -84,6 +84,8 @@ export default function PostProcessingDoc() {
             [<K>C</K>, 'Liga / desliga o modo Δ vs A. Precisa de pelo menos um arquivo comparado.'],
             [<K>Esc</K>, 'Limpa o trecho do arquivo selecionado e os marcadores dos gráficos. Dentro de uma caixa, desiste do valor; num menu, fecha.'],
             [<K>?</K>, 'Mostra a lista de atalhos.'],
+            [<><K>Ctrl</K> <K>Z</K></>, 'Desfaz a última etapa de processamento (Cmd+Z no Mac). Numa caixa de texto, desfaz a digitação, como sempre.'],
+            [<><K>Ctrl</K> <K>Shift</K> <K>Z</K></>, 'Refaz a etapa desfeita (também Ctrl+Y).'],
             [<><K>A</K> <K>B</K> <K>1</K>…<K>8</K></>, 'Ouvir o arquivo A, B ... (1 é A, 2 é B ...), com arquivos comparados. Já existiam; continuam valendo.'],
             [<K>Enter</K>, 'Nas caixas de início e fim do trecho: aplica o valor.'],
             [<><K>↑</K> <K>↓</K></>, 'No menu do botão direito de um gráfico: percorre as opções.'],
@@ -440,6 +442,13 @@ export default function PostProcessingDoc() {
         <P>
           O botão de edição de cada arquivo abre quatro abas. Todas geram um <strong>novo arquivo</strong> (em ponto flutuante de 32 bits, para
           não saturar) e preservam o original.
+        </P>
+        <P>
+          <strong>Desfazer e refazer.</strong> Os botões de seta na barra de cima (e <K>Ctrl</K> <K>Z</K> / <K>Ctrl</K> <K>Shift</K> <K>Z</K>) desfazem e refazem as
+          etapas de processamento: filtros, janela, ponderação, ajuste de sonoridade e os filtros e separações de ordens. Desfazer remove o arquivo criado pela etapa e
+          volta ao arquivo de origem; refazer pede o mesmo arquivo ao servidor de novo, com o mesmo identificador, então ele sai idêntico e volta com a calibração e os
+          canais que tinha. O botão de relógio mostra o histórico (até 30 etapas). Ele vale para a aba aberta e some ao recarregar a página; remover um arquivo à mão
+          tira as etapas que dependem dele.
         </P>
 
         <Section id="p-filtros" title="Filtros" level={3}>

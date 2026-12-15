@@ -10,6 +10,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **Undo / redo of processing steps** (#57): Ctrl+Z / Ctrl+Shift+Z (Cmd on a Mac, also Ctrl+Y) and buttons in the
+  Post-Processing toolbar, with a history of the last 30 steps. Undo deletes the file(s) a step made (filter, window, weighting,
+  loudness, order filter, order split) and shows the source again; redo makes them again with the same ids and bodies, so they are
+  identical, and puts back their calibration and channel choice. Pure part `utils/undoStack.ts`, `test_undo.js`; history in
+  `store/useUndo.ts` (this tab only)
 - **Time-frequency cursors on the spectrogram** (#55): a click marks cursor 1, the next cursor 2; the bar under the chart reads
   time, frequency and level of each cell and Δ (time, Hz, octaves, dB). With compared files the cursors stay put when another file
   is shown and a table gives every file's level at both points (their spectrograms are fetched one at a time once a cursor is

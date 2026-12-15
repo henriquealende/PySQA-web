@@ -2,6 +2,19 @@ import { AudioFile, OrderParams } from '../types'
 import { orderRpmQuery } from './audioApi'
 import { apiFetch, checkResponse, newClientId } from './http'
 import * as recovery from './recovery'
+import { useStore } from '../store/useStore'
+import { useUndo } from '../store/useUndo'
+import { describe, type StepFile } from '../utils/undoStack'
+
+/** Put a processing step in the undo history (#57): the files it made, each with the request that remakes it. */
+function remember(path: string, body: Record<string, unknown>, sourceId: string, files: StepFile[], selectsNew: boolean) {
+  const s = useStore.getState()
+  const { kind, detail } = describe(path, body, files.length)
+  useUndo.getState().record({
+    kind, detail, sourceId, sourceName: s.files.find((f) => f.audio_id === sourceId)?.name ?? sourceId, files,
+    selectedBefore: s.selectedId, selectedAfter: selectsNew ? files[0]?.audioId ?? null : null,
+  })
+}
 
 const BASE = '/api/processing'
 
@@ -18,6 +31,7 @@ async function post(sessionId: string, path: string, body: Record<string, unknow
   await checkResponse(res)
   const result: AudioFile = await res.json()
   await recovery.recordDerived(sessionId, result, path, body, parents)
+  remember(path, body, parents[0], [{ audioId: result.audio_id, name: result.name, path, body, parents }], true)
   return result
 }
 
@@ -110,10 +124,13 @@ export async function splitOrders(sessionId: string, audioId: string, params: Or
   })
   await checkResponse(res)
   const { files } = await res.json() as { files: OrderPart[] }
+  const steps: StepFile[] = []
   for (const f of files) {
     const step = f.order == null ? { ...body, mode: 'remove' } : { ...body, mode: 'extract', vk_keep: String(f.order) }
     await recovery.recordDerived(sessionId, f, `${BASE}/order-filter`, step, [audioId])
+    steps.push({ audioId: f.audio_id, name: f.name, path: `${BASE}/order-filter`, body: step, parents: [audioId] })
   }
+  remember(`${BASE}/order-split`, body, audioId, steps, false)
   return files
 }
 

@@ -34,6 +34,7 @@ import { useT } from '../../i18n'
 import { channelName, normalizeSel } from '../../utils/channels'
 import { getStreamUrl } from '../../api/audioApi'
 import ShortcutsHelp from '../../components/ShortcutsHelp'
+import UndoBar from '../../components/UndoBar'
 import { useShortcuts } from '../../hooks/useShortcuts'
 import { filesDetail, useBusyWhile } from '../../store/useBusy'
 import { useLang } from '../../i18n'
@@ -259,6 +260,8 @@ export default function PostProcessingPage() {
           )}
 
           <div className="flex-1" />
+
+          <UndoBar sessionId={sessionId} />
 
           <button onClick={() => setShowHelp(true)} className="btn btn-secondary btn-sm" aria-label={t('sc.button')} title={t('sc.button')} data-testid="shortcuts-button">
             <Keyboard size={13} aria-hidden="true" />

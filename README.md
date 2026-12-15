@@ -448,6 +448,8 @@ PySQA web/
 |---------|--------|
 | WAV upload (drag-and-drop or click); FLAC (16/24-bit) and AIFF too, MP3/Ogg refused (lossy) | Done |
 | Keyboard shortcuts (Space, ←/→, V, M, C, Esc, ? for the list) | Done |
+| Undo / redo of processing steps (Ctrl+Z / Ctrl+Shift+Z, history) | Done |
+| Time-frequency cursors on the spectrogram (two cursors, Δ, every compared file) | Done |
 | Files with any number of channels: choose the channel the metrics use and the one or two the charts show (per file, saved in the setup and the browser copy; shown in the result card, Batch and export metadata) | Done |
 | File list with metadata | Done |
 | Waveform + averaged Spectrum (Welch; level per line or PSD; block, overlap and window chosen) | Done |

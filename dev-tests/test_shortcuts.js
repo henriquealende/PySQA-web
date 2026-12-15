@@ -27,6 +27,11 @@ check('a key held down does not repeat Space / V / M / C', ['v', 'm', 'c', ' '].
 check('Shift+V, Shift+C and Shift+arrows are not ours', act('V', body, false, { shiftKey: true }) === null && act('C', body, false, { shiftKey: true }) === null && act('ArrowLeft', body, false, { shiftKey: true }) === null)
 check('IME composition is left alone', act('v', body, false, { isComposing: true }) === null)
 check('the listening keys (A, B, 1-8) are free for the player', ['a', 'A', 'b', 'B', '1', '2', '3', '4', '5', '6', '7', '8'].every(k => act(k) === null))
+// Undo / redo of processing steps (#57)
+check('Ctrl+Z / Cmd+Z undo', act('z', body, false, { ctrlKey: true }) === 'undo' && act('Z', body, false, { metaKey: true }) === 'undo')
+check('Ctrl+Shift+Z / Cmd+Shift+Z / Ctrl+Y redo', act('Z', body, false, { ctrlKey: true, shiftKey: true }) === 'redo' && act('z', body, false, { metaKey: true, shiftKey: true }) === 'redo' && act('y', body, false, { ctrlKey: true }) === 'redo')
+check('Ctrl+Z while typing is the field\'s own undo; in a dialog nothing', act('z', input, false, { ctrlKey: true }) === null && act('z', body, true, { ctrlKey: true }) === null)
+check('Alt+Z, Ctrl+Alt+Z and a plain Z are not undo', act('z', body, false, { altKey: true }) === null && act('z', body, false, { ctrlKey: true, altKey: true }) === null && act('z') === null)
 check('other keys do nothing', ['x', 'Enter', 'Tab', 'ArrowUp', 'ArrowDown', 'F1', 'p', 'h'].every(k => act(k) === null))
 
 // View cycle

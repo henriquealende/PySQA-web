@@ -65,6 +65,7 @@ jobs:
           node ../dev-tests/test_trails.js
           node ../dev-tests/test_aural_chain.js
           node ../dev-tests/test_tf_cursor.js
+          node ../dev-tests/test_undo.js
           node ../dev-tests/test_error_help.js
           node ../dev-tests/test_touch_tips.js
           node ../dev-tests/test_batch_report.js
