@@ -509,6 +509,7 @@ PySQA web/
 | Listening test (`/listening-test`): paired comparison, 0–10 scale, semantic differential; headphone check, consent, practice, randomised order; Bradley–Terry, Kendall ζ / u / W; XLSX and CSV in the browser; nothing sent to the server | Done |
 | Jury scores as a Batch column and multiple linear regression on the metrics (p, intervals, R², F, VIF, leave-one-out Q²), saved as a user model with each metric's statistic; `Jury regression` sheet in the XLSX | Done |
 | Notices that can be closed (or hidden for good when only informative) and an event log in the header (filters, copy, .txt, optional attachment to a bug report) | Done |
+| Light and dark theme (Settings: System, Light, Dark; System follows the device and is the default): every colour is a theme token, charts redrawn on white with deeper curve colours (>= 4.5:1) and a light palette of the compared files checked for colour blindness | Done (#56) |
 | Home page (`/`) with cards for every page, the steps of a study and the quantities with their reference sounds; header on every page (where you are, session state, page documentation, language, Settings) | Done |
 | Roadmap page (`/roadmap`): features of each module today, phases ahead with the live state of each GitHub issue, work in progress | Done |
 | Project registry: issue forms, PR template, labels and milestones, `CONTRIBUTING.md`, `CHANGELOG.md`, automatic tag and release per version, deploy only after CI passes | Done |
