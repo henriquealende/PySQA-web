@@ -23,7 +23,7 @@ interface Props {
 
 const STYLE: Record<NoticeTone, string> = {
   warn: 'text-amber-300 bg-amber-400/10 border-amber-400/30',
-  info: 'text-[#cbd5e1] bg-white/[0.03] border-border',
+  info: 'text-fg-soft bg-fg/[0.03] border-border',
   error: 'text-red-300 bg-red-500/10 border-red-400/40',
 }
 const ICON = { warn: AlertTriangle, info: Info, error: XCircle }
@@ -56,12 +56,12 @@ export default function Notice({ id, signature, tone = 'warn', hideable = false,
         <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 shrink-0 max-w-[45%]">
           {actions}
           {hideable && (
-            <button type="button" onClick={hide} className="underline text-muted hover:text-white whitespace-nowrap">{t('notice.hide')}</button>
+            <button type="button" onClick={hide} className="underline text-muted hover:text-fg whitespace-nowrap">{t('notice.hide')}</button>
           )}
         </div>
       )}
       <button type="button" onClick={close} aria-label={t('notice.close')} title={t('notice.close')}
-        className="-mr-1 -mt-0.5 p-0.5 shrink-0 text-muted hover:text-white"><X size={13} /></button>
+        className="-mr-1 -mt-0.5 p-0.5 shrink-0 text-muted hover:text-fg"><X size={13} /></button>
     </div>
   )
 }

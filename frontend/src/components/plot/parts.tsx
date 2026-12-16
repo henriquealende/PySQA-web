@@ -45,7 +45,7 @@ export function CancelledPanel({ wasRunning, onRetry, onBack }: { wasRunning: bo
           {t('plot.cancelled.retry')}
         </button>
         <button onClick={onBack}
-          className="px-3 py-1.5 text-xs text-muted hover:text-white border border-border rounded transition-colors">
+          className="px-3 py-1.5 text-xs text-muted hover:text-fg border border-border rounded transition-colors">
           {t('plot.cancelled.back')}
         </button>
       </div>
@@ -71,8 +71,8 @@ export function SettingsOverlay({ children, onClose }: { children: React.ReactNo
     <div className="absolute inset-0 z-10 flex items-start justify-end pointer-events-none">
       <div className="pointer-events-auto mt-10 mr-2 w-64 bg-surface border border-border rounded-lg shadow-xl p-3 text-xs">
         <div className="flex items-center justify-between mb-2">
-          <span className="font-semibold text-white text-[11px] uppercase tracking-wider">{t('plot.settings')}</span>
-          <button onClick={onClose} className="text-muted hover:text-white transition-colors text-base leading-none">×</button>
+          <span className="font-semibold text-fg text-[11px] uppercase tracking-wider">{t('plot.settings')}</span>
+          <button onClick={onClose} className="text-muted hover:text-fg transition-colors text-base leading-none">×</button>
         </div>
         {children}
       </div>
@@ -87,14 +87,14 @@ export function LabeledRow({ label, children }: { label: string; children: React
     </div>
   )
 }
-export const inputCls  = 'w-full bg-panel border border-field rounded px-2 py-0.5 text-white text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal'
-export const selectCls = 'w-full bg-panel border border-field rounded px-2 py-0.5 text-white text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal'
+export const inputCls  = 'w-full bg-panel border border-field rounded px-2 py-0.5 text-fg text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal'
+export const selectCls = 'w-full bg-panel border border-field rounded px-2 py-0.5 text-fg text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal'
 
 export function GearButton({ onClick }: { onClick: () => void }) {
   const t = useT()
   return (
     <button aria-label={t('plot.settings')} onClick={onClick} title={t('plot.settings')}
-      className="absolute top-1 right-1 z-10 p-1 rounded text-muted hover:text-white hover:bg-panel/80 transition-colors">
+      className="absolute top-1 right-1 z-10 p-1 rounded text-muted hover:text-fg hover:bg-panel/80 transition-colors">
       <Settings size={13} />
     </button>
   )
@@ -147,7 +147,7 @@ export function ChannelToggle({ channel, names, onChange }: { channel: number; n
     <div className="absolute top-1 left-14 z-10 flex rounded border border-border overflow-hidden text-[11px]" role="group" aria-label={t('plot.channel.aria')}>
       {names.map((nm, c) => (
         <button key={c} onClick={() => onChange(c)} aria-pressed={channel === c}
-          className={`px-2 py-0.5 transition-colors ${channel === c ? 'bg-teal/20 text-teal' : 'bg-panel/80 text-muted hover:text-white'}`}>
+          className={`px-2 py-0.5 transition-colors ${channel === c ? 'bg-teal/20 text-teal' : 'bg-panel/80 text-muted hover:text-fg'}`}>
           {nm}
         </button>
       ))}

@@ -4,6 +4,18 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>PySQA Web</title>
+    <meta name="theme-color" content="#0f1923" />
+    <script>
+      // Theme before the first paint (#56), so a light page never flashes dark. Same rule as resolveTheme in src/store/usePrefs.ts.
+      (function () {
+        var pref = 'system'
+        try { pref = JSON.parse(localStorage.getItem('pysqa.prefs') || '{}').theme || 'system' } catch (e) {}
+        var mm = window.matchMedia, theme = pref
+        if (pref !== 'dark' && pref !== 'light') theme = mm && !mm('(prefers-color-scheme: dark)').matches && mm('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+        document.documentElement.setAttribute('data-theme', theme)
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'light' ? '#eef2f6' : '#0f1923')
+      })()
+    </script>
     <link rel="icon" type="image/svg+xml" href="/pysqa_logo.svg" />
     <link rel="icon" type="image/png" href="/pysqa_logo.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />

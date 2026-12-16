@@ -97,8 +97,8 @@ function Deck({ tourId, onClose, t }: { tourId: TourId; onClose: () => void; t: 
 
           {/* text */}
           <div key={`text-${at}`} className={clsx('px-5 pb-2 min-h-[104px]', dir === 'next' ? 'tour-in-next' : 'tour-in-back')} aria-live="polite">
-            <h2 id="tour-title" className="text-base font-semibold text-white mb-1.5">{t(titleKey(tour.id, step))}</h2>
-            <p id="tour-body" className="text-sm text-slate-300 leading-relaxed">{t(bodyKey(tour.id, step))}</p>
+            <h2 id="tour-title" className="text-base font-semibold text-fg mb-1.5">{t(titleKey(tour.id, step))}</h2>
+            <p id="tour-body" className="text-sm text-fg-soft leading-relaxed">{t(bodyKey(tour.id, step))}</p>
           </div>
 
           {/* moving on */}

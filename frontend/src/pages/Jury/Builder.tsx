@@ -28,7 +28,7 @@ function Card({ title, children, step, help }: { title: string; children: React.
   )
 }
 
-const input = 'bg-dark border border-field rounded px-2 py-1 text-sm text-white focus:border-teal focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal'
+const input = 'bg-dark border border-field rounded px-2 py-1 text-sm text-fg focus:border-teal focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal'
 
 /** Step "Build": stimuli, method and question, order, session, reproduction. A test that already has answers is locked. */
 export default function Builder({ test, update, locked, onDuplicate }: {
@@ -201,7 +201,7 @@ export default function Builder({ test, update, locked, onDuplicate }: {
         <div className="flex flex-col gap-1 text-xs text-muted">
           <span className="flex items-center gap-2">{t('jury.field.question')}
             {QUESTION_PRESETS[test.method].length > 1 && QUESTION_PRESETS[test.method].map((q) => (
-              <button key={q} disabled={dis} onClick={() => update({ question: t(`jury.q.${q}`) })} className="underline hover:text-white">{t(`jury.qName.${q}`)}</button>
+              <button key={q} disabled={dis} onClick={() => update({ question: t(`jury.q.${q}`) })} className="underline hover:text-fg">{t(`jury.qName.${q}`)}</button>
             ))}
           </span>
           <input value={test.question} disabled={dis} onChange={(e) => update({ question: e.target.value })} className={input} />

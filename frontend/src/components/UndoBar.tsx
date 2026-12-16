@@ -48,10 +48,10 @@ export default function UndoBar({ sessionId }: { sessionId: string }) {
           <p className="eyebrow mb-1">{t('undo.history')}</p>
           <ol className="space-y-0.5">
             {[...undone].map((e) => (
-              <li key={e.seq} className="text-slate-500 line-through decoration-slate-600" title={t('undo.undoneTip')}>{stepText(e)}</li>
+              <li key={e.seq} className="text-muted line-through decoration-muted" title={t('undo.undoneTip')}>{stepText(e)}</li>
             ))}
             {[...done].reverse().map((e, i) => (
-              <li key={e.seq} className={i === 0 ? 'text-white' : 'text-slate-300'}>{stepText(e)}</li>
+              <li key={e.seq} className={i === 0 ? 'text-fg' : 'text-fg-soft'}>{stepText(e)}</li>
             ))}
           </ol>
           <p className="mt-2 text-[11px] text-muted">{t('undo.note')}</p>

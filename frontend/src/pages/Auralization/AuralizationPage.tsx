@@ -69,7 +69,7 @@ function TabBtn({ step, label, configured, selected, onSelect }: { step: StepId;
     <button
       role="tab" id={`aur-tab-${step}`} aria-selected={selected} aria-controls="aur-panel" tabIndex={selected ? 0 : -1} onClick={onSelect}
       className={clsx('flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal',
-        selected ? 'bg-teal text-dark font-semibold' : 'bg-panel text-muted hover:text-white')}
+        selected ? 'bg-teal text-dark font-semibold' : 'bg-panel text-muted hover:text-fg')}
     >
       {label}
       {configured && <><Check size={12} className={selected ? 'text-dark' : 'text-teal'} aria-hidden="true" /><span className="sr-only">{t('aur.step.on')}</span></>}
@@ -446,7 +446,7 @@ export default function AuralizationPage() {
                   <a href={getStreamUrl(sessionId, lastRender.audio_id)} download={lastRender.name} className="btn btn-secondary btn-sm">
                     <Download size={13} aria-hidden="true" /> {t('aur.render.download')}
                   </a>
-                  <button type="button" onClick={() => setLastRender(null)} className="p-1 rounded text-muted hover:text-white" title={t('aur.result.close')} aria-label={t('aur.result.close')}>
+                  <button type="button" onClick={() => setLastRender(null)} className="p-1 rounded text-muted hover:text-fg" title={t('aur.result.close')} aria-label={t('aur.result.close')}>
                     <X size={14} aria-hidden="true" />
                   </button>
                 </div>

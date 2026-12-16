@@ -39,7 +39,7 @@ export default function BusyOverlay() {
       className="busy-overlay fixed inset-0 z-[65] flex items-center justify-center bg-dark/60 backdrop-blur-sm">
       <div className="flex max-w-xs flex-col items-center gap-4 px-6 text-center" role="status" aria-live="polite">
         <Logo state="working" intro={false} className="h-20 w-20" />
-        <p className="text-sm font-semibold text-white">{task.label}</p>
+        <p className="text-sm font-semibold text-fg">{task.label}</p>
         {task.detail && <p className="text-xs text-muted break-words">{task.detail}</p>}
         <p className="h-4 text-xs text-muted tabular-nums">{secs >= CLOCK_AFTER_S ? t('busy.elapsed', { s: secs }) : ''}</p>
       </div>

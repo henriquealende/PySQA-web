@@ -116,7 +116,7 @@ export default function ExampleSounds({ compact = false, onOpened }: { compact?:
 
   const playBtn = (id: string, label: string, extra = '') => (
     <button type="button" key={id} onClick={() => play(id)} aria-pressed={playing === id} data-testid={`ex-play-${id}`}
-      className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs text-slate-200 hover:bg-teal/10 ${playing === id ? 'bg-teal/15 text-white' : ''} ${extra}`}>
+      className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs text-fg hover:bg-teal/10 ${playing === id ? 'bg-teal/15 text-fg' : ''} ${extra}`}>
       {playing === id ? <Pause size={13} aria-hidden="true" /> : <Play size={13} aria-hidden="true" />}{label}
     </button>
   )
@@ -132,8 +132,8 @@ export default function ExampleSounds({ compact = false, onOpened }: { compact?:
         <div className={`grid gap-3 ${compact ? 'md:grid-cols-2' : 'lg:grid-cols-2'}`}>
           {cat.scales.map((s) => (
             <article key={s.id} id={`ex-${s.id}`} className="scroll-mt-4 rounded-lg border border-border bg-panel/40 p-3 flex flex-col gap-2" data-testid={`ex-scale-${s.id}`}>
-              <h4 className="text-[14px] font-semibold text-white">{s.title}</h4>
-              <p className="text-xs text-slate-300 leading-relaxed">{s.about}</p>
+              <h4 className="text-[14px] font-semibold text-fg">{s.title}</h4>
+              <p className="text-xs text-fg-soft leading-relaxed">{s.about}</p>
               <div className="flex flex-wrap gap-2">
                 {s.items.map((it) => playBtn(it.id, `${LEVEL_TEXT[it.level][L ? 'pt' : 'en']} · ${it.label}`, LEVEL_TEXT[it.level].cls))}
               </div>
@@ -158,15 +158,15 @@ export default function ExampleSounds({ compact = false, onOpened }: { compact?:
         <div className={`grid gap-3 ${compact ? 'md:grid-cols-2' : 'lg:grid-cols-2'}`}>
           {cat.scenes.map((s) => (
             <article key={s.id} id={`ex-${s.id}`} className="scroll-mt-4 rounded-lg border border-border bg-panel/40 p-3 flex flex-col gap-2" data-testid={`ex-scene-${s.id}`}>
-              <h4 className="text-[14px] font-semibold text-white">{s.title}</h4>
-              <p className="text-xs text-slate-300 leading-relaxed">{s.about}</p>
+              <h4 className="text-[14px] font-semibold text-fg">{s.title}</h4>
+              <p className="text-xs text-fg-soft leading-relaxed">{s.about}</p>
               <div className="flex flex-wrap items-center gap-2">
                 {playBtn(s.id, L ? 'Ouvir' : 'Listen', 'border-border')}
                 <button type="button" onClick={() => openScene(s.id)} disabled={busy !== null} data-testid={`ex-open-${s.id}`}
                   className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded border border-teal/50 text-teal hover:bg-teal/10 disabled:opacity-40">
                   <FolderInput size={13} aria-hidden="true" />{L ? 'Abrir no Pós-Processamento' : 'Open in Post-Processing'}
                 </button>
-                <a href={exampleSoundUrl(s.id)} download={s.file_name} className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded border border-border text-slate-300 hover:text-white">
+                <a href={exampleSoundUrl(s.id)} download={s.file_name} className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded border border-border text-fg-soft hover:text-fg">
                   <Download size={13} aria-hidden="true" />WAV
                 </a>
               </div>

@@ -35,7 +35,7 @@ export default function CompareSelect() {
         <div className="flex items-center gap-2 rounded border border-teal/30 bg-teal/5 px-2 py-1 text-[11px]" title={cmp.ref.name}>
           <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: cmp.ref.color }} aria-hidden="true" />
           <span className="font-semibold" style={{ color: cmp.ref.color }}>A</span>
-          <span className="min-w-0 flex-1 truncate text-slate-200">{cmp.ref.short}</span>
+          <span className="min-w-0 flex-1 truncate text-fg">{cmp.ref.short}</span>
           <span className="shrink-0 text-muted">{t('cmp.reference')}</span>
         </div>
       )}
@@ -51,7 +51,7 @@ export default function CompareSelect() {
                 <input type="checkbox" className="accent-teal" checked={on} disabled={disabled} onChange={() => toggleCompare(f.audio_id)} data-testid="compare-check" />
                 <span className="h-2.5 w-2.5 shrink-0 rounded-full border" style={on ? { background: colorOf(f.audio_id), borderColor: colorOf(f.audio_id) } : { borderColor: colorOf(f.audio_id) }} aria-hidden="true" />
                 {letter && <span className="font-semibold" style={{ color: colorOf(f.audio_id) }}>{letter}</span>}
-                <span className={clsx('min-w-0 flex-1 truncate', on ? 'text-white' : 'text-slate-300')}>{f.name.replace(AUDIO_EXT_RE, '')}</span>
+                <span className={clsx('min-w-0 flex-1 truncate', on ? 'text-fg' : 'text-fg-soft')}>{f.name.replace(AUDIO_EXT_RE, '')}</span>
               </label>
             </li>
           )

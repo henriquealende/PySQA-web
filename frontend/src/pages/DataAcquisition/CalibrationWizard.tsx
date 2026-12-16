@@ -178,7 +178,7 @@ export default function CalibrationWizard({ deviceId, deviceKeys, deviceLabel, s
     : dbfs(live.rms) < -55 ? { text: t('cal.wizard.liveQuiet'), bad: true }
     : { text: t('cal.wizard.liveGood'), bad: false }
 
-  const input = 'bg-panel border border-field rounded px-2 py-1 text-sm text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal'
+  const input = 'bg-panel border border-field rounded px-2 py-1 text-sm text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal'
 
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={() => { if (!busy) onClose() }}>
@@ -186,17 +186,17 @@ export default function CalibrationWizard({ deviceId, deviceKeys, deviceLabel, s
         className="bg-surface border border-border rounded-xl w-[480px] max-w-[94vw] max-h-[92vh] overflow-y-auto shadow-2xl outline-none"
         onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-4 py-3 border-b border-border">
-          <span className="text-sm font-semibold text-white">{t('cal.wizard.title')}</span>
-          <button title={t('cal.wizard.close')} onClick={onClose} disabled={busy} className="text-muted hover:text-white disabled:opacity-40" aria-label={t('cal.wizard.close')}><X size={15} /></button>
+          <span className="text-sm font-semibold text-fg">{t('cal.wizard.title')}</span>
+          <button title={t('cal.wizard.close')} onClick={onClose} disabled={busy} className="text-muted hover:text-fg disabled:opacity-40" aria-label={t('cal.wizard.close')}><X size={15} /></button>
         </div>
 
         <div className="p-4 flex flex-col gap-3 text-xs">
-          <p className="text-muted">{t('cal.wizard.microphone')} <span className="text-white">{deviceLabel}</span></p>
+          <p className="text-muted">{t('cal.wizard.microphone')} <span className="text-fg">{deviceLabel}</span></p>
 
           <div className="flex gap-1 p-0.5 bg-panel rounded border border-border">
             {([['calibrator', t('cal.wizard.tabCalibrator')], ['manual', t('cal.wizard.tabManual')]] as const).map(([k, label]) => (
               <button key={k} onClick={() => setTab(k)} disabled={busy}
-                className={`flex-1 py-1 rounded font-medium transition-colors disabled:opacity-50 ${tab === k ? 'bg-teal/20 text-teal' : 'text-muted hover:text-white'}`}>
+                className={`flex-1 py-1 rounded font-medium transition-colors disabled:opacity-50 ${tab === k ? 'bg-teal/20 text-teal' : 'text-muted hover:text-fg'}`}>
                 {label}
               </button>
             ))}
@@ -220,13 +220,13 @@ export default function CalibrationWizard({ deviceId, deviceKeys, deviceLabel, s
 
           {tab === 'calibrator' && (<>
             <div className="flex flex-col gap-2">
-              <p className="text-white font-semibold">{t('cal.wizard.step1')}</p>
+              <p className="text-fg font-semibold">{t('cal.wizard.step1')}</p>
               <div className="flex gap-3 flex-wrap items-center">
                 {PRESETS.map((p) => (
                   <label key={p.id} className="flex items-center gap-1.5 cursor-pointer select-none">
                     <input type="radio" name="cal-preset" checked={preset === p.id} disabled={busy}
                       onChange={() => chooseCalibrator(p.id)} className="accent-teal" />
-                    <span className={preset === p.id ? 'text-white' : 'text-muted'}>{t(p.labelKey)}</span>
+                    <span className={preset === p.id ? 'text-fg' : 'text-muted'}>{t(p.labelKey)}</span>
                   </label>
                 ))}
               </div>
@@ -245,7 +245,7 @@ export default function CalibrationWizard({ deviceId, deviceKeys, deviceLabel, s
             </div>
 
             <div className="flex flex-col gap-2">
-              <p className="text-white font-semibold">{t('cal.wizard.step2')}</p>
+              <p className="text-fg font-semibold">{t('cal.wizard.step2')}</p>
               {(phase === 'ready' || phase === 'error') && (
                 <button onClick={listen}
                   className="self-start flex items-center gap-1.5 px-3 py-1.5 rounded bg-teal/20 text-teal font-medium hover:bg-teal/30 transition-colors">
@@ -268,7 +268,7 @@ export default function CalibrationWizard({ deviceId, deviceKeys, deviceLabel, s
             </div>
 
             <div className="flex flex-col gap-2">
-              <p className="text-white font-semibold">{t('cal.wizard.step3', { seconds: MEASURE_S })}</p>
+              <p className="text-fg font-semibold">{t('cal.wizard.step3', { seconds: MEASURE_S })}</p>
               <div className="flex items-center gap-3">
                 <button onClick={measure} disabled={phase !== 'listening' && phase !== 'result'}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-orange text-dark font-medium hover:bg-orange/80 disabled:opacity-40 transition-colors">
@@ -286,8 +286,8 @@ export default function CalibrationWizard({ deviceId, deviceKeys, deviceLabel, s
 
             {phase === 'result' && result && (
               <div className="flex flex-col gap-2 p-3 rounded border border-border bg-panel/60" aria-label={t('cal.wizard.resultAria')}>
-                <p className="text-white">{t('cal.wizard.toneFound')} <span className="tabular-nums">{result.m.freqHz.toFixed(1)} Hz</span> {t('cal.wizard.toneAt')} <span className="tabular-nums">{dbfs(result.m.toneRms).toFixed(1)} dBFS</span> {t('cal.wizard.rmsParen')}</p>
-                <p className="text-white">{t('cal.wizard.sensitivity')} <span className="text-teal font-semibold tabular-nums" data-testid="cal-sens">{sensitivityFromPa(result.calibrationPa).toFixed(2)} mV/Pa</span>
+                <p className="text-fg">{t('cal.wizard.toneFound')} <span className="tabular-nums">{result.m.freqHz.toFixed(1)} Hz</span> {t('cal.wizard.toneAt')} <span className="tabular-nums">{dbfs(result.m.toneRms).toFixed(1)} dBFS</span> {t('cal.wizard.rmsParen')}</p>
+                <p className="text-fg">{t('cal.wizard.sensitivity')} <span className="text-teal font-semibold tabular-nums" data-testid="cal-sens">{sensitivityFromPa(result.calibrationPa).toFixed(2)} mV/Pa</span>
                   <span className="text-muted">{t('cal.wizard.forFullScale')}</span></p>
                 <p className="text-muted">{t('cal.wizard.fullScale', { pa: result.calibrationPa.toFixed(2), db: (20 * Math.log10(result.calibrationPa / P0)).toFixed(1) })}</p>
                 {result.warnings.map((w, i) => (

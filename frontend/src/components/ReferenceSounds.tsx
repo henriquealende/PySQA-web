@@ -78,15 +78,15 @@ export default function ReferenceSounds() {
       <div className="grid gap-3 md:grid-cols-2">
         {cat.sounds.map((s) => (
           <section key={s.id} className="rounded-lg border border-border bg-panel/40 p-3 flex flex-col gap-2" data-testid={`ref-${s.id}`}>
-            <h4 className="text-[14px] font-semibold text-white">{s.title}</h4>
-            <p className="text-[12px] text-slate-300 leading-relaxed">{s.about}</p>
+            <h4 className="text-[14px] font-semibold text-fg">{s.title}</h4>
+            <p className="text-[12px] text-fg-soft leading-relaxed">{s.about}</p>
             <table className="text-[12px]">
               <tbody>
                 {s.expect.map((e, i) => (
                   <tr key={i} className="align-top">
                     <td className="pr-2 text-muted">{where(e)}</td>
-                    <td className="pr-2 text-slate-300">{e.what}</td>
-                    <td className="tabular-nums text-white whitespace-nowrap">{num(e.value)} {e.unit} <span className="text-muted">({tol(e)})</span></td>
+                    <td className="pr-2 text-fg-soft">{e.what}</td>
+                    <td className="tabular-nums text-fg whitespace-nowrap">{num(e.value)} {e.unit} <span className="text-muted">({tol(e)})</span></td>
                   </tr>
                 ))}
               </tbody>
@@ -99,7 +99,7 @@ export default function ReferenceSounds() {
                 <FolderInput size={13} />{busy === s.id ? (L ? 'Abrindo…' : 'Opening…') : (L ? 'Abrir no Pós-Processamento' : 'Open in Post-Processing')}
               </button>
               <a href={referenceSoundUrl(s.id)} download={s.file_name}
-                className="flex items-center gap-1.5 text-[12px] px-2.5 py-1 rounded border border-border text-slate-300 hover:text-white">
+                className="flex items-center gap-1.5 text-[12px] px-2.5 py-1 rounded border border-border text-fg-soft hover:text-fg">
                 <Download size={13} />{L ? 'Baixar WAV' : 'Download WAV'}
               </a>
             </div>

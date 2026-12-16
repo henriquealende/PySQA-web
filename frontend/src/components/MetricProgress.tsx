@@ -90,7 +90,7 @@ export default function MetricProgress({ label, metricKey, timingKey, job, durat
 
       <button
         onClick={() => onCancel(running)}
-        className="px-3 py-1 text-xs text-muted hover:text-white border border-border rounded transition-colors">
+        className="px-3 py-1 text-xs text-muted hover:text-fg border border-border rounded transition-colors">
         {t('plot.progress.cancel')}
       </button>
     </div>
@@ -171,7 +171,7 @@ export function MetricMultiProgress({ rows, metricKey, timingKey, compact, onCan
           {compact && <Loader2 size={14} className="animate-spin text-teal shrink-0" aria-hidden="true" />}
           <span className="flex-1">{t('plot.progress.calculatingFiles', { label: metricLabel(metricKey as MetricKey) })}</span>
           <button onClick={() => onCancel(runningNow)}
-            className="px-2 py-0.5 text-[11px] text-muted hover:text-white border border-border rounded transition-colors">{t('plot.progress.cancel')}</button>
+            className="px-2 py-0.5 text-[11px] text-muted hover:text-fg border border-border rounded transition-colors">{t('plot.progress.cancel')}</button>
         </div>
         <ul className="space-y-1.5">
           {shown.map(r => {
@@ -181,7 +181,7 @@ export function MetricMultiProgress({ rows, metricKey, timingKey, compact, onCan
                 <div className="flex items-center gap-1.5">
                   <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: r.color }} aria-hidden="true" />
                   <span className="font-semibold" style={{ color: r.color }}>{r.letter}</span>
-                  <span className="min-w-0 flex-1 truncate text-slate-200" title={r.name}>{r.name}</span>
+                  <span className="min-w-0 flex-1 truncate text-fg" title={r.name}>{r.name}</span>
                   <span className="shrink-0 tabular-nums text-muted">{l.text}</span>
                 </div>
                 {(l.running || r.status === 'done') && (

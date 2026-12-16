@@ -12,7 +12,7 @@ export default function Card({ title, right, children, className, bodyClassName,
     <section data-testid={testId} className={clsx('rounded-xl border border-border bg-surface flex flex-col min-w-0', fill && 'sm:flex-1 sm:min-h-0', className)}>
       {(title || right) && (
         <header className="flex items-center gap-x-3 gap-y-1.5 flex-wrap px-3 pt-2 pb-1 text-[11px]">
-          {title && <h3 className="text-xs font-semibold text-white whitespace-nowrap">{title}</h3>}
+          {title && <h3 className="text-xs font-semibold text-fg whitespace-nowrap">{title}</h3>}
           {right && <div className="flex items-center gap-x-2 gap-y-1.5 flex-wrap flex-1 min-w-0 justify-end">{right}</div>}
         </header>
       )}

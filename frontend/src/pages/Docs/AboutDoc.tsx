@@ -46,7 +46,7 @@ function Timeline({ items }: { items: { when: string; what: string }[] }) {
         <li key={i} className="relative pl-6 pb-5 last:pb-0">
           <span className="absolute -left-[6px] top-1.5 w-3 h-3 rounded-full bg-teal border-2 border-dark" aria-hidden="true" />
           <p className="text-teal text-sm font-semibold">{it.when}</p>
-          <p className="text-sm text-slate-200 leading-relaxed">{it.what}</p>
+          <p className="text-sm text-fg leading-relaxed">{it.what}</p>
         </li>
       ))}
     </ol>
@@ -60,7 +60,7 @@ function AboutPt() {
   return (
     <article className="flex flex-col gap-4">
       <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold text-white">Sobre o PySQA</h1>
+        <h1 className="text-2xl font-semibold text-fg">Sobre o PySQA</h1>
         <P>Uma ferramenta de qualidade sonora que cresceu junto com uma pesquisa, e agora quer chegar a quem precisa dela.</P>
       </header>
 
@@ -180,7 +180,7 @@ function AboutEn() {
   return (
     <article className="flex flex-col gap-4">
       <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold text-white">About PySQA</h1>
+        <h1 className="text-2xl font-semibold text-fg">About PySQA</h1>
         <P>A sound quality tool that grew alongside a research project, and now wants to reach the people who need it.</P>
       </header>
 

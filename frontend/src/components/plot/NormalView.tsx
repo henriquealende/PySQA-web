@@ -254,7 +254,7 @@ export default function NormalView({ sessionId, audioId, section }: {
           <span className="text-muted">{t('plot.normal.dragTo')}</span>
           {(['select', 'zoom'] as const).map(m => (
             <button key={m} onClick={() => setWfDrag(m)} aria-pressed={wfDrag === m}
-              className={`px-1.5 py-0.5 rounded border transition-colors ${wfDrag === m ? 'bg-teal/20 border-teal/50 text-teal' : 'border-border text-muted hover:text-white'}`}>
+              className={`px-1.5 py-0.5 rounded border transition-colors ${wfDrag === m ? 'bg-teal/20 border-teal/50 text-teal' : 'border-border text-muted hover:text-fg'}`}>
               {m === 'select' ? t('plot.normal.select') : t('plot.normal.zoom')}
             </button>
           ))}
@@ -268,7 +268,7 @@ export default function NormalView({ sessionId, audioId, section }: {
         )}
         {wfPins.length > 0 && (
           <button onClick={() => setWfPins([])}
-            className="ml-auto px-2 py-0.5 text-muted hover:text-white border border-border rounded transition-colors">
+            className="ml-auto px-2 py-0.5 text-muted hover:text-fg border border-border rounded transition-colors">
             {t(wfPins.length > 1 ? 'plot.pins.clearMany' : 'plot.pins.clearOne', { n: wfPins.length })}
           </button>
         )}

@@ -37,8 +37,8 @@ const RESP_LABEL: Record<RespType, string> = {
   none: 'sa.page.resp.none', acceleration: 'sa.page.resp.acceleration', velocity: 'sa.page.resp.velocity', displacement: 'sa.page.resp.displacement',
 }
 
-const sel = 'w-full bg-panel border border-field rounded px-2 py-1 text-xs text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal disabled:opacity-50'
-const num = 'w-full bg-panel border border-field rounded px-2 py-1 text-xs text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal'
+const sel = 'w-full bg-panel border border-field rounded px-2 py-1 text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal disabled:opacity-50'
+const num = 'w-full bg-panel border border-field rounded px-2 py-1 text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal'
 
 function Group({ title, help, children }: { title: string; help?: string; children: React.ReactNode }) {
   return (
@@ -162,7 +162,7 @@ export default function SystemAnalysisPage() {
   const blockInfo = fs ? `Δf ${(fs / params.nperseg).toFixed(3)} Hz · ${(params.nperseg / fs).toFixed(2)} s` : ''
 
   return (
-    <div className="flex flex-col lg:flex-row flex-1 overflow-y-auto lg:overflow-hidden text-white">
+    <div className="flex flex-col lg:flex-row flex-1 overflow-y-auto lg:overflow-hidden text-fg">
 
       {/* ── Settings column (only once something is loaded; before that the big box in the middle is the only way in) ── */}
       {(channels.length > 0 || s.files.length > 0) && (
@@ -372,7 +372,7 @@ export default function SystemAnalysisPage() {
               {([true, false] as const).map((lg) => (
                 <button key={String(lg)} onClick={() => setXLog(lg)} aria-pressed={xLog === lg}
                   className={clsx('px-2 py-0.5 text-[11px] rounded border transition-colors',
-                    xLog === lg ? 'bg-teal/20 border-teal/50 text-teal' : 'border-border text-muted hover:text-white')}>
+                    xLog === lg ? 'bg-teal/20 border-teal/50 text-teal' : 'border-border text-muted hover:text-fg')}>
                   {lg ? t('sa.page.logF') : t('sa.page.linearF')}
                 </button>
               ))}
@@ -389,12 +389,12 @@ export default function SystemAnalysisPage() {
           {result && (
             <>
               <button onClick={async () => { download('frf.csv', (await frfHeader(result, useFrfStore.getState(), t)) + frfCsv(result, t)); toast.success(t('sa.page.frfExported')) }}
-                className="flex items-center gap-1.5 px-3 py-1 text-xs text-muted hover:text-white rounded hover:bg-panel transition-colors">
+                className="flex items-center gap-1.5 px-3 py-1 text-xs text-muted hover:text-fg rounded hover:bg-panel transition-colors">
                 <Download size={13} />{t('sa.page.frfCsv')}
               </button>
               {result.modes && result.modes.length > 0 && (
                 <button onClick={async () => { download('modes.csv', (await frfHeader(result, useFrfStore.getState(), t)) + modesCsv(result, t)); toast.success(t('sa.page.modesExported')) }}
-                  className="flex items-center gap-1.5 px-3 py-1 text-xs text-muted hover:text-white rounded hover:bg-panel transition-colors">
+                  className="flex items-center gap-1.5 px-3 py-1 text-xs text-muted hover:text-fg rounded hover:bg-panel transition-colors">
                   <Download size={13} />{t('sa.page.modesCsv')}
                 </button>
               )}

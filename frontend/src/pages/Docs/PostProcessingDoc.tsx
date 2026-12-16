@@ -9,7 +9,7 @@ export default function PostProcessingDoc() {
   return (
     <article className="flex flex-col gap-4">
       <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold text-white">Pós-processamento</h1>
+        <h1 className="text-2xl font-semibold text-fg">Pós-processamento</h1>
         <P>
           O Pós-processamento é a página onde você abre gravações em WAV e as examina: forma de onda, espectro, espectrograma,
           bandas de 1/3 de oitava, envelope e as métricas de qualidade sonora (loudness, sharpness, roughness, fluctuation
@@ -26,7 +26,7 @@ export default function PostProcessingDoc() {
       {/* ── 1 ── */}
       <Section id="visao-geral" title="Visão geral">
         <P>O fluxo típico de trabalho tem cinco passos:</P>
-        <ol className="text-sm text-slate-200 leading-relaxed list-decimal pl-5 flex flex-col gap-1 max-w-[72ch]">
+        <ol className="text-sm text-fg leading-relaxed list-decimal pl-5 flex flex-col gap-1 max-w-[72ch]">
           <li><strong>Importar:</strong> arraste arquivos WAV ou FLAC para a área de importação ou clique para escolher. É possível enviar vários de uma vez.</li>
           <li><strong>Escolher a vista:</strong> Tempo e frequência (forma de onda + espectro), Espectrograma, 1/3 de oitava, Envelope ou Ordens (RPM). Para uma métrica psicoacústica, escolha-a em <K>Métrica</K>.</li>
           <li><strong>Processar (opcional):</strong> o botão de edição de cada arquivo abre filtros, janelas, ponderações e ajuste de loudness. O resultado vira um <em>novo arquivo</em>; o original nunca é alterado.</li>

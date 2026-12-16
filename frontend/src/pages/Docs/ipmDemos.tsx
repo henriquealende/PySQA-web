@@ -22,7 +22,7 @@ function IpmSweep({ mode }: { mode: 'size' | 'duration' }) {
     <div className="flex flex-col gap-3">
       <label className="flex flex-wrap items-center gap-3 text-xs text-muted">
         {size ? tr('Tamanho do evento acima do ruído de fundo:') : tr('Duração do evento (tempo de subida):')}
-        <span className="text-white font-semibold tabular-nums w-16">{size ? `${s.db} dB` : `${s.ms} ms`}</span>
+        <span className="text-fg font-semibold tabular-nums w-16">{size ? `${s.db} dB` : `${s.ms} ms`}</span>
         <input type="range" min={0} max={steps.length - 1} step={1} value={i} onChange={(e) => setI(Number(e.target.value))}
           className="accent-teal w-56" aria-label={size ? tr('Tamanho do evento') : tr('Duração do evento')} />
         <span className="text-[11px]">{size ? tr('← maior | menor →') : tr('← mais curto | mais longo →')}</span>
@@ -42,9 +42,9 @@ function IpmSweep({ mode }: { mode: 'size' | 'duration' }) {
           [tr('Valor global'), `${s.global.toFixed(1)} dB`],
           [tr('Resultado'), verdict],
         ].map(([k, v]) => (
-          <div key={k} className="rounded-lg border border-border bg-[#111c28] px-3 py-2">
+          <div key={k} className="rounded-lg border border-border bg-dark px-3 py-2">
             <div className="text-muted">{k}</div>
-            <div className="text-white font-semibold">{v}</div>
+            <div className="text-fg font-semibold">{v}</div>
           </div>
         ))}
       </div>

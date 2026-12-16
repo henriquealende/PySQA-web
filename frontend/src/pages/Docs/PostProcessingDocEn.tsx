@@ -9,7 +9,7 @@ export default function PostProcessingDocEn() {
   return (
     <article className="flex flex-col gap-4">
       <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold text-white">Post-Processing</h1>
+        <h1 className="text-2xl font-semibold text-fg">Post-Processing</h1>
         <P>
           Post-Processing is the page where you open WAV recordings and examine them: waveform, spectrum, spectrogram,
           1/3-octave bands, envelope and the sound quality metrics (loudness, sharpness, roughness, fluctuation
@@ -26,7 +26,7 @@ export default function PostProcessingDocEn() {
       {/* ── 1 ── */}
       <Section id="visao-geral" title="Overview">
         <P>The typical workflow has five steps:</P>
-        <ol className="text-sm text-slate-200 leading-relaxed list-decimal pl-5 flex flex-col gap-1 max-w-[72ch]">
+        <ol className="text-sm text-fg leading-relaxed list-decimal pl-5 flex flex-col gap-1 max-w-[72ch]">
           <li><strong>Import:</strong> drag WAV or FLAC files onto the import area or click to choose them. You can upload several at once.</li>
           <li><strong>Choose the view:</strong> Time & Frequency (waveform + spectrum), Spectrogram, 1/3 Octave, Envelope or Orders (RPM). For a psychoacoustic metric, pick it in <K>Metric</K>.</li>
           <li><strong>Process (optional):</strong> the edit button of each file opens filters, windows, weightings and loudness adjustment. The result becomes a <em>new file</em>; the original is never changed.</li>

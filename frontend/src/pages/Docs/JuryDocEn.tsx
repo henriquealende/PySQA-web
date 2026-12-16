@@ -4,7 +4,7 @@ export default function JuryDocEn() {
   return (
     <article className="flex flex-col gap-4">
       <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold text-white">Listening test</h1>
+        <h1 className="text-2xl font-semibold text-fg">Listening test</h1>
         <P>
           A listening test (jury test) asks people what they perceive: which of two sounds is more annoying, what rating they would give a sound, how they would
           describe it. PySQA builds the test from the stimuli you have already prepared, runs it with one listener at a time on the lab computer and gives you the
@@ -18,7 +18,7 @@ export default function JuryDocEn() {
 
       <Section id="visao-geral" title="Overview">
         <P>The <K>Listening test</K> page, in the menu below Audio Preparation, has three tabs:</P>
-        <ol className="text-sm text-slate-200 leading-relaxed list-decimal pl-5 flex flex-col gap-1 max-w-[72ch]">
+        <ol className="text-sm text-fg leading-relaxed list-decimal pl-5 flex flex-col gap-1 max-w-[72ch]">
           <li><strong>Build:</strong> stimuli, method and question, order, session (practice, breaks, consent form, questions to the participant) and playback.</li>
           <li><strong>Run:</strong> the listener's code and the <K>Start</K> button, which opens the test full screen, without the app's menu.</li>
           <li><strong>Results:</strong> the scale of each sound, each listener's consistency, the group's agreement and the XLSX and CSV exports.</li>
@@ -79,7 +79,7 @@ export default function JuryDocEn() {
 
       <Section id="aplicar" title="Running it">
         <P>In the Run tab, type the listener's code (P01, P02... is suggested) and click <K>Start</K>. The listener goes through:</P>
-        <ol className="text-sm text-slate-200 leading-relaxed list-decimal pl-5 flex flex-col gap-1 max-w-[72ch]">
+        <ol className="text-sm text-fg leading-relaxed list-decimal pl-5 flex flex-col gap-1 max-w-[72ch]">
           <li><strong>Consent form</strong>, with the text you wrote. Only those who agree continue.</li>
           <li><strong>Optional questions:</strong> age band and known hearing problems, if the test asks. No name or contact.</li>
           <li>
@@ -98,7 +98,7 @@ export default function JuryDocEn() {
       </Section>
 
       <Section id="resultados" title="Results and statistics">
-        <h3 className="text-base font-semibold text-white">Paired comparison</h3>
+        <h3 className="text-base font-semibold text-fg">Paired comparison</h3>
         <P>The Bradley–Terry model <Cite ids={['bradley1952']} /> gives each sound i a strength p<sub>i</sub> such that the probability of i being chosen over j is</P>
         <Eq n={2} where={<>with Σ p<sub>i</sub> = 1. The strengths are estimated by maximum likelihood from every choice of the listeners in the analysis, with Hunter's MM algorithm <Cite ids={['hunter2004']} />.</>}>
           P(i &gt; j) = p<sub>i</sub> / (p<sub>i</sub> + p<sub>j</sub>)
@@ -124,7 +124,7 @@ export default function JuryDocEn() {
           u = 2 Σ<sub>i≠j</sub> C(a<sub>ij</sub>, 2) / [ C(m, 2) · C(n, 2) ] − 1
         </Eq>
 
-        <h3 className="text-base font-semibold text-white mt-2">Scale and semantic differential</h3>
+        <h3 className="text-base font-semibold text-fg mt-2">Scale and semantic differential</h3>
         <P>
           For each sound, first each listener's mean (over the repeats), then the mean, SD and Student 95 % interval across listeners. The agreement is Kendall's
           W <Cite ids={['kendall1939']} />, with the tie correction, over the listeners who rated every sound:

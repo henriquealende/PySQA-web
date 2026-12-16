@@ -27,8 +27,8 @@ const BASE: any = {
 }
 const CONFIG = { displayModeBar: true, displaylogo: false, responsive: true, modeBarButtonsToRemove: ['lasso2d', 'select2d', 'toggleSpikelines'] as any }
 const CODE_GLYPH: Record<StabCode, string> = { o: '○', f: '△', d: '□', v: '◇', s: '+' }
-const num = 'w-16 bg-panel border border-field rounded px-2 py-0.5 text-xs text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal'
-const btn = 'flex items-center gap-1.5 px-2.5 py-1 text-xs text-muted hover:text-white rounded hover:bg-panel transition-colors disabled:opacity-40'
+const num = 'w-16 bg-panel border border-field rounded px-2 py-0.5 text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal'
+const btn = 'flex items-center gap-1.5 px-2.5 py-1 text-xs text-muted hover:text-fg rounded hover:bg-panel transition-colors disabled:opacity-40'
 
 function save(name: string, blob: Blob) {
   const url = URL.createObjectURL(blob)
@@ -164,7 +164,7 @@ export default function ModalPanel({ xLog, settingsKey, ready }: { xLog: boolean
             </li>
           ))}
           <li className="flex items-center gap-1"><span className="font-bold text-amber" aria-hidden>◯</span>{t('md.chosen')}</li>
-          <li className="flex items-center gap-1"><span className="inline-block w-4 h-px bg-[#8ab4c9]" aria-hidden />{t('md.indicator')}</li>
+          <li className="flex items-center gap-1"><span className="inline-block w-4 h-px bg-muted" aria-hidden />{t('md.indicator')}</li>
         </ul>
         <div className="flex flex-wrap items-center gap-2 px-3 pb-2 text-[11px] text-muted">
           <span>{t('md.clickHint')}</span>
@@ -260,7 +260,7 @@ export default function ModalPanel({ xLog, settingsKey, ready }: { xLog: boolean
         <Card title={t('md.synth')} testId="card-mdof-synth" right={
           <>
             <Chip tone={cv.error_pct > 20 ? 'warn' : 'neutral'}>{t('md.fitError', { e: cv.error_pct.toFixed(1) })}</Chip>
-            <select className="bg-panel border border-field rounded px-2 py-0.5 text-xs text-white max-w-[16rem]" value={curve}
+            <select className="bg-panel border border-field rounded px-2 py-0.5 text-xs text-fg max-w-[16rem]" value={curve}
               onChange={(e) => setCurve(Number(e.target.value))} aria-label={t('md.curve')}>
               {fit.curves.map((c, i) => <option key={i} value={i}>{`${c.row} ← ${c.ref}`}</option>)}
             </select>

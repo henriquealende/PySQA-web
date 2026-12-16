@@ -83,15 +83,15 @@ function CasesTable({ cases, lang }: { cases: Case[]; lang: 'pt' | 'en' }) {
         <tbody>
           {cases.map((c, i) => (
             <tr key={i} className="border-b border-border/50 align-top">
-              <td className="px-2 py-2 text-slate-200 max-w-[420px]">
-                <p className="text-white font-medium">{c.case[lang]}</p>
+              <td className="px-2 py-2 text-fg max-w-[420px]">
+                <p className="text-fg font-medium">{c.case[lang]}</p>
                 <p className="text-muted mt-0.5">{c.signal[lang]}</p>
-                <p className="text-muted mt-0.5"><span className="text-slate-400">{L ? 'Fonte: ' : 'Source: '}</span>{c.source}</p>
+                <p className="text-muted mt-0.5"><span className="text-muted">{L ? 'Fonte: ' : 'Source: '}</span>{c.source}</p>
                 {c.note && <p className="text-amber/90 mt-0.5">{c.note[lang]}</p>}
               </td>
-              <td className="px-2 py-2 text-right tabular-nums text-slate-200 whitespace-nowrap">{fmt(c.expected)} {c.mode === 'min' ? '' : c.unit}</td>
-              <td className="px-2 py-2 text-right tabular-nums text-white whitespace-nowrap">{fmt(c.obtained)} {c.unit}</td>
-              <td className="px-2 py-2 text-slate-200">{c.tolerance_text}</td>
+              <td className="px-2 py-2 text-right tabular-nums text-fg whitespace-nowrap">{fmt(c.expected)} {c.mode === 'min' ? '' : c.unit}</td>
+              <td className="px-2 py-2 text-right tabular-nums text-fg whitespace-nowrap">{fmt(c.obtained)} {c.unit}</td>
+              <td className="px-2 py-2 text-fg">{c.tolerance_text}</td>
               <td className="px-2 py-2"><Chip ok={c.pass} pending={!c.source_checked} lang={lang} /></td>
             </tr>
           ))}
@@ -121,7 +121,7 @@ export default function ValidationDoc() {
   return (
     <article className="flex flex-col gap-4">
       <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold text-white">{L ? 'Validação' : 'Validation'}</h1>
+        <h1 className="text-2xl font-semibold text-fg">{L ? 'Validação' : 'Validation'}</h1>
         <P>
           {L
             ? 'Cada métrica e cada filtro do PySQA Web é calculado com os sinais de referência das normas, pelas mesmas funções que o aplicativo usa, e comparado com o valor de referência e uma tolerância declarada. A tabela abaixo é gerada pelo teste automático, não escrita à mão.'
@@ -145,7 +145,7 @@ export default function ValidationDoc() {
                 </span>
               )}
             </div>
-            <ul className="text-[13px] text-slate-200 leading-relaxed flex flex-col gap-0.5 max-w-[72ch]">
+            <ul className="text-[13px] text-fg leading-relaxed flex flex-col gap-0.5 max-w-[72ch]">
               <li><span className="text-muted">{L ? 'Gerado em: ' : 'Generated: '}</span>{report.generated}</li>
               <li><span className="text-muted">PySQA Web: </span>{report.app_version}</li>
               <li><span className="text-muted">{L ? 'Bibliotecas: ' : 'Libraries: '}</span>{Object.entries(report.libraries).map(([k, v]) => `${k} ${v}`).join(', ')}</li>

@@ -400,7 +400,7 @@ export default function ProcessingModal({
     }
   }
 
-  const inputCls = 'bg-dark border border-border rounded px-2 py-1 text-xs text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal w-full'
+  const inputCls = 'bg-dark border border-border rounded px-2 py-1 text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal w-full'
   const labelCls = 'text-[11px] text-muted uppercase tracking-wider mb-0.5 block'
 
   const TABS: { key: Tab; label: string }[] = [
@@ -420,10 +420,10 @@ export default function ProcessingModal({
       >
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b border-border shrink-0">
-          <span className="text-sm font-semibold text-white truncate max-w-xs" title={audioName}>
+          <span className="text-sm font-semibold text-fg truncate max-w-xs" title={audioName}>
             {t('pp.proc.header', { name: audioName.replace(AUDIO_EXT_RE, '') })}
           </span>
-          <button title={t('pp.proc.close')} onClick={onClose} aria-label={t('pp.proc.close')} className="text-muted hover:text-white transition-colors ml-2">
+          <button title={t('pp.proc.close')} onClick={onClose} aria-label={t('pp.proc.close')} className="text-muted hover:text-fg transition-colors ml-2">
             <X size={15} />
           </button>
         </div>
@@ -433,7 +433,7 @@ export default function ProcessingModal({
           {TABS.map(({ key, label }) => (
             <button key={key} onClick={() => setTab(key)}
               className={clsx('px-4 py-2 text-xs font-medium transition-colors',
-                tab === key ? 'text-teal border-b-2 border-teal' : 'text-muted hover:text-white'
+                tab === key ? 'text-teal border-b-2 border-teal' : 'text-muted hover:text-fg'
               )}
             >
               {label}
@@ -508,7 +508,7 @@ export default function ProcessingModal({
                     <p className="text-[11px] text-muted mb-2 uppercase tracking-wider">{t('pp.proc.octaveGain')}</p>
                     <OctaveEq gains={octaveGains} onChange={setOctaveGains} />
                     <button onClick={() => setOctaveGains(Array(31).fill(0))}
-                      className="mt-2 text-[11px] text-muted hover:text-white transition-colors">
+                      className="mt-2 text-[11px] text-muted hover:text-fg transition-colors">
                       {t('pp.proc.resetAll')}
                     </button>
                   </div>

@@ -38,7 +38,7 @@ export function CompareLegend({ cmp, hidden, onToggle, loading, delta }: {
                 style={{ borderColor: f.color + '80', background: f.color + '18', color: f.color }}>
                 <span className="inline-block h-0 w-4 shrink-0 border-t-2" style={{ borderColor: f.color, borderStyle: f.dash === 'dash' ? 'dashed' : 'solid' }} aria-hidden="true" />
                 <span className="font-semibold">{f.letter}</span>
-                <span className="max-w-[9rem] truncate text-slate-200">{f.short}</span>
+                <span className="max-w-[9rem] truncate text-fg">{f.short}</span>
                 {loading?.has(f.id) && <Loader2 size={10} className="animate-spin" aria-hidden="true" />}
               </button>
             </li>
@@ -47,7 +47,7 @@ export function CompareLegend({ cmp, hidden, onToggle, loading, delta }: {
       </ul>
       {delta && (
         <button onClick={() => delta.onChange(!delta.on)} aria-pressed={delta.on} title={delta.title} data-testid="delta-toggle"
-          className={clsx('shrink-0 rounded border px-2 py-0.5 font-semibold transition-colors', delta.on ? 'border-teal bg-teal text-dark' : 'border-border text-muted hover:text-white')}>
+          className={clsx('shrink-0 rounded border px-2 py-0.5 font-semibold transition-colors', delta.on ? 'border-teal bg-teal text-dark' : 'border-border text-muted hover:text-fg')}>
           Δ vs A
         </button>
       )}

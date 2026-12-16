@@ -56,14 +56,14 @@ export default function MetricStats({ rows, metricKey }: { rows: Row[]; metricKe
     <div className="px-2 shrink-0">
       <div className="flex items-center gap-2">
         <button onClick={() => setOpen(o => !o)} aria-expanded={open}
-          className="flex items-center gap-1 text-[11px] text-muted hover:text-white transition-colors">
+          className="flex items-center gap-1 text-[11px] text-muted hover:text-fg transition-colors">
           {open ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
           {t('plot.stats.title')}
         </button>
         <InfoTip label={t('plot.stats.title')} testId="mstats-help">{t('plot.stats.note', { unit: rows[0]?.unit || '—', l: L })}</InfoTip>
         {open && (
           <button onClick={copy} title={t('plot.stats.copyTitle')}
-            className="flex items-center gap-1 text-[11px] text-muted hover:text-white border border-border rounded px-1.5 py-0.5 transition-colors">
+            className="flex items-center gap-1 text-[11px] text-muted hover:text-fg border border-border rounded px-1.5 py-0.5 transition-colors">
             {copied ? <Check size={11} /> : <Copy size={11} />}{copied ? t('plot.stats.copied') : t('plot.stats.copy')}
           </button>
         )}

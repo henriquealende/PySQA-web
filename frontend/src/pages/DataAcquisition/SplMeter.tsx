@@ -90,13 +90,13 @@ export default function SplMeter({ calibrationPa, workletActive, recording }: {
   }
 
   const unit = !calibrationPa ? 'dBFS' : useA ? 'dB(A)' : 'dB SPL'
-  const num = 'font-semibold tabular-nums text-white'
+  const num = 'font-semibold tabular-nums text-fg'
 
   return (
     <div className="flex items-center gap-x-4 gap-y-1 flex-wrap text-[11px]" aria-label={t('cal.meter.aria')}>
       <span className="flex items-baseline gap-1.5" title={t('cal.meter.fastTip')}>
         <span className="text-[11px] uppercase tracking-wider text-muted">{calibrationPa ? t('cal.meter.soundLevel') : t('cal.meter.levelUncal')}</span>
-        <span className="text-base font-semibold tabular-nums text-white" data-testid="spl-now">{fmt(shown.lp)}</span>
+        <span className="text-base font-semibold tabular-nums text-fg" data-testid="spl-now">{fmt(shown.lp)}</span>
         <span className="text-muted">{unit}</span>
       </span>
       <span title={recording ? t('cal.meter.leqTipRec') : t('cal.meter.leqTipMic')}>
@@ -115,14 +115,14 @@ export default function SplMeter({ calibrationPa, workletActive, recording }: {
           {(['A', 'Z'] as const).map((w) => (
             <button key={w} onClick={() => setWeighting(w)} aria-pressed={weighting === w}
               title={w === 'A' ? t('cal.meter.tipA') : t('cal.meter.tipZ')}
-              className={`px-1.5 py-0.5 rounded border transition-colors ${weighting === w ? 'bg-teal/20 border-teal/50 text-teal' : 'border-border text-muted hover:text-white'}`}>
+              className={`px-1.5 py-0.5 rounded border transition-colors ${weighting === w ? 'bg-teal/20 border-teal/50 text-teal' : 'border-border text-muted hover:text-fg'}`}>
               {w === 'A' ? 'dB(A)' : 'dB SPL'}
             </button>
           ))}
         </span>
       )}
       <button onClick={reset} title={t('cal.meter.resetTip')}
-        className="flex items-center gap-1 text-muted hover:text-white transition-colors">
+        className="flex items-center gap-1 text-muted hover:text-fg transition-colors">
         <RotateCcw size={11} /> {t('cal.meter.reset')}
       </button>
       {!calibrationPa && (

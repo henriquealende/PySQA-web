@@ -214,7 +214,7 @@ export default function BatchPage() {
             if (!list.length) return null
             return (
               <Notice key={String(failed)} id={failed ? 'batch.failed' : 'batch.skipped'} signature={list.map(s => `${s.audio_id}|${s.metric}|${s.reason}`).join('\n')}
-                actions={<button type="button" onClick={() => useEventLog.getState().setOpen(true)} className="underline text-muted hover:text-white whitespace-nowrap">{t('notice.seeLog')}</button>}>
+                actions={<button type="button" onClick={() => useEventLog.getState().setOpen(true)} className="underline text-muted hover:text-fg whitespace-nowrap">{t('notice.seeLog')}</button>}>
                 <p className="font-semibold">
                   {t(failed ? (list.length > 1 ? 'pp.batch.failedMany' : 'pp.batch.failedOne') : (list.length > 1 ? 'pp.batch.skippedMany' : 'pp.batch.skippedOne'), { n: list.length })}
                 </p>
@@ -249,13 +249,13 @@ export default function BatchPage() {
                 <Chip tone="ok" testId="sum-pass">✓ {t(nPass === 1 ? 'batch.sum.passOne' : 'batch.sum.passMany', { n: nPass })}</Chip>
                 <Chip tone={nFail ? 'fail' : 'neutral'} testId="sum-fail">✗ {t(nFail === 1 ? 'batch.sum.failOne' : 'batch.sum.failMany', { n: nFail })}</Chip>
                 {nMissing > 0 && <Chip tone="warn">{t('batch.sum.missing', { n: nMissing })}</Chip>}
-                <button onClick={() => table.limited.forEach(k => setBatchLimit(k, { min: null, max: null }))} className="underline hover:text-white">{t('pp.batch.limitsClear')}</button>
+                <button onClick={() => table.limited.forEach(k => setBatchLimit(k, { min: null, max: null }))} className="underline hover:text-fg">{t('pp.batch.limitsClear')}</button>
               </>}
               {(() => { const n = rows!.filter(r => r.uncalibrated).length; return n > 0 && (
                 <span className="inline-flex items-center gap-1.5">
                   <Chip tone="warn" testId="sum-uncal"><span aria-hidden="true">*</span> {t('batch.sum.uncal', { n })}</Chip>
                   <InfoTip label={t('batch.sum.uncal', { n })} testId="uncal-help">{t('pp.batch.uncalibratedLegend')}</InfoTip>
-                  <Link to="/post-processing" className="underline hover:text-white">{t('notice.calibrate')}</Link>
+                  <Link to="/post-processing" className="underline hover:text-fg">{t('notice.calibrate')}</Link>
                 </span>) })()}
               <span className="ml-auto inline-flex items-center gap-1.5">
                 {t(table.limited.length > 0 ? 'batch.sortShort' : 'batch.limitsShort')}

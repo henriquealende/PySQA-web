@@ -12,8 +12,8 @@ export default function ShortcutsHelp({ onClose }: { onClose: () => void }) {
       <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('sc.title')} data-testid="shortcuts-help"
         className="bg-surface border border-border rounded-xl w-[460px] max-w-full max-h-[90vh] overflow-y-auto shadow-2xl outline-none" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-4 py-3 border-b border-border sticky top-0 bg-surface">
-          <span className="text-sm font-semibold text-white">{t('sc.title')}</span>
-          <button title={t('sc.close')} onClick={onClose} className="text-muted hover:text-white" aria-label={t('sc.close')}><X size={15} /></button>
+          <span className="text-sm font-semibold text-fg">{t('sc.title')}</span>
+          <button title={t('sc.close')} onClick={onClose} className="text-muted hover:text-fg" aria-label={t('sc.close')}><X size={15} /></button>
         </div>
         <div className="p-4 space-y-4">
           {SHORTCUT_GROUPS.map((g) => (
@@ -25,9 +25,9 @@ export default function ShortcutsHelp({ onClose }: { onClose: () => void }) {
                     <dt className="w-24 shrink-0 flex flex-wrap items-center gap-1">
                       {it.keys.map((k, i) => k === '…'
                         ? <span key={i} className="text-muted" aria-hidden="true">…</span>
-                        : <kbd key={i} className="min-w-[1.4rem] rounded border border-border bg-panel px-1.5 py-0.5 text-center text-[11px] font-medium text-slate-200">{k}</kbd>)}
+                        : <kbd key={i} className="min-w-[1.4rem] rounded border border-border bg-panel px-1.5 py-0.5 text-center text-[11px] font-medium text-fg">{k}</kbd>)}
                     </dt>
-                    <dd className="text-slate-300 leading-snug">{t(it.label)}</dd>
+                    <dd className="text-fg-soft leading-snug">{t(it.label)}</dd>
                   </div>
                 ))}
               </dl>

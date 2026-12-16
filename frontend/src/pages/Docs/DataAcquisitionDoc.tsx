@@ -6,7 +6,7 @@ export default function DataAcquisitionDoc() {
   return (
     <article className="flex flex-col gap-4">
       <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold text-white">Aquisição de dados</h1>
+        <h1 className="text-2xl font-semibold text-fg">Aquisição de dados</h1>
         <P>
           A Aquisição de dados grava o som direto do microfone do seu computador, tablet ou celular, no navegador. Ela mostra o nível em tempo real, calibra o
           microfone, dispara a gravação por nível, calcula médias de várias gravações e leva o resultado, já calibrado, ao Pós-processamento. Nada é enviado ao
@@ -20,7 +20,7 @@ export default function DataAcquisitionDoc() {
 
       <Section id="visao-geral" title="Visão geral">
         <P>O caminho mais comum:</P>
-        <ol className="text-sm text-slate-200 leading-relaxed list-decimal pl-5 flex flex-col gap-1 max-w-[72ch]">
+        <ol className="text-sm text-fg leading-relaxed list-decimal pl-5 flex flex-col gap-1 max-w-[72ch]">
           <li><strong>Ajustar</strong> (coluna da esquerda): microfone, taxa de amostragem, canais, bits, duração e modo de captura.</li>
           <li><strong>Calibrar</strong> com um calibrador acústico (ou digitando a sensibilidade) para ler dB SPL.</li>
           <li><strong>Monitorar</strong> (<K>Monitorar</K>): abre o microfone e mostra nível, forma de onda e espectro ao vivo, sem gravar.</li>
@@ -182,7 +182,7 @@ export default function DataAcquisitionDoc() {
         </P>
         <P><strong>Com calibrador acústico</strong> (o caminho recomendado). Um calibrador emite um tom de nível conhecido, em geral 94 dB (1 Pa) ou 114 dB, a 1 kHz
           <Cite ids={['iec60942']} />:</P>
-        <ol className="text-sm text-slate-200 leading-relaxed list-decimal pl-5 flex flex-col gap-1 max-w-[72ch]">
+        <ol className="text-sm text-fg leading-relaxed list-decimal pl-5 flex flex-col gap-1 max-w-[72ch]">
           <li>Encaixe o calibrador no microfone e ligue-o. O assistente mostra o nível ao vivo e orienta se está baixo ou saturando.</li>
           <li>Em 5 s, o PySQA mede o tom: ele procura a frequência exata do tom (com janela de Hann <Cite ids={['harris1978']} />) e mede só a energia dele, ignorando ruído e zumbido.</li>
           <li>Compara com o nível do calibrador e calcula a pressão do fundo de escala e a sensibilidade em mV/Pa.</li>

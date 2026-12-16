@@ -4,7 +4,7 @@ export default function JuryDoc() {
   return (
     <article className="flex flex-col gap-4">
       <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold text-white">Teste de júri</h1>
+        <h1 className="text-2xl font-semibold text-fg">Teste de júri</h1>
         <P>
           Um teste de júri pergunta a pessoas o que elas percebem: qual de dois sons incomoda mais, que nota dariam a um som, como o descreveriam. O PySQA monta
           o teste com os estímulos que você já preparou, aplica-o a um avaliador de cada vez no computador do laboratório e entrega a análise pronta.
@@ -17,7 +17,7 @@ export default function JuryDoc() {
 
       <Section id="visao-geral" title="Visão geral">
         <P>A página <K>Teste de júri</K>, no menu abaixo da Preparação de áudios, tem três abas:</P>
-        <ol className="text-sm text-slate-200 leading-relaxed list-decimal pl-5 flex flex-col gap-1 max-w-[72ch]">
+        <ol className="text-sm text-fg leading-relaxed list-decimal pl-5 flex flex-col gap-1 max-w-[72ch]">
           <li><strong>Montar:</strong> estímulos, método e pergunta, ordem, sessão (treino, pausas, termo de consentimento, perguntas ao participante) e reprodução.</li>
           <li><strong>Aplicar:</strong> o código do avaliador e o botão <K>Iniciar</K>, que abre o teste em tela cheia, sem o menu do app.</li>
           <li><strong>Resultados:</strong> a escala de cada som, a consistência de cada avaliador, a concordância do grupo e a exportação em XLSX e CSV.</li>
@@ -78,7 +78,7 @@ export default function JuryDoc() {
 
       <Section id="aplicar" title="Aplicar">
         <P>Na aba Aplicar, digite o código do avaliador (P01, P02... é sugerido) e clique em <K>Iniciar</K>. O avaliador passa por:</P>
-        <ol className="text-sm text-slate-200 leading-relaxed list-decimal pl-5 flex flex-col gap-1 max-w-[72ch]">
+        <ol className="text-sm text-fg leading-relaxed list-decimal pl-5 flex flex-col gap-1 max-w-[72ch]">
           <li><strong>Termo de consentimento</strong>, com o texto que você escreveu. Só continua quem concorda.</li>
           <li><strong>Perguntas opcionais:</strong> faixa de idade e problema auditivo conhecido, se o teste pedir. Nada de nome ou contato.</li>
           <li>
@@ -97,7 +97,7 @@ export default function JuryDoc() {
       </Section>
 
       <Section id="resultados" title="Resultados e estatística">
-        <h3 className="text-base font-semibold text-white">Comparação pareada</h3>
+        <h3 className="text-base font-semibold text-fg">Comparação pareada</h3>
         <P>
           O modelo de Bradley–Terry <Cite ids={['bradley1952']} /> dá a cada som i uma força p<sub>i</sub> tal que a probabilidade de i ser escolhido contra j é
         </P>
@@ -125,7 +125,7 @@ export default function JuryDoc() {
           u = 2 Σ<sub>i≠j</sub> C(a<sub>ij</sub>, 2) / [ C(m, 2) · C(n, 2) ] − 1
         </Eq>
 
-        <h3 className="text-base font-semibold text-white mt-2">Escala e diferencial semântico</h3>
+        <h3 className="text-base font-semibold text-fg mt-2">Escala e diferencial semântico</h3>
         <P>
           Para cada som, primeiro a média de cada avaliador (sobre as repetições), depois a média, o desvio e o intervalo de 95 % de Student entre avaliadores.
           A concordância é o W de Kendall <Cite ids={['kendall1939']} />, com a correção de empates, sobre os avaliadores que avaliaram todos os sons:

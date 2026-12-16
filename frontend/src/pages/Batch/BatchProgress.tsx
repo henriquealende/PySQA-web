@@ -24,7 +24,7 @@ export default function BatchProgress({ progress, onCancel }: { progress: BatchP
         </span>
         <span className="text-[11px] text-muted/70 tabular-nums">{pct}%</span>
         <button onClick={onCancel}
-          className="px-3 py-0.5 text-xs text-muted hover:text-white border border-border rounded transition-colors">
+          className="px-3 py-0.5 text-xs text-muted hover:text-fg border border-border rounded transition-colors">
           {t('pp.batch.cancel')}
         </button>
       </div>

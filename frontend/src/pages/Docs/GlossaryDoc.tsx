@@ -98,13 +98,13 @@ export default function GlossaryDoc() {
                   <article key={e.id} id={e.id} className={`scroll-mt-4 rounded-xl border border-border bg-surface p-4 flex flex-col gap-4 lg:flex-row lg:items-start ${e.art ? 'max-w-[124ch]' : 'max-w-[80ch]'}`} data-testid={`glossary-${e.id}`}>
                     <div className="flex flex-col gap-2 min-w-0 flex-1 max-w-[80ch]">
                     <div className="flex items-baseline gap-2 flex-wrap">
-                      <h3 className="text-base font-semibold text-white">{e.term[lang]}</h3>
+                      <h3 className="text-base font-semibold text-fg">{e.term[lang]}</h3>
                       {e.unit && <span className="rounded bg-panel px-2 py-0.5 text-xs text-teal">{e.unit}</span>}
                       {e.aka && <span className="text-xs text-muted">{e.aka[lang]}</span>}
                     </div>
-                    <p className="text-sm text-slate-200 leading-relaxed">{e.what[lang]}</p>
+                    <p className="text-sm text-fg leading-relaxed">{e.what[lang]}</p>
                     {e.reading && (
-                      <p className="text-sm text-slate-300 leading-relaxed">
+                      <p className="text-sm text-fg-soft leading-relaxed">
                         <span className="text-xs font-semibold uppercase tracking-wide text-muted mr-1.5">{L ? 'Como ler' : 'How to read it'}</span>
                         {e.reading[lang]}
                       </p>

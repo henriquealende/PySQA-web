@@ -16,7 +16,7 @@ const LEVEL_STYLE: Record<LogLevel, string> = {
   error: 'text-red-300 border-red-400/40 bg-red-500/10',
   warn: 'text-amber-300 border-amber-400/40 bg-amber-400/10',
   calc: 'text-teal border-teal/40 bg-teal/10',
-  info: 'text-slate-300 border-border bg-white/[0.03]',
+  info: 'text-fg-soft border-border bg-fg/[0.03]',
 }
 const FILTERS: LogFilter[] = ['all', 'error', 'warn', 'calc', 'info']
 
@@ -36,7 +36,7 @@ export function EventLogButton({ size = 'w-8 h-8' }: { size?: string }) {
       aria-expanded={open} data-testid="log-button" className={clsx('relative icon-btn icon-btn-ghost', size, open && 'text-teal bg-panel')}>
       <ScrollText size={16} aria-hidden="true" />
       {n > 0 && (
-        <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-amber-400 text-[11px] leading-4 font-semibold text-black text-center"
+        <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-amber-400 text-[11px] leading-4 font-semibold text-dark text-center"
           data-testid="log-badge">{n > 99 ? '99+' : n}</span>
       )}
     </button>
@@ -73,10 +73,10 @@ function EventLogDialog() {
         onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2 px-4 py-3 border-b border-border">
           <ScrollText size={15} className="text-teal" aria-hidden="true" />
-          <span className="text-sm font-semibold text-white">{t('log.title')}</span>
+          <span className="text-sm font-semibold text-fg">{t('log.title')}</span>
           <span className="text-[11px] text-muted">{t('log.count', { n: events.length, cap: LOG_CAP })}</span>
           <div className="flex-1" />
-          <button title={t('log.close')} onClick={close} className="text-muted hover:text-white" aria-label={t('log.close')}><X size={16} /></button>
+          <button title={t('log.close')} onClick={close} className="text-muted hover:text-fg" aria-label={t('log.close')}><X size={16} /></button>
         </div>
         <div className="flex flex-wrap items-center gap-2 px-4 py-2 border-b border-border">
           <div role="group" aria-label={t('log.filter')} className="seg">
@@ -100,7 +100,7 @@ function EventLogDialog() {
                 <li key={e.id} className={clsx('flex items-start gap-2 py-1.5 text-xs', e.t > seenAt && (e.level === 'error' || e.level === 'warn') && 'bg-amber-400/[0.04]')}>
                   <time className="text-muted tabular-nums whitespace-nowrap shrink-0 pt-px" dateTime={new Date(e.t).toISOString()}>{stamp(e.t).slice(11)}</time>
                   <span className={clsx('shrink-0 rounded border px-1.5 text-[11px] leading-4 mt-px', LEVEL_STYLE[e.level])}>{labels[e.level]}</span>
-                  <span className="flex-1 min-w-0 text-slate-200 break-words [overflow-wrap:anywhere]" title={stamp(e.t)}>
+                  <span className="flex-1 min-w-0 text-fg break-words [overflow-wrap:anywhere]" title={stamp(e.t)}>
                     {e.text}{e.n && e.n > 1 ? <span className="text-muted"> ×{e.n}</span> : null}
                   </span>
                 </li>

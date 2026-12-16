@@ -6,7 +6,7 @@ export default function DataAcquisitionDocEn() {
   return (
     <article className="flex flex-col gap-4">
       <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold text-white">Data Acquisition</h1>
+        <h1 className="text-2xl font-semibold text-fg">Data Acquisition</h1>
         <P>
           Data Acquisition records sound straight from the microphone of your computer, tablet or phone, in the browser. It shows the level in real time,
           calibrates the microphone, triggers the recording by level, averages several recordings and takes the result, already calibrated, to Post-Processing.
@@ -20,7 +20,7 @@ export default function DataAcquisitionDocEn() {
 
       <Section id="visao-geral" title="Overview">
         <P>The most common path:</P>
-        <ol className="text-sm text-slate-200 leading-relaxed list-decimal pl-5 flex flex-col gap-1 max-w-[72ch]">
+        <ol className="text-sm text-fg leading-relaxed list-decimal pl-5 flex flex-col gap-1 max-w-[72ch]">
           <li><strong>Set up</strong> (left column): microphone, sample rate, channels, bits, duration and capture mode.</li>
           <li><strong>Calibrate</strong> with an acoustic calibrator (or by typing the sensitivity) to read dB SPL.</li>
           <li><strong>Monitor</strong> (<K>Monitor</K>): opens the microphone and shows level, waveform and spectrum live, without recording.</li>
@@ -182,7 +182,7 @@ export default function DataAcquisitionDocEn() {
         </P>
         <P><strong>With an acoustic calibrator</strong> (the recommended path). A calibrator emits a tone of known level, usually 94 dB (1 Pa) or 114 dB, at 1 kHz
           <Cite ids={['iec60942']} />:</P>
-        <ol className="text-sm text-slate-200 leading-relaxed list-decimal pl-5 flex flex-col gap-1 max-w-[72ch]">
+        <ol className="text-sm text-fg leading-relaxed list-decimal pl-5 flex flex-col gap-1 max-w-[72ch]">
           <li>Fit the calibrator on the microphone and switch it on. The wizard shows the live level and tells you whether it is too low or clipping.</li>
           <li>Over 5 s, PySQA measures the tone: it looks for the exact frequency of the tone (with a Hann window <Cite ids={['harris1978']} />) and measures only its energy, ignoring noise and hum.</li>
           <li>It compares this with the calibrator level and computes the full-scale pressure and the sensitivity in mV/Pa.</li>

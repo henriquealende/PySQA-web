@@ -71,7 +71,7 @@ export default function ScatterCard({ rows, columns }: ChartProps) {
             yaxis: { ...BASE_LAYOUT.yaxis, title: { text: axisTitle(cy) }, automargin: true } }}
           config={{ ...PLOT_CONFIG, displayModeBar: 'hover' }} useResizeHandler style={{ width: '100%', height: '100%' }} />
       </div>
-      {fit && f && <p className="text-xs text-white tabular-nums break-words" data-testid="batch-fit">{summary}</p>}
+      {fit && f && <p className="text-xs text-fg tabular-nums break-words" data-testid="batch-fit">{summary}</p>}
       {pts.length < 2 && <p className="text-[11px] text-amber-300">{t('batch.scatter.fewPoints')}</p>}
       {pts.length >= 2 && pts.length < MIN_FILES_CORRELATION && <Notice id="batch.scatterFew" signature={String(pts.length)}>{t('batch.corr.fewFiles', { n: pts.length, min: MIN_FILES_CORRELATION })}</Notice>}
       <p className="text-[11px] text-muted">{t('batch.scatter.note')}</p>

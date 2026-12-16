@@ -1454,7 +1454,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
   // ── Render ────────────────────────────────────────────────────────────────────
 
   return (
-    <div className="flex flex-col lg:flex-row flex-1 overflow-y-auto lg:overflow-hidden text-white">
+    <div className="flex flex-col lg:flex-row flex-1 overflow-y-auto lg:overflow-hidden text-fg">
 
       {/* ── Graphics column ── */}
       <section aria-label={t('rec.section')} className="order-1 lg:order-2 flex flex-col flex-1 min-w-0 lg:overflow-y-auto">
@@ -1475,7 +1475,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
                 <span className="w-2.5 h-2.5 rounded-full bg-white"/> {t('rec.transport.record')}
               </button>
               <button onClick={()=>{stopStream();setRecState('idle')}}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-panel border border-field text-muted text-sm hover:text-white transition-colors">
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-panel border border-field text-muted text-sm hover:text-fg transition-colors">
                 {t('rec.transport.cancel')}
               </button>
             </>)}
@@ -1485,7 +1485,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
                 <Zap size={14}/> {t('rec.transport.watch')}
               </button>
               <button onClick={()=>{stopStream();setRecState('idle')}}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-panel border border-field text-muted text-sm hover:text-white transition-colors">
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-panel border border-field text-muted text-sm hover:text-fg transition-colors">
                 {t('rec.transport.cancel')}
               </button>
             </>)}
@@ -1497,7 +1497,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
             )}
             {isRecording && (
               <button onClick={stopRecording}
-                className="flex items-center gap-1.5 px-4 py-1.5 rounded bg-panel border border-field text-white text-sm font-medium hover:bg-orange/20 hover:border-orange/50 transition-colors">
+                className="flex items-center gap-1.5 px-4 py-1.5 rounded bg-panel border border-field text-fg text-sm font-medium hover:bg-orange/20 hover:border-orange/50 transition-colors">
                 <Square size={13} fill="currentColor"/> {t('rec.transport.stop')}
               </button>
             )}
@@ -1583,7 +1583,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
         {(isArmed||isRecording) && (
           <input type="text" placeholder={t('rec.live.namePlaceholder')}
             value={recName} onChange={e=>setRecName(e.target.value)}
-            className="bg-panel border border-field rounded px-2 py-1.5 text-sm text-white placeholder-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal"/>
+            className="bg-panel border border-field rounded px-2 py-1.5 text-sm text-fg placeholder-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal"/>
         )}
       </div>
 
@@ -1601,7 +1601,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
           </div>
           <div className="flex items-center gap-3 bg-panel rounded px-3 py-2 border border-border">
             <button onClick={()=>togglePlay(pendingRec)}
-              className="text-muted hover:text-white transition-colors shrink-0">
+              className="text-muted hover:text-fg transition-colors shrink-0">
               {playingId===pendingRec.id?<Pause size={14}/>:<Play size={14}/>}
             </button>
             <div className="flex flex-col flex-1 min-w-0">
@@ -1648,7 +1648,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
           <div className="flex items-center justify-between mb-1">
             <span className="eyebrow">{t('rec.list.title', { n: recordings.length })}<span className="ml-2 normal-case font-normal tracking-normal text-muted/70">{t('rec.list.kept')}</span></span>
             <div className="flex items-center gap-1.5">
-              <button onClick={()=>setPlayMuted(m=>!m)} title={t('aur.ab.mute')} aria-label={t('aur.ab.mute')} aria-pressed={playMuted} className="text-muted hover:text-white transition-colors">
+              <button onClick={()=>setPlayMuted(m=>!m)} title={t('aur.ab.mute')} aria-label={t('aur.ab.mute')} aria-pressed={playMuted} className="text-muted hover:text-fg transition-colors">
                 {playMuted?<VolumeX size={13}/>:<Volume2 size={13}/>}
               </button>
               <input type="range" min={0} max={1} step={0.01} value={playMuted?0:playVolume}
@@ -1661,7 +1661,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
             <div key={rec.id} className={`flex flex-col bg-panel rounded border overflow-hidden transition-colors ${selectedRecId===rec.id?'border-teal/40':'border-border'}`}>
               <div className="flex items-center gap-2 px-3 py-2">
                 <button onClick={()=>togglePlay(rec)}
-                  className="text-muted hover:text-white transition-colors shrink-0"
+                  className="text-muted hover:text-fg transition-colors shrink-0"
                   title={playingId===rec.id?t('rec.list.pause'):t('rec.list.play')}>
                   {playingId===rec.id?<Pause size={14}/>:<Play size={14}/>}
                 </button>
@@ -1676,7 +1676,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
 
                 {/* Download WAV */}
                 <button aria-label={t('rec.list.downloadWav')} onClick={()=>downloadRecording(rec)} title={t('rec.list.downloadWav')}
-                  className="text-muted hover:text-white transition-colors shrink-0 p-1 rounded hover:bg-panel">
+                  className="text-muted hover:text-fg transition-colors shrink-0 p-1 rounded hover:bg-panel">
                   <Download size={13}/>
                 </button>
 
@@ -1689,7 +1689,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
                 {/* Send */}
                 <button onClick={()=>sendToPostProcessing(rec)} disabled={sendingId===rec.id}
                   title={t('rec.list.send')}
-                  className="flex items-center gap-1 text-xs text-teal hover:text-white disabled:opacity-50 transition-colors shrink-0 px-2 py-1 rounded hover:bg-teal/20">
+                  className="flex items-center gap-1 text-xs text-teal hover:text-fg disabled:opacity-50 transition-colors shrink-0 px-2 py-1 rounded hover:bg-teal/20">
                   {sendingId===rec.id?<RefreshCw size={12} className="animate-spin"/>:<><Send size={12}/><ChevronRight size={10}/></>}
                 </button>
 
@@ -1698,8 +1698,8 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
                   <div className="flex items-center gap-1 shrink-0">
                     <AlertTriangle size={11} className="text-orange"/>
                     <span className="text-xs text-orange">{t('rec.list.confirmDelete')}</span>
-                    <button onClick={()=>deleteRecording(rec.id)} className="text-xs text-orange hover:text-white px-1">{t('rec.list.yes')}</button>
-                    <button onClick={()=>setDeleteConfId(null)} className="text-xs text-muted hover:text-white px-1">{t('rec.list.no')}</button>
+                    <button onClick={()=>deleteRecording(rec.id)} className="text-xs text-orange hover:text-fg px-1">{t('rec.list.yes')}</button>
+                    <button onClick={()=>setDeleteConfId(null)} className="text-xs text-muted hover:text-fg px-1">{t('rec.list.no')}</button>
                   </div>
                 ) : (
                   <button aria-label={t('rec.list.delete')} onClick={()=>setDeleteConfId(rec.id)} title={t('rec.list.delete')}
@@ -1740,14 +1740,14 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
 
       {/* Help */}
       <HowFold>
-        <strong className="text-white">{t('rec.help.workflow')}</strong> {t('rec.help.flow1')} <strong className="text-teal">{t('rec.transport.accept')}</strong> {t('rec.help.flow2')} <strong className="text-orange">{t('rec.transport.discard')}</strong> {t('rec.help.flow3')}
+        <strong className="text-fg">{t('rec.help.workflow')}</strong> {t('rec.help.flow1')} <strong className="text-teal">{t('rec.transport.accept')}</strong> {t('rec.help.flow2')} <strong className="text-orange">{t('rec.transport.discard')}</strong> {t('rec.help.flow3')}
         {' '}{t('rec.help.badge1')} <span className="text-teal font-semibold">Worklet</span> {t('rec.help.badge2')}
         <br/><br/>
-        <strong className="text-white">{t('rec.help.protection')}</strong> {t('rec.help.protectionText')}
+        <strong className="text-fg">{t('rec.help.protection')}</strong> {t('rec.help.protectionText')}
         <br/><br/>
-        <strong className="text-white">{t('rec.help.trigger')}</strong> {t('rec.help.triggerText')}
+        <strong className="text-fg">{t('rec.help.trigger')}</strong> {t('rec.help.triggerText')}
         <br/><br/>
-        <strong className="text-white">{t('rec.help.calibration')}</strong> {t('rec.help.calibrationText')}
+        <strong className="text-fg">{t('rec.help.calibration')}</strong> {t('rec.help.calibrationText')}
       </HowFold>
         </div>
       </section>
@@ -1768,13 +1768,13 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
       <div className={`px-4 pb-4 lg:px-1 flex-col gap-4 ${settingsOpen ? 'flex' : 'hidden'} lg:flex`}>
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold text-muted">{t('rec.settings.inputDevice')}</span>
-          <button onClick={refreshDevices} className="flex items-center gap-1 text-xs text-muted hover:text-white transition-colors">
+          <button onClick={refreshDevices} className="flex items-center gap-1 text-xs text-muted hover:text-fg transition-colors">
             <RefreshCw size={11}/> {t('rec.settings.refresh')}
           </button>
         </div>
 
         <select value={selectedDev} onChange={e=>setSelectedDev(e.target.value)} disabled={isActive}
-          className="w-full bg-panel border border-field rounded px-2 py-1.5 text-sm text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal disabled:opacity-50">
+          className="w-full bg-panel border border-field rounded px-2 py-1.5 text-sm text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal disabled:opacity-50">
           {devices.length===0 && <option value="default">{t('rec.settings.defaultMic')}</option>}
           {devices.map(d=><option key={d.deviceId} value={d.deviceId} title={d.label}>{d.label}</option>)}
         </select>
@@ -1784,7 +1784,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
           <div className="flex flex-col gap-1 flex-1 min-w-24">
             <label htmlFor="da-sr" className="text-xs text-muted">{t('rec.settings.sampleRate')}</label>
             <select id="da-sr" value={sampleRate} onChange={e=>setSampleRate(Number(e.target.value))} disabled={isActive}
-              className="bg-panel border border-field rounded px-2 py-1.5 text-sm text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal disabled:opacity-50">
+              className="bg-panel border border-field rounded px-2 py-1.5 text-sm text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal disabled:opacity-50">
               <option value={44100}>44 100 Hz</option>
               <option value={48000}>48 000 Hz</option>
               <option value={96000}>96 000 Hz</option>
@@ -1793,7 +1793,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
           <div className="flex flex-col gap-1 flex-1 min-w-24">
             <label htmlFor="da-ch" className="text-xs text-muted">{t('rec.settings.channels')}</label>
             <select id="da-ch" value={channels} onChange={e=>setChannels(Number(e.target.value) as 1|2)} disabled={isActive}
-              className="bg-panel border border-field rounded px-2 py-1.5 text-sm text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal disabled:opacity-50">
+              className="bg-panel border border-field rounded px-2 py-1.5 text-sm text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal disabled:opacity-50">
               <option value={1}>{t('rec.settings.mono')}</option>
               <option value={2}>{t('rec.settings.stereoMono')}</option>
             </select>
@@ -1801,7 +1801,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
           <div className="flex flex-col gap-1 flex-1 min-w-24">
             <label htmlFor="da-bits" className="text-xs text-muted">{t('rec.settings.bitDepth')}</label>
             <select id="da-bits" value={bitDepth} onChange={e=>setBitDepth(Number(e.target.value) as 16|32)} disabled={isActive}
-              className="bg-panel border border-field rounded px-2 py-1.5 text-sm text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal disabled:opacity-50">
+              className="bg-panel border border-field rounded px-2 py-1.5 text-sm text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal disabled:opacity-50">
               <option value={16}>{t('rec.settings.pcm16')}</option>
               <option value={32}>{t('rec.settings.float32')}</option>
             </select>
@@ -1815,7 +1815,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
             <div role="group" aria-labelledby="da-durmode" className="flex gap-1 p-0.5 bg-panel rounded border border-border">
               {(['free','fixed'] as DurMode[]).map(m=>(
                 <button key={m} onClick={()=>setDurMode(m)} disabled={isRecording}
-                  className={`px-3 py-1 rounded text-xs font-medium transition-colors disabled:opacity-50 ${durMode===m?'bg-teal/20 text-teal':'text-muted hover:text-white'}`}>
+                  className={`px-3 py-1 rounded text-xs font-medium transition-colors disabled:opacity-50 ${durMode===m?'bg-teal/20 text-teal':'text-muted hover:text-fg'}`}>
                   {m==='free'?t('rec.settings.free'):t('rec.settings.fixed')}
                 </button>
               ))}
@@ -1826,7 +1826,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
               <label htmlFor="da-dur" className="text-xs text-muted">{t('rec.settings.durationS')}</label>
               <input id="da-dur" type="number" min={1} max={3600} step={1} value={durSeconds}
                 onChange={e=>setDurSeconds(Math.max(1,Number(e.target.value)))} disabled={isRecording}
-                className="w-24 bg-panel border border-field rounded px-2 py-1.5 text-sm text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal disabled:opacity-50" />
+                className="w-24 bg-panel border border-field rounded px-2 py-1.5 text-sm text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal disabled:opacity-50" />
             </div>
           )}
         </div>
@@ -1835,7 +1835,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
         <div className="flex gap-1 p-1 bg-panel rounded border border-border">
           {(['immediate','triggered'] as CaptureMode[]).map(m=>(
             <button key={m} onClick={()=>setCaptureMode(m)} disabled={isActive}
-              className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded text-xs font-medium transition-colors disabled:opacity-50 ${captureMode===m?'bg-teal/20 text-teal':'text-muted hover:text-white'}`}>
+              className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded text-xs font-medium transition-colors disabled:opacity-50 ${captureMode===m?'bg-teal/20 text-teal':'text-muted hover:text-fg'}`}>
               {m==='immediate'?<><Radio size={11}/> {t('rec.settings.immediate')}</>:<><Zap size={11}/> {t('rec.settings.levelTrigger')}</>}
             </button>
           ))}
@@ -1866,7 +1866,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
               <span id="da-edge" className="text-xs text-muted">{t('rec.settings.edge')}</span>
               {(['rising','falling'] as TrigEdge[]).map(e=>(
                 <button key={e} onClick={()=>setTrigEdge(e)} disabled={isWaiting||isRecording}
-                  className={`px-2 py-0.5 rounded text-xs transition-colors disabled:opacity-50 ${trigEdge===e?'bg-amber/20 text-amber':'text-muted hover:text-white'}`}>
+                  className={`px-2 py-0.5 rounded text-xs transition-colors disabled:opacity-50 ${trigEdge===e?'bg-amber/20 text-amber':'text-muted hover:text-fg'}`}>
                   {e==='rising'?t('rec.settings.rising'):t('rec.settings.falling')}
                 </button>
               ))}
@@ -1894,7 +1894,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
                 <label htmlFor="da-takes" className="text-xs text-muted">{t('rec.settings.numTakes')}</label>
                 <input id="da-takes" type="number" min={2} max={99} step={1} value={avgTotal}
                   onChange={e=>setAvgTotal(Math.max(2,Number(e.target.value)))} disabled={isActive||avgCount>0}
-                  className="w-20 bg-panel border border-field rounded px-2 py-1.5 text-sm text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal disabled:opacity-50"/>
+                  className="w-20 bg-panel border border-field rounded px-2 py-1.5 text-sm text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal disabled:opacity-50"/>
               </div>
               <label className="flex items-center gap-2 text-xs cursor-pointer select-none mb-1.5">
                 <input type="checkbox" checked={avgAutoAccept} onChange={e=>setAvgAutoAccept(e.target.checked)} disabled={isActive}
@@ -1917,7 +1917,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
           {cal ? (
             <div className="flex items-center gap-2 flex-wrap text-xs">
               <CheckCircle size={13} className="text-teal shrink-0"/>
-              <span className="text-white">
+              <span className="text-fg">
                 {cal.sensitivityMvPa.toFixed(2)} mV/Pa
                 <span className="text-muted">
                   {cal.source === 'calibrator' ? t('rec.cal.calibrator', { level: cal.levelDb ?? '?', freq: cal.freqHz ? Math.round(cal.freqHz) : '?' }) : t('rec.cal.typed')}
@@ -1925,7 +1925,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
                 </span>
               </span>
               <button onClick={()=>setWizardOpen(true)} disabled={isActive}
-                className="px-2 py-0.5 rounded border border-border text-muted hover:text-white disabled:opacity-50 transition-colors">{t('rec.cal.recalibrate')}</button>
+                className="px-2 py-0.5 rounded border border-border text-muted hover:text-fg disabled:opacity-50 transition-colors">{t('rec.cal.recalibrate')}</button>
               <button onClick={()=>{ removeCalibration(devKeys); setCal(null); calRef.current = null }} disabled={isActive}
                 className="px-2 py-0.5 rounded text-muted hover:text-orange disabled:opacity-50 transition-colors">{t('rec.cal.remove')}</button>
             </div>
@@ -2000,8 +2000,8 @@ function HowFold({ children }: { children: React.ReactNode }) {
   return (
     <div className="bg-surface border border-border rounded-xl text-xs text-muted leading-relaxed" data-testid="rec-help">
       <button type="button" onClick={toggle} aria-expanded={open}
-        className="w-full flex items-center gap-3 px-4 min-h-[2.75rem] text-left hover:text-white transition-colors">
-        <span className="font-semibold text-white shrink-0">{t('rec.help.title')}</span>
+        className="w-full flex items-center gap-3 px-4 min-h-[2.75rem] text-left hover:text-fg transition-colors">
+        <span className="font-semibold text-fg shrink-0">{t('rec.help.title')}</span>
         <span className="truncate">{t('rec.help.steps')}</span>
         <span className="ml-auto shrink-0 text-teal">{open ? t('rec.help.hide') : t('rec.help.show')}</span>
       </button>

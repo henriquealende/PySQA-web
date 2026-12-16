@@ -57,14 +57,14 @@ export default function ExampleFrf({ compact = false, onOpened }: { compact?: bo
       <div className={`grid gap-3 ${compact ? 'md:grid-cols-3' : 'lg:grid-cols-3'}`}>
         {cat.examples.map((e) => (
           <article key={e.id} id={`frf-${e.id}`} className="scroll-mt-4 rounded-lg border border-border bg-panel/40 p-3 flex flex-col gap-2" data-testid={`frf-ex-${e.id}`}>
-            <h4 className="text-[14px] font-semibold text-white">{e.title}</h4>
-            <p className="text-xs text-slate-300 leading-relaxed flex-1">{e.about}</p>
+            <h4 className="text-[14px] font-semibold text-fg">{e.title}</h4>
+            <p className="text-xs text-fg-soft leading-relaxed flex-1">{e.about}</p>
             <div className="flex flex-wrap items-center gap-2">
               <button type="button" onClick={() => open(e.id, e.title)} disabled={busy !== null} data-testid={`frf-open-${e.id}`}
                 className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded border border-teal/50 text-teal hover:bg-teal/10 disabled:opacity-40">
                 <FolderInput size={13} aria-hidden="true" />{L ? 'Abrir na Análise de Sistemas' : 'Open in System Analysis'}
               </button>
-              <a href={frfExampleUrl(e.id)} download={e.file_name} className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded border border-border text-slate-300 hover:text-white">
+              <a href={frfExampleUrl(e.id)} download={e.file_name} className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded border border-border text-fg-soft hover:text-fg">
                 <Download size={13} aria-hidden="true" />CSV
               </a>
             </div>
@@ -74,7 +74,7 @@ export default function ExampleFrf({ compact = false, onOpened }: { compact?: bo
       <section className="flex flex-col gap-2" data-testid="frf-exact-modes">
         <h3 className="eyebrow">{L ? 'O que a análise deve encontrar' : 'What the analysis should find'}</h3>
         <div className="overflow-x-auto">
-          <table className="text-xs text-slate-200 border-collapse">
+          <table className="text-xs text-fg border-collapse">
             <thead>
               <tr className="text-muted text-left">
                 <th className="pr-4 py-1 font-medium">{L ? 'Modo' : 'Mode'}</th>

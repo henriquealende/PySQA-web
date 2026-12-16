@@ -147,7 +147,7 @@ export default function ResultCard({ metricKey, rows, isBark, isHMS }: { metricK
         className="mx-2 shrink-0 flex items-center gap-2 rounded-lg border border-border bg-panel/50 px-2.5 py-2 text-left">
         <ChevronRight size={14} className="shrink-0 text-muted" aria-hidden="true" />
         <span className="min-w-0 flex-1 truncate text-[12px] tabular-nums">
-          <span className="font-semibold text-white">{metricLabel(metricKey as any)}</span>
+          <span className="font-semibold text-fg">{metricLabel(metricKey as any)}</span>
           <span className="text-muted">{` · ${head.label} `}</span>
           {rows.map((r, i) => (
             <span key={r.f.id}>
@@ -158,7 +158,7 @@ export default function ResultCard({ metricKey, rows, isBark, isHMS }: { metricK
             </span>
           ))}
           <span className="text-muted"> {unit}</span>
-          {pair && d0 !== undefined && <span className="text-white"> · Δ {signed(d0, locale)}{p0 !== undefined ? ` (${signed(p0, locale)}%)` : ''}</span>}
+          {pair && d0 !== undefined && <span className="text-fg"> · Δ {signed(d0, locale)}{p0 !== undefined ? ` (${signed(p0, locale)}%)` : ''}</span>}
         </span>
       </button>
     )
@@ -172,15 +172,15 @@ export default function ResultCard({ metricKey, rows, isBark, isHMS }: { metricK
     <div className="mx-2 shrink-0 rounded-lg border border-border bg-panel/50 px-3 py-2" data-testid="result-card">
       <div className="flex items-start gap-2">
         <button onClick={() => setResultCardOpen(false)} aria-expanded={true} title={t('plot.card.fold')} aria-label={t('plot.card.fold')}
-          className="shrink-0 mt-0.5 -ml-1 p-0.5 rounded text-muted hover:text-white">
+          className="shrink-0 mt-0.5 -ml-1 p-0.5 rounded text-muted hover:text-fg">
           <ChevronDown size={14} aria-hidden="true" />
         </button>
         <div className="min-w-0 flex-1">
-          <h2 className="text-sm font-semibold text-white leading-tight">{metricLabel(metricKey as any)}</h2>
+          <h2 className="text-sm font-semibold text-fg leading-tight">{metricLabel(metricKey as any)}</h2>
           {standard && <p className="text-[11px] leading-snug text-muted line-clamp-1 sm:line-clamp-none" title={standard} data-testid="result-standard">{standard}</p>}
         </div>
         <button onClick={copy} title={t('plot.card.copyTitle')} aria-label={t('plot.card.copyTitle')}
-          className="shrink-0 flex items-center gap-1 text-[11px] text-muted hover:text-white border border-border rounded px-1.5 py-0.5 transition-colors">
+          className="shrink-0 flex items-center gap-1 text-[11px] text-muted hover:text-fg border border-border rounded px-1.5 py-0.5 transition-colors">
           {copied ? <Check size={11} /> : <Copy size={11} />}{copied ? t('plot.stats.copied') : t('plot.stats.copy')}
         </button>
       </div>
@@ -195,7 +195,7 @@ export default function ResultCard({ metricKey, rows, isBark, isHMS }: { metricK
           {rest.length > 0 && (
             <dl className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-muted pb-0.5" data-testid="result-secondary">
               {rest.map(i => (
-                <div key={i.key} className="flex gap-1"><dt>{i.label}</dt><dd className="tabular-nums text-slate-200">{num(val(rows[0], i), locale)}</dd></div>
+                <div key={i.key} className="flex gap-1"><dt>{i.label}</dt><dd className="tabular-nums text-fg">{num(val(rows[0], i), locale)}</dd></div>
               ))}
             </dl>
           )}
@@ -223,10 +223,10 @@ export default function ResultCard({ metricKey, rows, isBark, isHMS }: { metricK
                 return (
                   <tr key={i.key} className={clsx(big ? 'border-t border-border' : '')}>
                     <td className="py-0.5 pr-3 text-muted whitespace-nowrap">{i.label}{big && <span className="ml-1 text-[11px]">({unit})</span>}</td>
-                    <td className={clsx(td, big ? 'text-lg sm:text-2xl font-semibold' : 'text-slate-200')} style={big ? { color: fa.color } : undefined} data-testid={big ? 'result-value' : undefined}>{num(val(rows[0], i), locale)}</td>
-                    <td className={clsx(td, big ? 'text-lg sm:text-2xl font-semibold' : 'text-slate-200')} style={big ? { color: pair.f.color } : undefined}>{num(val(pair, i), locale)}</td>
-                    <td className={clsx(td, big ? 'text-xs sm:text-sm font-semibold text-white' : 'text-slate-200')}>{d === undefined ? '—' : signed(d, locale)}</td>
-                    <td className={clsx(td, big ? 'text-xs sm:text-sm font-semibold text-white' : 'text-slate-200')}>{p === undefined ? '—' : `${signed(p, locale)}%`}</td>
+                    <td className={clsx(td, big ? 'text-lg sm:text-2xl font-semibold' : 'text-fg')} style={big ? { color: fa.color } : undefined} data-testid={big ? 'result-value' : undefined}>{num(val(rows[0], i), locale)}</td>
+                    <td className={clsx(td, big ? 'text-lg sm:text-2xl font-semibold' : 'text-fg')} style={big ? { color: pair.f.color } : undefined}>{num(val(pair, i), locale)}</td>
+                    <td className={clsx(td, big ? 'text-xs sm:text-sm font-semibold text-fg' : 'text-fg')}>{d === undefined ? '—' : signed(d, locale)}</td>
+                    <td className={clsx(td, big ? 'text-xs sm:text-sm font-semibold text-fg' : 'text-fg')}>{p === undefined ? '—' : `${signed(p, locale)}%`}</td>
                   </tr>
                 )
               })}
@@ -256,15 +256,15 @@ export default function ResultCard({ metricKey, rows, isBark, isHMS }: { metricK
                       <span className="inline-flex max-w-[7rem] sm:max-w-[14rem] items-center gap-1.5">
                         <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: r.f.color }} aria-hidden="true" />
                         <span className="font-semibold" style={{ color: r.f.color }}>{r.f.letter}</span>
-                        <span className="truncate text-slate-200">{r.f.short}</span>
+                        <span className="truncate text-fg">{r.f.short}</span>
                       </span>
                     </td>
                     <td className={clsx(td, 'text-sm sm:text-lg font-semibold')} style={{ color: r.f.color }} data-testid={ri === 0 ? 'result-value' : undefined}>
                       {r.status === 'loading' ? '…' : r.status === 'error' || r.d?.error ? '!' : num(val(r, head), locale)}
                     </td>
-                    {rest.map(i => <td key={i.key} className={clsx(td, 'text-slate-200')}>{num(val(r, i), locale)}</td>)}
-                    <td className={clsx(td, 'font-semibold text-white')}>{d === undefined ? '—' : signed(d, locale)}</td>
-                    <td className={clsx(td, 'font-semibold text-white')}>{p === undefined ? '—' : `${signed(p, locale)}%`}</td>
+                    {rest.map(i => <td key={i.key} className={clsx(td, 'text-fg')}>{num(val(r, i), locale)}</td>)}
+                    <td className={clsx(td, 'font-semibold text-fg')}>{d === undefined ? '—' : signed(d, locale)}</td>
+                    <td className={clsx(td, 'font-semibold text-fg')}>{p === undefined ? '—' : `${signed(p, locale)}%`}</td>
                   </tr>
                 )
               })}

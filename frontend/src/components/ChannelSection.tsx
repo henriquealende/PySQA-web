@@ -28,7 +28,7 @@ export default function ChannelSection() {
         const sel = normalizeSel(channelSel[f.audio_id], n)
         return (
           <div key={f.audio_id} className="space-y-1.5" data-testid="channel-row">
-            <p className="flex items-center gap-1.5 text-[11px] text-slate-200" title={f.name}>
+            <p className="flex items-center gap-1.5 text-[11px] text-fg" title={f.name}>
               {cmp.multi && <span className="font-semibold" style={{ color: c.color }}>{c.letter}</span>}
               <span className="min-w-0 flex-1 truncate">{f.name.replace(AUDIO_EXT_RE, '')}</span>
               <span className="shrink-0 text-muted">{t('pp.ch.count', { n })}</span>
@@ -41,7 +41,7 @@ export default function ChannelSection() {
                   return (
                     <button key={i} type="button" aria-pressed={on} data-testid="channel-chip"
                       onClick={() => save(f.audio_id, n, toggleViewChannel(sel, i))}
-                      className={clsx(chip, on ? 'border-teal/60 bg-teal/20 text-teal' : 'border-border bg-panel/60 text-muted hover:text-white')}>
+                      className={clsx(chip, on ? 'border-teal/60 bg-teal/20 text-teal' : 'border-border bg-panel/60 text-muted hover:text-fg')}>
                       {channelName(i, n)}
                     </button>
                   )
@@ -52,7 +52,7 @@ export default function ChannelSection() {
               <span className="shrink-0">{t('pp.ch.metric')}</span>
               <select value={sel.metric} data-testid="channel-metric"
                 onChange={(e) => save(f.audio_id, n, { ...sel, metric: Number(e.target.value) })}
-                className="min-w-0 flex-1 rounded border border-border bg-panel px-1.5 py-1 text-[11px] text-slate-200">
+                className="min-w-0 flex-1 rounded border border-border bg-panel px-1.5 py-1 text-[11px] text-fg">
                 {Array.from({ length: n }, (_, i) => <option key={i} value={i}>{t('pp.ch.option', { name: channelName(i, n) })}</option>)}
               </select>
             </label>

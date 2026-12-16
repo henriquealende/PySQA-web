@@ -20,7 +20,7 @@ export default function ModelEditor({ model, labelOf, shortOf, onChange, onDelet
     else weights[k] = v
     onChange({ weights })
   }
-  const field = 'bg-dark border border-field rounded px-2 py-1 text-xs text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal'
+  const field = 'bg-dark border border-field rounded px-2 py-1 text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal'
 
   return (
     <div className="rounded-lg border border-amber-500/40 bg-panel/60 p-3 flex flex-col gap-3" role="group" aria-label={t('pp.batch.modelEdit')}>
@@ -39,13 +39,13 @@ export default function ModelEditor({ model, labelOf, shortOf, onChange, onDelet
         </label>
         <div className="flex-1" />
         <button onClick={() => onChange(silPreset())}
-          className="px-2.5 py-1 text-xs rounded border border-border text-muted hover:text-white hover:bg-panel transition-colors">
+          className="px-2.5 py-1 text-xs rounded border border-border text-muted hover:text-fg hover:bg-panel transition-colors">
           {t('pp.batch.modelFromSil')}
         </button>
         <button onClick={onDelete} aria-label={t('pp.batch.modelDelete')} title={t('pp.batch.modelDelete')}
           className="p-1.5 rounded text-muted hover:text-red-400 transition-colors"><Trash2 size={14} /></button>
         <button onClick={onClose} aria-label={t('pp.batch.modelClose')} title={t('pp.batch.modelClose')}
-          className="p-1.5 rounded text-muted hover:text-white transition-colors"><X size={14} /></button>
+          className="p-1.5 rounded text-muted hover:text-fg transition-colors"><X size={14} /></button>
       </div>
 
       <div className="grid gap-x-4 gap-y-1.5" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))' }}>

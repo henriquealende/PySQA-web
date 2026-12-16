@@ -30,11 +30,11 @@ export default function ToastContainer() {
             animate-in slide-in-from-bottom-2 duration-200 max-w-xs`}
         >
           {ICONS[t.type]}
-          <span className="text-xs text-white flex-1">{t.message}</span>
+          <span className="text-xs text-fg flex-1">{t.message}</span>
           <button
             onClick={() => remove(t.id)}
             title={tr('ui.close')} aria-label={tr('ui.close')}
-            className="text-muted hover:text-white transition-colors ml-1"
+            className="text-muted hover:text-fg transition-colors ml-1"
           >
             <X size={12} />
           </button>

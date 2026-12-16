@@ -4,42 +4,76 @@
  * - motion: 'auto' follows the system (prefers-reduced-motion); 'reduce' turns the decorative animations off everywhere
  *   (`html[data-motion=reduce]` in index.css).
  * - startPage: what the address `/` opens: the home page or straight into Post-Processing.
+ * - theme (#56): 'system' follows the device (prefers-color-scheme), or always 'dark' / 'light'. The resolved theme is
+ *   `html[data-theme]` (index.css swaps the colour tokens) and the browser's `theme-color`; index.html applies it before the
+ *   first paint from the same localStorage entry, so keep `resolveTheme` and that script in step.
  */
 import { create } from 'zustand'
 
 export type MotionPref = 'auto' | 'reduce'
 export type StartPage = 'home' | 'post-processing'
+export type ThemePref = 'system' | 'dark' | 'light'
+export type Theme = 'dark' | 'light'
 
 const KEY = 'pysqa.prefs'
 
-interface Prefs { motion: MotionPref; startPage: StartPage }
+interface Prefs { motion: MotionPref; startPage: StartPage; theme: ThemePref }
 interface PrefsState extends Prefs {
   setMotion: (m: MotionPref) => void
   setStartPage: (p: StartPage) => void
+  setTheme: (t: ThemePref) => void
+}
+
+const DARK_QUERY = '(prefers-color-scheme: dark)'
+/** The bar colour of the browser on a phone: the page background of each theme. */
+export const THEME_COLOR: Record<Theme, string> = { dark: '#0f1923', light: '#eef2f6' }
+
+/** The theme drawn for a preference: 'system' asks the device (dark when it cannot say, the original look). */
+export function resolveTheme(pref: ThemePref, systemDark?: boolean): Theme {
+  if (pref === 'dark' || pref === 'light') return pref
+  const dark = systemDark ?? (typeof window === 'undefined' || !window.matchMedia ? true : window.matchMedia(DARK_QUERY).matches || !window.matchMedia('(prefers-color-scheme: light)').matches)
+  return dark ? 'dark' : 'light'
 }
 
 function read(): Prefs {
-  const prefs: Prefs = { motion: 'auto', startPage: 'home' }
+  const prefs: Prefs = { motion: 'auto', startPage: 'home', theme: 'system' }
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}')
     if (saved.motion === 'reduce') prefs.motion = 'reduce'
     if (saved.startPage === 'post-processing') prefs.startPage = 'post-processing'
+    if (saved.theme === 'dark' || saved.theme === 'light') prefs.theme = saved.theme
   } catch { /* storage blocked or damaged: defaults */ }
   return prefs
 }
 
+function applyTheme(pref: ThemePref) {
+  if (typeof document === 'undefined') return
+  const theme = resolveTheme(pref)
+  document.documentElement.dataset.theme = theme
+  let meta = document.querySelector('meta[name="theme-color"]')
+  if (!meta) { meta = document.createElement('meta'); meta.setAttribute('name', 'theme-color'); document.head.appendChild(meta) }
+  meta.setAttribute('content', THEME_COLOR[theme])
+}
+
 function apply(p: Prefs) {
   if (typeof document !== 'undefined') document.documentElement.dataset.motion = p.motion
+  applyTheme(p.theme)
   try { localStorage.setItem(KEY, JSON.stringify(p)) } catch { /* not remembered */ }
 }
 
 export const usePrefs = create<PrefsState>((set, get) => ({
   ...read(),
-  setMotion: (motion) => { set({ motion }); apply({ motion, startPage: get().startPage }) },
-  setStartPage: (startPage) => { set({ startPage }); apply({ motion: get().motion, startPage }) },
+  setMotion: (motion) => { set({ motion }); apply({ ...get(), motion }) },
+  setStartPage: (startPage) => { set({ startPage }); apply({ ...get(), startPage }) },
+  setTheme: (theme) => { set({ theme }); apply({ ...get(), theme }) },
 }))
 
-if (typeof document !== 'undefined') document.documentElement.dataset.motion = usePrefs.getState().motion
+if (typeof document !== 'undefined') {
+  document.documentElement.dataset.motion = usePrefs.getState().motion
+  applyTheme(usePrefs.getState().theme)
+  // 'system' follows the device when it switches (sunset, a quick setting) without a reload
+  window.matchMedia?.(DARK_QUERY).addEventListener?.('change', () => applyTheme(usePrefs.getState().theme))
+}
 
 /** True when animations should be skipped: the user's choice here or the system setting. */
 export function reduceMotion(): boolean {

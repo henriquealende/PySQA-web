@@ -11,7 +11,7 @@ type Live = { state: 'loading' } | { state: 'ok'; issues: LiveIssue[] } | { stat
 const PHASE_BADGE: Record<PhaseStatus, string> = {
   done: 'bg-teal/15 text-teal border-teal/40',
   next: 'bg-orange/15 text-orange border-orange/50',
-  planned: 'bg-panel text-slate-200 border-field',
+  planned: 'bg-panel text-fg border-field',
   continuous: 'bg-amber/10 text-amber border-amber/40',
   later: 'bg-panel text-muted border-field',
 }
@@ -38,7 +38,7 @@ function PhaseCard({ phase, live }: { phase: Phase; live: Map<number, LiveIssue>
   return (
     <article className="rounded-xl border border-border bg-surface p-4 flex flex-col gap-3" data-testid={`phase-${phase.id}`}>
       <header className="flex flex-wrap items-center gap-2">
-        <h3 className="text-base font-semibold text-white">{phase.title[lang]}</h3>
+        <h3 className="text-base font-semibold text-fg">{phase.title[lang]}</h3>
         <span className={clsx('text-[11px] px-2 py-0.5 rounded-full border', PHASE_BADGE[phase.status])}>{t(`rm.phase.${phase.status}`)}</span>
         <span className="ml-auto flex items-center gap-3 text-xs">
           {phase.version && phase.pr && <A href={prUrl(phase.pr)} className="flex items-center gap-1"><GitPullRequest size={13} aria-hidden="true" />v{phase.version} · #{phase.pr}</A>}
@@ -59,7 +59,7 @@ function PhaseCard({ phase, live }: { phase: Phase; live: Map<number, LiveIssue>
           return (
             <li key={it.id} className="flex items-start gap-2 text-sm">
               <Icon size={16} className={clsx('shrink-0 mt-0.5', cls)} aria-label={t(`rm.item.${st}`)} />
-              <span className={clsx('flex-1 min-w-0', st === 'done' ? 'text-slate-300' : 'text-white')}>{it.title[lang]}</span>
+              <span className={clsx('flex-1 min-w-0', st === 'done' ? 'text-fg-soft' : 'text-fg')}>{it.title[lang]}</span>
               <span className="shrink-0 text-[11px] text-muted border border-field rounded px-1.5 py-px">{t(`rm.area.${it.area}`)}</span>
               {it.issue != null && <A href={issueUrl(it.issue)} className="shrink-0 text-xs tabular-nums w-9 text-right">#{it.issue}</A>}
             </li>
@@ -95,21 +95,21 @@ export default function RoadmapPage() {
   ]
 
   return (
-    <div className="flex-1 overflow-y-auto text-white">
+    <div className="flex-1 overflow-y-auto text-fg">
       <div className="px-4 py-6 lg:px-10 max-w-[1100px] mx-auto flex flex-col gap-8">
         <header className="flex flex-col gap-3">
           <div className="flex items-center gap-2">
             <Milestone size={22} className="text-teal" aria-hidden="true" />
             <h1 className="text-2xl font-semibold">{t('nav.roadmap')}</h1>
           </div>
-          <p className="text-sm text-slate-300 max-w-[75ch]">{t('rm.intro')}</p>
+          <p className="text-sm text-fg-soft max-w-[75ch]">{t('rm.intro')}</p>
           <p className="text-xs text-muted" role="status" data-testid="roadmap-live">
             {live.state === 'loading' ? t('rm.live.loading') : live.state === 'ok' ? t('rm.live.ok') : t('rm.live.off')}
           </p>
           <nav aria-label={t('docs.onThisPage')} className="flex flex-wrap gap-2">
             {sections.map((s) => (
               <a key={s.id} href={`#${s.id}`} onClick={(e) => { e.preventDefault(); document.getElementById(s.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}
-                className="text-xs px-3 py-1.5 rounded-full border border-border text-slate-300 hover:border-teal hover:text-white transition-colors">{s.title}</a>
+                className="text-xs px-3 py-1.5 rounded-full border border-border text-fg-soft hover:border-teal hover:text-fg transition-colors">{s.title}</a>
             ))}
           </nav>
           <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
@@ -124,13 +124,13 @@ export default function RoadmapPage() {
           <h2 className="text-lg font-semibold">{t('rm.now.title')}</h2>
           <p className="text-sm text-muted max-w-[75ch]">{t('rm.now.help')}</p>
           {live.state === 'ok' && (now.length === 0
-            ? <p className="text-sm text-slate-300">{t('rm.now.none')}</p>
+            ? <p className="text-sm text-fg-soft">{t('rm.now.none')}</p>
             : (
               <ul className="flex flex-col gap-1.5">
                 {now.map((i) => (
                   <li key={i.number} className="flex items-center gap-2 text-sm">
                     {i.pr ? <GitPullRequest size={16} className="text-orange shrink-0" aria-label={t('rm.now.pr')} /> : <CircleDot size={16} className="text-orange shrink-0" aria-label={t('rm.item.progress')} />}
-                    <A href={i.url} className="min-w-0 truncate text-white hover:text-teal">{i.title}</A>
+                    <A href={i.url} className="min-w-0 truncate text-fg hover:text-teal">{i.title}</A>
                     <span className="text-xs text-muted shrink-0">#{i.number}</span>
                   </li>
                 ))}
@@ -152,7 +152,7 @@ export default function RoadmapPage() {
             {MODULES.map((m) => (
               <article key={m.id} className="rounded-xl border border-border bg-surface p-4 flex flex-col gap-2">
                 <h3 className="text-base font-semibold"><Link to={m.to} className="hover:text-teal">{t(m.label)}</Link></h3>
-                <ul className="list-disc pl-5 flex flex-col gap-1 text-sm text-slate-300 marker:text-teal">
+                <ul className="list-disc pl-5 flex flex-col gap-1 text-sm text-fg-soft marker:text-teal">
                   {m.features.map((f, i) => <li key={i}>{f[lang]}</li>)}
                 </ul>
               </article>
@@ -169,7 +169,7 @@ export default function RoadmapPage() {
 
         <section id="registrar" className="flex flex-col gap-3 scroll-mt-4 rounded-xl border border-teal/40 bg-teal/5 p-4">
           <h2 className="text-lg font-semibold">{t('rm.how.title')}</h2>
-          <p className="text-sm text-slate-300 max-w-[75ch]">{t('rm.how.text')}</p>
+          <p className="text-sm text-fg-soft max-w-[75ch]">{t('rm.how.text')}</p>
           <div className="flex flex-wrap gap-3 text-sm">
             <a href={NEW_ISSUE_URL} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 px-3 py-2 rounded-md bg-teal text-dark font-medium hover:brightness-110">
               {t('rm.how.new')}<ExternalLink size={14} aria-hidden="true" />
