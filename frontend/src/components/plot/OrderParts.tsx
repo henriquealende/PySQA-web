@@ -15,6 +15,7 @@ import { Spinner, ErrorMsg } from './parts'
 import InfoTip from '../ui/InfoTip'
 import { useBusyWhile } from '../../store/useBusy'
 import { messageOf } from '../../api/errors'
+import { useThemeColor } from '../../hooks/useThemeColor'
 
 export const CUT_COLORS = [C_TEAL, C_ORANGE, C_AMBER, C_RIGHT, C_VIOLET, C_PINK, '#a3e635', '#e2e8f0']
 const WHOLE_COLOR = '#94a3b8'
@@ -35,6 +36,7 @@ export default function OrderParts({ data, params, sessionId, audioId, section, 
   data: OrderData; params: OrderParams; sessionId: string; audioId: string; section: Section | null; calKey: string
 }) {
   const t = useT()
+  const tc = useThemeColor()
   const { orderMetric: metricKey, setOrderMetric, fieldType, precision, files, orderSplits, setOrderSplit, addFiles, removeFile,
     calibrations, fsVoltages, setCalibration, channelSel, setChannelSel } = useStore()
   const key = splitKey(audioId, params)
@@ -193,7 +195,7 @@ export default function OrderParts({ data, params, sessionId, audioId, section, 
             const v = value(r)
             return (
               <span key={r.id} className="inline-flex items-center gap-1.5" title={v && 'err' in v ? v.err : undefined}>
-                <span className="inline-block h-2 w-2 rounded-full" style={{ background: r.color }} />
+                <span className="inline-block h-2 w-2 rounded-full" style={{ background: tc(r.color) }} />
                 <span className="text-muted">{r.label}</span>
                 <span>{!v ? '…' : 'err' in v ? t('ord.parts.failed') : `${fmt(v.v)} ${unit}`}</span>
               </span>

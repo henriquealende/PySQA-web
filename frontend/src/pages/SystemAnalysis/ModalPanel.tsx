@@ -16,6 +16,8 @@ import { provenanceLines } from '../../api/provenance'
 import { useT } from '../../i18n'
 import { byCode, CODE_STYLE, CODES, macTextColor, modesCsv, similarPairs, type StabCode } from '../../utils/modal'
 import { CURVE_COLORS } from './FrfPlots'
+import { useTheme } from '../../store/usePrefs'
+import { useThemeColor } from '../../hooks/useThemeColor'
 
 const AXIS = { gridcolor: '#1e2d3d', zerolinecolor: '#2b3c50', color: '#8ab4c9', linecolor: '#2b3c50' }
 const BASE: any = {
@@ -41,6 +43,8 @@ function save(name: string, blob: Blob) {
  * MAC, synthesized FRFs and the UFF export. Every number comes from the server; this file only draws and asks. */
 export default function ModalPanel({ xLog, settingsKey, ready }: { xLog: boolean; settingsKey: string; ready: boolean }) {
   const t = useT()
+  const tc = useThemeColor()
+  const theme = useTheme()
   const modal = useFrfStore((s) => s.modal)
   const { runStabilization, runFit, pickPole, setPicked, setMaxOrder } = useFrfStore.getState()
   const { stab, picked, fit } = modal
@@ -160,7 +164,7 @@ export default function ModalPanel({ xLog, settingsKey, ready }: { xLog: boolean
         <ul className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 pt-1 text-[11px] text-muted" aria-label={t('md.legend')}>
           {CODES.map((c) => (
             <li key={c} className="flex items-center gap-1">
-              <span className="font-mono font-bold" style={{ color: CODE_STYLE[c].color }} aria-hidden>{CODE_GLYPH[c]}</span>{codeName(c)}
+              <span className="font-mono font-bold" style={{ color: tc(CODE_STYLE[c].color) }} aria-hidden>{CODE_GLYPH[c]}</span>{codeName(c)}
             </li>
           ))}
           <li className="flex items-center gap-1"><span className="font-bold text-amber" aria-hidden>◯</span>{t('md.chosen')}</li>
@@ -207,7 +211,7 @@ export default function ModalPanel({ xLog, settingsKey, ready }: { xLog: boolean
                   const m = fit?.modes[i]
                   return (
                     <tr key={`${p.lambda_re},${p.lambda_im}`} className="border-b border-border/50">
-                      <td className="px-2 py-1 font-semibold" style={{ color: CURVE_COLORS[i % CURVE_COLORS.length] }}>{i + 1}</td>
+                      <td className="px-2 py-1 font-semibold" style={{ color: tc(CURVE_COLORS[i % CURVE_COLORS.length]) }}>{i + 1}</td>
                       <td className="px-2 py-1 tabular-nums">{(m?.fn_hz ?? p.fn_hz).toFixed(2)}</td>
                       <td className="px-2 py-1 tabular-nums text-teal font-semibold">{((m?.zeta ?? p.zeta) * 100).toFixed(2)}</td>
                       <td className={clsx('px-2 py-1 tabular-nums', m && m.mpc < 0.7 && 'text-amber')}>{m ? m.mpc.toFixed(3) : '—'}</td>
@@ -249,7 +253,7 @@ export default function ModalPanel({ xLog, settingsKey, ready }: { xLog: boolean
               }]} layout={{ ...BASE, margin: { l: 96, r: 16, t: 16, b: 72 },
                 xaxis: { ...AXIS, type: 'category' }, yaxis: { ...AXIS, type: 'category', autorange: 'reversed' },
                 annotations: fit.automac.flatMap((row, i) => row.map((v, j) => ({ x: modeLabel(j), y: modeLabel(i), text: v.toFixed(2), showarrow: false,
-                  font: { size: 10, color: macTextColor(v) } }))) }}
+                  font: { size: 10, color: macTextColor(v, theme) } }))) }}
               config={CONFIG} useResizeHandler className="w-full h-full" style={{ width: '100%', height: '100%' }} />
             </div>
           </Card>

@@ -19,6 +19,8 @@ const KEY = 'pysqa.prefs'
 
 interface Prefs { motion: MotionPref; startPage: StartPage; theme: ThemePref }
 interface PrefsState extends Prefs {
+  /** the theme drawn now (the preference resolved against the device) */
+  resolved: Theme
   setMotion: (m: MotionPref) => void
   setStartPage: (p: StartPage) => void
   setTheme: (t: ThemePref) => void
@@ -53,16 +55,18 @@ function applyTheme(pref: ThemePref) {
   let meta = document.querySelector('meta[name="theme-color"]')
   if (!meta) { meta = document.createElement('meta'); meta.setAttribute('name', 'theme-color'); document.head.appendChild(meta) }
   meta.setAttribute('content', THEME_COLOR[theme])
+  if (usePrefs && usePrefs.getState().resolved !== theme) usePrefs.setState({ resolved: theme })
 }
 
 function apply(p: Prefs) {
   if (typeof document !== 'undefined') document.documentElement.dataset.motion = p.motion
   applyTheme(p.theme)
-  try { localStorage.setItem(KEY, JSON.stringify(p)) } catch { /* not remembered */ }
+  try { localStorage.setItem(KEY, JSON.stringify({ motion: p.motion, startPage: p.startPage, theme: p.theme })) } catch { /* not remembered */ }
 }
 
 export const usePrefs = create<PrefsState>((set, get) => ({
   ...read(),
+  resolved: resolveTheme(read().theme),
   setMotion: (motion) => { set({ motion }); apply({ ...get(), motion }) },
   setStartPage: (startPage) => { set({ startPage }); apply({ ...get(), startPage }) },
   setTheme: (theme) => { set({ theme }); apply({ ...get(), theme }) },
@@ -74,6 +78,9 @@ if (typeof document !== 'undefined') {
   // 'system' follows the device when it switches (sunset, a quick setting) without a reload
   window.matchMedia?.(DARK_QUERY).addEventListener?.('change', () => applyTheme(usePrefs.getState().theme))
 }
+
+/** The theme drawn now, for charts and colours set in code (CSS follows `html[data-theme]` by itself). */
+export const useTheme = (): Theme => usePrefs((s) => s.resolved)
 
 /** True when animations should be skipped: the user's choice here or the system setting. */
 export function reduceMotion(): boolean {

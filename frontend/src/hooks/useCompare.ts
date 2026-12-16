@@ -5,6 +5,8 @@ import { assignColors, FILE_COLORS, FILE_DASH, letterOf } from '../utils/compare
 import type { FileDash } from '../utils/compare'
 import type { Section } from '../types'
 import { AUDIO_EXT_RE } from '../utils/audioFormats'
+import { useTheme } from '../store/usePrefs'
+import { themeColor } from '../utils/chartTheme'
 
 /** A file taking part in the comparison: A is the selected file, B, C ... the files compared with it. */
 export interface CmpFile {
@@ -13,7 +15,7 @@ export interface CmpFile {
   short: string             // without the .wav
   letter: string            // A, B, C ...
   index: number             // 0 for A
-  color: string             // the file's colour in every view (see plot/common.ts)
+  color: string             // the file's colour in every view (see plot/common.ts), already in the theme drawn (#56)
   dash: FileDash
   section: Section | null   // each file uses its own section
 }
@@ -32,6 +34,7 @@ export function useCompare(): CompareSet {
   const selectedId = useStore((s) => s.selectedId)
   const compareIds = useStore((s) => s.compareIds)
   const sections = useStore((s) => s.sections)
+  const theme = useTheme()
   return useMemo(() => {
     const analysis = analysisFiles(files)
     const ids = selectedId ? [selectedId, ...compareIds.filter((c) => c !== selectedId && analysis.some((f) => f.audio_id === c))] : []
@@ -40,8 +43,8 @@ export function useCompare(): CompareSet {
       const f = files.find((x) => x.audio_id === id)
       if (!f) return []
       const slot = slots[id] ?? 0
-      return [{ id, name: f.name, short: f.name.replace(AUDIO_EXT_RE, ''), letter: letterOf(index), index, color: FILE_COLORS[slot], dash: FILE_DASH[slot], section: sections[id] ?? null }]
+      return [{ id, name: f.name, short: f.name.replace(AUDIO_EXT_RE, ''), letter: letterOf(index), index, color: themeColor(FILE_COLORS[slot], theme), dash: FILE_DASH[slot], section: sections[id] ?? null }]
     })
     return { list, ref: list[0] ?? null, multi: list.length > 1, ids: list.map((f) => f.id), byId: Object.fromEntries(list.map((f) => [f.id, f])) }
-  }, [files, selectedId, compareIds, sections])
+  }, [files, selectedId, compareIds, sections, theme])
 }

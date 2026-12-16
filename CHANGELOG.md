@@ -13,7 +13,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 - **Light theme** (#56, in progress): Settings (and the phone menu) choose System, Light or Dark; System follows the device and
   is the default. Every colour of the interface is a theme token (CSS variables in `index.css`, read by `tailwind.config.js`);
   the light values were measured (text >= 4.5:1, curves >= 4.5:1 on white). The theme is applied before the first paint
-  (`index.html`) and sets the browser's `theme-color`.
+  (`index.html`) and sets the browser's `theme-color`. Charts: `components/Plot.tsx` redraws every figure in the light colours
+  (`utils/chartTheme.ts`: each curve colour deepened on its hue to >= 4.5:1 on white, a light palette of the eight compared
+  files checked for colour-blind separation like the dark one, white plot background; `dev-tests/test_chart_theme.js`).
 
 ### Fixed
 - **Server killed for memory by several charts at once** (#135, Render, 2026-12-15): the 1/3-octave, envelope, spectrogram, order

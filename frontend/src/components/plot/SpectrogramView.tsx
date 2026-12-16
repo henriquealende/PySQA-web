@@ -122,8 +122,8 @@ export default function SpectrogramView({ sessionId, audioId: refId }: { session
         <div className="absolute left-0 right-9 top-7 z-10 flex gap-1 overflow-x-auto px-1" role="group" aria-label={t('cmp.spectrogramOf')} data-testid="spectrogram-files">
           {cmp.list.map(f => (
             <button key={f.id} onClick={() => setPicked(f.id)} aria-pressed={f.id === audioId} title={f.name}
-              className="shrink-0 flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] backdrop-blur-sm"
-              style={{ borderColor: f.color + (f.id === audioId ? 'ff' : '60'), background: f.id === audioId ? f.color + '40' : 'rgba(17,28,40,0.75)', color: '#e2e8f0' }}>
+              className={`shrink-0 flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] text-fg backdrop-blur-sm ${f.id === audioId ? '' : 'bg-surface/75'}`}
+              style={{ borderColor: f.color + (f.id === audioId ? 'ff' : '60'), background: f.id === audioId ? f.color + '40' : undefined }}>
               <span className="h-2 w-2 rounded-full" style={{ background: f.color }} aria-hidden="true" />
               <span className="font-semibold">{f.letter}</span><span className="max-w-[8rem] truncate">{f.short}</span>
             </button>

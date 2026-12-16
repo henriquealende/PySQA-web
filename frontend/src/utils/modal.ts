@@ -44,7 +44,9 @@ export function togglePole(picked: ModalPole[], pole: ModalPole, tol = SAME_MODE
 }
 
 /** MAC value -> label colour: diagonal and values near 1 dark text on bright cells. */
-export function macTextColor(v: number): string {
+export function macTextColor(v: number, theme: 'dark' | 'light' = 'dark'): string {
+  // light theme (#56): the scale runs white -> teal, so the text turns white only on the deep end
+  if (theme === 'light') return v > 0.75 ? '#ffffff' : '#14212d'
   return v > 0.6 ? '#0b141d' : '#e2e8f0'
 }
 

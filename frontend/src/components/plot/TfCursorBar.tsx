@@ -31,7 +31,7 @@ export default function TfCursorBar({ cursors, active, onActive, onClear, files,
           <button key={k} onClick={() => onActive(k as 0 | 1)} aria-pressed={active === k}
             title={t('tfc.place', { n: k + 1 })} aria-label={t('tfc.place', { n: k + 1 })}
             className={`flex items-center gap-1 rounded-full border px-2 py-0.5 ${active === k ? 'border-teal bg-teal/15' : 'border-border'}`}>
-            <span className="h-2 w-2 rounded-full" style={{ background: CURSOR_COLORS[k] }} aria-hidden="true" />
+            <span className="h-2 w-2 rounded-full ring-1 ring-field" style={{ background: CURSOR_COLORS[k] }} aria-hidden="true" />
             <span className="font-semibold">{k + 1}</span>
             {reads[k]
               ? <span className="font-mono">{fmtT(reads[k]!.t)} · {fmtF(reads[k]!.f)} · {fmtL(reads[k]!.level, unit)}</span>

@@ -13,6 +13,7 @@ import Logo from '../../components/Logo'
 import Art, { HeroWaves } from './Art'
 import Reveal from './Reveal'
 import { ACCENT_HEX, MODULES, QUANTITIES, STEPS, type ModuleCard, type Quantity } from './content'
+import { useThemeColor } from '../../hooks/useThemeColor'
 
 const REPO = 'https://github.com/henriquealende/PySQA-web'
 const STANDARDS = 4   // ISO 532-1, ECMA-418-2, DIN 45692, IEC 61672-1 at least (the documentation names the others)
@@ -28,7 +29,7 @@ function Stat({ value, label }: { value: string; label: string }) {
 
 function ModuleTile({ m, i }: { m: ModuleCard; i: number }) {
   const t = useT()
-  const color = ACCENT_HEX[m.accent]
+  const color = useThemeColor()(ACCENT_HEX[m.accent])
   return (
     <Reveal as="li" delay={(i % 4) * 70} className="list-none">
       <div className="home-card group relative h-full flex flex-col rounded-xl border border-border bg-surface overflow-hidden"
@@ -85,7 +86,7 @@ function useReferencePlayer() {
 
 function QuantityTile({ q, i, playing, onPlay }: { q: Quantity; i: number; playing: boolean; onPlay: () => void }) {
   const t = useT()
-  const color = ACCENT_HEX[q.accent]
+  const color = useThemeColor()(ACCENT_HEX[q.accent])
   return (
     <Reveal as="li" delay={(i % 3) * 80} className="list-none">
       <div className="home-card h-full flex flex-col gap-2 rounded-xl border border-border bg-surface p-4" style={{ ['--accent' as string]: color }}>

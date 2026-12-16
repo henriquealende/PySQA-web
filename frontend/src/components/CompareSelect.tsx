@@ -3,6 +3,8 @@ import { useStore } from '../store/useStore'
 import { useCompare } from '../hooks/useCompare'
 import { analysisFiles } from '../utils/fileRoles'
 import { MAX_COMPARED_FILES, FILE_COLORS, assignColors } from '../utils/compare'
+import { useTheme } from '../store/usePrefs'
+import { themeColor } from '../utils/chartTheme'
 import { useMemo } from 'react'
 import { useT } from '../i18n'
 import InfoTip from './ui/InfoTip'
@@ -20,7 +22,8 @@ export default function CompareSelect() {
   const full = compareIds.length >= MAX_COMPARED_FILES - 1
   // The colour a file would have if it were ticked now (so the dot is a preview before the click)
   const order = list.map(f => f.audio_id)
-  const colorOf = (id: string) => cmp.byId[id]?.color ?? FILE_COLORS[assignColors(order, [...cmp.ids, id])[id] ?? 0]
+  const theme = useTheme()
+  const colorOf = (id: string) => cmp.byId[id]?.color ?? themeColor(FILE_COLORS[assignColors(order, [...cmp.ids, id])[id] ?? 0], theme)
   if (!selectedId || list.length < 2) return null
 
   return (
