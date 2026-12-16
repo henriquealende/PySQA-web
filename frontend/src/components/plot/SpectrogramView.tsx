@@ -97,7 +97,7 @@ export default function SpectrogramView({ sessionId, audioId: refId }: { session
       shapes.push({ type: 'line', xref: 'x', yref: 'paper', x0: r.t, x1: r.t, y0: 0, y1: 1, line })
       shapes.push({ type: 'line', xref: 'paper', yref: 'y', x0: 0, x1: 1, y0: r.f, y1: r.f, line })
       notes.push({ x: r.t, y: logF ? Math.log10(Math.max(r.f, 1e-6)) : r.f, text: String(k + 1), showarrow: false, xanchor: 'left', yanchor: 'bottom',
-        xshift: 3, font: { size: 11, color: '#0b1520' }, bgcolor: CURSOR_COLORS[k], borderpad: 1 })
+        xshift: 3, font: { size: 11, color: '#000000' }, bgcolor: CURSOR_COLORS[k], borderpad: 1 })
     })
     return { shapes, notes }
     // eslint-disable-next-line react-hooks/exhaustive-deps

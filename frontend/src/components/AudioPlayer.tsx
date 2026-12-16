@@ -104,7 +104,7 @@ export default function AudioPlayer({ src, fileName, alts = [], refColor, onErro
               onClick={() => switchTo(i)}
               aria-pressed={side === i}
               title={t('pp.player.hear', { name: f.name, key: i === 0 ? 'A / 1' : i === 1 ? 'B / 2' : String(i + 1) })}
-              style={side === i && f.color ? { background: f.color, color: '#0b1520' } : undefined}
+              style={side === i && f.color ? { background: f.color, color: 'rgb(var(--c-dark))' } : undefined}
             >
               {f.letter}
             </button>

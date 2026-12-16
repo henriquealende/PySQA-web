@@ -33,6 +33,11 @@ import { handoffCalibration } from '../../utils/handoff'
 import { canAskMic, contextOptions, isAppleMobile, micErrorKey } from '../../utils/micAccess'
 import { logEvent } from '../../store/useEventLog'
 import { messageOf } from '../../api/errors'
+import { usePrefs, useTheme } from '../../store/usePrefs'
+import { themeColor } from '../../utils/chartTheme'
+
+/** canvas colours are written for the dark theme; read at every draw so a theme switch shows on the next frame (#56) */
+const cc = (c: string) => themeColor(c, usePrefs.getState().resolved)
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -82,6 +87,7 @@ const dbToLinear = (db: number) => Math.pow(10, db/20)
 // ── VU Meter — with peak-hold and decay ───────────────────────────────────────
 
 function VUMeter({ analyser, onClip, height = 64 }: { analyser: AnalyserNode|null; onClip:()=>void; height?: number }) {
+  const theme = useTheme()   // redraw on a theme switch (#56)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const rafRef    = useRef<number>(0)
 
@@ -136,30 +142,30 @@ function VUMeter({ analyser, onClip, height = 64 }: { analyser: AnalyserNode|nul
 
       // Background
       const BAR_Y = Math.max(12, ch * 0.2), BAR_H = Math.max(14, ch * 0.4)
-      ctx.fillStyle = '#0f1923'; ctx.fillRect(0, 0, cw, ch)
-      ctx.fillStyle = '#1c2a38'; ctx.beginPath()
+      ctx.fillStyle = cc('#0f1923'); ctx.fillRect(0, 0, cw, ch)
+      ctx.fillStyle = cc('#1c2a38'); ctx.beginPath()
       ;(ctx as any).roundRect(0, BAR_Y, cw, BAR_H, 3); ctx.fill()
 
       // Colour gradient bar (RMS level)
       const rmsX = toX(rmsDb) / dpr
       if (rmsX > 0) {
         const grad = ctx.createLinearGradient(0, 0, cw, 0)
-        grad.addColorStop(0,    '#50b89e')
-        grad.addColorStop(0.72, '#ffa94d')
-        grad.addColorStop(1,    '#ed693b')
+        grad.addColorStop(0,    cc('#50b89e'))
+        grad.addColorStop(0.72, cc('#ffa94d'))
+        grad.addColorStop(1,    cc('#ed693b'))
         ctx.fillStyle = grad; ctx.beginPath()
         ;(ctx as any).roundRect(0, BAR_Y, rmsX, BAR_H, 3); ctx.fill()
       }
 
       // Instant-peak line
       const pkX = toX(peakDb) / dpr
-      ctx.fillStyle = peakDb > -3 ? '#ed693b' : 'rgba(255,255,255,0.85)'
+      ctx.fillStyle = peakDb > -3 ? cc('#ed693b') : cc('rgba(255,255,255,0.85)')
       ctx.fillRect(pkX - 1, BAR_Y - 1, 2, BAR_H + 2)
 
       // Peak-hold line
       const phDb = 20 * Math.log10(Math.max(peakHold, 1e-9))
       const phX  = toX(phDb) / dpr
-      ctx.fillStyle = '#fbbf24'
+      ctx.fillStyle = cc('#fbbf24')
       ctx.fillRect(phX - 1, BAR_Y - 1, 2, BAR_H + 2)
 
       // Tick marks + labels below bar
@@ -168,16 +174,16 @@ function VUMeter({ analyser, onClip, height = 64 }: { analyser: AnalyserNode|nul
       ctx.textAlign = 'center'
       for (const db of TICKS) {
         const tx = toX(db) / dpr
-        ctx.strokeStyle = '#6f8fa8'; ctx.lineWidth = 0.75
+        ctx.strokeStyle = cc('#6f8fa8'); ctx.lineWidth = 0.75
         ctx.beginPath(); ctx.moveTo(tx, BAR_Y + BAR_H + 1); ctx.lineTo(tx, BAR_Y + BAR_H + 5); ctx.stroke()
         if (db === 0 || db % 12 === 0 || db === -3 || db === -6) {
-          ctx.fillStyle = db >= -3 ? '#ed693b' : '#5a7a94'
+          ctx.fillStyle = db >= -3 ? cc('#ed693b') : cc('#5a7a94')
           ctx.fillText(db === 0 ? '0' : `${db}`, tx, LABEL_Y)
         }
       }
 
       // dBFS readout (right-aligned, top of bar)
-      ctx.textAlign = 'right'; ctx.fillStyle = peakDb > -3 ? '#ed693b' : '#8ab4c9'
+      ctx.textAlign = 'right'; ctx.fillStyle = peakDb > -3 ? cc('#ed693b') : cc('#8ab4c9')
       ctx.font = `bold ${Math.round(10 * dpr) / dpr}px Inter,ui-sans-serif,sans-serif`
       ctx.fillText(`${peakDb.toFixed(1)} dBFS`, cw - 4, BAR_Y - 3)
 
@@ -185,7 +191,7 @@ function VUMeter({ analyser, onClip, height = 64 }: { analyser: AnalyserNode|nul
     }
     draw()
     return () => { ro.disconnect(); cancelAnimationFrame(rafRef.current) }
-  }, [analyser, onClip])
+  }, [analyser, onClip, theme])
 
   return (
     <canvas ref={canvasRef} style={{ display: 'block', width: '100%', height: `${height}px` }} />
@@ -204,6 +210,7 @@ interface LiveWaveformProps {
 }
 
 function LiveWaveform({ bufRef, posRef, sampleRate, windowSec = 3, idleMessage }: LiveWaveformProps) {
+  const theme = useTheme()   // redraw on a theme switch (#56)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const rafRef    = useRef<number>(0)
 
@@ -237,30 +244,30 @@ function LiveWaveform({ bufRef, posRef, sampleRate, windowSec = 3, idleMessage }
       ctx.save(); ctx.scale(dpr, dpr)
       const cw = W / dpr, ch = H / dpr, midY = ch / 2
 
-      ctx.fillStyle = '#0f1923'; ctx.fillRect(0, 0, cw, ch)
+      ctx.fillStyle = cc('#0f1923'); ctx.fillRect(0, 0, cw, ch)
 
       // Grid lines
-      ctx.strokeStyle = '#1e2f40'; ctx.lineWidth = 0.5
+      ctx.strokeStyle = cc('#1e2f40'); ctx.lineWidth = 0.5
       ctx.beginPath(); ctx.moveTo(0, midY); ctx.lineTo(cw, midY); ctx.stroke()
       const y6 = midY - dbToLinear(-6) * midY * 0.9
-      ctx.strokeStyle = '#172535'
+      ctx.strokeStyle = cc('#172535')
       ctx.beginPath(); ctx.moveTo(0, y6);       ctx.lineTo(cw, y6);       ctx.stroke()
       ctx.beginPath(); ctx.moveTo(0, ch - y6);  ctx.lineTo(cw, ch - y6);  ctx.stroke()
 
       // dB labels on left
-      ctx.fillStyle = '#6f8fa8'; ctx.font = `9px Inter,ui-sans-serif,sans-serif`; ctx.textAlign = 'left'
+      ctx.fillStyle = cc('#6f8fa8'); ctx.font = `9px Inter,ui-sans-serif,sans-serif`; ctx.textAlign = 'left'
       ctx.fillText('0 dBFS', 3, midY - 3)
       ctx.fillText('-6', 3, y6 - 3)
 
       if (idleMessage) {
-        ctx.fillStyle = '#6b8aa3'; ctx.font = '12px Inter,ui-sans-serif,sans-serif'; ctx.textAlign = 'center'
+        ctx.fillStyle = cc('#6b8aa3'); ctx.font = '12px Inter,ui-sans-serif,sans-serif'; ctx.textAlign = 'center'
         ctx.fillText(idleMessage, cw / 2, midY + 4)
         ctx.restore(); return
       }
       if (displayLen < 2) { ctx.restore(); return }
 
       // Waveform: min/max per pixel column, so short peaks and clipping stay visible
-      ctx.strokeStyle = '#50b89e'; ctx.lineWidth = 1; ctx.beginPath()
+      ctx.strokeStyle = cc('#50b89e'); ctx.lineWidth = 1; ctx.beginPath()
       const start = pos - displayLen
       const clipX: number[] = []
       for (let i = 0; i < cw; i++) {
@@ -277,14 +284,14 @@ function LiveWaveform({ bufRef, posRef, sampleRate, windowSec = 3, idleMessage }
         if (hi >= 0.999 || lo <= -0.999) clipX.push(i + 0.5)
       }
       ctx.stroke()
-      ctx.strokeStyle = '#ed693b'; ctx.beginPath()
+      ctx.strokeStyle = cc('#ed693b'); ctx.beginPath()
       for (const x of clipX) { ctx.moveTo(x, 0); ctx.lineTo(x, ch) }
       ctx.stroke()
       ctx.restore()
     }
     draw()
     return () => { ro.disconnect(); cancelAnimationFrame(rafRef.current) }
-  }, [bufRef, posRef, sampleRate, windowSec, idleMessage])
+  }, [bufRef, posRef, sampleRate, windowSec, idleMessage, theme])
 
   return (
     <canvas ref={canvasRef}
@@ -304,6 +311,7 @@ function LiveSpectrum({ analyser, sampleRate, thresholdDb, showThreshold, avgMod
   analyser: AnalyserNode|null; sampleRate: number; idleMessage?: string
   thresholdDb?: number; showThreshold?: boolean; avgMode?: boolean
 }) {
+  const theme = useTheme()   // redraw on a theme switch (#56)
   const t = useT()
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const rafRef    = useRef<number>(0)
@@ -333,24 +341,24 @@ function LiveSpectrum({ analyser, sampleRate, thresholdDb, showThreshold, avgMod
         ctx.save(); ctx.scale(dpr, dpr)
         const cw = W / dpr, ch = H / dpr
         const fmax = sampleRate / 2
-        ctx.fillStyle = '#0f1923'; ctx.fillRect(0, 0, cw, ch)
+        ctx.fillStyle = cc('#0f1923'); ctx.fillRect(0, 0, cw, ch)
         ctx.font = '9px Inter,ui-sans-serif,sans-serif'
         for (let db = DB_MIN; db <= DB_MAX; db += 10) {
           const y = ch - ((db - DB_MIN) / (DB_MAX - DB_MIN)) * ch
-          ctx.strokeStyle = '#1e2f40'; ctx.lineWidth = 0.5
+          ctx.strokeStyle = cc('#1e2f40'); ctx.lineWidth = 0.5
           ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cw, y); ctx.stroke()
-          if (db !== DB_MIN) { ctx.fillStyle = '#6f8fa8'; ctx.textAlign = 'left'; ctx.fillText(`${db}`, 3, y - 2) }
+          if (db !== DB_MIN) { ctx.fillStyle = cc('#6f8fa8'); ctx.textAlign = 'left'; ctx.fillText(`${db}`, 3, y - 2) }
         }
         for (const f of FREQ_LINES) {
           if (f < 20 || f > fmax) continue
           const x = (Math.log10(f / 20) / Math.log10(fmax / 20)) * cw
-          ctx.strokeStyle = '#1e2f40'; ctx.lineWidth = 0.5
+          ctx.strokeStyle = cc('#1e2f40'); ctx.lineWidth = 0.5
           ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, ch); ctx.stroke()
-          ctx.fillStyle = '#6f8fa8'; ctx.textAlign = 'center'
+          ctx.fillStyle = cc('#6f8fa8'); ctx.textAlign = 'center'
           ctx.fillText(f >= 1000 ? `${f / 1000}k` : `${f}`, x, ch - 3)
         }
         if (idleMessage) {
-          ctx.fillStyle = '#6b8aa3'; ctx.font = '12px Inter,ui-sans-serif,sans-serif'; ctx.textAlign = 'center'
+          ctx.fillStyle = cc('#6b8aa3'); ctx.font = '12px Inter,ui-sans-serif,sans-serif'; ctx.textAlign = 'center'
           ctx.fillText(idleMessage, cw / 2, ch / 2)
         }
         ctx.restore()
@@ -395,15 +403,15 @@ function LiveSpectrum({ analyser, sampleRate, thresholdDb, showThreshold, avgMod
       ctx.save(); ctx.scale(dpr, dpr)
       const cw = W / dpr, ch = H / dpr
 
-      ctx.fillStyle = '#0f1923'; ctx.fillRect(0, 0, cw, ch)
+      ctx.fillStyle = cc('#0f1923'); ctx.fillRect(0, 0, cw, ch)
 
       // Horizontal dB grid
       for (let db = DB_MIN; db <= DB_MAX; db += 10) {
         const y = dbToY(db, ch)
-        ctx.strokeStyle = '#1e2f40'; ctx.lineWidth = 0.5
+        ctx.strokeStyle = cc('#1e2f40'); ctx.lineWidth = 0.5
         ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cw, y); ctx.stroke()
         if (db !== DB_MIN) {
-          ctx.fillStyle = '#6f8fa8'; ctx.font = '9px Inter,ui-sans-serif,sans-serif'
+          ctx.fillStyle = cc('#6f8fa8'); ctx.font = '9px Inter,ui-sans-serif,sans-serif'
           ctx.textAlign = 'left'; ctx.fillText(`${db}`, 3, y - 2)
         }
       }
@@ -412,28 +420,28 @@ function LiveSpectrum({ analyser, sampleRate, thresholdDb, showThreshold, avgMod
       for (const f of FREQ_LINES) {
         if (f < FMIN || f > FMAX) continue
         const x = freqToX(f, cw)
-        ctx.strokeStyle = '#1e2f40'; ctx.lineWidth = 0.5
+        ctx.strokeStyle = cc('#1e2f40'); ctx.lineWidth = 0.5
         ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, ch); ctx.stroke()
-        ctx.fillStyle = '#6f8fa8'; ctx.font = '9px Inter,ui-sans-serif,sans-serif'; ctx.textAlign = 'center'
+        ctx.fillStyle = cc('#6f8fa8'); ctx.font = '9px Inter,ui-sans-serif,sans-serif'; ctx.textAlign = 'center'
         ctx.fillText(f >= 1000 ? `${f / 1000}k` : `${f}`, x, ch - 3)
       }
 
       // Trigger threshold
       if (showThreshold && thresholdDb !== undefined) {
         const ty = dbToY(thresholdDb, ch)
-        ctx.strokeStyle = '#fbbf2480'; ctx.lineWidth = 1; ctx.setLineDash([5, 4])
+        ctx.strokeStyle = cc('#fbbf2480'); ctx.lineWidth = 1; ctx.setLineDash([5, 4])
         ctx.beginPath(); ctx.moveTo(0, ty); ctx.lineTo(cw, ty); ctx.stroke()
         ctx.setLineDash([])
-        ctx.fillStyle = '#fbbf24'; ctx.font = '9px Inter,ui-sans-serif,sans-serif'; ctx.textAlign = 'right'
+        ctx.fillStyle = cc('#fbbf24'); ctx.font = '9px Inter,ui-sans-serif,sans-serif'; ctx.textAlign = 'right'
         ctx.fillText(t('rec.canvas.trig', { db: thresholdDb }), cw - 4, ty - 3)
       }
 
       // Spectrum fill
       const binHz = nyq / dispBuf.length
       const grad  = ctx.createLinearGradient(0, 0, 0, ch)
-      grad.addColorStop(0,    '#50b89e')
-      grad.addColorStop(0.55, '#50b89e66')
-      grad.addColorStop(1,    '#50b89e11')
+      grad.addColorStop(0,    cc('#50b89e'))
+      grad.addColorStop(0.55, cc('#50b89e66'))
+      grad.addColorStop(1,    cc('#50b89e11'))
       ctx.fillStyle = grad; ctx.beginPath(); ctx.moveTo(0, ch)
       let firstFill = true
       for (let i = 1; i < dispBuf.length; i++) {
@@ -444,7 +452,7 @@ function LiveSpectrum({ analyser, sampleRate, thresholdDb, showThreshold, avgMod
       ctx.lineTo(cw, ch); ctx.closePath(); ctx.fill()
 
       // Spectrum line
-      ctx.strokeStyle = '#50b89e'; ctx.lineWidth = 1.5; ctx.beginPath()
+      ctx.strokeStyle = cc('#50b89e'); ctx.lineWidth = 1.5; ctx.beginPath()
       let first = true
       for (let i = 1; i < dispBuf.length; i++) {
         const f = i * binHz; if (f < FMIN || f > FMAX) continue
@@ -455,7 +463,7 @@ function LiveSpectrum({ analyser, sampleRate, thresholdDb, showThreshold, avgMod
 
       // Avg counter label
       if (avgMode && fftCount > 0) {
-        ctx.fillStyle = '#50b89e99'; ctx.font = '9px Inter,ui-sans-serif,sans-serif'; ctx.textAlign = 'left'
+        ctx.fillStyle = cc('#50b89e99'); ctx.font = '9px Inter,ui-sans-serif,sans-serif'; ctx.textAlign = 'left'
         ctx.fillText(t('rec.canvas.avg', { n: fftCount }), 4, 12)
       }
 
@@ -463,7 +471,7 @@ function LiveSpectrum({ analyser, sampleRate, thresholdDb, showThreshold, avgMod
     }
     draw()
     return () => { ro.disconnect(); cancelAnimationFrame(rafRef.current) }
-  }, [analyser, sampleRate, thresholdDb, showThreshold, avgMode, idleMessage, t])
+  }, [analyser, sampleRate, thresholdDb, showThreshold, avgMode, idleMessage, t, theme])
 
   return (
     <canvas ref={canvasRef}
@@ -519,6 +527,7 @@ function clientFFT(pcm: Float32Array, sr: number): { freqs: number[]; magnitudeD
 function StaticWaveform({ pcm, sampleRate, playProgress }: {
   pcm: Float32Array; sampleRate: number; playProgress: number
 }) {
+  const theme = useTheme()   // redraw on a theme switch (#56)
   const canvasRef  = useRef<HTMLCanvasElement>(null)
   const wfCacheRef = useRef<ImageData | null>(null)
 
@@ -532,12 +541,12 @@ function StaticWaveform({ pcm, sampleRate, playProgress }: {
     const ctx = canvas.getContext('2d')!; ctx.save(); ctx.scale(dpr, dpr)
     const cw = W/dpr, ch = H/dpr, midY = ch/2
 
-    ctx.fillStyle = '#0f1923'; ctx.fillRect(0, 0, cw, ch)
-    ctx.strokeStyle = '#1e2f40'; ctx.lineWidth = 0.5
+    ctx.fillStyle = cc('#0f1923'); ctx.fillRect(0, 0, cw, ch)
+    ctx.strokeStyle = cc('#1e2f40'); ctx.lineWidth = 0.5
     ctx.beginPath(); ctx.moveTo(0, midY); ctx.lineTo(cw, midY); ctx.stroke()
 
     const n = pcm.length
-    ctx.strokeStyle = '#50b89e'; ctx.lineWidth = 1; ctx.beginPath()
+    ctx.strokeStyle = cc('#50b89e'); ctx.lineWidth = 1; ctx.beginPath()
     const clipX: number[] = []
     for (let i = 0; i < cw; i++) {
       const a = Math.floor((i / cw) * n)
@@ -549,20 +558,20 @@ function StaticWaveform({ pcm, sampleRate, playProgress }: {
       if (hi >= 0.999 || lo <= -0.999) clipX.push(i + 0.5)
     }
     ctx.stroke()
-    ctx.strokeStyle = '#ed693b'; ctx.beginPath()
+    ctx.strokeStyle = cc('#ed693b'); ctx.beginPath()
     for (const x of clipX) { ctx.moveTo(x, 0); ctx.lineTo(x, ch) }
     ctx.stroke()
 
     // Duration labels
     const dur = n / sampleRate
-    ctx.fillStyle = '#6f8fa8'; ctx.font = '9px Inter,sans-serif'; ctx.textAlign = 'left'
+    ctx.fillStyle = cc('#6f8fa8'); ctx.font = '9px Inter,sans-serif'; ctx.textAlign = 'left'
     ctx.fillText(`0 s`, 3, ch - 4)
     ctx.textAlign = 'right'
     ctx.fillText(`${dur.toFixed(1)} s`, cw - 3, ch - 4)
 
     ctx.restore()
     wfCacheRef.current = ctx.getImageData(0, 0, W, H)
-  }, [pcm, sampleRate])
+  }, [pcm, sampleRate, theme])
 
   // Draw cursor overlay on every playProgress tick
   useEffect(() => {
@@ -575,11 +584,11 @@ function StaticWaveform({ pcm, sampleRate, playProgress }: {
       const W = canvas.width, H = canvas.height
       const x = playProgress * (W / dpr)
       ctx.save(); ctx.scale(dpr, dpr)
-      ctx.strokeStyle = '#ed693b'; ctx.lineWidth = 1.5
+      ctx.strokeStyle = cc('#ed693b'); ctx.lineWidth = 1.5
       ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H/dpr); ctx.stroke()
       ctx.restore()
     }
-  }, [playProgress])
+  }, [playProgress, theme])
 
   return (
     <canvas ref={canvasRef} style={{ display: 'block', width: '100%', height: '110px' }}
@@ -590,6 +599,7 @@ function StaticWaveform({ pcm, sampleRate, playProgress }: {
 // ── Static Spectrum — FFT of full recording ───────────────────────────────────
 
 function StaticSpectrum({ pcm, sampleRate }: { pcm: Float32Array; sampleRate: number }) {
+  const theme = useTheme()   // redraw on a theme switch (#56)
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -604,7 +614,7 @@ function StaticSpectrum({ pcm, sampleRate }: { pcm: Float32Array; sampleRate: nu
     const cw = W/dpr, ch = H/dpr
     const DB_MIN = -90, DB_MAX = 0, PAD_L = 36, PAD_B = 18, PAD_T = 8, PAD_R = 8
 
-    ctx.fillStyle = '#0f1923'; ctx.fillRect(0, 0, cw, ch)
+    ctx.fillStyle = cc('#0f1923'); ctx.fillRect(0, 0, cw, ch)
 
     const freqToX = (f: number) => {
       const fMin = freqs[0] || 10, fMax = sampleRate / 2
@@ -614,8 +624,8 @@ function StaticSpectrum({ pcm, sampleRate }: { pcm: Float32Array; sampleRate: nu
 
     // Grid lines + freq labels
     const GRID_HZ = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000]
-    ctx.strokeStyle = '#1e2d3d'; ctx.lineWidth = 0.5; ctx.font = '8px Inter,sans-serif'
-    ctx.fillStyle = '#6f8fa8'; ctx.textAlign = 'center'
+    ctx.strokeStyle = cc('#1e2d3d'); ctx.lineWidth = 0.5; ctx.font = '8px Inter,sans-serif'
+    ctx.fillStyle = cc('#6f8fa8'); ctx.textAlign = 'center'
     for (const f of GRID_HZ) {
       if (f > sampleRate / 2) continue
       const x = freqToX(f)
@@ -631,7 +641,7 @@ function StaticSpectrum({ pcm, sampleRate }: { pcm: Float32Array; sampleRate: nu
     }
 
     // Spectrum line
-    ctx.strokeStyle = '#ed693b'; ctx.lineWidth = 1; ctx.beginPath()
+    ctx.strokeStyle = cc('#ed693b'); ctx.lineWidth = 1; ctx.beginPath()
     let first = true
     for (let i = 0; i < freqs.length; i++) {
       const x = freqToX(freqs[i])
@@ -641,7 +651,7 @@ function StaticSpectrum({ pcm, sampleRate }: { pcm: Float32Array; sampleRate: nu
     ctx.stroke()
 
     ctx.restore()
-  }, [pcm, sampleRate])
+  }, [pcm, sampleRate, theme])
 
   return (
     <canvas ref={canvasRef} style={{ display: 'block', width: '100%', height: '140px' }}
@@ -1654,7 +1664,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
               <input type="range" min={0} max={1} step={0.01} value={playMuted?0:playVolume}
                 onChange={e=>{setPlayVolume(Number(e.target.value));setPlayMuted(false)}}
                 aria-label={t('aur.ab.volume')} title={t('aur.ab.volume')}
-                className="w-16 h-1 cursor-pointer" style={{accentColor:'#50b89e'}}/>
+                className="w-16 h-1 cursor-pointer" style={{accentColor:'rgb(var(--c-teal))'}}/>
             </div>
           </div>
           {recordings.map(rec=>(

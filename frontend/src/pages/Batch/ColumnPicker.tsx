@@ -93,7 +93,7 @@ export default function ColumnPicker(p: Props) {
 
   return (
     <div ref={box} role="dialog" aria-label={t('bp.title')} data-testid="column-picker"
-      className="fixed inset-0 z-[60] flex flex-col bg-panel sm:absolute sm:z-40 sm:inset-auto sm:left-0 sm:right-0 sm:top-full sm:mt-2 sm:max-w-[1100px] sm:max-h-[min(72vh,640px)] sm:rounded-lg sm:border sm:border-[#3d5570] sm:shadow-2xl">
+      className="fixed inset-0 z-[60] flex flex-col bg-panel sm:absolute sm:z-40 sm:inset-auto sm:left-0 sm:right-0 sm:top-full sm:mt-2 sm:max-w-[1100px] sm:max-h-[min(72vh,640px)] sm:rounded-lg sm:border sm:border-field sm:shadow-2xl">
       <div className="flex items-center gap-2 p-3 border-b border-border">
         <div className="relative flex-1">
           <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />

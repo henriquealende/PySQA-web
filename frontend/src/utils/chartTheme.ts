@@ -29,6 +29,8 @@ export const LIGHT: Record<string, string> = {
   '#3f9c84': '#35836f',
   // colour-map stops: the middle of the MAC scale (white -> pale teal -> teal in the light theme)
   '#2f6f62': '#9fd3c4',
+  // live canvases of Data Acquisition: axis text, grid, idle trace
+  '#6f8fa8': '#546f84', '#5a7a94': '#7a90a4', '#1e2f40': '#e3e9ef', '#172535': '#eef2f6',
 }
 FILE_DARK.forEach((c, i) => { LIGHT[c] = FILE_COLORS_LIGHT[i] })
 /** light values are returned as they are, so mapping twice (a colour from useCompare drawn by Plot) changes nothing */

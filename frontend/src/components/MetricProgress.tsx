@@ -75,7 +75,7 @@ export default function MetricProgress({ label, metricKey, timingKey, job, durat
           aria-valuenow={eta ? Math.round(pct) : undefined}>
           {eta
             ? <div className="h-full rounded-full transition-all duration-300 ease-out"
-                style={{ width: `${pct.toFixed(1)}%`, background: 'linear-gradient(90deg,#50b89e,#3dd6b0)' }} />
+                style={{ width: `${pct.toFixed(1)}%`, background: 'linear-gradient(90deg, rgb(var(--c-teal)), rgb(var(--c-teal) / 0.7))' }} />
             : <div className="h-full w-1/3 rounded-full bg-teal/70 animate-pulse" />}
         </div>
       )}

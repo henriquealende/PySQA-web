@@ -35,22 +35,22 @@ export default function HrtfMap({ azimuth, onChange }: { azimuth: number; onChan
         if (e.key === 'ArrowLeft') { e.preventDefault(); onChange(wrap(azimuth - 5)) }
       }}
     >
-      <circle cx={C} cy={C} r={R} fill="none" stroke="#2b3c50" strokeDasharray="3 3" />
-      <circle cx={C} cy={C} r={R / 2} fill="none" stroke="#2b3c50" strokeDasharray="3 3" />
-      <line x1={C} y1={C - R - 8} x2={C} y2={C + R + 8} stroke="#2b3c50" />
-      <line x1={C - R - 8} y1={C} x2={C + R + 8} y2={C} stroke="#2b3c50" />
-      <ellipse cx={C - 13} cy={C} rx="3" ry="6" fill="#1c2a38" stroke="#55728d" />
-      <ellipse cx={C + 13} cy={C} rx="3" ry="6" fill="#1c2a38" stroke="#55728d" />
-      <circle cx={C} cy={C} r="12" fill="#1c2a38" stroke="#55728d" />
-      <path d={`M${C - 4} ${C - 11} L${C} ${C - 18} L${C + 4} ${C - 11}`} fill="none" stroke="#8ab4c9" />
-      <line x1={C} y1={C} x2={sx} y2={sy} stroke="#50b89e" strokeOpacity="0.6" />
-      <circle cx={sx} cy={sy} r="7" fill="#50b89e" />
-      <text x={C - 4} y={14} fill="#8ab4c9" fontSize="10">0°</text>
-      <text x={C + R + 10} y={C + 4} fill="#8ab4c9" fontSize="10">90°</text>
-      <text x={C - R - 24} y={C + 4} fill="#8ab4c9" fontSize="10">−90°</text>
-      <text x={C - 8} y={C + R + 20} fill="#8ab4c9" fontSize="10">180°</text>
-      <text x={C + 18} y={C + 4} fill="#8ab4c9" fontSize="9">{t('aur.map.right')}</text>
-      <text x={C - 40} y={C + 4} fill="#8ab4c9" fontSize="9">{t('aur.map.left')}</text>
+      <circle cx={C} cy={C} r={R} fill="none" stroke="rgb(var(--c-border))" strokeDasharray="3 3" />
+      <circle cx={C} cy={C} r={R / 2} fill="none" stroke="rgb(var(--c-border))" strokeDasharray="3 3" />
+      <line x1={C} y1={C - R - 8} x2={C} y2={C + R + 8} stroke="rgb(var(--c-border))" />
+      <line x1={C - R - 8} y1={C} x2={C + R + 8} y2={C} stroke="rgb(var(--c-border))" />
+      <ellipse cx={C - 13} cy={C} rx="3" ry="6" fill="rgb(var(--c-panel))" stroke="rgb(var(--c-field))" />
+      <ellipse cx={C + 13} cy={C} rx="3" ry="6" fill="rgb(var(--c-panel))" stroke="rgb(var(--c-field))" />
+      <circle cx={C} cy={C} r="12" fill="rgb(var(--c-panel))" stroke="rgb(var(--c-field))" />
+      <path d={`M${C - 4} ${C - 11} L${C} ${C - 18} L${C + 4} ${C - 11}`} fill="none" stroke="rgb(var(--c-muted))" />
+      <line x1={C} y1={C} x2={sx} y2={sy} stroke="rgb(var(--c-teal))" strokeOpacity="0.6" />
+      <circle cx={sx} cy={sy} r="7" fill="rgb(var(--c-teal))" />
+      <text x={C - 4} y={14} fill="rgb(var(--c-muted))" fontSize="10">0°</text>
+      <text x={C + R + 10} y={C + 4} fill="rgb(var(--c-muted))" fontSize="10">90°</text>
+      <text x={C - R - 24} y={C + 4} fill="rgb(var(--c-muted))" fontSize="10">−90°</text>
+      <text x={C - 8} y={C + R + 20} fill="rgb(var(--c-muted))" fontSize="10">180°</text>
+      <text x={C + 18} y={C + 4} fill="rgb(var(--c-muted))" fontSize="9">{t('aur.map.right')}</text>
+      <text x={C - 40} y={C + 4} fill="rgb(var(--c-muted))" fontSize="9">{t('aur.map.left')}</text>
     </svg>
   )
 }

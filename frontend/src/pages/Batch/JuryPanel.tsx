@@ -137,14 +137,14 @@ function FitPlot({ observed, fitted, loo }: { observed: number[]; fitted: number
   return (
     <figure className="flex flex-col items-center gap-1">
       <svg viewBox={`0 0 ${S} ${S}`} className="w-64 h-64" role="img" aria-label={t('bj.plotTitle')}>
-        <rect x={m} y={8} width={S - m - 8} height={S - m - 8} fill="none" stroke="#2b3c50" />
-        <line x1={p(lo)} y1={q(lo)} x2={p(hi)} y2={q(hi)} stroke="#8ab4c9" strokeDasharray="4 3" strokeWidth={1} />
-        {observed.map((o, i) => <circle key={'l' + i} cx={p(loo[i])} cy={q(o)} r={3} fill="none" stroke="#ffa94d" strokeWidth={1.2} />)}
-        {observed.map((o, i) => <circle key={'f' + i} cx={p(fitted[i])} cy={q(o)} r={3.2} fill="#ed693b" />)}
-        <text x={m} y={S - 8} fontSize={9} fill="#8ab4c9">{fmt(lo)}</text>
-        <text x={S - 8} y={S - 8} fontSize={9} fill="#8ab4c9" textAnchor="end">{fmt(hi)}</text>
-        <text x={(S + m) / 2} y={S - 1} fontSize={10} fill="#8ab4c9" textAnchor="middle">{t('bj.predicted')}</text>
-        <text x={9} y={(S - m) / 2} fontSize={10} fill="#8ab4c9" textAnchor="middle" transform={`rotate(-90 9 ${(S - m) / 2})`}>{t('bj.observed')}</text>
+        <rect x={m} y={8} width={S - m - 8} height={S - m - 8} fill="none" stroke="rgb(var(--c-border))" />
+        <line x1={p(lo)} y1={q(lo)} x2={p(hi)} y2={q(hi)} stroke="rgb(var(--c-muted))" strokeDasharray="4 3" strokeWidth={1} />
+        {observed.map((o, i) => <circle key={'l' + i} cx={p(loo[i])} cy={q(o)} r={3} fill="none" stroke="rgb(var(--c-amber))" strokeWidth={1.2} />)}
+        {observed.map((o, i) => <circle key={'f' + i} cx={p(fitted[i])} cy={q(o)} r={3.2} fill="rgb(var(--c-orange))" />)}
+        <text x={m} y={S - 8} fontSize={9} fill="rgb(var(--c-muted))">{fmt(lo)}</text>
+        <text x={S - 8} y={S - 8} fontSize={9} fill="rgb(var(--c-muted))" textAnchor="end">{fmt(hi)}</text>
+        <text x={(S + m) / 2} y={S - 1} fontSize={10} fill="rgb(var(--c-muted))" textAnchor="middle">{t('bj.predicted')}</text>
+        <text x={9} y={(S - m) / 2} fontSize={10} fill="rgb(var(--c-muted))" textAnchor="middle" transform={`rotate(-90 9 ${(S - m) / 2})`}>{t('bj.observed')}</text>
       </svg>
       <figcaption className="text-[11px] text-muted flex gap-3">
         <span><span className="inline-block w-2 h-2 rounded-full bg-orange mr-1" />{t('bj.fit')}</span>

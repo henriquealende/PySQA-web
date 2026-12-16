@@ -8,7 +8,7 @@ import { lineArt } from './glossaryArtMath'
 
 type Lang = 'pt' | 'en'
 const W = 320, H = 130
-const TEAL = '#50b89e', ORANGE = '#ed693b', AMBER = '#ffa94d', AXIS = '#4b5d72', TXT = '#a9b8c9', DIM = '#6b7f96'
+const TEAL = 'rgb(var(--c-teal))', ORANGE = 'rgb(var(--c-orange))', AMBER = 'rgb(var(--c-amber))', AXIS = 'rgb(var(--c-field))', TXT = 'rgb(var(--c-fg-soft))', DIM = 'rgb(var(--c-muted))'   // theme tokens (#56)
 
 export type ArtKind =
   | 'loudness' | 'sharpness' | 'roughness' | 'fluctuation' | 'tonality' | 'tnr' | 'audibility' | 'ipm'
@@ -20,7 +20,7 @@ export const ART_KINDS: ArtKind[] = ['loudness', 'sharpness', 'roughness', 'fluc
 
 const T = ({ x, y, children, anchor = 'start', fill = TXT, size = 10 }: { x: number; y: number; children: ReactNode; anchor?: 'start' | 'middle' | 'end'; fill?: string; size?: number }) =>
   <text x={x} y={y} fontSize={size} fill={fill} textAnchor={anchor} fontFamily="Inter, system-ui, sans-serif"
-    stroke="#131d28" strokeWidth={3} strokeLinejoin="round" paintOrder="stroke">{children}</text>
+    stroke="rgb(var(--c-surface))" strokeWidth={3} strokeLinejoin="round" paintOrder="stroke">{children}</text>
 
 /** Plot box with an x axis and an optional y axis. */
 const Axes = ({ x, y, yAxis = true, xInside = false }: { x?: string; y?: string; yAxis?: boolean; xInside?: boolean }) => (

@@ -16,7 +16,7 @@ export default function BatchProgress({ progress, onCancel }: { progress: BatchP
       </div>
       <div className="w-full h-2 bg-dark rounded-full overflow-hidden border border-border/50">
         <div className="h-full rounded-full transition-all duration-200 ease-out"
-          style={{ width: `${pct}%`, background: 'linear-gradient(90deg,#50b89e,#3dd6b0)' }} />
+          style={{ width: `${pct}%`, background: 'linear-gradient(90deg, rgb(var(--c-teal)), rgb(var(--c-teal) / 0.7))' }} />
       </div>
       <div className="flex items-center gap-2">
         <span className="text-[11px] text-muted/70 tabular-nums flex-1">
