@@ -17,7 +17,7 @@ const round = (v: number) => Number(v.toPrecision(4))
 const BLOCKS = [1024, 2048, 4096, 8192, 16384, 32768, 65536]
 const WINDOWS = ['hann', 'hamming', 'blackman', 'flattop', 'rect']
 const OVERLAPS = [0, 25, 50, 75]
-const selectCls = 'bg-field border border-border rounded px-1 py-0.5 text-[11px] text-white'
+const selectCls = 'bg-field border border-border rounded px-1 py-0.5 text-[11px] text-fg'
 
 /**
  * The controls of the spectrum chart in one row: the frequency range (typed or from a preset), the level range, the
@@ -44,7 +44,7 @@ export default function SpectrumBar({ x, y, nyquist, unit, f0, pins, onX, onY, o
   }
   const sameRange = (a: Range, b: [number, number]) => !!a && Math.abs(a[0] - b[0]) < 0.5 && Math.abs(a[1] - b[1]) < 0.5
   const chip = (active: boolean) => clsx('px-1.5 py-0.5 rounded border transition-colors',
-    active ? 'bg-teal/20 border-teal/50 text-teal' : 'border-border text-muted hover:text-white')
+    active ? 'bg-teal/20 border-teal/50 text-teal' : 'border-border text-muted hover:text-fg')
   const lbl = 'text-muted'
   const fs = used?.fs ?? 48000
   const fmt = (v: number) => String(Number(v.toPrecision(3)))
@@ -82,7 +82,7 @@ export default function SpectrumBar({ x, y, nyquist, unit, f0, pins, onX, onY, o
       <div className="flex items-center gap-1.5">
         <span className={lbl} title={t('plot.sp.f0Title')}>f₀</span>
         <NumberInput value={f0 ? round(f0) : null} onChange={v => onF0(v != null && v > 0 ? v : null)} placeholder="Hz" title={t('plot.sp.f0Title')} className="w-14 !py-0.5 !text-[11px]" />
-        {f0 != null && <button onClick={() => onF0(null)} aria-label={t('plot.sp.f0Clear')} className="px-1 text-muted hover:text-white">✕</button>}
+        {f0 != null && <button onClick={() => onF0(null)} aria-label={t('plot.sp.f0Clear')} className="px-1 text-muted hover:text-fg">✕</button>}
       </div>
       </div>
 
@@ -140,7 +140,7 @@ export function SpectrumSummary({ x, f0, pins, onF0, onClearPins, spectrum, used
   const locale = currentLocale()
   const fmt = (v: number) => Number(v.toPrecision(3)).toLocaleString(locale)
   const hz = (v: number) => (v >= 1000 ? `${fmt(v / 1000)} kHz` : `${fmt(v)} Hz`)
-  const pill = 'inline-flex items-center h-6 px-2.5 rounded-full border border-border text-slate-300 whitespace-nowrap tabular-nums'
+  const pill = 'inline-flex items-center h-6 px-2.5 rounded-full border border-border text-fg-soft whitespace-nowrap tabular-nums'
   const block = used ? (used.single_block ? t('plot.sp.sumWhole') : t('plot.sp.sumBlock', { n: used.nperseg })) : spectrum.nperseg == null ? t('plot.sp.auto') : String(spectrum.nperseg)
   return (
     <div className="flex items-center gap-1.5 flex-wrap justify-end text-[11px]" data-testid="spectrum-summary">
@@ -154,16 +154,16 @@ export function SpectrumSummary({ x, f0, pins, onF0, onClearPins, spectrum, used
       </>}
       {f0 != null && (
         <span className={clsx(pill, 'border-orange/50 text-orange gap-1')}>f₀ {fmt(f0)} Hz
-          <button onClick={() => onF0(null)} aria-label={t('plot.sp.f0Clear')} className="info-tip hover:text-white">✕</button>
+          <button onClick={() => onF0(null)} aria-label={t('plot.sp.f0Clear')} className="info-tip hover:text-fg">✕</button>
         </span>
       )}
       {pins > 0 && (
-        <button onClick={onClearPins} className="h-6 px-2 text-muted hover:text-white border border-border rounded transition-colors">
+        <button onClick={onClearPins} className="h-6 px-2 text-muted hover:text-fg border border-border rounded transition-colors">
           {t(pins > 1 ? 'plot.pins.clearMany' : 'plot.pins.clearOne', { n: pins })}
         </button>
       )}
       <button type="button" onClick={onToggle} aria-expanded={open} data-testid="spectrum-adjust"
-        className={clsx('h-6 px-2.5 rounded-md border transition-colors whitespace-nowrap', open ? 'border-teal/60 text-teal bg-teal/10' : 'border-border text-slate-200 hover:border-teal')}>
+        className={clsx('h-6 px-2.5 rounded-md border transition-colors whitespace-nowrap', open ? 'border-teal/60 text-teal bg-teal/10' : 'border-border text-fg hover:border-teal')}>
         {open ? t('plot.sp.adjustClose') : t('plot.sp.adjust')}
       </button>
       <span className="[@media(hover:none)]:hidden"><InfoTip label={t('plot.sp.bar')} align="right">{t('plot.sp.hint')}</InfoTip></span>

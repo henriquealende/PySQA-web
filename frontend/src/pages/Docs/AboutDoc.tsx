@@ -46,7 +46,7 @@ function Timeline({ items }: { items: { when: string; what: string }[] }) {
         <li key={i} className="relative pl-6 pb-5 last:pb-0">
           <span className="absolute -left-[6px] top-1.5 w-3 h-3 rounded-full bg-teal border-2 border-dark" aria-hidden="true" />
           <p className="text-teal text-sm font-semibold">{it.when}</p>
-          <p className="text-sm text-slate-200 leading-relaxed">{it.what}</p>
+          <p className="text-sm text-fg leading-relaxed">{it.what}</p>
         </li>
       ))}
     </ol>
@@ -60,7 +60,7 @@ function AboutPt() {
   return (
     <article className="flex flex-col gap-4">
       <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold text-white">Sobre o PySQA</h1>
+        <h1 className="text-2xl font-semibold text-fg">Sobre o PySQA</h1>
         <P>Uma ferramenta de qualidade sonora que cresceu junto com uma pesquisa, e agora quer chegar a quem precisa dela.</P>
       </header>
 
@@ -101,8 +101,11 @@ function AboutPt() {
         <P>
           A <Link to="/" className="text-teal underline">página inicial</Link> mostra esses módulos em cartões, os passos de um estudo de qualidade sonora e as grandezas
           com os sons de referência para ouvir. No alto de cada página, o cabeçalho diz onde você está, quantos arquivos estão abertos e calibrados, o estado do
-          microfone e do servidor, e leva à documentação da página. Em <strong>Configurações</strong> (a engrenagem) ficam o idioma, as animações (reduzidas para quem
-          prefere menos movimento), a página que o site abre e a largura do menu; essas escolhas ficam neste navegador.
+          microfone e do servidor, e leva à documentação da página. Em <strong>Configurações</strong> (a engrenagem) ficam o idioma, o <strong>tema</strong> (claro, escuro ou o
+          mesmo do sistema do aparelho, que é o padrão; no celular, no menu ☰), as animações (reduzidas para quem prefere menos movimento), a página que o site
+          abre e a largura do menu; essas escolhas ficam neste navegador. No tema claro os gráficos têm fundo branco e as curvas mantêm o significado das cores
+          (teal = tempo, laranja = frequência, âmbar = envelope) em tons mais fundos, para ter contraste; as cores dos arquivos comparados formam outra paleta,
+          verificada para daltonismo como a do tema escuro.
         </P>
         <P>
           Na primeira vez em cada ferramenta (Pós-processamento, Lote, Análise de sistemas, Aquisição de dados, Preparação de áudios e Teste de júri),
@@ -180,7 +183,7 @@ function AboutEn() {
   return (
     <article className="flex flex-col gap-4">
       <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold text-white">About PySQA</h1>
+        <h1 className="text-2xl font-semibold text-fg">About PySQA</h1>
         <P>A sound quality tool that grew alongside a research project, and now wants to reach the people who need it.</P>
       </header>
 
@@ -221,8 +224,11 @@ function AboutEn() {
         <P>
           The <Link to="/" className="text-teal underline">home page</Link> shows these modules as cards, the steps of a sound quality study and the quantities with
           their reference sounds to play. At the top of every page, the header says where you are, how many files are open and calibrated, the state of the
-          microphone and the server, and links to the page's documentation. <strong>Settings</strong> (the gear) hold the language, the animations (reduced for
-          those who prefer less motion), the page the site opens on and the width of the menu; these choices are kept in this browser.
+          microphone and the server, and links to the page's documentation. <strong>Settings</strong> (the gear) hold the language, the <strong>theme</strong> (light, dark or
+          the device's, which is the default; on a phone, in the ☰ menu), the animations (reduced for those who prefer less motion), the page the site opens on
+          and the width of the menu; these choices are kept in this browser. In the light theme the charts have a white background and the curves keep the
+          meaning of their colours (teal = time, orange = frequency, amber = envelope) in deeper shades, for contrast; the colours of the compared files are
+          another palette, checked for colour blindness like the dark one.
         </P>
         <P>
           The first time you open each tool (Post-Processing, Batch, System Analysis, Data Acquisition, Audio Preparation and Listening test), a few

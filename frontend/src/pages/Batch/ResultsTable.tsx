@@ -46,7 +46,7 @@ export default function ResultsTable({ rows, columns, failedKeys, verdicts, sort
             {showRank && <th className="text-right px-2 py-2.5 text-muted font-semibold border-b border-border align-top" title={t('batch.rankTitle')}>#</th>}
             <th className="text-left px-3 py-2.5 text-muted font-semibold border-b border-border align-top">
               <button onClick={() => onSort('name')} aria-label={sortLabel('name', t('pp.batch.colFile'))} title={sortLabel('name', t('pp.batch.colFile'))}
-                className="inline-flex items-center gap-1 hover:text-white">{t('pp.batch.colFile')} {sortIcon('name')}</button>
+                className="inline-flex items-center gap-1 hover:text-fg">{t('pp.batch.colFile')} {sortIcon('name')}</button>
             </th>
             {columns.map(c => (
               <th key={c.key} title={ANNOYANCE_DOMAIN.includes(c.key.replace('annoyance_', '')) ? t('pp.batch.domain.' + c.key.replace('annoyance_', '')) : undefined} className={clsx(
@@ -54,13 +54,13 @@ export default function ResultsTable({ rows, columns, failedKeys, verdicts, sort
                 isJuryKey(c.key) ? 'text-orange/90' : isAnnoyanceColumn(c.key) || isModelKey(c.key) ? 'text-amber-400/80' : failedKeys.includes(c.key) ? 'text-muted/70' : 'text-muted'
               )}>
                 <button onClick={() => onSort(c.key)} aria-label={sortLabel(c.key, c.label)} title={sortLabel(c.key, c.label)}
-                  className="inline-flex items-center gap-1 hover:text-white max-w-full">
+                  className="inline-flex items-center gap-1 hover:text-fg max-w-full">
                   <span className="truncate">{c.label.split(' · ')[0]}</span>{sortIcon(c.key)}
                 </button>
                 {isMetricColumn(c.key) && rows.some(r => r.raw?.[c.key]?.n5 != null) && (
                   <select aria-label={t('pp.batch.stat.label')} title={t('pp.batch.stat.title')} value={statOf(c.key)}
                     onChange={e => setBatchStat(c.key, e.target.value as BatchStat)}
-                    className="block ml-auto mt-1 bg-field border border-border rounded px-1 py-0.5 text-[11px] text-white font-normal">
+                    className="block ml-auto mt-1 bg-field border border-border rounded px-1 py-0.5 text-[11px] text-fg font-normal">
                     {BATCH_STATS.map(s => <option key={s} value={s}>{t('pp.batch.stat.' + s)}</option>)}
                   </select>
                 )}
@@ -79,7 +79,7 @@ export default function ResultsTable({ rows, columns, failedKeys, verdicts, sort
           {rows.map((row, i) => (
             <tr key={row.audio_id} className={clsx(i % 2 === 0 ? 'bg-surface' : 'bg-dark', 'hover:bg-teal/5 transition-colors')}>
               {showRank && <td className="px-2 py-2 text-right text-muted tabular-nums border-b border-border/50">{ranks![i] ?? '—'}</td>}
-              <td className="px-3 py-2 text-white border-b border-border/50" title={row.name} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              <td className="px-3 py-2 text-fg border-b border-border/50" title={row.name} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                 {row.name.replace(AUDIO_EXT_RE, '')}
                 {row.channel && <span className="ml-1 rounded border border-border px-1 text-[11px] text-muted" data-testid="row-channel">{t('pp.ch.chip', { name: row.channel })}</span>}
                 {row.uncalibrated && <span className="ml-1 text-amber-400" title={t('pp.batch.uncalibratedTip')} aria-label={t('pp.batch.notCalibrated')}>*</span>}

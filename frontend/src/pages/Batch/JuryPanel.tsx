@@ -55,7 +55,7 @@ function Source({ onUse }: { onUse: (s: JuryScores) => void }) {
       <div className="flex flex-wrap items-end gap-2">
         <label className="flex flex-col gap-1 text-[11px] text-muted">
           {t('bj.fromTest')}
-          <select value={id} onChange={e => setId(e.target.value)} className="bg-dark border border-field rounded px-2 py-1 text-xs text-white min-w-[220px]" data-testid="bj-test">
+          <select value={id} onChange={e => setId(e.target.value)} className="bg-dark border border-field rounded px-2 py-1 text-xs text-fg min-w-[220px]" data-testid="bj-test">
             <option value="">{tests == null ? t('bj.loading') : tests.length ? t('bj.chooseTest') : t('bj.noTests')}</option>
             {tests?.map(x => <option key={x.id} value={x.id}>{x.title} · {t('jury.method.' + x.method)} · {x.stimuli}</option>)}
           </select>
@@ -73,7 +73,7 @@ function Source({ onUse }: { onUse: (s: JuryScores) => void }) {
         )}
         {loaded?.test.method === 'semantic' && (
           <select value={adjective} onChange={e => setAdjective(Number(e.target.value))} aria-label={t('bj.adjective')}
-            className="bg-dark border border-field rounded px-2 py-1 text-xs text-white">
+            className="bg-dark border border-field rounded px-2 py-1 text-xs text-fg">
             {loaded.test.adjectives.map((a, i) => <option key={i} value={i}>{a[0]} – {a[1]}</option>)}
           </select>
         )}
@@ -110,10 +110,10 @@ function Matching() {
     <div className="grid gap-x-4 gap-y-1" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))' }}>
       {files.map(f => (
         <label key={f.audio_id} className="flex items-center gap-2 text-xs text-muted min-w-0">
-          <span className="flex-1 truncate text-slate-300" title={f.name}>{f.name}</span>
+          <span className="flex-1 truncate text-fg-soft" title={f.name}>{f.name}</span>
           <select value={jury.map[f.audio_id] ?? ''} aria-label={t('bj.soundOf', { name: f.name })}
             onChange={e => setBatchJury({ ...jury, map: { ...jury.map, [f.audio_id]: e.target.value === '' ? null : Number(e.target.value) } })}
-            className={clsx('bg-dark border rounded px-1.5 py-0.5 text-xs w-36', jury.map[f.audio_id] == null ? 'border-amber/60 text-amber' : 'border-field text-white')}>
+            className={clsx('bg-dark border rounded px-1.5 py-0.5 text-xs w-36', jury.map[f.audio_id] == null ? 'border-amber/60 text-amber' : 'border-field text-fg')}>
             <option value="">{t('bj.none')}</option>
             {jury.items.map((it, i) => <option key={i} value={i}>{it.name}</option>)}
           </select>
@@ -137,14 +137,14 @@ function FitPlot({ observed, fitted, loo }: { observed: number[]; fitted: number
   return (
     <figure className="flex flex-col items-center gap-1">
       <svg viewBox={`0 0 ${S} ${S}`} className="w-64 h-64" role="img" aria-label={t('bj.plotTitle')}>
-        <rect x={m} y={8} width={S - m - 8} height={S - m - 8} fill="none" stroke="#2b3c50" />
-        <line x1={p(lo)} y1={q(lo)} x2={p(hi)} y2={q(hi)} stroke="#8ab4c9" strokeDasharray="4 3" strokeWidth={1} />
-        {observed.map((o, i) => <circle key={'l' + i} cx={p(loo[i])} cy={q(o)} r={3} fill="none" stroke="#ffa94d" strokeWidth={1.2} />)}
-        {observed.map((o, i) => <circle key={'f' + i} cx={p(fitted[i])} cy={q(o)} r={3.2} fill="#ed693b" />)}
-        <text x={m} y={S - 8} fontSize={9} fill="#8ab4c9">{fmt(lo)}</text>
-        <text x={S - 8} y={S - 8} fontSize={9} fill="#8ab4c9" textAnchor="end">{fmt(hi)}</text>
-        <text x={(S + m) / 2} y={S - 1} fontSize={10} fill="#8ab4c9" textAnchor="middle">{t('bj.predicted')}</text>
-        <text x={9} y={(S - m) / 2} fontSize={10} fill="#8ab4c9" textAnchor="middle" transform={`rotate(-90 9 ${(S - m) / 2})`}>{t('bj.observed')}</text>
+        <rect x={m} y={8} width={S - m - 8} height={S - m - 8} fill="none" stroke="rgb(var(--c-border))" />
+        <line x1={p(lo)} y1={q(lo)} x2={p(hi)} y2={q(hi)} stroke="rgb(var(--c-muted))" strokeDasharray="4 3" strokeWidth={1} />
+        {observed.map((o, i) => <circle key={'l' + i} cx={p(loo[i])} cy={q(o)} r={3} fill="none" stroke="rgb(var(--c-amber))" strokeWidth={1.2} />)}
+        {observed.map((o, i) => <circle key={'f' + i} cx={p(fitted[i])} cy={q(o)} r={3.2} fill="rgb(var(--c-orange))" />)}
+        <text x={m} y={S - 8} fontSize={9} fill="rgb(var(--c-muted))">{fmt(lo)}</text>
+        <text x={S - 8} y={S - 8} fontSize={9} fill="rgb(var(--c-muted))" textAnchor="end">{fmt(hi)}</text>
+        <text x={(S + m) / 2} y={S - 1} fontSize={10} fill="rgb(var(--c-muted))" textAnchor="middle">{t('bj.predicted')}</text>
+        <text x={9} y={(S - m) / 2} fontSize={10} fill="rgb(var(--c-muted))" textAnchor="middle" transform={`rotate(-90 9 ${(S - m) / 2})`}>{t('bj.observed')}</text>
       </svg>
       <figcaption className="text-[11px] text-muted flex gap-3">
         <span><span className="inline-block w-2 h-2 rounded-full bg-orange mr-1" />{t('bj.fit')}</span>
@@ -203,7 +203,7 @@ export default function JuryPanel({ reg, statOf }: { reg: JuryRegression; statOf
   return (
     <section className="rounded-xl border border-orange/30 bg-surface p-4 flex flex-col gap-4" aria-labelledby="bj-title" data-testid="jury-panel">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h2 id="bj-title" className="text-sm font-semibold text-white flex items-center gap-2"><ListChecks size={15} className="text-orange" aria-hidden="true" />{t('bj.title')}</h2>
+        <h2 id="bj-title" className="text-sm font-semibold text-fg flex items-center gap-2"><ListChecks size={15} className="text-orange" aria-hidden="true" />{t('bj.title')}</h2>
         <InfoTip label={t('bj.title')} testId="bj-help">{t('bj.lead')}</InfoTip>
       </div>
 
@@ -215,7 +215,7 @@ export default function JuryPanel({ reg, statOf }: { reg: JuryRegression; statOf
             {jury.listeners != null && <span className="text-muted">· {t('bj.listeners', { n: jury.listeners })}</span>}
             {!!jury.excludedFlagged && <span className="text-amber-400">· {t('bj.excluded', { n: jury.excludedFlagged })}</span>}
             <span className={clsx(unmatched ? 'text-amber' : 'text-muted')}>· {t('bj.matched', { n: files.length - unmatched, total: files.length })}</span>
-            <button type="button" onClick={() => setShowMap(s => !s)} className="text-[11px] text-muted hover:text-white underline" aria-expanded={showMap}>{t('bj.checkMatch')}</button>
+            <button type="button" onClick={() => setShowMap(s => !s)} className="text-[11px] text-muted hover:text-fg underline" aria-expanded={showMap}>{t('bj.checkMatch')}</button>
             <div className="flex-1" />
             <button type="button" onClick={() => setBatchJury(null)} className="btn btn-sm btn-ghost"><X size={13} aria-hidden="true" />{t('bj.remove')}</button>
           </div>
@@ -257,7 +257,7 @@ export default function JuryPanel({ reg, statOf }: { reg: JuryRegression; statOf
                     ['n', String(result.n)], ['R²', f(result.r2)], [t('bj.r2adj'), f(result.r2adj)],
                     ['F', result.F == null ? '—' : `${f(result.F)} (p ${formatP(result.pF!)})`], ['s', f(result.s)],
                     [t('bj.q2'), f(result.q2)], [t('bj.rmsecv'), f(result.rmseCv)],
-                  ].map(([k, v]) => <span key={k}><span className="text-muted">{k}</span> <span className="text-white tabular-nums">{v}</span></span>)}
+                  ].map(([k, v]) => <span key={k}><span className="text-muted">{k}</span> <span className="text-fg tabular-nums">{v}</span></span>)}
                 </div>
                 <div className="overflow-x-auto">
                   <table className="text-xs border-collapse min-w-[560px]">
@@ -271,7 +271,7 @@ export default function JuryPanel({ reg, statOf }: { reg: JuryRegression; statOf
                     <tbody>
                       {result.terms.map((tm, i) => (
                         <tr key={i} className={clsx(tm.p >= 0.05 && i > 0 && 'text-muted')}>
-                          <td className="px-2 py-1 text-slate-200">{i === 0 ? t('bj.intercept') : predictors[i - 1].label}</td>
+                          <td className="px-2 py-1 text-fg">{i === 0 ? t('bj.intercept') : predictors[i - 1].label}</td>
                           <td className="px-2 py-1 tabular-nums">{f(tm.coef, 4)}</td>
                           <td className="px-2 py-1 tabular-nums">{f(tm.se)}</td>
                           <td className="px-2 py-1 tabular-nums">{f(tm.t)}</td>

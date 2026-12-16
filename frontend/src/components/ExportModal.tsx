@@ -121,18 +121,18 @@ export default function ExportModal({ sessionId, audioId, audioName, onClose }: 
       <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('pp.export.title')}
         className="bg-surface border border-border rounded-xl w-[380px] max-w-[94vw] shadow-2xl outline-none" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-4 py-3 border-b border-border">
-          <span className="text-sm font-semibold text-white">{t('pp.export.title')}</span>
-          <button title={t('pp.export.close')} onClick={onClose} className="text-muted hover:text-white" aria-label={t('pp.export.close')}><X size={15} /></button>
+          <span className="text-sm font-semibold text-fg">{t('pp.export.title')}</span>
+          <button title={t('pp.export.close')} onClick={onClose} className="text-muted hover:text-fg" aria-label={t('pp.export.close')}><X size={15} /></button>
         </div>
 
         <div className="p-4 space-y-2">
-          <p className="text-xs text-muted mb-3">{t('pp.export.from')} <em className="text-white">{audioName}</em>
+          <p className="text-xs text-muted mb-3">{t('pp.export.from')} <em className="text-fg">{audioName}</em>
             {view.files.length > 1 && <span> {oneFile ? t(view.viewMode === 'orders' ? 'pp.export.ordersOnlyA' : 'pp.export.spectrogramOnlyA') : t('pp.export.withCompared', { n: view.files.length - 1 })}</span>}</p>
 
           <button onClick={handleWav} className={optionCls}>
             <FileAudio size={18} className="text-teal shrink-0" />
             <div>
-              <p className="text-xs font-semibold text-white">{t('pp.export.audio')}</p>
+              <p className="text-xs font-semibold text-fg">{t('pp.export.audio')}</p>
               <p className="text-[11px] text-muted">{t('pp.export.audioHint')}</p>
             </div>
           </button>
@@ -140,7 +140,7 @@ export default function ExportModal({ sessionId, audioId, audioName, onClose }: 
           <button onClick={() => setReport(true)} disabled={!!error} className={optionCls} data-testid="export-report">
             <FileBarChart size={18} className="text-teal shrink-0" />
             <div>
-              <p className="text-xs font-semibold text-white">{t('rep.option')}</p>
+              <p className="text-xs font-semibold text-fg">{t('rep.option')}</p>
               <p className="text-[11px] text-muted">{t('rep.optionHint')}</p>
             </div>
           </button>
@@ -165,7 +165,7 @@ export default function ExportModal({ sessionId, audioId, audioName, onClose }: 
           <button onClick={handleXlsx} disabled={!ready || busy !== null} className={optionCls}>
             {busy === 'xlsx' ? <Loader2 size={18} className="animate-spin text-teal shrink-0" /> : <SheetIcon size={18} className="text-teal shrink-0" />}
             <div>
-              <p className="text-xs font-semibold text-white">Excel (.xlsx)</p>
+              <p className="text-xs font-semibold text-fg">Excel (.xlsx)</p>
               <p className="text-[11px] text-muted">{data && data.sheets.length > 1 ? t('pp.export.allTables', { n: data.sheets.length }) : t('pp.export.theTable')}</p>
             </div>
           </button>
@@ -174,7 +174,7 @@ export default function ExportModal({ sessionId, audioId, audioName, onClose }: 
             <button onClick={handleCsv} disabled={!ready || busy !== null} className={optionCls}>
               <FileText size={18} className="text-teal shrink-0" />
               <div>
-                <p className="text-xs font-semibold text-white">CSV (.csv)</p>
+                <p className="text-xs font-semibold text-fg">CSV (.csv)</p>
                 <p className="text-[11px] text-muted">{t('pp.export.csvHint')}</p>
               </div>
             </button>
@@ -183,7 +183,7 @@ export default function ExportModal({ sessionId, audioId, audioName, onClose }: 
                 value={csvSheet}
                 onChange={(e) => setCsvSheet(e.target.value)}
                 aria-label={t('pp.export.csvPick')}
-                className="w-28 shrink-0 bg-panel border border-field rounded-lg px-2 text-xs text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal"
+                className="w-28 shrink-0 bg-panel border border-field rounded-lg px-2 text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal"
               >
                 {data.sheets.map((s) => <option key={s.name} value={s.name}>{s.name}</option>)}
               </select>
@@ -192,7 +192,7 @@ export default function ExportModal({ sessionId, audioId, audioName, onClose }: 
         </div>
 
         <div className="px-4 pb-4">
-          <button onClick={onClose} className="w-full py-1.5 text-xs text-muted hover:text-white rounded hover:bg-panel transition-colors">
+          <button onClick={onClose} className="w-full py-1.5 text-xs text-muted hover:text-fg rounded hover:bg-panel transition-colors">
             {t('pp.export.cancel')}
           </button>
         </div>

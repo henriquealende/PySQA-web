@@ -25,7 +25,7 @@ export default function WaveStatsTable({ rows, calibrated }: { rows: Row[]; cali
     <div className="px-2 shrink-0">
       <div className="flex items-center gap-1.5">
         <button onClick={() => setOpen(o => !o)} aria-expanded={open}
-          className="flex items-center gap-1 text-[11px] text-muted hover:text-white transition-colors">
+          className="flex items-center gap-1 text-[11px] text-muted hover:text-fg transition-colors">
           {open ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
           {t('plot.wstats.title')}
         </button>

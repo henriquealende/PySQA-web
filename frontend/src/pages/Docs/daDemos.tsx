@@ -13,14 +13,14 @@ const Slider = ({ label, value, min, max, step, unit, onChange }: {
     <span className="w-44 shrink-0">{tr(label)}</span>
     <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))}
       className="accent-teal flex-1 min-w-24 max-w-64" aria-label={tr(label)} />
-    <span className="text-white font-semibold tabular-nums w-24">{value} {unit}</span>
+    <span className="text-fg font-semibold tabular-nums w-24">{value} {unit}</span>
   </label>
 )
 
 const Stat = ({ title, value, hint }: { title: string; value: string; hint?: string }) => (
   <div className="rounded-lg bg-panel/60 border border-border px-3 py-2">
     <dt className="text-muted text-[12px]">{tr(title)}</dt>
-    <dd className="text-white text-sm font-semibold tabular-nums">{value}</dd>
+    <dd className="text-fg text-sm font-semibold tabular-nums">{value}</dd>
     {hint && <dd className="text-muted text-[11px] leading-snug">{tr(hint)}</dd>}
   </div>
 )
@@ -46,7 +46,7 @@ export function SamplingDemo() {
         <label className="flex items-center gap-3 text-xs text-muted">
           <span className="w-44 shrink-0">{tr('Taxa de amostragem')}</span>
           <select value={fs} onChange={(e) => setFs(Number(e.target.value))}
-            className="bg-panel border border-field rounded px-2 py-1 text-xs text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal" aria-label={tr('Taxa de amostragem')}>
+            className="bg-panel border border-field rounded px-2 py-1 text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal" aria-label={tr('Taxa de amostragem')}>
             {[8000, 16000, 44100, 48000, 96000].map((r) => <option key={r} value={r}>{r.toLocaleString(loc)} Hz</option>)}
           </select>
         </label>
@@ -197,7 +197,7 @@ export function CalibrationDemo() {
           <div className="flex gap-1.5" role="group" aria-label={tr('Nível do calibrador')}>
             {[94, 114].map((l) => (
               <button key={l} onClick={() => setLevel(l)} aria-pressed={level === l}
-                className={`px-3 py-1 rounded text-xs font-medium border transition-colors ${level === l ? 'bg-teal text-dark border-teal' : 'bg-panel border-field text-white hover:border-teal'}`}>{l} dB</button>
+                className={`px-3 py-1 rounded text-xs font-medium border transition-colors ${level === l ? 'bg-teal text-dark border-teal' : 'bg-panel border-field text-fg hover:border-teal'}`}>{l} dB</button>
             ))}
           </div>
         </label>

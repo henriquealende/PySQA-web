@@ -3,6 +3,8 @@ import { useStore } from '../store/useStore'
 import { useCompare } from '../hooks/useCompare'
 import { analysisFiles } from '../utils/fileRoles'
 import { MAX_COMPARED_FILES, FILE_COLORS, assignColors } from '../utils/compare'
+import { useTheme } from '../store/usePrefs'
+import { themeColor } from '../utils/chartTheme'
 import { useMemo } from 'react'
 import { useT } from '../i18n'
 import InfoTip from './ui/InfoTip'
@@ -20,7 +22,8 @@ export default function CompareSelect() {
   const full = compareIds.length >= MAX_COMPARED_FILES - 1
   // The colour a file would have if it were ticked now (so the dot is a preview before the click)
   const order = list.map(f => f.audio_id)
-  const colorOf = (id: string) => cmp.byId[id]?.color ?? FILE_COLORS[assignColors(order, [...cmp.ids, id])[id] ?? 0]
+  const theme = useTheme()
+  const colorOf = (id: string) => cmp.byId[id]?.color ?? themeColor(FILE_COLORS[assignColors(order, [...cmp.ids, id])[id] ?? 0], theme)
   if (!selectedId || list.length < 2) return null
 
   return (
@@ -35,7 +38,7 @@ export default function CompareSelect() {
         <div className="flex items-center gap-2 rounded border border-teal/30 bg-teal/5 px-2 py-1 text-[11px]" title={cmp.ref.name}>
           <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: cmp.ref.color }} aria-hidden="true" />
           <span className="font-semibold" style={{ color: cmp.ref.color }}>A</span>
-          <span className="min-w-0 flex-1 truncate text-slate-200">{cmp.ref.short}</span>
+          <span className="min-w-0 flex-1 truncate text-fg">{cmp.ref.short}</span>
           <span className="shrink-0 text-muted">{t('cmp.reference')}</span>
         </div>
       )}
@@ -51,7 +54,7 @@ export default function CompareSelect() {
                 <input type="checkbox" className="accent-teal" checked={on} disabled={disabled} onChange={() => toggleCompare(f.audio_id)} data-testid="compare-check" />
                 <span className="h-2.5 w-2.5 shrink-0 rounded-full border" style={on ? { background: colorOf(f.audio_id), borderColor: colorOf(f.audio_id) } : { borderColor: colorOf(f.audio_id) }} aria-hidden="true" />
                 {letter && <span className="font-semibold" style={{ color: colorOf(f.audio_id) }}>{letter}</span>}
-                <span className={clsx('min-w-0 flex-1 truncate', on ? 'text-white' : 'text-slate-300')}>{f.name.replace(AUDIO_EXT_RE, '')}</span>
+                <span className={clsx('min-w-0 flex-1 truncate', on ? 'text-fg' : 'text-fg-soft')}>{f.name.replace(AUDIO_EXT_RE, '')}</span>
               </label>
             </li>
           )

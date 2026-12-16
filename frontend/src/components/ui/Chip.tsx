@@ -4,7 +4,7 @@ import clsx from 'clsx'
 export type ChipTone = 'neutral' | 'ok' | 'fail' | 'warn' | 'accent'
 
 const TONE: Record<ChipTone, string> = {
-  neutral: 'border-border text-slate-300',
+  neutral: 'border-border text-fg-soft',
   ok: 'border-teal/50 text-teal bg-teal/10',
   fail: 'border-red-400/50 text-red-300 bg-red-500/10',
   warn: 'border-amber-400/50 text-amber-300 bg-amber-400/10',

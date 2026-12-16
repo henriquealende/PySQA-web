@@ -8,7 +8,7 @@ export default function SystemAnalysisDoc() {
   return (
     <article className="flex flex-col gap-4">
       <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold text-white">Análise de sistemas</h1>
+        <h1 className="text-2xl font-semibold text-fg">Análise de sistemas</h1>
         <P>
           A Análise de sistemas responde à pergunta: <em>“se eu empurro este sistema, como ele responde?”</em> A partir de uma medição de entrada (uma força, um
           sinal de excitação) e de uma ou mais respostas (aceleração, pressão sonora), ela calcula a <strong>função de resposta em frequência</strong> (FRF), mostra
@@ -22,7 +22,7 @@ export default function SystemAnalysisDoc() {
 
       <Section id="visao-geral" title="Visão geral">
         <P>O caminho típico:</P>
-        <ol className="text-sm text-slate-200 leading-relaxed list-decimal pl-5 flex flex-col gap-1 max-w-[72ch]">
+        <ol className="text-sm text-fg leading-relaxed list-decimal pl-5 flex flex-col gap-1 max-w-[72ch]">
           <li><strong>Carregar</strong> os registros (UFF, WAV ou CSV).</li>
           <li><strong>Indicar</strong> qual canal é a <em>entrada</em> (a excitação) e quais são as <em>saídas</em> (as respostas).</li>
           <li><strong>Escolher</strong> o estimador, o tipo de média (contínuo ou impacto) e o comprimento do bloco. O cálculo roda sozinho a cada mudança.</li>

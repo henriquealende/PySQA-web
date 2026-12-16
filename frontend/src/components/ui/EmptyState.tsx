@@ -28,11 +28,11 @@ export default function EmptyState({ title, steps, actions, note, onDrop, testId
         dragging ? 'border-teal bg-teal/10' : 'border-border bg-surface bg-gradient-to-br from-teal/10 via-surface via-45% to-orange/[0.08]', className)}>
       <div className="flex flex-col gap-2">
         <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-teal">{t('ui.startHere')}</span>
-        <h2 className="text-[22px] leading-tight font-semibold text-white">{title}</h2>
+        <h2 className="text-[22px] leading-tight font-semibold text-fg">{title}</h2>
       </div>
       <ol className="flex flex-col gap-2.5">
         {steps.map((s, i) => (
-          <li key={i} className="flex items-start gap-3 text-[14px] text-slate-300">
+          <li key={i} className="flex items-start gap-3 text-[14px] text-fg-soft">
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-teal/60 text-[11px] text-teal" aria-hidden="true">{i + 1}</span>
             <span className="pt-px">{s}</span>
           </li>

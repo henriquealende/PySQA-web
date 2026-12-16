@@ -24,18 +24,18 @@ export default function TfCursorBar({ cursors, active, onActive, onClear, files,
   const any = cursors[0] || cursors[1]
   const multi = files.length > 1
   return (
-    <div className="shrink-0 border-t border-border bg-surface/80 px-2 py-1 text-[11px] text-slate-300" data-testid="tf-cursors">
+    <div className="shrink-0 border-t border-border bg-surface/80 px-2 py-1 text-[11px] text-fg-soft" data-testid="tf-cursors">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="eyebrow">{t('tfc.title')}</span>
         {[0, 1].map((k) => (
           <button key={k} onClick={() => onActive(k as 0 | 1)} aria-pressed={active === k}
             title={t('tfc.place', { n: k + 1 })} aria-label={t('tfc.place', { n: k + 1 })}
             className={`flex items-center gap-1 rounded-full border px-2 py-0.5 ${active === k ? 'border-teal bg-teal/15' : 'border-border'}`}>
-            <span className="h-2 w-2 rounded-full" style={{ background: CURSOR_COLORS[k] }} aria-hidden="true" />
+            <span className="h-2 w-2 rounded-full ring-1 ring-field" style={{ background: CURSOR_COLORS[k] }} aria-hidden="true" />
             <span className="font-semibold">{k + 1}</span>
             {reads[k]
               ? <span className="font-mono">{fmtT(reads[k]!.t)} · {fmtF(reads[k]!.f)} · {fmtL(reads[k]!.level, unit)}</span>
-              : <span className="text-slate-500">{cursors[k] ? t('tfc.outside') : t('tfc.empty')}</span>}
+              : <span className="text-muted">{cursors[k] ? t('tfc.outside') : t('tfc.empty')}</span>}
           </button>
         ))}
         {d && (
@@ -43,17 +43,17 @@ export default function TfCursorBar({ cursors, active, onActive, onClear, files,
             Δ {sign(d.dt, 3)} s · {sign(d.df, 0)} Hz{d.octaves != null ? ` (${sign(d.octaves, 2)} ${t('tfc.oct')})` : ''} · {d.dL == null ? '—' : `${sign(d.dL, 1)} dB`}
           </span>
         )}
-        {!any && <span className="text-slate-500">{t('tfc.hint')}</span>}
+        {!any && <span className="text-muted">{t('tfc.hint')}</span>}
         <span className="ml-auto flex items-center gap-1">
           <InfoTip align="right">{t('tfc.tip')}</InfoTip>
           {any && (
-            <button onClick={onClear} title={t('tfc.clear')} aria-label={t('tfc.clear')} className="rounded p-0.5 text-muted hover:text-white"><X size={13} /></button>
+            <button onClick={onClear} title={t('tfc.clear')} aria-label={t('tfc.clear')} className="rounded p-0.5 text-muted hover:text-fg"><X size={13} /></button>
           )}
         </span>
       </div>
       {multi && any && (
         <table className="mt-1 font-mono" data-testid="tf-files">
-          <thead><tr className="text-slate-500">
+          <thead><tr className="text-muted">
             <th className="pr-3 text-left font-normal">{t('tfc.file')}</th>
             {[0, 1].map((k) => cursors[k] && <th key={k} className="pr-3 text-right font-normal">{k + 1}</th>)}
             {cursors[0] && cursors[1] && <th className="text-right font-normal">Δ 2−1</th>}
@@ -63,7 +63,7 @@ export default function TfCursorBar({ cursors, active, onActive, onClear, files,
               const r = [readAt(f.grid, cursors[0], logF), readAt(f.grid, cursors[1], logF)]
               const dd = delta(r[0], r[1])
               return (
-                <tr key={f.id} className={f.id === shownId ? 'text-slate-100' : ''}>
+                <tr key={f.id} className={f.id === shownId ? 'text-fg' : ''}>
                   <td className="pr-3"><span style={{ color: f.color }}>{f.letter}</span> <span className="inline-block max-w-[10rem] truncate align-bottom">{f.short}</span></td>
                   {[0, 1].map((k) => cursors[k] && (
                     <td key={k} className="pr-3 text-right">{f.loading ? '…' : r[k] ? fmtL(r[k]!.level, unit) : '—'}</td>

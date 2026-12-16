@@ -15,7 +15,7 @@ import { messageOf } from '../api/errors'
 const LOG_MAX = 19000
 
 const fieldCls =
-  'w-full bg-panel border border-field rounded px-2 py-1 text-xs text-white placeholder:text-muted/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal'
+  'w-full bg-panel border border-field rounded px-2 py-1 text-xs text-fg placeholder:text-muted/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal'
 
 function BugReportDialog({ onClose }: { onClose: () => void }) {
   const t = useT()
@@ -59,8 +59,8 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
       <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('bug.title')}
         className="bg-surface border border-border rounded-xl w-[420px] max-w-[94vw] shadow-2xl outline-none" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-4 py-3 border-b border-border">
-          <span className="text-sm font-semibold text-white">{t('bug.title')}</span>
-          <button title={t('bug.close')} onClick={onClose} className="text-muted hover:text-white" aria-label={t('bug.close')}><X size={15} /></button>
+          <span className="text-sm font-semibold text-fg">{t('bug.title')}</span>
+          <button title={t('bug.close')} onClick={onClose} className="text-muted hover:text-fg" aria-label={t('bug.close')}><X size={15} /></button>
         </div>
         <div className="p-4 space-y-3">
           <label className="block space-y-1">
@@ -77,23 +77,23 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
           {logText && (
             <div className="space-y-1">
               <div className="flex items-center gap-2 text-xs">
-                <label className="flex items-center gap-1.5 text-slate-200 cursor-pointer">
+                <label className="flex items-center gap-1.5 text-fg cursor-pointer">
                   <input type="checkbox" checked={attachLog} onChange={(e) => setAttachLog(e.target.checked)} data-testid="bug-attach-log" />
                   {t('bug.attachLog', { n: events.length })}
                 </label>
-                <button type="button" onClick={() => setPreview((p) => !p)} aria-expanded={preview} className="underline text-muted hover:text-white">
+                <button type="button" onClick={() => setPreview((p) => !p)} aria-expanded={preview} className="underline text-muted hover:text-fg">
                   {t(preview ? 'bug.logHide' : 'bug.logShow')}
                 </button>
               </div>
               {preview && (
-                <pre className="max-h-40 overflow-auto rounded border border-border bg-panel p-2 text-[11px] leading-snug text-slate-300 whitespace-pre-wrap [overflow-wrap:anywhere]"
+                <pre className="max-h-40 overflow-auto rounded border border-border bg-panel p-2 text-[11px] leading-snug text-fg-soft whitespace-pre-wrap [overflow-wrap:anywhere]"
                   data-testid="bug-log-preview">{logText}</pre>
               )}
             </div>
           )}
           {error && <p className="text-[11px] text-red-400" role="alert">{error}</p>}
           <div className="flex justify-end gap-2">
-            <button onClick={onClose} className="px-3 py-1 text-xs text-muted hover:text-white border border-border rounded transition-colors">{t('bug.cancel')}</button>
+            <button onClick={onClose} className="px-3 py-1 text-xs text-muted hover:text-fg border border-border rounded transition-colors">{t('bug.cancel')}</button>
             <button onClick={submit} disabled={busy}
               className="btn btn-primary btn-sm">
               {busy && <Loader2 size={12} className="animate-spin" />}{t('bug.send')}
@@ -112,7 +112,7 @@ export default function BugReportButton() {
   return (
     <div className="mt-auto pt-3 border-t border-border">
       <button onClick={() => setOpen(true)}
-        className="flex w-full items-center justify-center gap-1.5 px-3 py-1.5 text-xs text-muted hover:text-white border border-border rounded hover:bg-panel transition-colors">
+        className="flex w-full items-center justify-center gap-1.5 px-3 py-1.5 text-xs text-muted hover:text-fg border border-border rounded hover:bg-panel transition-colors">
         <Bug size={13} aria-hidden="true" />{t('bug.button')}
       </button>
       {open && <BugReportDialog onClose={() => setOpen(false)} />}

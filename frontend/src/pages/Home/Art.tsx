@@ -6,7 +6,7 @@
 import type { ReactElement } from 'react'
 import type { ArtKind } from './content'
 
-const TEAL = '#50b89e', ORANGE = '#ed693b', AMBER = '#ffa94d', GRID = '#2b3c50', MUTED = '#8ab4c9'
+const TEAL = 'rgb(var(--c-teal))', ORANGE = 'rgb(var(--c-orange))', AMBER = 'rgb(var(--c-amber))', GRID = 'rgb(var(--c-border))', MUTED = 'rgb(var(--c-muted))'
 
 /** A decaying, slightly irregular waveform as an SVG path. */
 function wave(x0: number, x1: number, y: number, amp: number, cycles: number, seed = 1): string {
@@ -80,9 +80,9 @@ function Batch() {
     <g>
       {rows.map((v, i) => (
         <g key={i} transform={`translate(18 ${22 + i * 28})`}>
-          <rect width={62} height={18} rx={3} fill="#1c2a38" stroke={GRID} />
+          <rect width={62} height={18} rx={3} fill="rgb(var(--c-panel))" stroke={GRID} />
           <rect x={6} y={7} width={36 - i * 4} height={4} rx={2} fill={MUTED} opacity={0.6} />
-          <rect x={72} width={210} height={18} rx={3} fill="#1c2a38" />
+          <rect x={72} width={210} height={18} rx={3} fill="rgb(var(--c-panel))" />
           <rect x={72} width={210 * v} height={18} rx={3} fill={v > 0.8 ? ORANGE : v > 0.5 ? AMBER : TEAL} opacity={0.85}
             className="home-grow" style={{ animationDelay: `${i * 0.12}s` }} />
         </g>
@@ -134,13 +134,13 @@ function Jury() {
     <g>
       {(['A', 'B'] as const).map((l, i) => (
         <g key={l} transform={`translate(${46 + i * 124} 34)`}>
-          <rect width={104} height={70} rx={10} fill="#1c2a38" stroke={i === 0 ? AMBER : GRID} strokeWidth={i === 0 ? 2 : 1} className={i === 0 ? 'home-pick' : undefined} />
+          <rect width={104} height={70} rx={10} fill="rgb(var(--c-panel))" stroke={i === 0 ? AMBER : GRID} strokeWidth={i === 0 ? 2 : 1} className={i === 0 ? 'home-pick' : undefined} />
           <text x={52} y={46} textAnchor="middle" fontSize={30} fontWeight={700} fill={i === 0 ? AMBER : MUTED}>{l}</text>
         </g>
       ))}
       <g transform="translate(46 124)">
         {Array.from({ length: 11 }, (_, i) => (
-          <rect key={i} x={i * 21} y={0} width={18} height={18} rx={3} fill={i === 7 ? AMBER : '#1c2a38'} stroke={GRID} />
+          <rect key={i} x={i * 21} y={0} width={18} height={18} rx={3} fill={i === 7 ? AMBER : 'rgb(var(--c-panel))'} stroke={GRID} />
         ))}
       </g>
     </g>
@@ -150,10 +150,10 @@ function Jury() {
 function Docs() {
   return (
     <g>
-      <rect x={34} y={18} width={110} height={142} rx={4} fill="#1c2a38" stroke={GRID} />
+      <rect x={34} y={18} width={110} height={142} rx={4} fill="rgb(var(--c-panel))" stroke={GRID} />
       {Array.from({ length: 9 }, (_, i) => <rect key={i} x={46} y={34 + i * 13} width={i % 3 === 0 ? 60 : 86} height={4} rx={2} fill={i % 3 === 0 ? TEAL : MUTED} opacity={i % 3 === 0 ? 0.9 : 0.45} />)}
       <g transform="translate(166 30)">
-        <rect width={124} height={84} rx={4} fill="#1c2a38" stroke={GRID} />
+        <rect width={124} height={84} rx={4} fill="rgb(var(--c-panel))" stroke={GRID} />
         <path d={wave(8, 116, 42, 26, 5, 1.2)} fill="none" stroke={TEAL} strokeWidth={1.4} className="home-draw" />
       </g>
       <text x={228} y={146} textAnchor="middle" fontSize={15} fill={MUTED} fontStyle="italic">N = Σ N′(z)·Δz</text>
@@ -169,9 +169,9 @@ function Roadmap() {
       <line x1={36} x2={36 + 63.5 * 3.5} y1={90} y2={90} stroke={TEAL} strokeWidth={3} strokeLinecap="round" className="home-grow-x" />
       {phases.map((d, i) => (
         <g key={i} transform={`translate(${36 + i * 63.5} 90)`}>
-          <circle r={11} fill={d === 1 ? TEAL : d > 0 ? AMBER : '#1c2a38'} stroke={d > 0 ? 'none' : GRID} strokeWidth={2}
+          <circle r={11} fill={d === 1 ? TEAL : d > 0 ? AMBER : 'rgb(var(--c-panel))'} stroke={d > 0 ? 'none' : GRID} strokeWidth={2}
             className={d > 0 && d < 1 ? 'home-pulse' : undefined} />
-          <rect x={-22} y={i % 2 ? 22 : -44} width={44} height={20} rx={4} fill="#1c2a38" stroke={GRID} />
+          <rect x={-22} y={i % 2 ? 22 : -44} width={44} height={20} rx={4} fill="rgb(var(--c-panel))" stroke={GRID} />
         </g>
       ))}
     </g>

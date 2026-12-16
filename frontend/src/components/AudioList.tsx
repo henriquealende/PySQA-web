@@ -43,7 +43,7 @@ export default function AudioList({ files, selectedId, onSelect, onRemove, onEdi
           >
             {/* Name */}
             <span
-              className={clsx('text-xs font-semibold truncate pr-12', active ? 'text-white' : 'text-slate-200')}
+              className={clsx('text-xs font-semibold truncate pr-12', active ? 'text-fg' : 'text-fg')}
               title={f.name}
             >
               {f.name.replace(AUDIO_EXT_RE, '')}

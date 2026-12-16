@@ -4,7 +4,7 @@ export default function AuralizationDoc() {
   return (
     <article className="flex flex-col gap-4">
       <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold text-white">Preparação de áudios</h1>
+        <h1 className="text-2xl font-semibold text-fg">Preparação de áudios</h1>
         <P>
           Esta página prepara um som para um teste de escuta. Você envia uma gravação, escolhe de que direção ela deve parecer vir e ouve o resultado no
           fone de ouvido. O arquivo final é estéreo e pode ser analisado no Pós-processamento como qualquer outro.
@@ -17,7 +17,7 @@ export default function AuralizationDoc() {
 
       <Section id="visao-geral" title="Visão geral">
         <P>A página segue <strong>três passos</strong>, indicados no topo. Cada passo marcado como feito pode ser reaberto com um clique.</P>
-        <ol className="text-sm text-slate-200 leading-relaxed list-decimal pl-5 flex flex-col gap-1 max-w-[72ch]">
+        <ol className="text-sm text-fg leading-relaxed list-decimal pl-5 flex flex-col gap-1 max-w-[72ch]">
           <li><strong>Áudio:</strong> envie um WAV na caixa de arrastar e soltar e selecione-o em <K>Som de origem</K>. Enquanto não há áudio, a página só mostra essa caixa.</li>
           <li><strong>Cenário:</strong> escolha cozinha, sala de estar, cabine de carro ou de avião para começar de um ponto realista, ou <K>Sem cenário</K> para partir do zero. <K>Construir minha sala</K> abre o Auralize Salas.</li>
           <li><strong>Ouvir e gerar:</strong> a barra fixa no rodapé toca o resultado, alterna entre <K>Processado</K> e <K>Original</K> sem perder o ponto da reprodução e tem o botão <K>Gerar arquivo estéreo</K>. Ele processa o arquivo inteiro e o coloca na sua lista; depois, <K>Abrir no Pós-processamento</K> ou <K>Baixar WAV</K>.</li>
@@ -45,7 +45,7 @@ export default function AuralizationDoc() {
           seguem sempre a convenção acima.
         </Callout>
 
-        <h3 className="text-base font-semibold text-white mt-2">O modelo de cabeça esférica</h3>
+        <h3 className="text-base font-semibold text-fg mt-2">O modelo de cabeça esférica</h3>
         <P>
           É o conjunto que já vem com o PySQA, para você experimentar sem baixar nada. Ele combina o atraso de Woodworth <Cite ids={['woodworth1954']} /> com o
           filtro de sombra da cabeça de Brown e Duda <Cite ids={['brown1998']} />. É um modelo didático: <strong>não tem orelha externa</strong>, então não
@@ -65,7 +65,7 @@ export default function AuralizationDoc() {
           ]}
         />
 
-        <h3 className="text-base font-semibold text-white mt-2">HRTFs medidas (arquivos SOFA)</h3>
+        <h3 className="text-base font-semibold text-fg mt-2">HRTFs medidas (arquivos SOFA)</h3>
         <P>
           Conjuntos medidos em pessoas ou em manequins são mais realistas. O PySQA lê arquivos do tipo <K>SimpleFreeFieldHRIR</K> (duas orelhas) e usa a
           <strong> direção medida mais próxima</strong> da que você pediu, sem interpolar; se ela estiver longe, o resultado avisa qual direção foi usada.
@@ -123,7 +123,7 @@ export default function AuralizationDoc() {
         <P><strong>Nível:</strong> a sala não deixa o som mais alto. O PySQA escala o filtro para que a energia total seja a mesma da cabeça sozinha, de modo que o
           ambiente só redistribui a energia entre o som direto e a reverberação. O controle <K>Reverberação</K> (−30 a +10 dB) muda só o que vem depois do som direto.</P>
 
-        <h3 className="text-base font-semibold text-white mt-2">Parâmetros acústicos da resposta</h3>
+        <h3 className="text-base font-semibold text-fg mt-2">Parâmetros acústicos da resposta</h3>
         <P>
           Ao enviar o arquivo, o PySQA calcula, pela norma ISO 3382 <Cite ids={['iso33821', 'iso33822']} />, os parâmetros abaixo, a partir da curva de decaimento de
           energia de Schroeder <Cite ids={['schroeder1965']} />. A contagem começa no pico da resposta (o som direto) e o ruído de fundo é estimado no final do
@@ -155,7 +155,7 @@ export default function AuralizationDoc() {
           Um número muito diferente entre T20 e T30 também avisa que o decaimento não é uma reta, o que é comum em salas pequenas.
         </P>
 
-        <h3 className="text-base font-semibold text-white mt-2">Onde achar respostas de sala de uso livre</h3>
+        <h3 className="text-base font-semibold text-fg mt-2">Onde achar respostas de sala de uso livre</h3>
         <Table
           head={['Conjunto', 'Licença', 'Observação']}
           widths={['32%', '24%', '44%']}
@@ -194,7 +194,7 @@ export default function AuralizationDoc() {
           resposta ao impulso medida (seção Ambiente).
         </Callout>
 
-        <h3 className="text-base font-semibold text-white mt-2">Como a sala sintética é feita</h3>
+        <h3 className="text-base font-semibold text-fg mt-2">Como a sala sintética é feita</h3>
         <P>
           O PySQA gera uma resposta com um impulso (o som direto, no instante que o som leva para percorrer a distância) seguido de uma cauda de ruído que decai
           com o tempo de reverberação de cada banda de oitava. A força da cauda em relação ao som direto vem da distância crítica <Cite ids={['kuttruff2009']} />,
@@ -217,7 +217,7 @@ export default function AuralizationDoc() {
           ao bloco HRTF atenuaria o som direto duas vezes.
         </P>
 
-        <h3 className="text-base font-semibold text-white mt-2">Ruído de fundo</h3>
+        <h3 className="text-base font-semibold text-fg mt-2">Ruído de fundo</h3>
         <P>
           O bloco <K>Ruído de fundo</K> soma um ruído contínuo, <strong>diferente em cada orelha</strong>, com a relação sinal-ruído (SNR) escolhida. A
           cor do ruído define o espectro:
@@ -269,7 +269,7 @@ export default function AuralizationDoc() {
           O PySQA aceita CSV ou TXT com cabeçalho opcional, separado por vírgula, ponto e vírgula (com vírgula decimal) ou tabulação, cobrindo ao menos 200 Hz a 8 kHz. Se houver
           várias colunas, usa a chamada <K>raw</K> e, na falta dela, a <K>smoothed</K>. O arquivo precisa ter entre 8 e 20 000 linhas.
         </P>
-        <h3 className="text-base font-semibold text-white mt-2">Biblioteca embutida (SBAF)</h3>
+        <h3 className="text-base font-semibold text-fg mt-2">Biblioteca embutida (SBAF)</h3>
         <P>
           O PySQA traz <strong>100 modelos de fone</strong> (122 entradas, uma por acoplador de medição) da base do SBAF <Cite ids={['sbaf']} />, publicada com licença CC BY 4.0. Escolha um
           em <K>Arquivo</K> (use o campo de filtro para achar a marca ou o modelo); a atribuição aparece na tela. Os arquivos são os originais, sem alteração, e ficam na pasta

@@ -8,7 +8,7 @@ export default function SystemAnalysisDocEn() {
   return (
     <article className="flex flex-col gap-4">
       <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold text-white">System Analysis</h1>
+        <h1 className="text-2xl font-semibold text-fg">System Analysis</h1>
         <P>
           System Analysis answers the question: <em>“if I push this system, how does it respond?”</em> From a measured input (a force, an excitation
           signal) and one or more responses (acceleration, sound pressure), it computes the <strong>frequency response function</strong> (FRF), shows
@@ -22,7 +22,7 @@ export default function SystemAnalysisDocEn() {
 
       <Section id="visao-geral" title="Overview">
         <P>The typical workflow:</P>
-        <ol className="text-sm text-slate-200 leading-relaxed list-decimal pl-5 flex flex-col gap-1 max-w-[72ch]">
+        <ol className="text-sm text-fg leading-relaxed list-decimal pl-5 flex flex-col gap-1 max-w-[72ch]">
           <li><strong>Load</strong> the records (UFF, WAV or CSV).</li>
           <li><strong>Indicate</strong> which channel is the <em>input</em> (the excitation) and which are the <em>outputs</em> (the responses).</li>
           <li><strong>Choose</strong> the estimator, the averaging type (continuous or impact) and the block length. The calculation runs by itself at every change.</li>

@@ -13,7 +13,7 @@ import { reportRejectedFiles } from '../api/errors'
 import { useBusyWhile } from '../store/useBusy'
 import { messageOf } from '../api/errors'
 
-const inputCls = 'w-full min-w-0 bg-panel border border-field rounded px-2 py-0.5 text-xs text-white placeholder:text-muted/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal'
+const inputCls = 'w-full min-w-0 bg-panel border border-field rounded px-2 py-0.5 text-xs text-fg placeholder:text-muted/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal'
 const num = (s: string) => { const v = parseFloat(s.replace(',', '.')); return Number.isFinite(v) ? v : NaN }
 const sens3 = (v: number) => String(Number(v.toPrecision(4)))
 
@@ -154,7 +154,7 @@ export default function CalibrationSection({ onUpload }: { onUpload: (files: Fil
       <p className="text-[11px] leading-snug text-muted">{t('pp.page.calHelp')}</p>
 
       <details className="rounded border border-border bg-panel/40 px-2 py-1.5 group" data-testid="cal-calibrator">
-        <summary className="cursor-pointer text-[11px] font-semibold text-slate-200 select-none">{t('pp.cal.fromCal')}</summary>
+        <summary className="cursor-pointer text-[11px] font-semibold text-fg select-none">{t('pp.cal.fromCal')}</summary>
         <div className="mt-2 space-y-2">
           <p className="text-[11px] leading-snug text-muted">{t('pp.cal.fromCalHelp')}</p>
           <div className="space-y-0.5">
@@ -183,7 +183,7 @@ export default function CalibrationSection({ onUpload }: { onUpload: (files: Fil
                 {calibrators.map(f => (
                   <li key={f.audio_id} className="flex items-center gap-1.5 rounded border border-border bg-panel px-2 py-1 text-[11px]">
                     <button onClick={() => { setSrc(f.audio_id); setMeas(null) }} aria-pressed={srcId === f.audio_id} title={f.name}
-                      className={`min-w-0 flex-1 truncate text-left ${srcId === f.audio_id ? 'text-teal' : 'text-slate-200 hover:text-white'}`}>
+                      className={`min-w-0 flex-1 truncate text-left ${srcId === f.audio_id ? 'text-teal' : 'text-fg hover:text-fg'}`}>
                       {f.name.replace(AUDIO_EXT_RE, '')}
                     </button>
                     <span className="shrink-0 text-muted tabular-nums">{f.duration_s.toFixed(1)} s</span>

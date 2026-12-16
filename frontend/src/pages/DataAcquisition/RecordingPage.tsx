@@ -33,6 +33,11 @@ import { handoffCalibration } from '../../utils/handoff'
 import { canAskMic, contextOptions, isAppleMobile, micErrorKey } from '../../utils/micAccess'
 import { logEvent } from '../../store/useEventLog'
 import { messageOf } from '../../api/errors'
+import { usePrefs, useTheme } from '../../store/usePrefs'
+import { themeColor } from '../../utils/chartTheme'
+
+/** canvas colours are written for the dark theme; read at every draw so a theme switch shows on the next frame (#56) */
+const cc = (c: string) => themeColor(c, usePrefs.getState().resolved)
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -82,6 +87,7 @@ const dbToLinear = (db: number) => Math.pow(10, db/20)
 // ── VU Meter — with peak-hold and decay ───────────────────────────────────────
 
 function VUMeter({ analyser, onClip, height = 64 }: { analyser: AnalyserNode|null; onClip:()=>void; height?: number }) {
+  const theme = useTheme()   // redraw on a theme switch (#56)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const rafRef    = useRef<number>(0)
 
@@ -136,30 +142,30 @@ function VUMeter({ analyser, onClip, height = 64 }: { analyser: AnalyserNode|nul
 
       // Background
       const BAR_Y = Math.max(12, ch * 0.2), BAR_H = Math.max(14, ch * 0.4)
-      ctx.fillStyle = '#0f1923'; ctx.fillRect(0, 0, cw, ch)
-      ctx.fillStyle = '#1c2a38'; ctx.beginPath()
+      ctx.fillStyle = cc('#0f1923'); ctx.fillRect(0, 0, cw, ch)
+      ctx.fillStyle = cc('#1c2a38'); ctx.beginPath()
       ;(ctx as any).roundRect(0, BAR_Y, cw, BAR_H, 3); ctx.fill()
 
       // Colour gradient bar (RMS level)
       const rmsX = toX(rmsDb) / dpr
       if (rmsX > 0) {
         const grad = ctx.createLinearGradient(0, 0, cw, 0)
-        grad.addColorStop(0,    '#50b89e')
-        grad.addColorStop(0.72, '#ffa94d')
-        grad.addColorStop(1,    '#ed693b')
+        grad.addColorStop(0,    cc('#50b89e'))
+        grad.addColorStop(0.72, cc('#ffa94d'))
+        grad.addColorStop(1,    cc('#ed693b'))
         ctx.fillStyle = grad; ctx.beginPath()
         ;(ctx as any).roundRect(0, BAR_Y, rmsX, BAR_H, 3); ctx.fill()
       }
 
       // Instant-peak line
       const pkX = toX(peakDb) / dpr
-      ctx.fillStyle = peakDb > -3 ? '#ed693b' : 'rgba(255,255,255,0.85)'
+      ctx.fillStyle = peakDb > -3 ? cc('#ed693b') : cc('rgba(255,255,255,0.85)')
       ctx.fillRect(pkX - 1, BAR_Y - 1, 2, BAR_H + 2)
 
       // Peak-hold line
       const phDb = 20 * Math.log10(Math.max(peakHold, 1e-9))
       const phX  = toX(phDb) / dpr
-      ctx.fillStyle = '#fbbf24'
+      ctx.fillStyle = cc('#fbbf24')
       ctx.fillRect(phX - 1, BAR_Y - 1, 2, BAR_H + 2)
 
       // Tick marks + labels below bar
@@ -168,16 +174,16 @@ function VUMeter({ analyser, onClip, height = 64 }: { analyser: AnalyserNode|nul
       ctx.textAlign = 'center'
       for (const db of TICKS) {
         const tx = toX(db) / dpr
-        ctx.strokeStyle = '#6f8fa8'; ctx.lineWidth = 0.75
+        ctx.strokeStyle = cc('#6f8fa8'); ctx.lineWidth = 0.75
         ctx.beginPath(); ctx.moveTo(tx, BAR_Y + BAR_H + 1); ctx.lineTo(tx, BAR_Y + BAR_H + 5); ctx.stroke()
         if (db === 0 || db % 12 === 0 || db === -3 || db === -6) {
-          ctx.fillStyle = db >= -3 ? '#ed693b' : '#5a7a94'
+          ctx.fillStyle = db >= -3 ? cc('#ed693b') : cc('#5a7a94')
           ctx.fillText(db === 0 ? '0' : `${db}`, tx, LABEL_Y)
         }
       }
 
       // dBFS readout (right-aligned, top of bar)
-      ctx.textAlign = 'right'; ctx.fillStyle = peakDb > -3 ? '#ed693b' : '#8ab4c9'
+      ctx.textAlign = 'right'; ctx.fillStyle = peakDb > -3 ? cc('#ed693b') : cc('#8ab4c9')
       ctx.font = `bold ${Math.round(10 * dpr) / dpr}px Inter,ui-sans-serif,sans-serif`
       ctx.fillText(`${peakDb.toFixed(1)} dBFS`, cw - 4, BAR_Y - 3)
 
@@ -185,7 +191,7 @@ function VUMeter({ analyser, onClip, height = 64 }: { analyser: AnalyserNode|nul
     }
     draw()
     return () => { ro.disconnect(); cancelAnimationFrame(rafRef.current) }
-  }, [analyser, onClip])
+  }, [analyser, onClip, theme])
 
   return (
     <canvas ref={canvasRef} style={{ display: 'block', width: '100%', height: `${height}px` }} />
@@ -204,6 +210,7 @@ interface LiveWaveformProps {
 }
 
 function LiveWaveform({ bufRef, posRef, sampleRate, windowSec = 3, idleMessage }: LiveWaveformProps) {
+  const theme = useTheme()   // redraw on a theme switch (#56)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const rafRef    = useRef<number>(0)
 
@@ -237,30 +244,30 @@ function LiveWaveform({ bufRef, posRef, sampleRate, windowSec = 3, idleMessage }
       ctx.save(); ctx.scale(dpr, dpr)
       const cw = W / dpr, ch = H / dpr, midY = ch / 2
 
-      ctx.fillStyle = '#0f1923'; ctx.fillRect(0, 0, cw, ch)
+      ctx.fillStyle = cc('#0f1923'); ctx.fillRect(0, 0, cw, ch)
 
       // Grid lines
-      ctx.strokeStyle = '#1e2f40'; ctx.lineWidth = 0.5
+      ctx.strokeStyle = cc('#1e2f40'); ctx.lineWidth = 0.5
       ctx.beginPath(); ctx.moveTo(0, midY); ctx.lineTo(cw, midY); ctx.stroke()
       const y6 = midY - dbToLinear(-6) * midY * 0.9
-      ctx.strokeStyle = '#172535'
+      ctx.strokeStyle = cc('#172535')
       ctx.beginPath(); ctx.moveTo(0, y6);       ctx.lineTo(cw, y6);       ctx.stroke()
       ctx.beginPath(); ctx.moveTo(0, ch - y6);  ctx.lineTo(cw, ch - y6);  ctx.stroke()
 
       // dB labels on left
-      ctx.fillStyle = '#6f8fa8'; ctx.font = `9px Inter,ui-sans-serif,sans-serif`; ctx.textAlign = 'left'
+      ctx.fillStyle = cc('#6f8fa8'); ctx.font = `9px Inter,ui-sans-serif,sans-serif`; ctx.textAlign = 'left'
       ctx.fillText('0 dBFS', 3, midY - 3)
       ctx.fillText('-6', 3, y6 - 3)
 
       if (idleMessage) {
-        ctx.fillStyle = '#6b8aa3'; ctx.font = '12px Inter,ui-sans-serif,sans-serif'; ctx.textAlign = 'center'
+        ctx.fillStyle = cc('#6b8aa3'); ctx.font = '12px Inter,ui-sans-serif,sans-serif'; ctx.textAlign = 'center'
         ctx.fillText(idleMessage, cw / 2, midY + 4)
         ctx.restore(); return
       }
       if (displayLen < 2) { ctx.restore(); return }
 
       // Waveform: min/max per pixel column, so short peaks and clipping stay visible
-      ctx.strokeStyle = '#50b89e'; ctx.lineWidth = 1; ctx.beginPath()
+      ctx.strokeStyle = cc('#50b89e'); ctx.lineWidth = 1; ctx.beginPath()
       const start = pos - displayLen
       const clipX: number[] = []
       for (let i = 0; i < cw; i++) {
@@ -277,14 +284,14 @@ function LiveWaveform({ bufRef, posRef, sampleRate, windowSec = 3, idleMessage }
         if (hi >= 0.999 || lo <= -0.999) clipX.push(i + 0.5)
       }
       ctx.stroke()
-      ctx.strokeStyle = '#ed693b'; ctx.beginPath()
+      ctx.strokeStyle = cc('#ed693b'); ctx.beginPath()
       for (const x of clipX) { ctx.moveTo(x, 0); ctx.lineTo(x, ch) }
       ctx.stroke()
       ctx.restore()
     }
     draw()
     return () => { ro.disconnect(); cancelAnimationFrame(rafRef.current) }
-  }, [bufRef, posRef, sampleRate, windowSec, idleMessage])
+  }, [bufRef, posRef, sampleRate, windowSec, idleMessage, theme])
 
   return (
     <canvas ref={canvasRef}
@@ -304,6 +311,7 @@ function LiveSpectrum({ analyser, sampleRate, thresholdDb, showThreshold, avgMod
   analyser: AnalyserNode|null; sampleRate: number; idleMessage?: string
   thresholdDb?: number; showThreshold?: boolean; avgMode?: boolean
 }) {
+  const theme = useTheme()   // redraw on a theme switch (#56)
   const t = useT()
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const rafRef    = useRef<number>(0)
@@ -333,24 +341,24 @@ function LiveSpectrum({ analyser, sampleRate, thresholdDb, showThreshold, avgMod
         ctx.save(); ctx.scale(dpr, dpr)
         const cw = W / dpr, ch = H / dpr
         const fmax = sampleRate / 2
-        ctx.fillStyle = '#0f1923'; ctx.fillRect(0, 0, cw, ch)
+        ctx.fillStyle = cc('#0f1923'); ctx.fillRect(0, 0, cw, ch)
         ctx.font = '9px Inter,ui-sans-serif,sans-serif'
         for (let db = DB_MIN; db <= DB_MAX; db += 10) {
           const y = ch - ((db - DB_MIN) / (DB_MAX - DB_MIN)) * ch
-          ctx.strokeStyle = '#1e2f40'; ctx.lineWidth = 0.5
+          ctx.strokeStyle = cc('#1e2f40'); ctx.lineWidth = 0.5
           ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cw, y); ctx.stroke()
-          if (db !== DB_MIN) { ctx.fillStyle = '#6f8fa8'; ctx.textAlign = 'left'; ctx.fillText(`${db}`, 3, y - 2) }
+          if (db !== DB_MIN) { ctx.fillStyle = cc('#6f8fa8'); ctx.textAlign = 'left'; ctx.fillText(`${db}`, 3, y - 2) }
         }
         for (const f of FREQ_LINES) {
           if (f < 20 || f > fmax) continue
           const x = (Math.log10(f / 20) / Math.log10(fmax / 20)) * cw
-          ctx.strokeStyle = '#1e2f40'; ctx.lineWidth = 0.5
+          ctx.strokeStyle = cc('#1e2f40'); ctx.lineWidth = 0.5
           ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, ch); ctx.stroke()
-          ctx.fillStyle = '#6f8fa8'; ctx.textAlign = 'center'
+          ctx.fillStyle = cc('#6f8fa8'); ctx.textAlign = 'center'
           ctx.fillText(f >= 1000 ? `${f / 1000}k` : `${f}`, x, ch - 3)
         }
         if (idleMessage) {
-          ctx.fillStyle = '#6b8aa3'; ctx.font = '12px Inter,ui-sans-serif,sans-serif'; ctx.textAlign = 'center'
+          ctx.fillStyle = cc('#6b8aa3'); ctx.font = '12px Inter,ui-sans-serif,sans-serif'; ctx.textAlign = 'center'
           ctx.fillText(idleMessage, cw / 2, ch / 2)
         }
         ctx.restore()
@@ -395,15 +403,15 @@ function LiveSpectrum({ analyser, sampleRate, thresholdDb, showThreshold, avgMod
       ctx.save(); ctx.scale(dpr, dpr)
       const cw = W / dpr, ch = H / dpr
 
-      ctx.fillStyle = '#0f1923'; ctx.fillRect(0, 0, cw, ch)
+      ctx.fillStyle = cc('#0f1923'); ctx.fillRect(0, 0, cw, ch)
 
       // Horizontal dB grid
       for (let db = DB_MIN; db <= DB_MAX; db += 10) {
         const y = dbToY(db, ch)
-        ctx.strokeStyle = '#1e2f40'; ctx.lineWidth = 0.5
+        ctx.strokeStyle = cc('#1e2f40'); ctx.lineWidth = 0.5
         ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cw, y); ctx.stroke()
         if (db !== DB_MIN) {
-          ctx.fillStyle = '#6f8fa8'; ctx.font = '9px Inter,ui-sans-serif,sans-serif'
+          ctx.fillStyle = cc('#6f8fa8'); ctx.font = '9px Inter,ui-sans-serif,sans-serif'
           ctx.textAlign = 'left'; ctx.fillText(`${db}`, 3, y - 2)
         }
       }
@@ -412,28 +420,28 @@ function LiveSpectrum({ analyser, sampleRate, thresholdDb, showThreshold, avgMod
       for (const f of FREQ_LINES) {
         if (f < FMIN || f > FMAX) continue
         const x = freqToX(f, cw)
-        ctx.strokeStyle = '#1e2f40'; ctx.lineWidth = 0.5
+        ctx.strokeStyle = cc('#1e2f40'); ctx.lineWidth = 0.5
         ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, ch); ctx.stroke()
-        ctx.fillStyle = '#6f8fa8'; ctx.font = '9px Inter,ui-sans-serif,sans-serif'; ctx.textAlign = 'center'
+        ctx.fillStyle = cc('#6f8fa8'); ctx.font = '9px Inter,ui-sans-serif,sans-serif'; ctx.textAlign = 'center'
         ctx.fillText(f >= 1000 ? `${f / 1000}k` : `${f}`, x, ch - 3)
       }
 
       // Trigger threshold
       if (showThreshold && thresholdDb !== undefined) {
         const ty = dbToY(thresholdDb, ch)
-        ctx.strokeStyle = '#fbbf2480'; ctx.lineWidth = 1; ctx.setLineDash([5, 4])
+        ctx.strokeStyle = cc('#fbbf2480'); ctx.lineWidth = 1; ctx.setLineDash([5, 4])
         ctx.beginPath(); ctx.moveTo(0, ty); ctx.lineTo(cw, ty); ctx.stroke()
         ctx.setLineDash([])
-        ctx.fillStyle = '#fbbf24'; ctx.font = '9px Inter,ui-sans-serif,sans-serif'; ctx.textAlign = 'right'
+        ctx.fillStyle = cc('#fbbf24'); ctx.font = '9px Inter,ui-sans-serif,sans-serif'; ctx.textAlign = 'right'
         ctx.fillText(t('rec.canvas.trig', { db: thresholdDb }), cw - 4, ty - 3)
       }
 
       // Spectrum fill
       const binHz = nyq / dispBuf.length
       const grad  = ctx.createLinearGradient(0, 0, 0, ch)
-      grad.addColorStop(0,    '#50b89e')
-      grad.addColorStop(0.55, '#50b89e66')
-      grad.addColorStop(1,    '#50b89e11')
+      grad.addColorStop(0,    cc('#50b89e'))
+      grad.addColorStop(0.55, cc('#50b89e66'))
+      grad.addColorStop(1,    cc('#50b89e11'))
       ctx.fillStyle = grad; ctx.beginPath(); ctx.moveTo(0, ch)
       let firstFill = true
       for (let i = 1; i < dispBuf.length; i++) {
@@ -444,7 +452,7 @@ function LiveSpectrum({ analyser, sampleRate, thresholdDb, showThreshold, avgMod
       ctx.lineTo(cw, ch); ctx.closePath(); ctx.fill()
 
       // Spectrum line
-      ctx.strokeStyle = '#50b89e'; ctx.lineWidth = 1.5; ctx.beginPath()
+      ctx.strokeStyle = cc('#50b89e'); ctx.lineWidth = 1.5; ctx.beginPath()
       let first = true
       for (let i = 1; i < dispBuf.length; i++) {
         const f = i * binHz; if (f < FMIN || f > FMAX) continue
@@ -455,7 +463,7 @@ function LiveSpectrum({ analyser, sampleRate, thresholdDb, showThreshold, avgMod
 
       // Avg counter label
       if (avgMode && fftCount > 0) {
-        ctx.fillStyle = '#50b89e99'; ctx.font = '9px Inter,ui-sans-serif,sans-serif'; ctx.textAlign = 'left'
+        ctx.fillStyle = cc('#50b89e99'); ctx.font = '9px Inter,ui-sans-serif,sans-serif'; ctx.textAlign = 'left'
         ctx.fillText(t('rec.canvas.avg', { n: fftCount }), 4, 12)
       }
 
@@ -463,7 +471,7 @@ function LiveSpectrum({ analyser, sampleRate, thresholdDb, showThreshold, avgMod
     }
     draw()
     return () => { ro.disconnect(); cancelAnimationFrame(rafRef.current) }
-  }, [analyser, sampleRate, thresholdDb, showThreshold, avgMode, idleMessage, t])
+  }, [analyser, sampleRate, thresholdDb, showThreshold, avgMode, idleMessage, t, theme])
 
   return (
     <canvas ref={canvasRef}
@@ -519,6 +527,7 @@ function clientFFT(pcm: Float32Array, sr: number): { freqs: number[]; magnitudeD
 function StaticWaveform({ pcm, sampleRate, playProgress }: {
   pcm: Float32Array; sampleRate: number; playProgress: number
 }) {
+  const theme = useTheme()   // redraw on a theme switch (#56)
   const canvasRef  = useRef<HTMLCanvasElement>(null)
   const wfCacheRef = useRef<ImageData | null>(null)
 
@@ -532,12 +541,12 @@ function StaticWaveform({ pcm, sampleRate, playProgress }: {
     const ctx = canvas.getContext('2d')!; ctx.save(); ctx.scale(dpr, dpr)
     const cw = W/dpr, ch = H/dpr, midY = ch/2
 
-    ctx.fillStyle = '#0f1923'; ctx.fillRect(0, 0, cw, ch)
-    ctx.strokeStyle = '#1e2f40'; ctx.lineWidth = 0.5
+    ctx.fillStyle = cc('#0f1923'); ctx.fillRect(0, 0, cw, ch)
+    ctx.strokeStyle = cc('#1e2f40'); ctx.lineWidth = 0.5
     ctx.beginPath(); ctx.moveTo(0, midY); ctx.lineTo(cw, midY); ctx.stroke()
 
     const n = pcm.length
-    ctx.strokeStyle = '#50b89e'; ctx.lineWidth = 1; ctx.beginPath()
+    ctx.strokeStyle = cc('#50b89e'); ctx.lineWidth = 1; ctx.beginPath()
     const clipX: number[] = []
     for (let i = 0; i < cw; i++) {
       const a = Math.floor((i / cw) * n)
@@ -549,20 +558,20 @@ function StaticWaveform({ pcm, sampleRate, playProgress }: {
       if (hi >= 0.999 || lo <= -0.999) clipX.push(i + 0.5)
     }
     ctx.stroke()
-    ctx.strokeStyle = '#ed693b'; ctx.beginPath()
+    ctx.strokeStyle = cc('#ed693b'); ctx.beginPath()
     for (const x of clipX) { ctx.moveTo(x, 0); ctx.lineTo(x, ch) }
     ctx.stroke()
 
     // Duration labels
     const dur = n / sampleRate
-    ctx.fillStyle = '#6f8fa8'; ctx.font = '9px Inter,sans-serif'; ctx.textAlign = 'left'
+    ctx.fillStyle = cc('#6f8fa8'); ctx.font = '9px Inter,sans-serif'; ctx.textAlign = 'left'
     ctx.fillText(`0 s`, 3, ch - 4)
     ctx.textAlign = 'right'
     ctx.fillText(`${dur.toFixed(1)} s`, cw - 3, ch - 4)
 
     ctx.restore()
     wfCacheRef.current = ctx.getImageData(0, 0, W, H)
-  }, [pcm, sampleRate])
+  }, [pcm, sampleRate, theme])
 
   // Draw cursor overlay on every playProgress tick
   useEffect(() => {
@@ -575,11 +584,11 @@ function StaticWaveform({ pcm, sampleRate, playProgress }: {
       const W = canvas.width, H = canvas.height
       const x = playProgress * (W / dpr)
       ctx.save(); ctx.scale(dpr, dpr)
-      ctx.strokeStyle = '#ed693b'; ctx.lineWidth = 1.5
+      ctx.strokeStyle = cc('#ed693b'); ctx.lineWidth = 1.5
       ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H/dpr); ctx.stroke()
       ctx.restore()
     }
-  }, [playProgress])
+  }, [playProgress, theme])
 
   return (
     <canvas ref={canvasRef} style={{ display: 'block', width: '100%', height: '110px' }}
@@ -590,6 +599,7 @@ function StaticWaveform({ pcm, sampleRate, playProgress }: {
 // ── Static Spectrum — FFT of full recording ───────────────────────────────────
 
 function StaticSpectrum({ pcm, sampleRate }: { pcm: Float32Array; sampleRate: number }) {
+  const theme = useTheme()   // redraw on a theme switch (#56)
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -604,7 +614,7 @@ function StaticSpectrum({ pcm, sampleRate }: { pcm: Float32Array; sampleRate: nu
     const cw = W/dpr, ch = H/dpr
     const DB_MIN = -90, DB_MAX = 0, PAD_L = 36, PAD_B = 18, PAD_T = 8, PAD_R = 8
 
-    ctx.fillStyle = '#0f1923'; ctx.fillRect(0, 0, cw, ch)
+    ctx.fillStyle = cc('#0f1923'); ctx.fillRect(0, 0, cw, ch)
 
     const freqToX = (f: number) => {
       const fMin = freqs[0] || 10, fMax = sampleRate / 2
@@ -614,8 +624,8 @@ function StaticSpectrum({ pcm, sampleRate }: { pcm: Float32Array; sampleRate: nu
 
     // Grid lines + freq labels
     const GRID_HZ = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000]
-    ctx.strokeStyle = '#1e2d3d'; ctx.lineWidth = 0.5; ctx.font = '8px Inter,sans-serif'
-    ctx.fillStyle = '#6f8fa8'; ctx.textAlign = 'center'
+    ctx.strokeStyle = cc('#1e2d3d'); ctx.lineWidth = 0.5; ctx.font = '8px Inter,sans-serif'
+    ctx.fillStyle = cc('#6f8fa8'); ctx.textAlign = 'center'
     for (const f of GRID_HZ) {
       if (f > sampleRate / 2) continue
       const x = freqToX(f)
@@ -631,7 +641,7 @@ function StaticSpectrum({ pcm, sampleRate }: { pcm: Float32Array; sampleRate: nu
     }
 
     // Spectrum line
-    ctx.strokeStyle = '#ed693b'; ctx.lineWidth = 1; ctx.beginPath()
+    ctx.strokeStyle = cc('#ed693b'); ctx.lineWidth = 1; ctx.beginPath()
     let first = true
     for (let i = 0; i < freqs.length; i++) {
       const x = freqToX(freqs[i])
@@ -641,7 +651,7 @@ function StaticSpectrum({ pcm, sampleRate }: { pcm: Float32Array; sampleRate: nu
     ctx.stroke()
 
     ctx.restore()
-  }, [pcm, sampleRate])
+  }, [pcm, sampleRate, theme])
 
   return (
     <canvas ref={canvasRef} style={{ display: 'block', width: '100%', height: '140px' }}
@@ -1454,7 +1464,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
   // ── Render ────────────────────────────────────────────────────────────────────
 
   return (
-    <div className="flex flex-col lg:flex-row flex-1 overflow-y-auto lg:overflow-hidden text-white">
+    <div className="flex flex-col lg:flex-row flex-1 overflow-y-auto lg:overflow-hidden text-fg">
 
       {/* ── Graphics column ── */}
       <section aria-label={t('rec.section')} className="order-1 lg:order-2 flex flex-col flex-1 min-w-0 lg:overflow-y-auto">
@@ -1475,7 +1485,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
                 <span className="w-2.5 h-2.5 rounded-full bg-white"/> {t('rec.transport.record')}
               </button>
               <button onClick={()=>{stopStream();setRecState('idle')}}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-panel border border-field text-muted text-sm hover:text-white transition-colors">
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-panel border border-field text-muted text-sm hover:text-fg transition-colors">
                 {t('rec.transport.cancel')}
               </button>
             </>)}
@@ -1485,7 +1495,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
                 <Zap size={14}/> {t('rec.transport.watch')}
               </button>
               <button onClick={()=>{stopStream();setRecState('idle')}}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-panel border border-field text-muted text-sm hover:text-white transition-colors">
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-panel border border-field text-muted text-sm hover:text-fg transition-colors">
                 {t('rec.transport.cancel')}
               </button>
             </>)}
@@ -1497,7 +1507,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
             )}
             {isRecording && (
               <button onClick={stopRecording}
-                className="flex items-center gap-1.5 px-4 py-1.5 rounded bg-panel border border-field text-white text-sm font-medium hover:bg-orange/20 hover:border-orange/50 transition-colors">
+                className="flex items-center gap-1.5 px-4 py-1.5 rounded bg-panel border border-field text-fg text-sm font-medium hover:bg-orange/20 hover:border-orange/50 transition-colors">
                 <Square size={13} fill="currentColor"/> {t('rec.transport.stop')}
               </button>
             )}
@@ -1583,7 +1593,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
         {(isArmed||isRecording) && (
           <input type="text" placeholder={t('rec.live.namePlaceholder')}
             value={recName} onChange={e=>setRecName(e.target.value)}
-            className="bg-panel border border-field rounded px-2 py-1.5 text-sm text-white placeholder-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal"/>
+            className="bg-panel border border-field rounded px-2 py-1.5 text-sm text-fg placeholder-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal"/>
         )}
       </div>
 
@@ -1601,7 +1611,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
           </div>
           <div className="flex items-center gap-3 bg-panel rounded px-3 py-2 border border-border">
             <button onClick={()=>togglePlay(pendingRec)}
-              className="text-muted hover:text-white transition-colors shrink-0">
+              className="text-muted hover:text-fg transition-colors shrink-0">
               {playingId===pendingRec.id?<Pause size={14}/>:<Play size={14}/>}
             </button>
             <div className="flex flex-col flex-1 min-w-0">
@@ -1648,20 +1658,20 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
           <div className="flex items-center justify-between mb-1">
             <span className="eyebrow">{t('rec.list.title', { n: recordings.length })}<span className="ml-2 normal-case font-normal tracking-normal text-muted/70">{t('rec.list.kept')}</span></span>
             <div className="flex items-center gap-1.5">
-              <button onClick={()=>setPlayMuted(m=>!m)} title={t('aur.ab.mute')} aria-label={t('aur.ab.mute')} aria-pressed={playMuted} className="text-muted hover:text-white transition-colors">
+              <button onClick={()=>setPlayMuted(m=>!m)} title={t('aur.ab.mute')} aria-label={t('aur.ab.mute')} aria-pressed={playMuted} className="text-muted hover:text-fg transition-colors">
                 {playMuted?<VolumeX size={13}/>:<Volume2 size={13}/>}
               </button>
               <input type="range" min={0} max={1} step={0.01} value={playMuted?0:playVolume}
                 onChange={e=>{setPlayVolume(Number(e.target.value));setPlayMuted(false)}}
                 aria-label={t('aur.ab.volume')} title={t('aur.ab.volume')}
-                className="w-16 h-1 cursor-pointer" style={{accentColor:'#50b89e'}}/>
+                className="w-16 h-1 cursor-pointer" style={{accentColor:'rgb(var(--c-teal))'}}/>
             </div>
           </div>
           {recordings.map(rec=>(
             <div key={rec.id} className={`flex flex-col bg-panel rounded border overflow-hidden transition-colors ${selectedRecId===rec.id?'border-teal/40':'border-border'}`}>
               <div className="flex items-center gap-2 px-3 py-2">
                 <button onClick={()=>togglePlay(rec)}
-                  className="text-muted hover:text-white transition-colors shrink-0"
+                  className="text-muted hover:text-fg transition-colors shrink-0"
                   title={playingId===rec.id?t('rec.list.pause'):t('rec.list.play')}>
                   {playingId===rec.id?<Pause size={14}/>:<Play size={14}/>}
                 </button>
@@ -1676,7 +1686,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
 
                 {/* Download WAV */}
                 <button aria-label={t('rec.list.downloadWav')} onClick={()=>downloadRecording(rec)} title={t('rec.list.downloadWav')}
-                  className="text-muted hover:text-white transition-colors shrink-0 p-1 rounded hover:bg-panel">
+                  className="text-muted hover:text-fg transition-colors shrink-0 p-1 rounded hover:bg-panel">
                   <Download size={13}/>
                 </button>
 
@@ -1689,7 +1699,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
                 {/* Send */}
                 <button onClick={()=>sendToPostProcessing(rec)} disabled={sendingId===rec.id}
                   title={t('rec.list.send')}
-                  className="flex items-center gap-1 text-xs text-teal hover:text-white disabled:opacity-50 transition-colors shrink-0 px-2 py-1 rounded hover:bg-teal/20">
+                  className="flex items-center gap-1 text-xs text-teal hover:text-fg disabled:opacity-50 transition-colors shrink-0 px-2 py-1 rounded hover:bg-teal/20">
                   {sendingId===rec.id?<RefreshCw size={12} className="animate-spin"/>:<><Send size={12}/><ChevronRight size={10}/></>}
                 </button>
 
@@ -1698,8 +1708,8 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
                   <div className="flex items-center gap-1 shrink-0">
                     <AlertTriangle size={11} className="text-orange"/>
                     <span className="text-xs text-orange">{t('rec.list.confirmDelete')}</span>
-                    <button onClick={()=>deleteRecording(rec.id)} className="text-xs text-orange hover:text-white px-1">{t('rec.list.yes')}</button>
-                    <button onClick={()=>setDeleteConfId(null)} className="text-xs text-muted hover:text-white px-1">{t('rec.list.no')}</button>
+                    <button onClick={()=>deleteRecording(rec.id)} className="text-xs text-orange hover:text-fg px-1">{t('rec.list.yes')}</button>
+                    <button onClick={()=>setDeleteConfId(null)} className="text-xs text-muted hover:text-fg px-1">{t('rec.list.no')}</button>
                   </div>
                 ) : (
                   <button aria-label={t('rec.list.delete')} onClick={()=>setDeleteConfId(rec.id)} title={t('rec.list.delete')}
@@ -1740,14 +1750,14 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
 
       {/* Help */}
       <HowFold>
-        <strong className="text-white">{t('rec.help.workflow')}</strong> {t('rec.help.flow1')} <strong className="text-teal">{t('rec.transport.accept')}</strong> {t('rec.help.flow2')} <strong className="text-orange">{t('rec.transport.discard')}</strong> {t('rec.help.flow3')}
+        <strong className="text-fg">{t('rec.help.workflow')}</strong> {t('rec.help.flow1')} <strong className="text-teal">{t('rec.transport.accept')}</strong> {t('rec.help.flow2')} <strong className="text-orange">{t('rec.transport.discard')}</strong> {t('rec.help.flow3')}
         {' '}{t('rec.help.badge1')} <span className="text-teal font-semibold">Worklet</span> {t('rec.help.badge2')}
         <br/><br/>
-        <strong className="text-white">{t('rec.help.protection')}</strong> {t('rec.help.protectionText')}
+        <strong className="text-fg">{t('rec.help.protection')}</strong> {t('rec.help.protectionText')}
         <br/><br/>
-        <strong className="text-white">{t('rec.help.trigger')}</strong> {t('rec.help.triggerText')}
+        <strong className="text-fg">{t('rec.help.trigger')}</strong> {t('rec.help.triggerText')}
         <br/><br/>
-        <strong className="text-white">{t('rec.help.calibration')}</strong> {t('rec.help.calibrationText')}
+        <strong className="text-fg">{t('rec.help.calibration')}</strong> {t('rec.help.calibrationText')}
       </HowFold>
         </div>
       </section>
@@ -1768,13 +1778,13 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
       <div className={`px-4 pb-4 lg:px-1 flex-col gap-4 ${settingsOpen ? 'flex' : 'hidden'} lg:flex`}>
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold text-muted">{t('rec.settings.inputDevice')}</span>
-          <button onClick={refreshDevices} className="flex items-center gap-1 text-xs text-muted hover:text-white transition-colors">
+          <button onClick={refreshDevices} className="flex items-center gap-1 text-xs text-muted hover:text-fg transition-colors">
             <RefreshCw size={11}/> {t('rec.settings.refresh')}
           </button>
         </div>
 
         <select value={selectedDev} onChange={e=>setSelectedDev(e.target.value)} disabled={isActive}
-          className="w-full bg-panel border border-field rounded px-2 py-1.5 text-sm text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal disabled:opacity-50">
+          className="w-full bg-panel border border-field rounded px-2 py-1.5 text-sm text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal disabled:opacity-50">
           {devices.length===0 && <option value="default">{t('rec.settings.defaultMic')}</option>}
           {devices.map(d=><option key={d.deviceId} value={d.deviceId} title={d.label}>{d.label}</option>)}
         </select>
@@ -1784,7 +1794,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
           <div className="flex flex-col gap-1 flex-1 min-w-24">
             <label htmlFor="da-sr" className="text-xs text-muted">{t('rec.settings.sampleRate')}</label>
             <select id="da-sr" value={sampleRate} onChange={e=>setSampleRate(Number(e.target.value))} disabled={isActive}
-              className="bg-panel border border-field rounded px-2 py-1.5 text-sm text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal disabled:opacity-50">
+              className="bg-panel border border-field rounded px-2 py-1.5 text-sm text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal disabled:opacity-50">
               <option value={44100}>44 100 Hz</option>
               <option value={48000}>48 000 Hz</option>
               <option value={96000}>96 000 Hz</option>
@@ -1793,7 +1803,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
           <div className="flex flex-col gap-1 flex-1 min-w-24">
             <label htmlFor="da-ch" className="text-xs text-muted">{t('rec.settings.channels')}</label>
             <select id="da-ch" value={channels} onChange={e=>setChannels(Number(e.target.value) as 1|2)} disabled={isActive}
-              className="bg-panel border border-field rounded px-2 py-1.5 text-sm text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal disabled:opacity-50">
+              className="bg-panel border border-field rounded px-2 py-1.5 text-sm text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal disabled:opacity-50">
               <option value={1}>{t('rec.settings.mono')}</option>
               <option value={2}>{t('rec.settings.stereoMono')}</option>
             </select>
@@ -1801,7 +1811,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
           <div className="flex flex-col gap-1 flex-1 min-w-24">
             <label htmlFor="da-bits" className="text-xs text-muted">{t('rec.settings.bitDepth')}</label>
             <select id="da-bits" value={bitDepth} onChange={e=>setBitDepth(Number(e.target.value) as 16|32)} disabled={isActive}
-              className="bg-panel border border-field rounded px-2 py-1.5 text-sm text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal disabled:opacity-50">
+              className="bg-panel border border-field rounded px-2 py-1.5 text-sm text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal disabled:opacity-50">
               <option value={16}>{t('rec.settings.pcm16')}</option>
               <option value={32}>{t('rec.settings.float32')}</option>
             </select>
@@ -1815,7 +1825,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
             <div role="group" aria-labelledby="da-durmode" className="flex gap-1 p-0.5 bg-panel rounded border border-border">
               {(['free','fixed'] as DurMode[]).map(m=>(
                 <button key={m} onClick={()=>setDurMode(m)} disabled={isRecording}
-                  className={`px-3 py-1 rounded text-xs font-medium transition-colors disabled:opacity-50 ${durMode===m?'bg-teal/20 text-teal':'text-muted hover:text-white'}`}>
+                  className={`px-3 py-1 rounded text-xs font-medium transition-colors disabled:opacity-50 ${durMode===m?'bg-teal/20 text-teal':'text-muted hover:text-fg'}`}>
                   {m==='free'?t('rec.settings.free'):t('rec.settings.fixed')}
                 </button>
               ))}
@@ -1826,7 +1836,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
               <label htmlFor="da-dur" className="text-xs text-muted">{t('rec.settings.durationS')}</label>
               <input id="da-dur" type="number" min={1} max={3600} step={1} value={durSeconds}
                 onChange={e=>setDurSeconds(Math.max(1,Number(e.target.value)))} disabled={isRecording}
-                className="w-24 bg-panel border border-field rounded px-2 py-1.5 text-sm text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal disabled:opacity-50" />
+                className="w-24 bg-panel border border-field rounded px-2 py-1.5 text-sm text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal disabled:opacity-50" />
             </div>
           )}
         </div>
@@ -1835,7 +1845,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
         <div className="flex gap-1 p-1 bg-panel rounded border border-border">
           {(['immediate','triggered'] as CaptureMode[]).map(m=>(
             <button key={m} onClick={()=>setCaptureMode(m)} disabled={isActive}
-              className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded text-xs font-medium transition-colors disabled:opacity-50 ${captureMode===m?'bg-teal/20 text-teal':'text-muted hover:text-white'}`}>
+              className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded text-xs font-medium transition-colors disabled:opacity-50 ${captureMode===m?'bg-teal/20 text-teal':'text-muted hover:text-fg'}`}>
               {m==='immediate'?<><Radio size={11}/> {t('rec.settings.immediate')}</>:<><Zap size={11}/> {t('rec.settings.levelTrigger')}</>}
             </button>
           ))}
@@ -1866,7 +1876,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
               <span id="da-edge" className="text-xs text-muted">{t('rec.settings.edge')}</span>
               {(['rising','falling'] as TrigEdge[]).map(e=>(
                 <button key={e} onClick={()=>setTrigEdge(e)} disabled={isWaiting||isRecording}
-                  className={`px-2 py-0.5 rounded text-xs transition-colors disabled:opacity-50 ${trigEdge===e?'bg-amber/20 text-amber':'text-muted hover:text-white'}`}>
+                  className={`px-2 py-0.5 rounded text-xs transition-colors disabled:opacity-50 ${trigEdge===e?'bg-amber/20 text-amber':'text-muted hover:text-fg'}`}>
                   {e==='rising'?t('rec.settings.rising'):t('rec.settings.falling')}
                 </button>
               ))}
@@ -1894,7 +1904,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
                 <label htmlFor="da-takes" className="text-xs text-muted">{t('rec.settings.numTakes')}</label>
                 <input id="da-takes" type="number" min={2} max={99} step={1} value={avgTotal}
                   onChange={e=>setAvgTotal(Math.max(2,Number(e.target.value)))} disabled={isActive||avgCount>0}
-                  className="w-20 bg-panel border border-field rounded px-2 py-1.5 text-sm text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal disabled:opacity-50"/>
+                  className="w-20 bg-panel border border-field rounded px-2 py-1.5 text-sm text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal disabled:opacity-50"/>
               </div>
               <label className="flex items-center gap-2 text-xs cursor-pointer select-none mb-1.5">
                 <input type="checkbox" checked={avgAutoAccept} onChange={e=>setAvgAutoAccept(e.target.checked)} disabled={isActive}
@@ -1917,7 +1927,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
           {cal ? (
             <div className="flex items-center gap-2 flex-wrap text-xs">
               <CheckCircle size={13} className="text-teal shrink-0"/>
-              <span className="text-white">
+              <span className="text-fg">
                 {cal.sensitivityMvPa.toFixed(2)} mV/Pa
                 <span className="text-muted">
                   {cal.source === 'calibrator' ? t('rec.cal.calibrator', { level: cal.levelDb ?? '?', freq: cal.freqHz ? Math.round(cal.freqHz) : '?' }) : t('rec.cal.typed')}
@@ -1925,7 +1935,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
                 </span>
               </span>
               <button onClick={()=>setWizardOpen(true)} disabled={isActive}
-                className="px-2 py-0.5 rounded border border-border text-muted hover:text-white disabled:opacity-50 transition-colors">{t('rec.cal.recalibrate')}</button>
+                className="px-2 py-0.5 rounded border border-border text-muted hover:text-fg disabled:opacity-50 transition-colors">{t('rec.cal.recalibrate')}</button>
               <button onClick={()=>{ removeCalibration(devKeys); setCal(null); calRef.current = null }} disabled={isActive}
                 className="px-2 py-0.5 rounded text-muted hover:text-orange disabled:opacity-50 transition-colors">{t('rec.cal.remove')}</button>
             </div>
@@ -2000,8 +2010,8 @@ function HowFold({ children }: { children: React.ReactNode }) {
   return (
     <div className="bg-surface border border-border rounded-xl text-xs text-muted leading-relaxed" data-testid="rec-help">
       <button type="button" onClick={toggle} aria-expanded={open}
-        className="w-full flex items-center gap-3 px-4 min-h-[2.75rem] text-left hover:text-white transition-colors">
-        <span className="font-semibold text-white shrink-0">{t('rec.help.title')}</span>
+        className="w-full flex items-center gap-3 px-4 min-h-[2.75rem] text-left hover:text-fg transition-colors">
+        <span className="font-semibold text-fg shrink-0">{t('rec.help.title')}</span>
         <span className="truncate">{t('rec.help.steps')}</span>
         <span className="ml-auto shrink-0 text-teal">{open ? t('rec.help.hide') : t('rec.help.show')}</span>
       </button>

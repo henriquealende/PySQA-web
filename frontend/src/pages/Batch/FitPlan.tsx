@@ -39,7 +39,7 @@ export default function FitPlan({ plan, metricKeys, labelOf, table, shorten, onS
           <tbody>
             {files.map(p => (
               <tr key={p.file.audio_id} className="border-t border-amber-400/20">
-                <td className="pr-4 py-1 text-white">{p.file.name.replace(AUDIO_EXT_RE, '')}</td>
+                <td className="pr-4 py-1 text-fg">{p.file.name.replace(AUDIO_EXT_RE, '')}</td>
                 <td className="pr-4 py-1 text-right tabular-nums">{fmt(p.workS)} s</td>
                 {cols.map(k => {
                   const c = p.cells[k]

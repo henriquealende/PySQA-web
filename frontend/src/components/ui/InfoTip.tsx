@@ -51,11 +51,11 @@ export default function InfoTip({ children, label, className, align = 'left', te
       <button ref={btn} type="button" onClick={(e) => { e.stopPropagation(); setOpen((o) => !o); setPos(null) }} aria-expanded={open} aria-controls={open ? id : undefined}
         data-testid={testId} aria-label={name} title={name}
         className={clsx('info-tip grid place-items-center shrink-0 w-4 h-4 rounded-full border text-[10px] font-semibold leading-none transition-colors',
-          open ? 'border-teal text-teal' : 'border-border text-muted hover:text-white hover:border-slate-400')}>i</button>
+          open ? 'border-teal text-teal' : 'border-border text-muted hover:text-fg hover:border-field')}>i</button>
       {open && createPortal(
         <span ref={pop} id={id} role="note" data-testid={testId ? `${testId}-text` : undefined}
           style={{ left: pos?.left ?? -9999, top: pos?.top ?? 0, visibility: pos ? 'visible' : 'hidden' }}
-          className="fixed z-[80] w-72 max-w-[80vw] rounded-lg border border-border bg-panel shadow-xl p-3 text-[12px] leading-snug text-slate-200 text-left whitespace-normal">
+          className="fixed z-[80] w-72 max-w-[80vw] rounded-lg border border-border bg-panel shadow-xl p-3 text-[12px] leading-snug text-fg text-left whitespace-normal">
           {children}
         </span>, document.body)}
     </span>

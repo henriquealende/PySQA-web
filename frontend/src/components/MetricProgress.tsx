@@ -7,6 +7,7 @@ import Logo from './Logo'
 import { metricLabel } from './MetricSelector'
 import type { MetricKey } from '../types'
 import { useBusyWhile } from '../store/useBusy'
+import { useThemeColor } from '../hooks/useThemeColor'
 
 const fmt = (s: number) => (s < 10 ? s.toFixed(1) : String(Math.round(s)))
 
@@ -74,7 +75,7 @@ export default function MetricProgress({ label, metricKey, timingKey, job, durat
           aria-valuenow={eta ? Math.round(pct) : undefined}>
           {eta
             ? <div className="h-full rounded-full transition-all duration-300 ease-out"
-                style={{ width: `${pct.toFixed(1)}%`, background: 'linear-gradient(90deg,#50b89e,#3dd6b0)' }} />
+                style={{ width: `${pct.toFixed(1)}%`, background: 'linear-gradient(90deg, rgb(var(--c-teal)), rgb(var(--c-teal) / 0.7))' }} />
             : <div className="h-full w-1/3 rounded-full bg-teal/70 animate-pulse" />}
         </div>
       )}
@@ -90,7 +91,7 @@ export default function MetricProgress({ label, metricKey, timingKey, job, durat
 
       <button
         onClick={() => onCancel(running)}
-        className="px-3 py-1 text-xs text-muted hover:text-white border border-border rounded transition-colors">
+        className="px-3 py-1 text-xs text-muted hover:text-fg border border-border rounded transition-colors">
         {t('plot.progress.cancel')}
       </button>
     </div>
@@ -120,6 +121,7 @@ export function MetricMultiProgress({ rows, metricKey, timingKey, compact, onCan
   compact?: boolean
   onCancel: (wasRunning: boolean) => void
 }) {
+  const tc = useThemeColor()
   const t = useT()
   const [load, setLoad] = useState<ServerLoad | null>(null)
   const [elapsed, setElapsed] = useState(0)
@@ -171,7 +173,7 @@ export function MetricMultiProgress({ rows, metricKey, timingKey, compact, onCan
           {compact && <Loader2 size={14} className="animate-spin text-teal shrink-0" aria-hidden="true" />}
           <span className="flex-1">{t('plot.progress.calculatingFiles', { label: metricLabel(metricKey as MetricKey) })}</span>
           <button onClick={() => onCancel(runningNow)}
-            className="px-2 py-0.5 text-[11px] text-muted hover:text-white border border-border rounded transition-colors">{t('plot.progress.cancel')}</button>
+            className="px-2 py-0.5 text-[11px] text-muted hover:text-fg border border-border rounded transition-colors">{t('plot.progress.cancel')}</button>
         </div>
         <ul className="space-y-1.5">
           {shown.map(r => {
@@ -179,14 +181,14 @@ export function MetricMultiProgress({ rows, metricKey, timingKey, compact, onCan
             return (
               <li key={r.id} className="text-[11px]">
                 <div className="flex items-center gap-1.5">
-                  <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: r.color }} aria-hidden="true" />
-                  <span className="font-semibold" style={{ color: r.color }}>{r.letter}</span>
-                  <span className="min-w-0 flex-1 truncate text-slate-200" title={r.name}>{r.name}</span>
+                  <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: tc(r.color) }} aria-hidden="true" />
+                  <span className="font-semibold" style={{ color: tc(r.color) }}>{r.letter}</span>
+                  <span className="min-w-0 flex-1 truncate text-fg" title={r.name}>{r.name}</span>
                   <span className="shrink-0 tabular-nums text-muted">{l.text}</span>
                 </div>
                 {(l.running || r.status === 'done') && (
                   <div className="mt-0.5 h-1 overflow-hidden rounded-full border border-border bg-panel" role="progressbar" aria-label={r.name} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(l.pct)}>
-                    <div className="h-full rounded-full transition-all duration-300" style={{ width: `${l.pct}%`, background: r.color }} />
+                    <div className="h-full rounded-full transition-all duration-300" style={{ width: `${l.pct}%`, background: tc(r.color) }} />
                   </div>
                 )}
               </li>

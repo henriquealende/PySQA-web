@@ -73,7 +73,7 @@ export default function ScenesBar({ onOpenAdvanced }: { onOpenAdvanced?: () => v
             <button
               key={sc.id} onClick={() => void apply(sc)} disabled={busy !== null} aria-pressed={scene === sc.id}
               className={clsx('flex items-center gap-2.5 px-4 py-3 rounded-lg border text-sm text-left transition-colors disabled:opacity-50',
-                scene === sc.id ? 'bg-teal/15 text-teal border-teal font-semibold' : 'bg-dark border-field text-white hover:border-teal hover:text-teal')}
+                scene === sc.id ? 'bg-teal/15 text-teal border-teal font-semibold' : 'bg-dark border-field text-fg hover:border-teal hover:text-teal')}
             >
               <Icon size={18} aria-hidden="true" /> {busy === sc.id ? t('aur.scene.applying') : sc.name[lang]}
             </button>
@@ -81,7 +81,7 @@ export default function ScenesBar({ onOpenAdvanced }: { onOpenAdvanced?: () => v
         })}
         <button
           onClick={() => void clear()} disabled={busy !== null}
-          className="flex items-center gap-2.5 px-4 py-3 rounded-lg border border-border text-sm text-left text-muted hover:text-white hover:border-field disabled:opacity-50"
+          className="flex items-center gap-2.5 px-4 py-3 rounded-lg border border-border text-sm text-left text-muted hover:text-fg hover:border-field disabled:opacity-50"
         >
           <SlidersHorizontal size={14} aria-hidden="true" /> {t('aur.scene.none')}
         </button>

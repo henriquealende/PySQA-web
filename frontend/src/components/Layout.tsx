@@ -8,6 +8,7 @@ import Logo from './Logo'
 import BusyOverlay from './BusyOverlay'
 import { useBusy } from '../store/useBusy'
 import LanguageSwitch from './LanguageSwitch'
+import ThemeSwitch from './ThemeSwitch'
 import AppHeader from './AppHeader'
 import { EventLogButton, EventLogHost } from './EventLog'
 import TourHost from './TourHost'
@@ -69,7 +70,7 @@ function SideItem({ to, label, Icon, daqState, wide }: { to: string; label: stri
           'relative flex items-center gap-3 h-11 px-3 rounded-lg text-sm font-medium transition-colors',
           'focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal',
           wide ? 'justify-start' : 'justify-center',
-          isActive ? 'bg-teal/15 text-teal' : 'text-muted hover:bg-panel hover:text-white'
+          isActive ? 'bg-teal/15 text-teal' : 'text-muted hover:bg-panel hover:text-fg'
         )
       }
     >
@@ -119,7 +120,7 @@ export default function Layout() {
           <Logo state={logoState} burst={burst} className={clsx('shrink-0', wide ? 'h-16 w-16 [@media(max-height:700px)]:h-10 [@media(max-height:700px)]:w-10' : 'h-12 w-12 [@media(max-height:700px)]:h-9 [@media(max-height:700px)]:w-9')} />
           {wide && (
             <span className="flex flex-col items-center gap-1.5 text-center" aria-hidden="true">
-              <span className="font-semibold text-slate-200 uppercase tracking-[0.14em] pl-[0.14em] text-xl leading-none">PySQA</span>
+              <span className="font-semibold text-fg uppercase tracking-[0.14em] pl-[0.14em] text-xl leading-none">PySQA</span>
               <span className="text-xs text-muted leading-snug [@media(max-height:700px)]:hidden">{t('nav.tagline')}</span>
             </span>
           )}
@@ -142,7 +143,7 @@ export default function Layout() {
             title={t(wide ? 'nav.collapse' : 'nav.expand')}
             aria-label={t(wide ? 'nav.collapse' : 'nav.expand')}
             className={clsx(
-              'flex items-center gap-3 h-11 px-3 rounded-lg text-sm font-medium text-muted transition-colors hover:bg-panel hover:text-white',
+              'flex items-center gap-3 h-11 px-3 rounded-lg text-sm font-medium text-muted transition-colors hover:bg-panel hover:text-fg',
               'focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal',
               wide ? 'justify-start' : 'justify-center'
             )}
@@ -165,7 +166,7 @@ export default function Layout() {
           <TourButton size="w-10 h-10" />
           <EventLogButton size="w-10 h-10" />
           <button title={t('nav.menu')}
-            className="p-2 mr-3 rounded text-muted hover:text-white hover:bg-panel transition-colors"
+            className="p-2 mr-3 rounded text-muted hover:text-fg hover:bg-panel transition-colors"
             onClick={() => setMenuOpen(!menuOpen)}
             aria-label={t('nav.menu')}
             aria-expanded={menuOpen}
@@ -181,8 +182,9 @@ export default function Layout() {
             ))}
             <SideItem to="/roadmap" label="nav.roadmap" Icon={Milestone} wide />
             <SideItem to="/docs" label="nav.docs" Icon={BookOpen} wide />
-            <div onClick={(e) => e.stopPropagation()} className="self-start mt-2">
+            <div onClick={(e) => e.stopPropagation()} className="self-start mt-2 flex flex-wrap gap-2">
               <LanguageSwitch />
+              <ThemeSwitch />
             </div>
           </div>
         )}

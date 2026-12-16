@@ -242,7 +242,7 @@ export default function MetricView({ sessionId, audioId, metricKey, section }: {
         title={isHeat ? t('plot.card.modMap') : isBark ? t('plot.card.specific') : t('plot.card.vsX', { x: data.x_label ?? '' })}
         right={freqPins.length > 0 ? (
           <button onClick={() => setFreqPins([])}
-            className="text-[11px] text-muted hover:text-white border border-border rounded px-2 py-0.5 transition-colors">
+            className="text-[11px] text-muted hover:text-fg border border-border rounded px-2 py-0.5 transition-colors">
             {t(freqPins.length > 1 ? 'plot.pins.clearMany' : 'plot.pins.clearOne', { n: freqPins.length })}
           </button>) : undefined}>
       <div className={pickCls(true)}>

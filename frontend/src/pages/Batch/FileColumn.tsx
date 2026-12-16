@@ -29,7 +29,7 @@ export default function FileColumn({ files, checked, onToggle, onToggleAll, cali
             key={f.audio_id}
             onClick={() => onToggle(f.audio_id)}
             aria-pressed={checked.has(f.audio_id)}
-            className={clsx('w-full flex items-center gap-2 px-3 py-2 text-left transition-colors', checked.has(f.audio_id) ? 'text-white' : 'text-muted/70')}
+            className={clsx('w-full flex items-center gap-2 px-3 py-2 text-left transition-colors', checked.has(f.audio_id) ? 'text-fg' : 'text-muted/70')}
           >
             {checked.has(f.audio_id) ? <CheckSquare size={13} className="text-teal shrink-0" /> : <Square size={13} className="shrink-0" />}
             <span className="flex flex-col min-w-0">

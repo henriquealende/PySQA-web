@@ -17,7 +17,7 @@ function Bar({ value, ci, max, color = 'bg-teal' }: { value: number | null; ci: 
   return (
     <div className="relative h-4 bg-panel rounded w-full min-w-[8rem]" aria-hidden="true">
       <div className={clsx('absolute inset-y-0 left-0 rounded', color)} style={{ width: pc(value) }} />
-      {ci && <div className="absolute top-1/2 h-0.5 bg-white/80" style={{ left: pc(ci[0]), width: `calc(${pc(ci[1])} - ${pc(ci[0])})` }} />}
+      {ci && <div className="absolute top-1/2 h-0.5 bg-fg/80" style={{ left: pc(ci[0]), width: `calc(${pc(ci[1])} - ${pc(ci[0])})` }} />}
     </div>
   )
 }

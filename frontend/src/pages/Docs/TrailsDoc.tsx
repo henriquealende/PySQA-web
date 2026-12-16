@@ -53,11 +53,11 @@ export default function TrailsDoc() {
                 className="scroll-mt-4 rounded-lg border border-border bg-panel/40 p-3 flex flex-col gap-2">
                 <div className="flex items-center gap-2">
                   <GraduationCap size={16} className="text-teal" aria-hidden="true" />
-                  <h3 className="text-[14px] font-semibold text-white flex-1">{txt(tr.title, lang)}</h3>
+                  <h3 className="text-[14px] font-semibold text-fg flex-1">{txt(tr.title, lang)}</h3>
                   <span className="text-xs text-muted">{t('trail.minutes', { m: tr.minutes })}</span>
                 </div>
-                <p className="text-xs text-slate-300 leading-relaxed">{txt(tr.about, lang)}</p>
-                <ol className="text-xs text-slate-300 list-decimal pl-5 space-y-0.5">
+                <p className="text-xs text-fg-soft leading-relaxed">{txt(tr.about, lang)}</p>
+                <ol className="text-xs text-fg-soft list-decimal pl-5 space-y-0.5">
                   {tr.steps.map((s) => <li key={s.id}>{txt(s.title, lang)}</li>)}
                 </ol>
                 <div className="h-1.5 rounded-full bg-border overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={n} aria-valuenow={d}

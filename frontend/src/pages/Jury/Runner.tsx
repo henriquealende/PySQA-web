@@ -65,7 +65,7 @@ export default function Runner({ test, session: initial, onClose }: { test: Jury
   const afterVolume = (): Step => (index < trials.length ? (trials[index].training ? 'practice' : index === 0 ? 'counted' : 'trial') : 'end')
 
   return (
-    <div ref={box} className="fixed inset-0 z-[60] bg-dark text-white flex flex-col" role="dialog" aria-modal="true" aria-label={t('jury.run.label')} data-testid="jury-runner">
+    <div ref={box} className="fixed inset-0 z-[60] bg-dark text-fg flex flex-col" role="dialog" aria-modal="true" aria-label={t('jury.run.label')} data-testid="jury-runner">
       <div className="flex items-center gap-3 px-4 py-2 text-xs text-muted border-b border-border">
         <span>{session.participant}</span>
         {(step === 'trial' || step === 'pause') && trial && (

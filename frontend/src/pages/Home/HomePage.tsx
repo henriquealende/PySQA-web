@@ -13,6 +13,7 @@ import Logo from '../../components/Logo'
 import Art, { HeroWaves } from './Art'
 import Reveal from './Reveal'
 import { ACCENT_HEX, MODULES, QUANTITIES, STEPS, type ModuleCard, type Quantity } from './content'
+import { useThemeColor } from '../../hooks/useThemeColor'
 
 const REPO = 'https://github.com/henriquealende/PySQA-web'
 const STANDARDS = 4   // ISO 532-1, ECMA-418-2, DIN 45692, IEC 61672-1 at least (the documentation names the others)
@@ -20,7 +21,7 @@ const STANDARDS = 4   // ISO 532-1, ECMA-418-2, DIN 45692, IEC 61672-1 at least 
 function Stat({ value, label }: { value: string; label: string }) {
   return (
     <div className="flex flex-col">
-      <span className="text-2xl font-semibold text-white tabular-nums">{value}</span>
+      <span className="text-2xl font-semibold text-fg tabular-nums">{value}</span>
       <span className="text-xs text-muted leading-snug">{label}</span>
     </div>
   )
@@ -28,7 +29,7 @@ function Stat({ value, label }: { value: string; label: string }) {
 
 function ModuleTile({ m, i }: { m: ModuleCard; i: number }) {
   const t = useT()
-  const color = ACCENT_HEX[m.accent]
+  const color = useThemeColor()(ACCENT_HEX[m.accent])
   return (
     <Reveal as="li" delay={(i % 4) * 70} className="list-none">
       <div className="home-card group relative h-full flex flex-col rounded-xl border border-border bg-surface overflow-hidden"
@@ -40,15 +41,15 @@ function ModuleTile({ m, i }: { m: ModuleCard; i: number }) {
           <span className="absolute inset-x-0 bottom-0 h-0.5 origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-500" style={{ background: color }} />
         </div>
         <div className="flex flex-col gap-2 p-4 flex-1">
-          <h3 className="text-base font-semibold text-white">
+          <h3 className="text-base font-semibold text-fg">
             <Link to={m.to} className="after:absolute after:inset-0 focus-visible:outline-none after:rounded-xl focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-teal">
               {t(m.title)}
             </Link>
           </h3>
-          <p className="text-[13px] text-slate-300 leading-relaxed">{t(`home.m.${m.id}.what`)}</p>
+          <p className="text-[13px] text-fg-soft leading-relaxed">{t(`home.m.${m.id}.what`)}</p>
           <p className="text-[12px] leading-snug" style={{ color }}>{t(`home.m.${m.id}.for`)}</p>
           <div className="mt-auto pt-2 flex items-center justify-between gap-2 text-xs">
-            <span className="inline-flex items-center gap-1 font-medium text-white">
+            <span className="inline-flex items-center gap-1 font-medium text-fg">
               {t('home.open')}<ArrowRight size={14} className="transition-transform group-hover:translate-x-1" aria-hidden="true" />
             </span>
             {m.doc && (
@@ -85,15 +86,15 @@ function useReferencePlayer() {
 
 function QuantityTile({ q, i, playing, onPlay }: { q: Quantity; i: number; playing: boolean; onPlay: () => void }) {
   const t = useT()
-  const color = ACCENT_HEX[q.accent]
+  const color = useThemeColor()(ACCENT_HEX[q.accent])
   return (
     <Reveal as="li" delay={(i % 3) * 80} className="list-none">
       <div className="home-card h-full flex flex-col gap-2 rounded-xl border border-border bg-surface p-4" style={{ ['--accent' as string]: color }}>
         <div className="flex items-baseline justify-between gap-2">
-          <h3 className="text-base font-semibold text-white">{t(`home.q.${q.id}`)}</h3>
+          <h3 className="text-base font-semibold text-fg">{t(`home.q.${q.id}`)}</h3>
           <span className="text-xs font-mono px-1.5 py-0.5 rounded" style={{ color, background: `${color}1f` }}>{q.unit}</span>
         </div>
-        <p className="text-[13px] text-slate-300 leading-relaxed">{t(`home.q.${q.id}.d`)}</p>
+        <p className="text-[13px] text-fg-soft leading-relaxed">{t(`home.q.${q.id}.d`)}</p>
         <p className="text-[12px] text-muted leading-snug">{t(`home.q.${q.id}.ref`)}</p>
         <div className="mt-auto pt-2 flex items-center justify-between gap-2">
           {q.sound && (
@@ -129,8 +130,8 @@ export default function HomePage() {
         <div className="relative max-w-6xl mx-auto px-5 sm:px-8 pt-10 pb-14 sm:pt-16 sm:pb-24 grid gap-10 lg:grid-cols-[1fr_auto] items-center">
           <div className="flex flex-col gap-5 max-w-2xl">
             <span className="home-rise text-xs font-semibold uppercase tracking-[0.18em] text-teal">{t('home.kicker')}</span>
-            <h1 className="home-rise text-3xl sm:text-5xl font-semibold text-white leading-tight" style={{ animationDelay: '80ms' }}>{t('home.title')}</h1>
-            <p className="home-rise text-base sm:text-lg text-slate-300 leading-relaxed" style={{ animationDelay: '160ms' }}>{t('home.lead')}</p>
+            <h1 className="home-rise text-3xl sm:text-5xl font-semibold text-fg leading-tight" style={{ animationDelay: '80ms' }}>{t('home.title')}</h1>
+            <p className="home-rise text-base sm:text-lg text-fg-soft leading-relaxed" style={{ animationDelay: '160ms' }}>{t('home.lead')}</p>
             <div className="home-rise flex flex-wrap gap-3" style={{ animationDelay: '240ms' }}>
               <Link to="/post-processing" className="btn btn-primary h-11 px-5 text-sm">
                 {t('home.ctaAnalyse')}<ArrowRight size={16} aria-hidden="true" />
@@ -162,7 +163,7 @@ export default function HomePage() {
         {/* ── Modules ─────────────────────────────────────────────────── */}
         <section aria-labelledby="home-modules">
           <Reveal className="mb-6 max-w-2xl">
-            <h2 id="home-modules" className="text-2xl font-semibold text-white">{t('home.modules.title')}</h2>
+            <h2 id="home-modules" className="text-2xl font-semibold text-fg">{t('home.modules.title')}</h2>
             <p className="mt-2 text-sm text-muted">{t('home.modules.lead')}</p>
           </Reveal>
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -173,7 +174,7 @@ export default function HomePage() {
         {/* ── Steps of a study ────────────────────────────────────────── */}
         <section aria-labelledby="home-flow">
           <Reveal className="mb-8 max-w-2xl">
-            <h2 id="home-flow" className="text-2xl font-semibold text-white">{t('home.flow.title')}</h2>
+            <h2 id="home-flow" className="text-2xl font-semibold text-fg">{t('home.flow.title')}</h2>
             <p className="mt-2 text-sm text-muted">{t('home.flow.lead')}</p>
           </Reveal>
           <Reveal>
@@ -187,8 +188,8 @@ export default function HomePage() {
                     {i + 1}
                   </Link>
                   <div className="flex flex-col gap-1">
-                    <Link to={s.to} className="text-sm font-semibold text-white hover:text-teal">{t(`home.flow.${s.id}`)}</Link>
-                    <p className="text-[12px] text-slate-300 leading-relaxed">{t(`home.flow.${s.id}.d`)}</p>
+                    <Link to={s.to} className="text-sm font-semibold text-fg hover:text-teal">{t(`home.flow.${s.id}`)}</Link>
+                    <p className="text-[12px] text-fg-soft leading-relaxed">{t(`home.flow.${s.id}.d`)}</p>
                     <Link to={s.doc} className="text-[11px] text-muted hover:text-teal inline-flex items-center gap-1 lg:justify-center">
                       <BookOpen size={11} aria-hidden="true" />{t('home.learn')}
                     </Link>
@@ -203,7 +204,7 @@ export default function HomePage() {
         {/* ── Quantities ──────────────────────────────────────────────── */}
         <section aria-labelledby="home-q">
           <Reveal className="mb-6 max-w-3xl">
-            <h2 id="home-q" className="text-2xl font-semibold text-white">{t('home.q.title')}</h2>
+            <h2 id="home-q" className="text-2xl font-semibold text-fg">{t('home.q.title')}</h2>
             <p className="mt-2 text-sm text-muted">{t('home.q.lead')}</p>
             <p className="mt-2 text-xs text-amber inline-flex items-center gap-1.5"><Volume2 size={13} aria-hidden="true" />{t('home.q.volume')}</p>
           </Reveal>
@@ -217,8 +218,8 @@ export default function HomePage() {
         {/* ── End ─────────────────────────────────────────────────────── */}
         <Reveal as="section" className="rounded-2xl border border-teal/30 bg-gradient-to-br from-teal/10 via-surface to-orange/10 p-6 sm:p-10 flex flex-col sm:flex-row gap-6 sm:items-center justify-between">
           <div className="max-w-xl">
-            <h2 className="text-2xl font-semibold text-white">{t('home.end.title')}</h2>
-            <p className="mt-2 text-sm text-slate-300">{t('home.end.lead')}</p>
+            <h2 className="text-2xl font-semibold text-fg">{t('home.end.title')}</h2>
+            <p className="mt-2 text-sm text-fg-soft">{t('home.end.lead')}</p>
           </div>
           <div className="flex flex-wrap gap-3">
             <Link to="/post-processing" className="btn btn-primary h-11 px-5 text-sm">{t('home.ctaAnalyse')}<ArrowRight size={16} aria-hidden="true" /></Link>

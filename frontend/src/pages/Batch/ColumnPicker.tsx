@@ -70,7 +70,7 @@ export default function ColumnPicker(p: Props) {
     const m = metricOf(k); const on = p.metrics.includes(k)
     return (
       <button key={k} type="button" role="checkbox" aria-checked={on} onClick={() => toggleMetric(k)} data-testid={`pick-${k}`}
-        className={clsx('w-full text-left flex gap-2 px-1.5 py-1 rounded hover:bg-white/5', on && 'text-white')}>
+        className={clsx('w-full text-left flex gap-2 px-1.5 py-1 rounded hover:bg-fg/5', on && 'text-fg')}>
         <Check on={on} />
         <span className="min-w-0">
           <span className="block text-xs">{m.label}</span>
@@ -93,14 +93,14 @@ export default function ColumnPicker(p: Props) {
 
   return (
     <div ref={box} role="dialog" aria-label={t('bp.title')} data-testid="column-picker"
-      className="fixed inset-0 z-[60] flex flex-col bg-panel sm:absolute sm:z-40 sm:inset-auto sm:left-0 sm:right-0 sm:top-full sm:mt-2 sm:max-w-[1100px] sm:max-h-[min(72vh,640px)] sm:rounded-lg sm:border sm:border-[#3d5570] sm:shadow-2xl">
+      className="fixed inset-0 z-[60] flex flex-col bg-panel sm:absolute sm:z-40 sm:inset-auto sm:left-0 sm:right-0 sm:top-full sm:mt-2 sm:max-w-[1100px] sm:max-h-[min(72vh,640px)] sm:rounded-lg sm:border sm:border-field sm:shadow-2xl">
       <div className="flex items-center gap-2 p-3 border-b border-border">
         <div className="relative flex-1">
           <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />
           <input ref={search} value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('bp.search')} aria-label={t('bp.search')}
-            className="w-full bg-dark border border-border rounded pl-8 pr-2 py-1.5 text-xs text-white placeholder:text-muted/70 focus:outline-none focus:border-teal" />
+            className="w-full bg-dark border border-border rounded pl-8 pr-2 py-1.5 text-xs text-fg placeholder:text-muted/70 focus:outline-none focus:border-teal" />
         </div>
-        <button type="button" onClick={p.onClose} aria-label={t('bp.close')} title={t('bp.close')} className="p-1.5 text-muted hover:text-white"><X size={16} /></button>
+        <button type="button" onClick={p.onClose} aria-label={t('bp.close')} title={t('bp.close')} className="p-1.5 text-muted hover:text-fg"><X size={16} /></button>
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5 px-3 pt-2.5">
@@ -110,7 +110,7 @@ export default function ColumnPicker(p: Props) {
           return (
             <button key={s.id} type="button" onClick={() => p.onPreset(s.id)} disabled={active} data-testid={`preset-${s.id}`}
               title={active ? t('bp.presetIn') : t('bp.presetAdd')}
-              className={clsx('text-[11px] px-2.5 py-0.5 rounded-full border', active ? 'border-teal/50 text-teal/80 cursor-default' : 'border-border text-white/90 hover:border-teal hover:text-teal')}>
+              className={clsx('text-[11px] px-2.5 py-0.5 rounded-full border', active ? 'border-teal/50 text-teal/80 cursor-default' : 'border-border text-fg/90 hover:border-teal hover:text-teal')}>
               {active ? '✓ ' : '+ '}{t(s.titleKey)}
             </button>
           )
@@ -129,7 +129,7 @@ export default function ColumnPicker(p: Props) {
                 const extra = extraFor(a.key, p.metrics)
                 return (
                   <button key={a.key} type="button" role="checkbox" aria-checked={on} onClick={() => toggleAnn(a.key)} title={t(a.tipKey)} data-testid={`pick-ann-${a.key}`}
-                    className={clsx('w-full text-left flex gap-2 px-1.5 py-1 rounded hover:bg-white/5', on && 'text-white')}>
+                    className={clsx('w-full text-left flex gap-2 px-1.5 py-1 rounded hover:bg-fg/5', on && 'text-fg')}>
                     <Check on={on} amber />
                     <span className="min-w-0">
                       <span className="block text-xs">{t('bp.ann.' + a.key)}</span>
@@ -149,7 +149,7 @@ export default function ColumnPicker(p: Props) {
               {shownModels.map((m) => (
                 <div key={m.id} className="flex items-start gap-1">
                   <button type="button" role="checkbox" aria-checked={m.on} onClick={() => p.onToggleModel(m.id)}
-                    className={clsx('flex-1 min-w-0 text-left flex gap-2 px-1.5 py-1 rounded hover:bg-white/5', m.on && 'text-white')}>
+                    className={clsx('flex-1 min-w-0 text-left flex gap-2 px-1.5 py-1 rounded hover:bg-fg/5', m.on && 'text-fg')}>
                     <Check on={m.on} amber />
                     <span className="min-w-0">
                       <span className="block text-xs truncate">{m.name || t('pp.batch.modelUnnamed')}</span>
@@ -157,7 +157,7 @@ export default function ColumnPicker(p: Props) {
                     </span>
                   </button>
                   <button type="button" onClick={() => p.onEditModel(m.id)} aria-label={t('pp.batch.modelEdit')} title={t('pp.batch.modelEdit')}
-                    className="p-1.5 text-muted hover:text-white"><Pencil size={12} /></button>
+                    className="p-1.5 text-muted hover:text-fg"><Pencil size={12} /></button>
                 </div>
               ))}
               {!q && (

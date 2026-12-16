@@ -4,7 +4,7 @@ export default function AuralizationDocEn() {
   return (
     <article className="flex flex-col gap-4">
       <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold text-white">Audio Preparation</h1>
+        <h1 className="text-2xl font-semibold text-fg">Audio Preparation</h1>
         <P>
           This page prepares a sound for a listening test. You upload a recording, choose the direction it should seem to come from and listen to the
           result on headphones. The final file is stereo and can be analysed in Post-Processing like any other.
@@ -17,7 +17,7 @@ export default function AuralizationDocEn() {
 
       <Section id="visao-geral" title="Overview">
         <P>The page follows <strong>three steps</strong>, shown at the top. Any step marked as done can be reopened with a click.</P>
-        <ol className="text-sm text-slate-200 leading-relaxed list-decimal pl-5 flex flex-col gap-1 max-w-[72ch]">
+        <ol className="text-sm text-fg leading-relaxed list-decimal pl-5 flex flex-col gap-1 max-w-[72ch]">
           <li><strong>Audio:</strong> upload a WAV in the drop box and select it under <K>Source sound</K>. Until there is audio, the page shows only that box.</li>
           <li><strong>Scenario:</strong> pick kitchen, living room, car cabin or aircraft cabin to start from a realistic point, or <K>No scene</K> to start from scratch. <K>Build my room</K> opens Auralize Salas.</li>
           <li><strong>Listen and create:</strong> the fixed bar at the bottom plays the result, switches between <K>Processed</K> and <K>Original</K> without losing your place, and has the <K>Create stereo file</K> button. It processes the whole file and adds it to your list; then <K>Open in Post-Processing</K> or <K>Download WAV</K>.</li>
@@ -45,7 +45,7 @@ export default function AuralizationDocEn() {
           always follow the convention above.
         </Callout>
 
-        <h3 className="text-base font-semibold text-white mt-2">The spherical-head model</h3>
+        <h3 className="text-base font-semibold text-fg mt-2">The spherical-head model</h3>
         <P>
           This is the set that ships with PySQA, so you can try it without downloading anything. It combines the Woodworth delay <Cite ids={['woodworth1954']} />
           with the head-shadow filter of Brown and Duda <Cite ids={['brown1998']} />. It is a teaching model: it has <strong>no outer ear</strong>, so it
@@ -65,7 +65,7 @@ export default function AuralizationDocEn() {
           ]}
         />
 
-        <h3 className="text-base font-semibold text-white mt-2">Measured HRTFs (SOFA files)</h3>
+        <h3 className="text-base font-semibold text-fg mt-2">Measured HRTFs (SOFA files)</h3>
         <P>
           Sets measured on people or mannequins are more realistic. PySQA reads <K>SimpleFreeFieldHRIR</K> files (two ears) and uses the
           <strong> measured direction nearest</strong> to the one you asked for, with no interpolation; if it is far, the result says which direction was used.
@@ -123,7 +123,7 @@ export default function AuralizationDocEn() {
         <P><strong>Level:</strong> the room does not make the sound louder. PySQA scales the filter so that the total energy equals that of the head alone, so
           the environment only redistributes the energy between the direct sound and the reverberation. The <K>Reverberation</K> control (−30 to +10 dB) changes only what comes after the direct sound.</P>
 
-        <h3 className="text-base font-semibold text-white mt-2">Acoustic parameters of the response</h3>
+        <h3 className="text-base font-semibold text-fg mt-2">Acoustic parameters of the response</h3>
         <P>
           When you upload the file, PySQA computes the parameters below following ISO 3382 <Cite ids={['iso33821', 'iso33822']} />, from the Schroeder energy decay
           curve <Cite ids={['schroeder1965']} />. Counting starts at the peak of the response (the direct sound), and the noise floor is estimated at the end of
@@ -155,7 +155,7 @@ export default function AuralizationDocEn() {
           A large gap between T20 and T30 also warns that the decay is not a straight line, which is common in small rooms.
         </P>
 
-        <h3 className="text-base font-semibold text-white mt-2">Where to find freely available room responses</h3>
+        <h3 className="text-base font-semibold text-fg mt-2">Where to find freely available room responses</h3>
         <Table
           head={['Set', 'Licence', 'Note']}
           widths={['32%', '24%', '44%']}
@@ -194,7 +194,7 @@ export default function AuralizationDocEn() {
           measured impulse response (Environment section).
         </Callout>
 
-        <h3 className="text-base font-semibold text-white mt-2">How the synthetic room is made</h3>
+        <h3 className="text-base font-semibold text-fg mt-2">How the synthetic room is made</h3>
         <P>
           PySQA generates a response with one impulse (the direct sound, at the time the sound takes to cover the distance) followed by a noise tail that decays
           with the reverberation time of each octave band. The strength of the tail relative to the direct sound comes from the critical distance
@@ -217,7 +217,7 @@ export default function AuralizationDocEn() {
           room, and adding it to the HRTF block would attenuate the direct sound twice.
         </P>
 
-        <h3 className="text-base font-semibold text-white mt-2">Background noise</h3>
+        <h3 className="text-base font-semibold text-fg mt-2">Background noise</h3>
         <P>
           The <K>Background noise</K> block adds a continuous noise, <strong>different in each ear</strong>, at the chosen signal-to-noise ratio (SNR). The
           colour of the noise sets the spectrum:
@@ -269,7 +269,7 @@ export default function AuralizationDocEn() {
           PySQA accepts CSV or TXT with an optional header, separated by comma, semicolon (with a decimal comma) or tab, covering at least 200 Hz to 8 kHz. With several columns it uses the
           one called <K>raw</K> and, failing that, <K>smoothed</K>. The file needs between 8 and 20,000 rows.
         </P>
-        <h3 className="text-base font-semibold text-white mt-2">Built-in library (SBAF)</h3>
+        <h3 className="text-base font-semibold text-fg mt-2">Built-in library (SBAF)</h3>
         <P>
           PySQA ships <strong>100 headphone models</strong> (122 entries, one per measuring coupler) from the SBAF database <Cite ids={['sbaf']} />, published under CC BY 4.0. Pick one under
           <K>File</K> (use the filter field to find the brand or model); the attribution is shown on screen. The files are the originals, unchanged, in the folder

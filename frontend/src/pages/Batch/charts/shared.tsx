@@ -26,7 +26,7 @@ export function ColumnSelect({ label, value, columns, onChange }: { label: strin
     <label className="flex items-center gap-1.5 text-[11px] text-muted">
       <span className="eyebrow">{label}</span>
       <select value={value} onChange={e => onChange(e.target.value)} aria-label={label}
-        className="bg-field border border-border rounded px-1.5 py-1 text-xs text-white max-w-[14rem]">
+        className="bg-field border border-border rounded px-1.5 py-1 text-xs text-fg max-w-[14rem]">
         {columns.map(c => <option key={c.key} value={c.key}>{c.label}{c.unit ? ` (${c.unit})` : ''}</option>)}
       </select>
     </label>

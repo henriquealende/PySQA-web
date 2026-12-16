@@ -48,6 +48,8 @@ jobs:
           node ../dev-tests/test_worklet.js public/recorder-processor.js
           node ../dev-tests/test_config.js
           node ../dev-tests/test_compare.js
+          node ../dev-tests/test_chart_theme.js
+          node ../dev-tests/test_theme.js
           node ../dev-tests/test_stats.js
           node ../dev-tests/test_fits.js
           node ../dev-tests/test_shortcuts.js

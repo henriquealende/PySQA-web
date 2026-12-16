@@ -46,7 +46,7 @@ export default function ConfigMenu() {
     }
   }
 
-  const btn = 'flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs rounded bg-panel text-muted hover:text-white transition-colors disabled:opacity-40'
+  const btn = 'flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs rounded bg-panel text-muted hover:text-fg transition-colors disabled:opacity-40'
   return (
     <div className="space-y-3">
       <div className="flex gap-1">

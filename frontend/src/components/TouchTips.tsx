@@ -76,7 +76,7 @@ export default function TouchTips() {
   return (
     <div ref={bubble} role="tooltip" data-testid="touch-tip"
       style={{ left: pos?.left ?? -9999, top: pos?.top ?? -9999 }}
-      className="fixed z-[80] max-w-[min(18rem,calc(100vw-12px))] rounded-lg border border-border bg-panel px-2.5 py-1.5 text-xs text-white shadow-2xl pointer-events-none tour-fade">
+      className="fixed z-[80] max-w-[min(18rem,calc(100vw-12px))] rounded-lg border border-border bg-panel px-2.5 py-1.5 text-xs text-fg shadow-2xl pointer-events-none tour-fade">
       {tip.text}
     </div>
   )

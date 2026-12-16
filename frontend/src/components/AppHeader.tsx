@@ -10,6 +10,7 @@ import clsx from 'clsx'
 import { useT } from '../i18n'
 import { useStore } from '../store/useStore'
 import { usePrefs } from '../store/usePrefs'
+import ThemeSwitch from './ThemeSwitch'
 import { analysisFiles } from '../utils/fileRoles'
 import LanguageSwitch from './LanguageSwitch'
 import ShortcutsHelp from './ShortcutsHelp'
@@ -32,10 +33,10 @@ function FilesChip() {
   const calLabel = cal === 0 ? t('hdr.uncalibrated') : cal === 1 ? t('hdr.calibrated1') : t('hdr.calibrated', { n: cal })
   return (
     <Link to="/post-processing" title={t('hdr.filesTitle')} data-testid="hdr-files"
-      className={clsx(chip, 'border-border text-muted hover:border-teal hover:text-white')}>
+      className={clsx(chip, 'border-border text-muted hover:border-teal hover:text-fg')}>
       <FileAudio size={13} aria-hidden="true" />
       <span>{label}</span>
-      {n > 0 && <span className={clsx('pl-1.5 border-l border-border', cal === n ? 'text-teal' : cal === 0 ? 'text-amber' : 'text-slate-300')}>{calLabel}</span>}
+      {n > 0 && <span className={clsx('pl-1.5 border-l border-border', cal === n ? 'text-teal' : cal === 0 ? 'text-amber' : 'text-fg-soft')}>{calLabel}</span>}
     </Link>
   )
 }
@@ -105,10 +106,14 @@ function SettingsMenu({ wide, setWide }: { wide: boolean; setWide: (w: boolean) 
       {open && (
         <div role="dialog" aria-label={t('set.title')}
           className="absolute right-0 top-full mt-2 w-80 z-50 rounded-xl border border-border bg-surface shadow-2xl p-4 flex flex-col gap-4 animate-in slide-in-from-bottom-2">
-          <span className="text-sm font-semibold text-white">{t('set.title')}</span>
+          <span className="text-sm font-semibold text-fg">{t('set.title')}</span>
           <div className="flex flex-col gap-1.5">
             <span className="text-[11px] uppercase tracking-wider text-muted">{t('set.language')}</span>
             <LanguageSwitch className="seg-fill" />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <span className="text-[11px] uppercase tracking-wider text-muted">{t('set.theme')}</span>
+            <ThemeSwitch className="seg-fill" />
           </div>
           <div className="flex flex-col gap-1">
             <Seg label={t('set.motion')} value={motion} onChange={setMotion}
@@ -161,7 +166,7 @@ export default function AppHeader({ wide, setWide }: { wide: boolean; setWide: (
             <ChevronRight size={14} className="text-border shrink-0" aria-hidden="true" />
             <span className="flex items-center gap-2 min-w-0" aria-current="page">
               <page.Icon size={16} className="text-teal shrink-0" aria-hidden="true" />
-              <span className="text-sm font-semibold text-white truncate">{t(page.label)}</span>
+              <span className="text-sm font-semibold text-fg truncate">{t(page.label)}</span>
             </span>
           </>
         )}

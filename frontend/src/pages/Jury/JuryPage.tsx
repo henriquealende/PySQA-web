@@ -127,7 +127,7 @@ export default function JuryPage() {
   ]
 
   return (
-    <div className="flex-1 overflow-y-auto text-white" data-testid="jury-page">
+    <div className="flex-1 overflow-y-auto text-fg" data-testid="jury-page">
       <div className="max-w-5xl mx-auto px-4 py-5 flex flex-col gap-4">
         <h1 className="sr-only">{t('jury.title')}</h1>
         {!tests.length && !test ? (
@@ -166,7 +166,7 @@ export default function JuryPage() {
             <nav className="flex gap-1 border-b border-border" role="tablist">
               {tabs.map((x) => (
                 <button key={x.id} role="tab" aria-selected={tab === x.id} onClick={() => setTab(x.id)} data-testid={`jury-tab-${x.id}`}
-                  className={clsx('px-4 py-2 text-sm -mb-px border-b-2', tab === x.id ? 'border-teal text-white' : 'border-transparent text-muted hover:text-white')}>
+                  className={clsx('px-4 py-2 text-sm -mb-px border-b-2', tab === x.id ? 'border-teal text-fg' : 'border-transparent text-muted hover:text-fg')}>
                   {x.label}
                 </button>
               ))}

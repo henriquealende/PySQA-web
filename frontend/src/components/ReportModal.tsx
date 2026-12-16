@@ -14,7 +14,7 @@ interface Props {
   onClose: () => void
 }
 
-const field = 'w-full bg-panel border border-field rounded px-2 py-1.5 text-xs text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal'
+const field = 'w-full bg-panel border border-field rounded px-2 py-1.5 text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal'
 
 /**
  * The report dialog (issue #52): title, author, organisation, notes and logo (the last three are remembered in this
@@ -63,8 +63,8 @@ export default function ReportModal({ defaultTitle, build, onClose }: Props) {
       <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('rep.title')} data-testid="report-dialog"
         className="bg-surface border border-border rounded-xl w-[440px] max-w-[94vw] max-h-[92vh] overflow-y-auto shadow-2xl outline-none" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-4 py-3 border-b border-border">
-          <span className="text-sm font-semibold text-white">{t('rep.title')}</span>
-          <button title={t('pp.export.close')} onClick={onClose} className="text-muted hover:text-white" aria-label={t('pp.export.close')}><X size={15} /></button>
+          <span className="text-sm font-semibold text-fg">{t('rep.title')}</span>
+          <button title={t('pp.export.close')} onClick={onClose} className="text-muted hover:text-fg" aria-label={t('pp.export.close')}><X size={15} /></button>
         </div>
 
         <div className="p-4 space-y-3">
@@ -101,8 +101,8 @@ export default function ReportModal({ defaultTitle, build, onClose }: Props) {
 
           <fieldset className="space-y-1">
             <legend className="text-[11px] text-muted mb-1">{t('rep.include')}</legend>
-            <label className="flex items-center gap-2 text-xs text-white"><input type="checkbox" checked={charts} onChange={(e) => setCharts(e.target.checked)} /> {t('rep.includeCharts')}</label>
-            <label className="flex items-center gap-2 text-xs text-white"><input type="checkbox" checked={provenance} onChange={(e) => setProvenance(e.target.checked)} /> {t('rep.includeProvenance')}</label>
+            <label className="flex items-center gap-2 text-xs text-fg"><input type="checkbox" checked={charts} onChange={(e) => setCharts(e.target.checked)} /> {t('rep.includeCharts')}</label>
+            <label className="flex items-center gap-2 text-xs text-fg"><input type="checkbox" checked={provenance} onChange={(e) => setProvenance(e.target.checked)} /> {t('rep.includeProvenance')}</label>
           </fieldset>
         </div>
 

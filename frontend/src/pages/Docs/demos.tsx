@@ -106,7 +106,7 @@ export function WindowDemo() {
       <div className="flex flex-wrap gap-1.5" role="group" aria-label={tr('Janela')}>
         {Object.entries(WINDOWS).map(([k, v]) => (
           <button key={k} onClick={() => setKey(k)} aria-pressed={key === k}
-            className={`px-3 py-1.5 rounded text-xs font-medium border transition-colors ${key === k ? 'bg-teal text-dark border-teal' : 'bg-panel border-field text-white hover:border-teal'}`}>
+            className={`px-3 py-1.5 rounded text-xs font-medium border transition-colors ${key === k ? 'bg-teal text-dark border-teal' : 'bg-panel border-field text-fg hover:border-teal'}`}>
             {tr(v.label)}
           </button>
         ))}
@@ -130,7 +130,7 @@ export function WindowDemo() {
         ].map(([t, v, d]) => (
           <div key={t} className="rounded-lg bg-panel/60 border border-border px-3 py-2">
             <dt className="text-muted">{t}</dt>
-            <dd className="text-white text-sm font-semibold tabular-nums">{v}</dd>
+            <dd className="text-fg text-sm font-semibold tabular-nums">{v}</dd>
             <dd className="text-muted text-[11px] leading-snug">{d}</dd>
           </div>
         ))}
@@ -173,7 +173,7 @@ export function FilterDemo() {
   return (
     <div className="flex flex-col gap-2">
       <label className="flex items-center gap-3 text-xs text-muted">
-        {tr('Ordem do filtro:')} <span className="text-white font-semibold tabular-nums w-4">{order}</span>
+        {tr('Ordem do filtro:')} <span className="text-fg font-semibold tabular-nums w-4">{order}</span>
         <input type="range" min={1} max={8} step={1} value={order} onChange={(e) => setOrder(Number(e.target.value))} className="accent-teal w-48" aria-label={tr('Ordem do filtro Butterworth')} />
       </label>
       <Chart height={300} data={[

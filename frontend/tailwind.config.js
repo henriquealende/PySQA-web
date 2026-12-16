@@ -1,20 +1,33 @@
 /** @type {import('tailwindcss').Config} */
+const tok = (name) => `rgb(var(--c-${name}) / <alpha-value>)`
+
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
+      // Every colour is a theme token (#56): its value is a CSS variable set in index.css, `:root` for the dark theme and
+      // `html[data-theme=light]` for the light one, written as RGB channels so the opacity modifiers (bg-teal/15) keep working.
+      // Add a colour here, not as a hex in a component, so both themes get it.
       colors: {
-        dark:    '#0f1923',
-        surface: '#151f2b',
-        panel:   '#1c2a38',
-        border:  '#2b3c50',
-        field:   '#55728d',
-        teal:    '#50b89e',
-        orange:  '#ed693b',
-        // `amber` alone is the envelope colour; the shades (amber-300 ... amber-900, the Tailwind scale) are used for warnings and badges.
-        // A plain string here would replace the whole scale and silently drop every amber-NNN class.
-        amber: { DEFAULT: '#ffa94d', 300: '#fcd34d', 400: '#fbbf24', 500: '#f59e0b', 700: '#b45309', 900: '#78350f' },
-        muted:   '#8ab4c9',
+        dark:    tok('dark'),      // page background
+        surface: tok('surface'),   // cards and panels
+        panel:   tok('panel'),     // controls, inner boxes
+        border:  tok('border'),
+        field:   tok('field'),     // borders of controls
+        teal:    tok('teal'),      // primary / time domain (a deeper teal in the light theme)
+        orange:  tok('orange'),    // frequency domain
+        // `amber` alone is the envelope colour; the shades are used for warnings and badges. The object replaces nothing:
+        // Tailwind merges it into its own scale, so every shade used in the code must be listed here to follow the theme.
+        amber: { DEFAULT: tok('amber'), 100: tok('amber-100'), 200: tok('amber-200'), 300: tok('amber-300'), 400: tok('amber-400'),
+                 500: tok('amber-500'), 700: tok('amber-700'), 900: tok('amber-900') },
+        muted:   tok('muted'),     // secondary text
+        // Tailwind palettes the code uses for states and channels: only these shades, each a token so the light theme can deepen it
+        red:    { 300: tok('red-300'), 400: tok('red-400'), 500: tok('red-500') },
+        sky:    { 300: tok('sky-300'), 400: tok('sky-400'), 700: tok('sky-700'), 900: tok('sky-900') },
+        blue:   { 300: tok('blue-300'), 400: tok('blue-400'), 500: tok('blue-500') },
+        purple: { 300: tok('purple-300'), 400: tok('purple-400'), 700: tok('purple-700'), 900: tok('purple-900') },
+        fg:      tok('fg'),        // main text (was text-white / slate-200)
+        'fg-soft': tok('fg-soft'), // body text a step quieter
       },
       fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
       // The root font is 13px (index.css), so Tailwind's rem-based text-xs would be 9.75px: too small to read.

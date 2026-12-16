@@ -53,7 +53,7 @@ export default function PlotMenu({ left, top, items, label, onClose }: {
             role="menuitem" disabled={it.disabled}
             onClick={() => { it.onClick(); onClose() }}
             className={clsx('w-full text-left px-3 py-1.5 transition-colors',
-              it.disabled ? 'text-muted/50 cursor-default' : 'text-white hover:bg-panel focus:bg-panel focus:outline-none')}
+              it.disabled ? 'text-muted/50 cursor-default' : 'text-fg hover:bg-panel focus:bg-panel focus:outline-none')}
           >
             {it.label}
           </button>

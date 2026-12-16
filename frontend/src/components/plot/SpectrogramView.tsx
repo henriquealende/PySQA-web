@@ -97,7 +97,7 @@ export default function SpectrogramView({ sessionId, audioId: refId }: { session
       shapes.push({ type: 'line', xref: 'x', yref: 'paper', x0: r.t, x1: r.t, y0: 0, y1: 1, line })
       shapes.push({ type: 'line', xref: 'paper', yref: 'y', x0: 0, x1: 1, y0: r.f, y1: r.f, line })
       notes.push({ x: r.t, y: logF ? Math.log10(Math.max(r.f, 1e-6)) : r.f, text: String(k + 1), showarrow: false, xanchor: 'left', yanchor: 'bottom',
-        xshift: 3, font: { size: 11, color: '#0b1520' }, bgcolor: CURSOR_COLORS[k], borderpad: 1 })
+        xshift: 3, font: { size: 11, color: '#000000' }, bgcolor: CURSOR_COLORS[k], borderpad: 1 })
     })
     return { shapes, notes }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -122,8 +122,8 @@ export default function SpectrogramView({ sessionId, audioId: refId }: { session
         <div className="absolute left-0 right-9 top-7 z-10 flex gap-1 overflow-x-auto px-1" role="group" aria-label={t('cmp.spectrogramOf')} data-testid="spectrogram-files">
           {cmp.list.map(f => (
             <button key={f.id} onClick={() => setPicked(f.id)} aria-pressed={f.id === audioId} title={f.name}
-              className="shrink-0 flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] backdrop-blur-sm"
-              style={{ borderColor: f.color + (f.id === audioId ? 'ff' : '60'), background: f.id === audioId ? f.color + '40' : 'rgba(17,28,40,0.75)', color: '#e2e8f0' }}>
+              className={`shrink-0 flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] text-fg backdrop-blur-sm ${f.id === audioId ? '' : 'bg-surface/75'}`}
+              style={{ borderColor: f.color + (f.id === audioId ? 'ff' : '60'), background: f.id === audioId ? f.color + '40' : undefined }}>
               <span className="h-2 w-2 rounded-full" style={{ background: f.color }} aria-hidden="true" />
               <span className="font-semibold">{f.letter}</span><span className="max-w-[8rem] truncate">{f.short}</span>
             </button>

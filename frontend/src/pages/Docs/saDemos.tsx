@@ -17,14 +17,14 @@ const Slider = ({ label, value, min, max, step, unit, onChange }: {
     <span className="w-48 shrink-0">{tt(label)}</span>
     <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))}
       className="accent-teal flex-1 min-w-24 max-w-64" aria-label={tt(label)} />
-    <span className="text-white font-semibold tabular-nums w-24">{fmt(value, step < 1 ? 1 : 0)} {unit}</span>
+    <span className="text-fg font-semibold tabular-nums w-24">{fmt(value, step < 1 ? 1 : 0)} {unit}</span>
   </label>
 )
 
 const Stat = ({ title, value, hint }: { title: string; value: string; hint?: string }) => (
   <div className="rounded-lg bg-panel/60 border border-border px-3 py-2">
     <dt className="text-muted text-[12px]">{tt(title)}</dt>
-    <dd className="text-white text-sm font-semibold tabular-nums">{value}</dd>
+    <dd className="text-fg text-sm font-semibold tabular-nums">{value}</dd>
     {hint && <dd className="text-muted text-[11px] leading-snug">{tt(hint)}</dd>}
   </div>
 )
@@ -192,8 +192,8 @@ export function ModesCheckTable() {
         </thead>
         <tbody>
           {rows.map(({ m, tr, im }, i) => (
-            <tr key={i} className="border-b border-border/50 text-slate-200">
-              <td className={`${td} text-white font-medium`}>{i + 1}</td>
+            <tr key={i} className="border-b border-border/50 text-fg">
+              <td className={`${td} text-fg font-medium`}>{i + 1}</td>
               <td className={td}>{fmt(tr.fn, 1)} Hz</td>
               <td className={td}>{fmt(m.fn, 2)} Hz</td>
               <td className={td}>{pct(tr.zeta)}</td>
@@ -220,12 +220,12 @@ export function ResolutionDemo() {
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-4 text-xs text-muted">
         <label className="flex items-center gap-2">{tt('Taxa de amostragem')}
-          <select value={fs} onChange={(e) => setFs(Number(e.target.value))} className="bg-panel border border-field rounded px-2 py-1 text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal">
+          <select value={fs} onChange={(e) => setFs(Number(e.target.value))} className="bg-panel border border-field rounded px-2 py-1 text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal">
             {[1024, 2048, 4096, 8192, 16384, 48000].map((r) => <option key={r} value={r}>{r.toLocaleString(loc())} Hz</option>)}
           </select>
         </label>
         <label className="flex items-center gap-2">{tt('Comprimento do bloco')}
-          <select value={block} onChange={(e) => setBlock(Number(e.target.value))} className="bg-panel border border-field rounded px-2 py-1 text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal">
+          <select value={block} onChange={(e) => setBlock(Number(e.target.value))} className="bg-panel border border-field rounded px-2 py-1 text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal">
             {[1024, 2048, 4096, 8192, 16384, 32768, 65536].map((b) => <option key={b} value={b}>{b.toLocaleString(loc())} {tt('amostras')}</option>)}
           </select>
         </label>

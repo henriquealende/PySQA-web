@@ -18,7 +18,7 @@ export default function NumberInput({ value, onChange, placeholder, title, disab
         const v = e.target.value.trim() === '' ? null : Number(e.target.value.replace(',', '.'))
         onChange(v != null && Number.isFinite(v) ? v : null)
       }}
-      className={`${className} bg-dark border border-field rounded px-1 py-0.5 text-[11px] font-normal text-right text-white placeholder:text-muted/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal`}
+      className={`${className} bg-dark border border-field rounded px-1 py-0.5 text-[11px] font-normal text-right text-fg placeholder:text-muted/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal`}
     />
   )
 }

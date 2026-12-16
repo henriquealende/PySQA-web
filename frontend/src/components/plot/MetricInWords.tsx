@@ -29,13 +29,13 @@ export default function MetricInWords({ metricKey, result, prefix }: { metricKey
     <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px]" data-testid="metric-in-words">
       <span className="text-[11px] text-muted">{prefix ? `${prefix} · ` : ''}{t('mx.inWords')}</span>
       {ex.band && <span className={clsx('inline-flex rounded-full border px-2 py-0.5 text-[11px]', TONE[ex.band.tone])} data-testid="metric-band">{ex.band.text}</span>}
-      {ex.anchor && <span className="text-slate-300" data-testid="metric-anchor">{ex.anchor}</span>}
+      {ex.anchor && <span className="text-fg-soft" data-testid="metric-anchor">{ex.anchor}</span>}
       {g && (
         <InfoTip label={t('mx.whatIs')} testId="metric-what">
           <div className="flex flex-col gap-2 max-w-[340px] text-[12px] leading-relaxed">
-            <p className="font-semibold text-white">{g.term[lang]}</p>
-            <p className="text-slate-200">{g.what[lang]}</p>
-            {g.reading && <p className="text-slate-300"><span className="text-[11px] font-semibold uppercase tracking-wide text-muted mr-1">{t('mx.howToRead')}</span>{g.reading[lang]}</p>}
+            <p className="font-semibold text-fg">{g.term[lang]}</p>
+            <p className="text-fg">{g.what[lang]}</p>
+            {g.reading && <p className="text-fg-soft"><span className="text-[11px] font-semibold uppercase tracking-wide text-muted mr-1">{t('mx.howToRead')}</span>{g.reading[lang]}</p>}
             {ex.band && <p className="text-[11px] text-muted">{t('mx.bandNote')}</p>}
             <div className="flex flex-wrap gap-3">
               <Link to={`/docs/glossario#${g.id}`} className="text-teal hover:underline flex items-center gap-1">{t('mx.glossary')} <ArrowRight size={12} aria-hidden="true" /></Link>

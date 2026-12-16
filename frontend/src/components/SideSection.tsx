@@ -28,7 +28,7 @@ export default function SideSection({ id, title, defaultOpen = true, summary, ch
     <section className="border-t border-border first:border-t-0 pt-3">
       <button
         type="button" onClick={toggle} aria-expanded={open} aria-controls={panel}
-        className="eyebrow w-full flex items-center gap-2 py-1 hover:text-white transition-colors rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal"
+        className="eyebrow w-full flex items-center gap-2 py-1 hover:text-fg transition-colors rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal"
       >
         <span>{title}</span>
         {!open && summary && <span className="ml-auto font-normal normal-case tracking-normal text-[11px] text-teal truncate">{summary}</span>}

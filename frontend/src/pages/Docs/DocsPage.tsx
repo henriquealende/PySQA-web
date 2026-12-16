@@ -121,7 +121,7 @@ export default function DocsPage() {
     <a key={item.id} href={`#${item.id}`} onClick={(e) => { e.preventDefault(); go(item.id) }}
       aria-current={active === item.id ? 'location' : undefined}
       className={clsx('px-3 py-1.5 rounded text-[13px] transition-colors',
-        active === item.id ? 'bg-panel text-white font-medium' : 'text-muted hover:text-white hover:bg-panel/60')}>
+        active === item.id ? 'bg-panel text-fg font-medium' : 'text-muted hover:text-fg hover:bg-panel/60')}>
       {item.title}
     </a>
   ))
@@ -129,7 +129,7 @@ export default function DocsPage() {
   const pageLinks = PAGES.map((p) => (
     <Link key={p.key} to={`/docs/${p.key}`} aria-current={p.key === page ? 'page' : undefined}
       className={clsx('flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors',
-        p.key === page ? 'bg-teal/15 text-teal font-medium' : 'text-slate-300 hover:text-white hover:bg-panel')}>
+        p.key === page ? 'bg-teal/15 text-teal font-medium' : 'text-fg-soft hover:text-fg hover:bg-panel')}>
       {t(p.label)}
       {!p.ready && <span className="ml-auto text-[11px] text-muted font-normal">{t('docs.soon')}</span>}
     </Link>
@@ -148,7 +148,7 @@ export default function DocsPage() {
     : (en ? <PostProcessingDocEn /> : <PostProcessingDoc />)
 
   return (
-    <div className="flex flex-col lg:flex-row flex-1 overflow-y-auto lg:overflow-hidden text-white">
+    <div className="flex flex-col lg:flex-row flex-1 overflow-y-auto lg:overflow-hidden text-fg">
       <h1 className="sr-only">{t('docs.title')}</h1>
 
       {/* ── Left column: pages and table of contents ── */}

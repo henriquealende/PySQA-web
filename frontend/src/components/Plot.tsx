@@ -3,6 +3,8 @@ import createPlotlyComponent from 'react-plotly.js/factory'
 import Plotly from 'plotly.js-cartesian-dist-min'
 import type ReactPlotly from 'react-plotly.js'
 import { normalizeTitles, normalizeTraceTitles } from './plotTitles'
+import { useTheme } from '../store/usePrefs'
+import { themeFigure } from '../utils/chartTheme'
 
 // Cartesian-only Plotly build (scatter, bar, heatmap): about a third of the size of the full one
 const RawPlot = createPlotlyComponent(Plotly as any) as unknown as typeof ReactPlotly
@@ -49,8 +51,11 @@ export function forPhone(layout: any, data?: any[]): any {
 
 const Plot = ((props: any) => {
   const narrow = useNarrow()
-  const layout = useMemo(() => { const l = normalizeTitles(props.layout); return narrow ? forPhone(l, props.data) : l }, [props.layout, props.data, narrow])
-  const data = useMemo(() => normalizeTraceTitles(props.data), [props.data])
+  // #56: every chart is written in the dark-theme colours; the light theme maps them here (utils/chartTheme.ts)
+  const theme = useTheme()
+  const fig = useMemo(() => themeFigure(normalizeTraceTitles(props.data), normalizeTitles(props.layout), theme), [props.data, props.layout, theme])
+  const layout = useMemo(() => (narrow ? forPhone(fig.layout, fig.data) : fig.layout), [fig, narrow])
+  const data = fig.data
   const config = useMemo(() => {
     const c = withoutCloudButtons(props.config)
     return narrow && c.displayModeBar === true ? { ...c, displayModeBar: 'hover' } : c
