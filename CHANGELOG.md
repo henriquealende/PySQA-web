@@ -20,6 +20,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   (no `text-white`, no untokened palette, hex only in chart and canvas files). Documentation › About, README, CLAUDE.md.
 
 ### Fixed
+- **Memory and time limits measured on Render** (#37): `COST`/`TIME` of the metrics of 0.3.0-0.5.0 came from a sandbox; now
+  from `dev-tests/measure_cost.py` on the server. *Results that change* (what the site accepts at 48 kHz, nothing computed changes):
+  fluctuation strength ECMA-418-2 takes ~2 s per second of audio there (not 1.5), so the longest file accepted goes from ~48 s
+  to ~32 s (a longer one ran past the 75 s limit); PR (ECMA-74) uses 3.7 MB/s (not 0.7) and SII 1.8 MB/s (not 9); TNR, LAF/LAS
+  and the modulation spectrum moved a little.
 - **Server killed for memory by several charts at once** (#135, Render, 2026-12-15): the 1/3-octave, envelope, spectrogram, order
   and Vold-Kalman views now take the single compute slot that metrics take (they queue; a request whose browser left
   leaves the queue), and identical requests made while the first still computes share its result

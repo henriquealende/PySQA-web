@@ -177,23 +177,24 @@ COST: Dict[str, Tuple[float, float]] = {
     "ipm":                  (5.0,   0.4),      # on Render: +5 MB flat from 5 to 120 s; 0.4 MB/s is the 48 kHz copy made for a 44.1 kHz file (computed, not measured)
     "sharpness_din":        (5.0,   1.2),      # stationary loudness only; on Render 100 s raised the peak by ~105 MB (it was 51, the time-varying cost)
     "roughness_dw":         (5.0,   0.8),      # on Render: +11 MB at 30 s, +44 at 60 s, +88 at 120 s, +175 at 240 s
-    "sharpness_aures":      (5.0,   1.2),      # as sharpness_din (same stationary loudness); measured away from Render: +33 MB at 30 s
+    "sharpness_aures":      (5.0,   1.2),      # on Render (Dec 2026, dev-tests/measure_cost.py, #37): +10 MB at 10 s, +32 at 30 s (1.13 MB/s); the same for the other two
     "sharpness_bismarck":   (5.0,   1.2),
     "sharpness_fastl":      (5.0,   1.2),
-    "tnr_ecma":             (5.0,   2.5),      # measured away from Render, not on it: +66 MB at 30 s; takes about 1 s for 30 s
-    "pr_ecma":              (5.0,   0.7),      # idem: +16 MB at 30 s
-    "sii_ansi":             (5.0,   9.0),      # idem: +230 MB at 30 s (7.7 MB/s, with a margin)
-    "fluctuation_ecma":     (30.0,  14.0),     # measured away from Render, not on it: +101 MB at 3 s, +181 at 10 s, +422 at 30 s, +771 at 60 s (12 MB/s, with a margin)
+    "tnr_ecma":             (5.0,   3.8),      # on Render (Dec 2026, dev-tests/measure_cost.py, #37): +36 MB at 10 s, +109 at 30 s (3.67 MB/s); 3.1 s for 30 s
+    "pr_ecma":              (5.0,   3.8),      # on Render (Dec 2026, dev-tests/measure_cost.py, #37): +36 MB at 10 s, +109 at 30 s (3.65 MB/s; it was 0.7, too low); 4.2 s for 30 s
+    "sii_ansi":             (5.0,   2.0),      # on Render (Dec 2026, dev-tests/measure_cost.py, #37): +18 MB at 10 s, +54 at 30 s (1.83 MB/s; 230 MB at 30 s away from Render)
+    "fluctuation_ecma":     (75.0,  12.0),     # on Render (Dec 2026, dev-tests/measure_cost.py, #37): +173 MB at 10 s, +377 at 30 s (71 + 10.2 MB/s); away from Render +771 at 60 s,
+                                               # so the slope keeps a margin above the Render fit
     "loudness_zwk":         (3.0,   50.0),
     "loudness_ecma":        (30.0,  62.0),     # on Render (lean tonality, 1 thread): +69 MB at 1 s, +116 at 2 s, +179 at 3 s (plus ~10 %); the package version used +1.75 GB at 2 s
     "roughness_ecma":       (20.0,  8.0),      # lean copy (ecma_fast/roughness_exact.py, #46), measured away from Render, 1 thread: +16 MB at 2 s, +61 at 10 s,
                                                # +124 at 20 s, +246 at 40 s (6.1 MB/s, with a margin); the package used +137 MB at 1 s on Render
     "tonality_ecma":        (30.0,  60.0),     # on Render (1 CPU, 1 thread): +291 MB at 5 s, +562 MB at 10 s, plus ~10 %
-    "level_laf":            (5.0,   2.5),      # measured away from Render, not on it: +12 MB at 10 s, +57 at 30 s, +97 at 60 s (1.6 MB/s, with a margin)
+    "level_laf":            (5.0,   2.6),      # on Render (Dec 2026, dev-tests/measure_cost.py, #37): +22 MB at 10 s, +73 at 30 s (2.56 MB/s)
     "level_las":            (5.0,   2.5),      # the same calculation with another time constant
-    "modulation_spectrum":  (5.0,   1.5),      # idem: +7 MB at 10 s, +24 at 30 s, +49 at 60 s (0.8 MB/s; the band filters run block by block)
-    "tonal_audibility":     (5.0,   0.5),      # idem: +5 MB at 10, 30 and 60 s (Welch spectra of 3 s blocks); 0.13 s for 60 s
-    "tonality_aures":       (35.0,  0.5),      # idem: +31 MB at 10, 30 and 60 s (frames in batches of 32); 0.4 MB/s is the 48 kHz copy of a 44.1 kHz file
+    "modulation_spectrum":  (6.0,   0.8),      # on Render (Dec 2026, dev-tests/measure_cost.py, #37): +10 MB at 10 s, +20 at 30 s (0.5 MB/s); away from Render +49 at 60 s (0.8 MB/s)
+    "tonal_audibility":     (7.0,   0.5),      # on Render (Dec 2026, dev-tests/measure_cost.py, #37): +6 MB at 10 and 30 s (Welch spectra of 3 s blocks); 0.14 s for 30 s
+    "tonality_aures":       (35.0,  0.5),      # on Render (Dec 2026, dev-tests/measure_cost.py, #37): +31 MB at 10 and 30 s (frames in batches of 32); 0.4 MB/s is the 48 kHz copy of a 44.1 kHz file
 }
 
 # Expected time of the slow calculations on Render (1 CPU): (fixed seconds, seconds per second of 48 kHz audio), measured on the
@@ -207,12 +208,12 @@ TIME: Dict[str, Tuple[float, float]] = {
     "tonality_ecma":        (1.7, 2.3),        # 6.1 s for 2 s, 24.5 s for 10 s (Exact)
     "tonality_ecma_fast":   (1.4, 1.5),        # 4.1 s for 2 s, 15.6 s for 10 s (Fast)
     "roughness_dw":         (1.0, 2.5),        # 23 s for 10 s, 144 s for 60 s; far slower beyond that (120 s took over 15 minutes)
-    "fluctuation_ecma":     (2.0,   1.5),      # away from Render: 3 s for 3 s, 8.7 s for 10 s, 25 s for 30 s, 51 s for 60 s (0.85 s/s; margin for 1 CPU)
+    "fluctuation_ecma":     (4.0,   2.2),      # on Render (Dec 2026, dev-tests/measure_cost.py, #37): 23 s for 10 s, 62 s for 30 s (3.4 + 1.96 s/s; it was 1.5, so ~45 s files ran past the limit)
     "ipm":                  (0.5,   0.16),     # on Render: 0.9 s for 5 s, 9.0 s for 60 s, 17.8 s for 120 s (0.148 s per second)
-    "modulation_spectrum":  (0.5,   0.2),      # away from Render: 0.7 s for 10 s, 2.2 s for 30 s, 4.4 s for 60 s (0.075 s/s; margin for 1 CPU)
+    "modulation_spectrum":  (0.5,   0.25),     # on Render (Dec 2026, dev-tests/measure_cost.py, #37): 2.6 s for 10 s, 7.2 s for 30 s (0.23 s/s)
     "vold_kalman":          (0.5,   0.012),    # per single-order solve, away from Render: 0.08 s for 10 s (0.008 s/s); the joint extraction
                                                # is checked as orders x 12 sweeps solves (services/order_service.py, _vk_check_time)
-    "tonality_aures":       (1.0,   0.35),     # away from Render: 1.3 s for 10 s, 5.1 s for 30 s, 10.5 s for 60 s (0.18 s/s; margin for 1 CPU)
+    "tonality_aures":       (1.0,   0.35),     # on Render (Dec 2026, dev-tests/measure_cost.py, #37): 2.3 s for 10 s, 6.5 s for 30 s (0.21 s/s)
 }
 
 # (Portuguese, English) names shown inside the refusal messages; use label(kind) to pick one.
