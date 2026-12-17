@@ -160,6 +160,14 @@ export default function MetricView({ sessionId, audioId, metricKey, section }: {
       })
     : shown.filter(f => results[f.id]?.x_axis).map(f => makeFreqTrace(results[f.id]!, f, nameOf(f, data.y_label ?? metricKey)))
 
+  if (!delta && data.criterion?.f?.length) {
+    // TNR / PR (#145): the ECMA-74 criterion; a tone above it is prominent
+    freqTraces.push({
+      x: data.criterion.f, y: data.criterion.values, type: 'scatter', mode: 'lines',
+      line: { color: '#d35400', width: 1.5, dash: 'dash' },
+      name: t('plot.trace.ecmaCriterion'), hovertemplate: `%{x:.0f} Hz — %{y:.1f} dB<extra></extra>`,
+    } as any)
+  }
   if (!delta && data.threshold !== undefined && data.x_axis?.length) {
     freqTraces.push({
       x: [Math.min(...data.x_axis), Math.max(...data.x_axis)],

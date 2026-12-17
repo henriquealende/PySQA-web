@@ -120,6 +120,7 @@ def time_weighted_levels(p: np.ndarray, fs: int, time_weighting: str = "F", dt: 
         "time_weighting": tw,
         "tau_s": tau,
         "dt_s": step / fs,
+        "settle_s": settle / fs,                 # the rise from silence left out of the minimum and the statistics (#141)
         "x_axis": PERCENT_AXIS.tolist(),
         "x_label": "Percentage of time exceeded (%)",
         "y_axis": [_num(v) for v in distribution],

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import Plot from '../../components/Plot'
+import { colorscaleOf } from '../../utils/colormaps'
 import { DEMO } from './demoData'
 import { trDeep, tr } from './demoTr'
 import { useLang } from '../../i18n'
@@ -260,7 +261,7 @@ export function SpectrumChart() {
 
 export function SpectrogramChart() {
   const d = DEMO.spectrogram
-  return <Chart height={300} data={[{ x: [...d.t], y: [...d.f], z: d.z.map((r) => [...r]), type: 'heatmap', colorscale: 'Magma', zmin: d.zmin, zmax: d.zmax,
+  return <Chart height={300} data={[{ x: [...d.t], y: [...d.f], z: d.z.map((r) => [...r]), type: 'heatmap', colorscale: colorscaleOf('magma') as any, zmin: d.zmin, zmax: d.zmax,
     colorbar: { title: { text: 'dB' }, thickness: 10, len: 0.9, tickfont: { size: 10 } } }]}
     layout={{ xaxis: ax('Tempo (s)'), yaxis: ax('Frequência (Hz)'), hovermode: 'closest', margin: { l: 56, r: 10, t: 10, b: 44 } }} />
 }

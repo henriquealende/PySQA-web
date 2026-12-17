@@ -8,6 +8,8 @@
  * eight file colours are their own palette, checked like the dark one (contrast and colour-blind separation).
  */
 import type { Theme } from '../store/usePrefs'
+import { FIXED_SCALES } from './colormaps'
+export { colorscaleOf } from './colormaps'   // re-exported for dev-tests/test_chart_theme.js (one bundle, the same arrays)
 
 /** The light counterpart of the eight file colours of `FILE_COLORS` (same order, same dash styles). */
 export const FILE_COLORS_LIGHT = ['#267461', '#c4511f', '#c624c6', '#7d4027', '#8807be', '#2d19ff', '#655084', '#59804e'] as const
@@ -88,6 +90,7 @@ const isColourKey = (k: string) => /colou?r/i.test(k)
 
 function mapColours(v: unknown, theme: Theme): unknown {
   if (typeof v === 'string') return themeColor(v, theme)
+  if (FIXED_SCALES.has(v)) return v                     // magma, inferno, plasma: the same on dark and white (#153)
   // a numeric colour array (colour by value) is data: kept as it is, never copied
   if (Array.isArray(v)) return v.some((x) => typeof x !== 'number') ? v.map((x) => (typeof x === 'number' ? x : mapColours(x, theme))) : v
   return v

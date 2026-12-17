@@ -782,7 +782,7 @@ export default function PostProcessingDoc() {
           </P>
           <P>
             <strong>Como ler o gráfico:</strong> uma linha vertical para cada tom proeminente, na sua frequência, com o seu valor; os tons achados que não são proeminentes aparecem como pontos cinza.
-            O valor <strong>global</strong> soma os tons proeminentes como energias (10·log₁₀ da soma de 10<sup>x/10</sup>, como faz a MoSQITo) e vale 0 quando não há nenhum. O cálculo usa o espectro do trecho inteiro, então serve para sons <em>estacionários</em>: para um som que muda, use um trecho curto ou a
+            O valor <strong>global</strong> é o maior TNR/PR entre os tons encontrados, proeminente ou não, e o cartão mostra a frequência desse tom; assim um tom logo abaixo do critério continua visível (antes o global valia 0 quando nenhum tom era proeminente). Quando não há tom, aparece “—”. A <strong>soma dos proeminentes</strong> (10·log₁₀ da soma de 10<sup>x/10</sup>, o global da MoSQITo) aparece ao lado, e a linha tracejada no gráfico é o critério da ECMA-74: acima dela o tom é proeminente. O cálculo usa o espectro do trecho inteiro, então serve para sons <em>estacionários</em>: para um som que muda, use um trecho curto ou a
             tonalidade da ECMA-418-2. São razões, por isso não precisam de calibração, e não dependem do tipo de campo. Levam cerca de um segundo para 30 s de áudio.
           </P>
           <P>

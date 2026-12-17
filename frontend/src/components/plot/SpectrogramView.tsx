@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { colorscaleOf } from '../../utils/colormaps'
 import { useCompare } from '../../hooks/useCompare'
 import Plot from '../Plot'
 import { useStore } from '../../store/useStore'
@@ -81,8 +82,7 @@ export default function SpectrogramView({ sessionId, audioId: refId }: { session
   if (err === '__session_expired__') return <SessionExpiredMsg />
   if (err) return <ErrorMsg msg={err} />
 
-  const cmapMap: Record<string,string> = { magma:'Magma', viridis:'Viridis', inferno:'Inferno', plasma:'Plasma', hot:'Hot', jet:'Jet', greys:'Greys' }
-  const colorscale = data ? (cmapMap[data.cmap ?? applied.cmap] ?? 'Magma') : 'Magma'
+  const colorscale = colorscaleOf(data ? (data.cmap ?? applied.cmap) : 'magma')
   const yAxisType  = data ? ((data.freq_scale ?? applied.freq_scale)==='log' ? 'log' : 'linear') : 'log'
   const logF = yAxisType === 'log'
   const unit = data?.unit ?? 'dB'

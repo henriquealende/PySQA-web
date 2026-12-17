@@ -63,12 +63,17 @@ for kind in ("tnr", "pr"):
     freqs = np.array(r["x_axis"])
     check(f"{kind}: finds the 1 kHz and 3 kHz tones as prominent",
           r["n_prominent"] >= 2 and all(r["prominent"][int(np.argmin(abs(freqs - f)))] for f in (1000, 3000)), (r["x_axis"], r["prominent"]))
-    check(f"{kind}: global is not below the strongest tone", r["global"] >= r["max_value"], (r["global"], r["max_value"]))
+    check(f"{kind}: global is the largest tone (#145), at its frequency", r["global"] == r["max_value"] == max(round(v, 3) for v in r["y_axis"])
+          and r["max_tone_hz"] is not None, (r["global"], r["max_value"]))
+    check(f"{kind}: prominent flag and energy sum of the prominent tones kept", r["prominent_any"] is True and r["total_prominent"] >= r["global"] - 1e-6)
+    cr = r["criterion"]
+    check(f"{kind}: criterion line, flat above 1 kHz and higher below", len(cr["f"]) == len(cr["values"]) > 10
+          and cr["values"][-1] == (8.0 if kind == "tnr" else 9.0) and cr["values"][0] > cr["values"][-1])
     check(f"{kind}: tones sorted by frequency", r["x_axis"] == sorted(r["x_axis"]))
     check(f"{kind}: plain Python types (JSON)", all(isinstance(v, bool) for v in r["prominent"]) and isinstance(r["n_prominent"], int))
 r = em.tonal_ratio(TONES, FS, "tnr")
-check("tnr: global is the energy sum of the prominent tones",
-      abs(r["global"] - 10 * np.log10(sum(10 ** (v / 10) for v, p in zip(r["y_axis"], r["prominent"]) if p))) < 1e-2)
+check("tnr: total_prominent is the energy sum of the prominent tones",
+      abs(r["total_prominent"] - 10 * np.log10(sum(10 ** (v / 10) for v, p in zip(r["y_axis"], r["prominent"]) if p))) < 1e-2)
 
 
 def tone_in_noise(f0, lt, ns, secs=10, seed=3):
@@ -93,7 +98,13 @@ r = em.tonal_ratio(tone_in_noise(125, 75, 40), FS, "pr")
 i = int(np.argmin(np.abs(np.array(r["x_axis"]) - 125)))
 check("pr of a 125 Hz tone in white noise is about 10 lg(W_tone / W_band + 1)", abs(r["y_axis"][i] - 15.0) < 0.5, r["y_axis"][i])
 r = em.tonal_ratio(scale(RNG.normal(size=T.size), 60), FS, "tnr")
-check("tnr: noise alone has no prominent tone and 0 dB", r["n_prominent"] == 0 and r["global"] == 0.0 and r["max_value"] is None)
+check("tnr: noise alone has no prominent tone, and no 0 dB that reads as a value (#145)",
+      r["n_prominent"] == 0 and r["prominent_any"] is False and r["total_prominent"] is None
+      and (r["global"] is None or r["global"] == r["max_value"]), (r["global"], r["max_value"]))
+# a tone just under the criterion: the global value is its TNR, not 0 (#145)
+r = em.tonal_ratio(tone_in_noise(1250, 60, 33), FS, "tnr")
+check("tnr: a tone under the criterion keeps its value as the global (not 0)", r["global"] is not None and 0 < r["global"] < 8
+      and r["prominent_any"] is False and abs(r["max_tone_hz"] - 1250) < 5, (r["global"], r["max_tone_hz"], r["prominent"]))
 for fs2 in (44100, 32000):
     t2 = np.arange(2 * fs2) / fs2
     r = em.tonal_ratio(scale(RNG.normal(0, 0.5, t2.size) + np.sin(2 * np.pi * 1000 * t2), 60), fs2, "tnr")

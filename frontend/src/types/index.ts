@@ -155,6 +155,10 @@ export interface MetricResult {
   plot_type?: 'bar_or_line' | 'bar' | 'line' | 'stem' | 'heatmap'
   x_scale?: 'log'                   // draw the frequency axis in log scale (TNR, PR, SII)
   prominent?: boolean[]             // TNR / PR: which of the tones are prominent
+  max_tone_hz?: number | null       // TNR / PR: frequency of the largest tone (#145)
+  prominent_any?: boolean           // TNR / PR: any tone passes the ECMA-74 criterion
+  total_prominent?: number | null   // TNR / PR: energy sum of the prominent tones (the former global value)
+  criterion?: { f: number[]; values: number[] }   // TNR / PR: the ECMA-74 Annex D criterion against frequency
   y_unit?: string                   // unit of y_axis when it is not the metric's (Aures tonality: level excess in dB)
   top_frame_s?: number              // Aures tonality: time of the most tonal frame, whose components the stem plot shows
   /** Tonal audibility ISO/TS 20065: the spectra averaged, how many had a tone, and the decisive tone of the most audible one */

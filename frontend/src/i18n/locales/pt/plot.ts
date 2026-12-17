@@ -72,6 +72,7 @@ export default {
   'plot.trace.envSpectrum': 'Espectro do envelope',
   'plot.trace.rms': 'Nível RMS',
   'plot.trace.threshold': 'Limiar',
+  'plot.trace.ecmaCriterion': 'critério ECMA-74',
 
   'plot.normal.dragTo': 'Arrastar para',
   'plot.normal.dragAria': 'O que arrastar sobre a forma de onda faz',
@@ -141,6 +142,8 @@ export default {
   'plot.card.earR': 'ouvido direito (R)',
   'plot.card.toneHz': 'tom decisivo (Hz)',
   'plot.card.toneLt': 'L_T do tom (dB)',
+  'plot.card.maxTone': 'maior tom (Hz)',
+  'plot.card.sumProminent': 'soma dos proeminentes (dB)',
   'plot.card.toneLg': 'L_G da banda crítica (dB)',
   'plot.card.toneAv': 'índice de mascaramento a_v (dB)',
   'plot.metric.heatmapCompare': 'Com arquivos comparados, o gráfico mostra a profundidade de modulação do sinal inteiro (média das bandas ponderada pela potência) de cada arquivo; selecione um só arquivo para ver o mapa por banda.',
