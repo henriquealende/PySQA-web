@@ -66,4 +66,15 @@ check('light figure: a list of marker colours is mapped, a numeric one and a nam
 check('light figure: data arrays are not copied, titles kept', f.data[0].x === x && f.data[1].z === z && f.layout.xaxis.title.text === 'f')
 check('light figure: the input is not changed', data[0].line.color === '#ed693b' && layout.plot_bgcolor === '#111c28')
 
+// ── colour maps Plotly does not ship (#153): magma, inferno and plasma are stop lists, drawn the same in both themes ──
+const mg = T.colorscaleOf('magma')
+check('magma is a stop list from black to pale yellow', Array.isArray(mg) && mg[0][1] === '#000004' && mg[mg.length - 1][0] === 1
+  && mg[mg.length - 1][1].toLowerCase() === '#fcfdbf')
+check('inferno and plasma are stop lists; viridis, hot, jet, greys stay Plotly names',
+  Array.isArray(T.colorscaleOf('inferno')) && Array.isArray(T.colorscaleOf('plasma')) && T.colorscaleOf('viridis') === 'Viridis'
+  && T.colorscaleOf('hot') === 'Hot' && T.colorscaleOf('jet') === 'Jet' && T.colorscaleOf('greys') === 'Greys')
+check('an unknown or missing name falls back to magma', T.colorscaleOf('nope') === mg && T.colorscaleOf(undefined) === mg)
+const hm = T.themeFigure([{ type: 'heatmap', z: [[1]], colorscale: mg }], {}, 'light')
+check('light theme keeps the magma stops untouched', hm.data[0].colorscale === mg)
+
 done()

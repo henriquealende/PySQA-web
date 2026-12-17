@@ -72,6 +72,7 @@ export default {
   'plot.trace.envSpectrum': 'Envelope Spectrum',
   'plot.trace.rms': 'RMS Level',
   'plot.trace.threshold': 'Threshold',
+  'plot.trace.ecmaCriterion': 'ECMA-74 criterion',
 
   'plot.normal.dragTo': 'Drag to',
   'plot.normal.dragAria': 'What dragging on the waveform does',
@@ -141,6 +142,8 @@ export default {
   'plot.card.earR': 'right ear (R)',
   'plot.card.toneHz': 'decisive tone (Hz)',
   'plot.card.toneLt': 'tone level L_T (dB)',
+  'plot.card.maxTone': 'largest tone (Hz)',
+  'plot.card.sumProminent': 'sum of the prominent (dB)',
   'plot.card.toneLg': 'critical band level L_G (dB)',
   'plot.card.toneAv': 'masking index a_v (dB)',
   'plot.metric.heatmapCompare': 'With files compared, the chart shows the modulation depth of the whole signal (mean of the bands weighted by their power) for each file; select one file to see its map by band.',

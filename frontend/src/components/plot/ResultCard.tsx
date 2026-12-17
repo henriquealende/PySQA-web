@@ -52,6 +52,14 @@ function buildDefs(metricKey: string, A: MetricResult, method: 'stationary' | 't
       { key: 'av', label: t('plot.card.toneAv'), get: d => d.decisive?.av },
     ]
   }
+  if (metricKey === 'tnr_ecma' || metricKey === 'pr_ecma') {
+    // ECMA-74 (#145): the largest tone's value, prominent or not, its frequency, and the energy sum of the prominent tones
+    return [
+      { key: 'global', label: t('plot.card.global'), get: d => d.global ?? undefined, headline: true },
+      { key: 'fhz', label: t('plot.card.maxTone'), get: d => d.max_tone_hz ?? undefined },
+      { key: 'sum', label: t('plot.card.sumProminent'), get: d => d.total_prominent ?? undefined },
+    ]
+  }
   if (metricKey === 'modulation_spectrum') {
     return [
       { key: 'm', label: t('plot.card.modDepth'), get: d => d.global, headline: true },
@@ -70,8 +78,11 @@ function buildDefs(metricKey: string, A: MetricResult, method: 'stationary' | 't
   return defs
 }
 
-const num = (v: number | undefined, locale: string) => (v === undefined || !Number.isFinite(v) ? '—' : fmt(v, locale))
-const signed = (v: number, locale: string) => (v > 0 ? '+' : v < 0 ? '−' : '') + fmt(Math.abs(v), locale)
+// a value in dB is shown with at most 2 decimals (#145: "0,0000 dB"); other quantities keep the precision that fits their size
+let cardUnit = ''
+const fmtU = (v: number, locale: string) => (cardUnit === 'dB' && Math.abs(v) < 10 ? Number(v.toFixed(2)).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : fmt(v, locale))
+const num = (v: number | undefined, locale: string) => (v === undefined || !Number.isFinite(v) ? '—' : fmtU(v, locale))
+const signed = (v: number, locale: string) => (v > 0 ? '+' : v < 0 ? '−' : '') + fmtU(Math.abs(v), locale)
 
 
 /**
@@ -96,6 +107,7 @@ export default function ResultCard({ metricKey, rows, isBark, isHMS }: { metricK
   const head = defs.find(i => i.headline) ?? defs[0]
   const rest = defs.filter(i => i !== head)
   const unit = A.unit ?? ''
+  cardUnit = unit
   const standard = standards[metricKey]
   const val = (r: CardRow, d: Def) => (r.d && !r.d.error ? d.get(r.d) : undefined)
   const others = rows.slice(1)

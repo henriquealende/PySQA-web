@@ -18,11 +18,11 @@ import Chip from '../ui/Chip'
 import InfoTip from '../ui/InfoTip'
 import { useBusyWhile } from '../../store/useBusy'
 import { messageOf } from '../../api/errors'
+import { colorscaleOf } from '../../utils/colormaps'
 
 export type OrderChart = 'order' | 'freq' | 'cuts' | 'vk' | 'metric' | 'parts' | 'rpm'
 const CHARTS: OrderChart[] = ['order', 'freq', 'cuts', 'vk', 'metric', 'parts', 'rpm']
 const SUB_VIEWS: OrderChart[] = ['vk', 'metric', 'parts']   // charts with their own controls row, which sizes their plot itself
-const CMAP: Record<string, string> = { magma: 'Magma', viridis: 'Viridis', inferno: 'Inferno', plasma: 'Plasma', hot: 'Hot', jet: 'Jet', greys: 'Greys' }
 
 /** Order and RPM analysis (#45): RPM from a tachometer channel or from the sound, RPM x order and RPM x frequency maps, order
  *  cuts and the RPM curve. One file at a time (A), on its metric channel. */
@@ -274,13 +274,13 @@ export function OrderChartPlot({ data, chart, cmap }: { data: OrderData; chart: 
   let traces: any[] = []
   let lay: Partial<Plotly.Layout>
   if (chart === 'order') {
-    traces = [{ type: 'heatmap', x: data.order_map.order, y: data.rpm_axis, z: data.order_map.level_db, colorscale: CMAP[cmap] ?? 'Magma',
+    traces = [{ type: 'heatmap', x: data.order_map.order, y: data.rpm_axis, z: data.order_map.level_db, colorscale: colorscaleOf(cmap) as any,
       zmin: data.z_min, zmax: data.z_max, colorbar, hoverongaps: false,
       hovertemplate: `${t('ord.axis.orderShort')} %{x:.2f} — %{y:.0f} rpm — %{z:.1f} ${unit}<extra></extra>` }]
     lay = layout(t('ord.axis.order'), rpmLabel)
   } else if (chart === 'freq') {
     const rpmLo = data.rpm_axis[0], rpmHi = data.rpm_axis[data.rpm_axis.length - 1]
-    traces = [{ type: 'heatmap', x: data.freq_map.f, y: data.rpm_axis, z: data.freq_map.level_db, colorscale: CMAP[cmap] ?? 'Magma',
+    traces = [{ type: 'heatmap', x: data.freq_map.f, y: data.rpm_axis, z: data.freq_map.level_db, colorscale: colorscaleOf(cmap) as any,
       zmin: data.z_min, zmax: data.z_max, colorbar, hoverongaps: false,
       hovertemplate: `%{x:.1f} Hz — %{y:.0f} rpm — %{z:.1f} ${unit}<extra></extra>` },
       // the cut orders drawn on the frequency map: f = order x rpm / 60

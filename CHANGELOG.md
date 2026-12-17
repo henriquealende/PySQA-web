@@ -20,6 +20,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   (no `text-white`, no untokened palette, hex only in chart and canvas files). Documentation › About, README, CLAUDE.md.
 
 ### Fixed
+- **Quick fixes from an NVH engineer's review** (#141, #145, #153; the 15 findings are issues #141-#155 and a Roadmap phase).
+  The colour maps magma (the default), inferno and plasma are not Plotly scales and were drawn as a blue-grey-red diverging
+  map; they are now stop lists (`utils/colormaps.ts`), the same in both themes. LAF/LAS: the statistics card left the rise of
+  the time weighting in, so the report printed two minima and two L90/L95 for one file; both now skip it (`settle_s`).
+  *Results that change:* the global TNR/PR is the largest tone, prominent or not (it was the energy sum of the prominent tones,
+  0 when none was, also in Batch and XLSX); no tone gives an empty cell; the card adds the tone's frequency and the former sum,
+  the chart the ECMA-74 criterion line, and dB values show at most 2 decimals.
 - **Memory and time limits measured on Render** (#37): `COST`/`TIME` of the metrics of 0.3.0-0.5.0 came from a sandbox; now
   from `dev-tests/measure_cost.py` on the server. *Results that change* (what the site accepts at 48 kHz, nothing computed changes):
   fluctuation strength ECMA-418-2 takes ~2 s per second of audio there (not 1.5), so the longest file accepted goes from ~48 s

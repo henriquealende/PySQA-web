@@ -68,9 +68,12 @@ def sharpness_weighted(mono: np.ndarray, sr: int, key: str, diffuse: bool = Fals
 def tonal_ratio(mono: np.ndarray, sr: int, kind: str) -> dict:
     """TNR (``kind='tnr'``) or PR (``kind='pr'``) of every tone found, with the prominent ones flagged.
 
-    ``global`` adds the prominent tones as energies, 10*log10(sum 10^(x/10)): the same number MoSQITo reports as the global
-    value when it is asked for the prominent tones only. The per-tone values come from ``ecma74_tonal`` (MoSQITo's method with
-    two corrections, see that module). It is 0 when no tone is prominent.
+    ``global`` is the largest TNR/PR of the tones found, prominent or not (#145: it used to be the energy sum of the prominent
+    tones, 0 when none was prominent, which read as a real 0 dB and hid a tone just under the criterion); ``None`` when no tone
+    was found. ``prominent_any`` says whether any tone passes the ECMA-74 criterion, ``max_tone_hz`` / ``max_prominent`` describe
+    the largest one, and ``total_prominent`` keeps the former value (MoSQITo's global for the prominent tones). ``criterion``
+    is the frequency-dependent limit of Annex D, drawn as a line. The per-tone values come from ``ecma74_tonal`` (MoSQITo's
+    method with two corrections, see that module).
     """
     from psychoacoustics import ecma74_tonal
 
@@ -84,16 +87,20 @@ def tonal_ratio(mono: np.ndarray, sr: int, kind: str) -> dict:
     order = np.argsort(freqs)
     values, prominent, freqs = values[order], prominent[order], freqs[order]
 
-    if prominent.any():
-        total = float(10.0 * np.log10(np.sum(10.0 ** (values[prominent] / 10.0))))
-        top = int(np.argmax(np.where(prominent, values, -np.inf)))
-        max_value, max_freq = round(float(values[top]), 3), round(float(freqs[top]), 1)
+    total = round(float(10.0 * np.log10(np.sum(10.0 ** (values[prominent] / 10.0)))), 3) if prominent.any() else None
+    if n:
+        top = int(np.argmax(values))
+        max_value, max_freq, max_prom = round(float(values[top]), 3), round(float(freqs[top]), 1), bool(prominent[top])
     else:
-        total, max_value, max_freq = 0.0, None, None
+        max_value, max_freq, max_prom = None, None, False
 
     name = "TNR" if kind == "tnr" else "PR"
+    # ECMA-74 Annex D criterion: TNR 8 dB from 1 kHz up, 8 + 8.33 lg(1000/f) below; PR 9 dB, 9 + 10 lg(1000/f) (the same as ecma74_tonal)
+    cf = np.geomspace(89.1, 11200.0, 64)
+    base, slope = (8.0, 8.33) if kind == "tnr" else (9.0, 10.0)
+    crit = np.where(cf < 1000.0, base + slope * np.log10(1000.0 / cf), base)
     return {
-        "global": round(total, 3),
+        "global": max_value,
         "unit": "dB",
         "x_axis": freqs.tolist(),
         "x_label": "Frequency (Hz)",
@@ -106,6 +113,10 @@ def tonal_ratio(mono: np.ndarray, sr: int, kind: str) -> dict:
         "n_prominent": int(prominent.sum()),
         "max_value": max_value,
         "max_tone_hz": max_freq,
+        "max_prominent": max_prom,
+        "prominent_any": bool(prominent.any()),
+        "total_prominent": total,
+        "criterion": {"f": np.round(cf, 1).tolist(), "values": np.round(crit, 2).tolist()},
     }
 
 

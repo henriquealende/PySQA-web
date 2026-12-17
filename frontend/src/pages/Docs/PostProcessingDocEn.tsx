@@ -780,7 +780,7 @@ export default function PostProcessingDocEn() {
           </P>
           <P>
             <strong>How to read the plot:</strong> one vertical line for each prominent tone, at its frequency, with its value; the tones found but not prominent appear as grey dots.
-            The <strong>global</strong> value adds the prominent tones as energies (10·log₁₀ of the sum of 10<sup>x/10</sup>, as MoSQITo does) and is 0 when there is none. The calculation uses the spectrum of the whole segment, so it suits <em>steady</em> sounds: for a sound that changes use a short segment or the
+            The <strong>global</strong> value is the largest TNR/PR among the tones found, prominent or not, and the card shows that tone’s frequency, so a tone just under the criterion stays visible (the global used to be 0 when no tone was prominent). With no tone it shows “—”. The <strong>sum of the prominent</strong> tones (10·log₁₀ of the sum of 10<sup>x/10</sup>, MoSQITo’s global) is shown beside it, and the dashed line on the plot is the ECMA-74 criterion: a tone above it is prominent. The calculation uses the spectrum of the whole segment, so it suits <em>steady</em> sounds: for a sound that changes use a short segment or the
             tonality of ECMA-418-2. They are ratios, so they do not need calibration, and they do not depend on the field type. They take about a second for 30 s of audio.
           </P>
           <P>

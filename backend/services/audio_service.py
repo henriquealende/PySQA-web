@@ -838,8 +838,26 @@ def _add_statistics(result: Dict[str, Any]) -> None:
     td = result.get("time_data")
     if not td:
         return
-    stats = series_statistics(td.get("t", []), td.get("values", []))
+    t, v = td.get("t", []), td.get("values", [])
+    settle = result.get("settle_s")
+    if settle:
+        # LAF/LAS (#141): the same stretch as the level table, without the rise of the time weighting from silence, so the
+        # statistics card and the "Levels" table give the same minimum and LN (it was 45.5 against 56.3 dB for one file)
+        keep = [i for i, ti in enumerate(t) if ti is not None and ti >= settle + 1e-9]
+        t, v = [t[i] for i in keep], [v[i] for i in keep]
+    stats = series_statistics(t, v)
     if stats is not None:
+        lv = result.get("levels") or {}
+        if settle and lv:
+            # one source for the values both tables print: every sample for Lmax / Lmin, the unrounded curve for LN
+            if lv.get("lmin") is not None:
+                stats["min"] = lv["lmin"]
+            if lv.get("lmax") is not None:
+                stats["max"] = lv["lmax"]
+            for q in list(stats.get("exceeded", {})):
+                if lv.get(f"l{q}") is not None:
+                    stats["exceeded"][q] = lv[f"l{q}"]
+            stats["settle_s"] = settle
         result["stats"] = stats
 
 
