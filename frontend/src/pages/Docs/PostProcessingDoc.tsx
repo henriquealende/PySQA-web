@@ -695,7 +695,7 @@ export default function PostProcessingDoc() {
             É uma versão em NumPy do pacote <em>ecma418-torch</em> (A. A. Grathwohl, licença MIT), que reproduz o código de referência da norma.
             Contra os arquivos de teste desse pacote, a diferença relativa é de no máximo 2 × 10<sup>-4</sup>, e o tom de calibração dá 0,994 vacil.
             Por padrão, PySQA usa os parâmetros do código de referência dos autores da norma, que diferem do texto impresso por décimos de por cento.
-            Pede cerca de 12 MB de memória por segundo de áudio e leva aproximadamente 0,9 s por segundo de áudio: bem mais lenta que o modelo próprio que a precedeu.
+            No servidor do site pede cerca de 10 MB de memória por segundo de áudio e leva aproximadamente 2 s por segundo de áudio (no site cabem cerca de 30 s): bem mais lenta que o modelo próprio que a precedeu.
           </Callout>
           <Callout kind="warn" title="Por que o modelo próprio foi removido (versão 0.3.0)">
             Até a versão 0.2 o PySQA tinha também um modelo próprio, inspirado em Fastl e Zwicker. Uma avaliação contra a ECMA-418-2 mostrou que ele só concorda
