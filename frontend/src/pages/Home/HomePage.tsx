@@ -12,6 +12,7 @@ import { referenceSoundUrl } from '../../api/referenceSounds'
 import Logo from '../../components/Logo'
 import Art, { HeroWaves } from './Art'
 import Reveal from './Reveal'
+import ValidationShowcase from './ValidationShowcase'
 import { ACCENT_HEX, MODULES, QUANTITIES, STEPS, type ModuleCard, type Quantity } from './content'
 import { useThemeColor } from '../../hooks/useThemeColor'
 
@@ -214,6 +215,8 @@ export default function HomePage() {
             ))}
           </ul>
         </section>
+
+        <ValidationShowcase />
 
         {/* ── End ─────────────────────────────────────────────────────── */}
         <Reveal as="section" className="rounded-2xl border border-teal/30 bg-gradient-to-br from-teal/10 via-surface to-orange/10 p-6 sm:p-10 flex flex-col sm:flex-row gap-6 sm:items-center justify-between">

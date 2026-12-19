@@ -10,6 +10,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **Validation infographic on the home page** (#166): a *Reliability* section with the cases that pass by area, the
+  DIN 45692 sharpness signals drawn against their tolerance band, the ISO 532-1 Annex B files, the standards applied, why
+  the numbers can be trusted and how many references are still to be checked; read from `validation.json` when it scrolls
+  into view.
 - **Validation with the DIN 45692 sharpness test signals** (#162): the 21 narrow-band and 20 broad-band noises of DIN 45692
   clause 6 (files from MoSQITo's validation, downloaded at test time) against their expected sharpness, with the tolerance
   ±5 % or ±0.05 acum; all 41 pass (largest deviations: 250 Hz narrow band +0.034 acum, 10.5 kHz narrow band −4.9 %). The
