@@ -703,6 +703,80 @@ for snd in rs.SOUNDS:
              e["value"], obtained, tol, e["unit"], tt,
              note=("Pior banda entre 25 Hz e 16 kHz.", "Worst band from 25 Hz to 16 kHz.") if e.get("analysis") == "octave" else None)
 
+# ── ISO 532-1 Annex B test files (time-varying loudness) ──────────────────────
+# The official test signals and result workbooks of ISO 532-1:2017 Annex B.4 (synthetic) and B.5 (technical sounds),
+# downloaded by external_files.py (pinned MoSQITo commit, SHA-256 checked, not kept in git). The reference values are read
+# from the standard's own workbooks; the N(t) test is the one the workbooks compute.
+G = "ISO 532-1 Annex B files"
+import openpyxl                                       # noqa: E402
+import soundfile as sf                                # noqa: E402
+from utils.series_stats import series_statistics      # noqa: E402
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from external_files import ISO532_1_SHA256, iso532_1   # noqa: E402
+
+ISO_WAV_FULL_SCALE_PA = 2 * np.sqrt(2)   # Annex B files: a full-scale sine is 100 dB SPL (2 Pa RMS)
+SRC_ISO = "ISO 532-1:2017, Annex {annex}: test signal {n} and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)"
+BOOKS = (("B.4", "Annex B.4/Results and tests for synthetic signals (time varying loudness).xlsx"),
+         ("B.5", "Annex B.5/Results and tests for technical signals (time varying loudness).xlsx"))
+
+
+def iso_band(n_ref, p, a):
+    """Tolerance band of the ISO 532-1 workbooks: ±p·N or ±a sone (the larger), widened to the neighbouring samples."""
+    lo = np.where(p * n_ref > a, (1 - p) * n_ref, np.maximum(n_ref - a, 0.0))
+    hi = np.where(p * n_ref > a, (1 + p) * n_ref, n_ref + a)
+    lo = np.minimum(np.minimum(lo, np.r_[lo[:1], lo[:-1]]), np.r_[lo[1:], lo[-1:]])
+    hi = np.maximum(np.maximum(hi, np.r_[hi[:1], hi[:-1]]), np.r_[hi[1:], hi[-1:]])
+    return lo, hi
+
+
+for annex, book_name in BOOKS:
+    book = openpyxl.load_workbook(iso532_1(book_name), data_only=True, read_only=True)
+    for sheet in book.sheetnames:
+        rows = list(book[sheet].iter_rows(values_only=True))
+        field = "diffuse" if "diffuse" in str(rows[0][0]) else "free"
+        head = {str(r[0]).replace(" ", ""): r[1] for r in rows[:9] if isinstance(r[0], str) and "/sone" in r[0].replace(" ", "")}
+        n_max_ref = next((v for k, v in head.items() if k.startswith("Nmax")), None)
+        n5_ref = next((v for k, v in head.items() if k.startswith("N5")), None)
+        table = np.array([(r[0], r[1]) for r in rows[10:] if isinstance(r[0], (int, float)) and isinstance(r[1], (int, float))])
+        t_ref, n_ref = table[:, 0], table[:, 1]
+        num = sheet.split()[-1]
+        wav_name = next(k for k in ISO532_1_SHA256 if k.startswith(f"Annex {annex}/Test signal {num} ("))
+        label = wav_name.split("/", 1)[1][:-4]
+        x, fs_ = sf.read(str(iso532_1(wav_name)), dtype="float64")
+        x = x * ISO_WAV_FULL_SCALE_PA
+        t0 = time.time()
+        r = svc._dispatch_metric(x, fs_, "loudness_zwk", field_type=field)
+        print(f"     (loudness_zwk {label}: {time.time() - t0:.1f} s)")
+        src = SRC_ISO.format(annex=annex, n=num)
+        sig = (f"{label}: arquivo WAV da norma, fundo de escala = 100 dB SPL, campo {'difuso' if field == 'diffuse' else 'livre'}",
+               f"{label}: WAV file of the standard, full scale = 100 dB SPL, {field} field")
+        if r.get("error") or not r.get("time_data"):
+            case(G, (f"{label}: N(t)", f"{label}: N(t)"), src, sig, 0.0, None, 1.0, "")
+            continue
+        t = np.asarray(r["time_data"]["t"])
+        n_t = np.asarray(r["time_data"]["values"])
+        ours = np.interp(t_ref, t, n_t, left=np.nan, right=np.nan)
+        ok = ~np.isnan(ours)
+        lo5, hi5 = iso_band(n_ref, 0.05, 0.1)
+        lo10, hi10 = iso_band(n_ref, 0.10, 0.2)
+        out5 = float(np.mean(((ours < lo5) | (ours > hi5))[ok]) * 100)
+        out10 = int(np.sum(((ours < lo10) | (ours > hi10))[ok]))
+        case(G, (f"{label}: curva N(t)", f"{label}: N(t) curve"), src, sig, 0.0, out5 + out10, 1.0, "",
+             "≤ 1 (score of the workbook: % of samples outside the ±5 % band + number of samples outside the ±10 % band)",
+             note=(f"{out5:.2f} % das amostras fora da faixa de ±5 % (ou ±0,1 sone); {out10} fora da faixa de ±10 % (ou ±0,2 sone); {int(ok.sum())} amostras a cada 2 ms.",
+                   f"{out5:.2f} % of the samples outside the ±5 % (or ±0.1 sone) band; {out10} outside the ±10 % (or ±0.2 sone) band; {int(ok.sum())} samples every 2 ms."))
+        if n_max_ref is not None:
+            tol, tt = rel(0.01, n_max_ref)
+            case(G, (f"{label}: Nmax", f"{label}: Nmax"), src, sig, n_max_ref, float(n_t.max()), tol, "sone", tt)
+        if n5_ref is not None and annex == "B.5":
+            keep = (t >= 0.1) & (t <= t[-1] - 0.5)
+            n5 = series_statistics(t[keep], n_t[keep])["exceeded"]["5"]
+            tol, tt = rel(0.05, n5_ref)
+            case(G, (f"{label}: N5", f"{label}: N5"), src, sig, n5_ref, n5, tol, "sone", tt,
+                 note=("Como na planilha da norma, o N5 ignora os 100 ms de silêncio do início e os 500 ms do fim. O N5 do app usa a curva inteira.",
+                       "As in the standard's workbook, N5 leaves out the 100 ms of silence at the start and the 500 ms at the end. The app's N5 uses the whole curve."))
+
 # ── Output ────────────────────────────────────────────────────────────────────
 n_pass = sum(c["pass"] for c in CASES)
 doc = {

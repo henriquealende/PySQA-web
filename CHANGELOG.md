@@ -10,6 +10,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **Validation with the official ISO 532-1 files** (#162): the validation suite runs the 20 test signals of ISO 532-1 Annex B.4
+  (synthetic) and B.5 (technical sounds: propeller aircraft, vehicle interior, hair dryer, jackhammer...) against the result
+  workbooks of the standard: the N(t) curve with the workbooks' ±5 % / ±10 % test, Nmax and N5. The files are downloaded
+  from a pinned commit and checked by SHA-256 (`dev-tests/external_files.py`), not stored in the repository.
 - **Multichannel recording** (#148): Data Acquisition records 2 to 8 separate channels into one WAV file, with a level bar per
   channel and a chosen channel in the live views; each channel has its own calibration, baked into one full scale for the
   file (gain c/C, C = the largest); calibration works while monitoring (the wizard listens to the open stream); the live
