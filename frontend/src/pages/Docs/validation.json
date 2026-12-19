@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-19 16:19:11 UTC",
+ "generated": "2026-12-19 16:35:05 UTC",
  "app_version": "0.6.0",
  "libraries": {
   "python": "3.13.18",
@@ -11,8 +11,8 @@
   "openpyxl": "3.1.5",
   "libsndfile": "1.2.2"
  },
- "n_cases": 187,
- "n_pass": 187,
+ "n_cases": 191,
+ "n_pass": 191,
  "n_pending_source": 12,
  "command": "python dev-tests/validation.py",
  "cases": [
@@ -2900,6 +2900,30 @@
   {
    "group": "ISO 532-1 Annex B files",
    "case": {
+    "pt": "Test signal 6 (tone 250 Hz 30 dB - 80 dB): N5",
+    "en": "Test signal 6 (tone 250 Hz 30 dB - 80 dB): N5"
+   },
+   "source": "ISO 532-1:2017, Annex B.4: test signal 6 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 6 (tone 250 Hz 30 dB - 80 dB): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 6 (tone 250 Hz 30 dB - 80 dB): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 11.857560000000003,
+   "obtained": 11.858465503144824,
+   "mode": "abs",
+   "tolerance": 0.5928780000000001,
+   "tolerance_text": "±5 %",
+   "unit": "sone",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "Como na planilha da norma, o N5 não conta o silêncio do início (100 ms) e do fim (500 ms): o app detecta o silêncio digital nas pontas do arquivo.",
+    "en": "As in the standard's workbook, N5 leaves out the silence at the start (100 ms) and at the end (500 ms): the app detects the digital silence at the ends of the file."
+   }
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
     "pt": "Test signal 7 (tone 1 kHz 30 dB - 80 dB): curva N(t)",
     "en": "Test signal 7 (tone 1 kHz 30 dB - 80 dB): N(t) curve"
    },
@@ -2940,6 +2964,30 @@
    "unit": "sone",
    "pass": true,
    "source_checked": true
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 7 (tone 1 kHz 30 dB - 80 dB): N5",
+    "en": "Test signal 7 (tone 1 kHz 30 dB - 80 dB): N5"
+   },
+   "source": "ISO 532-1:2017, Annex B.4: test signal 7 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 7 (tone 1 kHz 30 dB - 80 dB): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 7 (tone 1 kHz 30 dB - 80 dB): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 13.378865000000001,
+   "obtained": 13.37983217613441,
+   "mode": "abs",
+   "tolerance": 0.6689432500000001,
+   "tolerance_text": "±5 %",
+   "unit": "sone",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "Como na planilha da norma, o N5 não conta o silêncio do início (100 ms) e do fim (500 ms): o app detecta o silêncio digital nas pontas do arquivo.",
+    "en": "As in the standard's workbook, N5 leaves out the silence at the start (100 ms) and at the end (500 ms): the app detects the digital silence at the ends of the file."
+   }
   },
   {
    "group": "ISO 532-1 Annex B files",
@@ -2988,6 +3036,30 @@
   {
    "group": "ISO 532-1 Annex B files",
    "case": {
+    "pt": "Test signal 8 (tone 4 kHz 30 dB - 80 dB): N5",
+    "en": "Test signal 8 (tone 4 kHz 30 dB - 80 dB): N5"
+   },
+   "source": "ISO 532-1:2017, Annex B.4: test signal 8 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 8 (tone 4 kHz 30 dB - 80 dB): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 8 (tone 4 kHz 30 dB - 80 dB): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 20.261875,
+   "obtained": 20.26264156511632,
+   "mode": "abs",
+   "tolerance": 1.0130937500000001,
+   "tolerance_text": "±5 %",
+   "unit": "sone",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "Como na planilha da norma, o N5 não conta o silêncio do início (100 ms) e do fim (500 ms): o app detecta o silêncio digital nas pontas do arquivo.",
+    "en": "As in the standard's workbook, N5 leaves out the silence at the start (100 ms) and at the end (500 ms): the app detects the digital silence at the ends of the file."
+   }
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
     "pt": "Test signal 9 (pink noise 0 dB - 50 dB): curva N(t)",
     "en": "Test signal 9 (pink noise 0 dB - 50 dB): N(t) curve"
    },
@@ -3028,6 +3100,30 @@
    "unit": "sone",
    "pass": true,
    "source_checked": true
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 9 (pink noise 0 dB - 50 dB): N5",
+    "en": "Test signal 9 (pink noise 0 dB - 50 dB): N5"
+   },
+   "source": "ISO 532-1:2017, Annex B.4: test signal 9 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 9 (pink noise 0 dB - 50 dB): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 9 (pink noise 0 dB - 50 dB): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 24.221580000000007,
+   "obtained": 24.225557302272446,
+   "mode": "abs",
+   "tolerance": 1.2110790000000005,
+   "tolerance_text": "±5 %",
+   "unit": "sone",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "Como na planilha da norma, o N5 não conta o silêncio do início (100 ms) e do fim (500 ms): o app detecta o silêncio digital nas pontas do arquivo.",
+    "en": "As in the standard's workbook, N5 leaves out the silence at the start (100 ms) and at the end (500 ms): the app detects the digital silence at the ends of the file."
+   }
   },
   {
    "group": "ISO 532-1 Annex B files",
@@ -3261,7 +3357,7 @@
     "en": "Test signal 14 (propeller-driven airplane): WAV file of the standard, full scale = 100 dB SPL, free field"
    },
    "expected": 18.08146,
-   "obtained": 18.081125098495697,
+   "obtained": 18.081175514577062,
    "mode": "abs",
    "tolerance": 0.904073,
    "tolerance_text": "±5 %",
@@ -3269,8 +3365,8 @@
    "pass": true,
    "source_checked": true,
    "note": {
-    "pt": "Como na planilha da norma, o N5 ignora os 100 ms de silêncio do início e os 500 ms do fim. O N5 do app usa a curva inteira.",
-    "en": "As in the standard's workbook, N5 leaves out the 100 ms of silence at the start and the 500 ms at the end. The app's N5 uses the whole curve."
+    "pt": "Como na planilha da norma, o N5 não conta o silêncio do início (100 ms) e do fim (500 ms): o app detecta o silêncio digital nas pontas do arquivo.",
+    "en": "As in the standard's workbook, N5 leaves out the silence at the start (100 ms) and at the end (500 ms): the app detects the digital silence at the ends of the file."
    }
   },
   {
@@ -3329,7 +3425,7 @@
     "en": "Test signal 15 (vehicle interior 40 kmh): WAV file of the standard, full scale = 100 dB SPL, diffuse field"
    },
    "expected": 8.755009999999999,
-   "obtained": 8.754474907428348,
+   "obtained": 8.75456876372871,
    "mode": "abs",
    "tolerance": 0.43775049999999993,
    "tolerance_text": "±5 %",
@@ -3337,8 +3433,8 @@
    "pass": true,
    "source_checked": true,
    "note": {
-    "pt": "Como na planilha da norma, o N5 ignora os 100 ms de silêncio do início e os 500 ms do fim. O N5 do app usa a curva inteira.",
-    "en": "As in the standard's workbook, N5 leaves out the 100 ms of silence at the start and the 500 ms at the end. The app's N5 uses the whole curve."
+    "pt": "Como na planilha da norma, o N5 não conta o silêncio do início (100 ms) e do fim (500 ms): o app detecta o silêncio digital nas pontas do arquivo.",
+    "en": "As in the standard's workbook, N5 leaves out the silence at the start (100 ms) and at the end (500 ms): the app detects the digital silence at the ends of the file."
    }
   },
   {
@@ -3397,7 +3493,7 @@
     "en": "Test signal 16 (hairdryer): WAV file of the standard, full scale = 100 dB SPL, free field"
    },
    "expected": 36.887570000000004,
-   "obtained": 36.88812684869722,
+   "obtained": 36.88822857719487,
    "mode": "abs",
    "tolerance": 1.8443785000000004,
    "tolerance_text": "±5 %",
@@ -3405,8 +3501,8 @@
    "pass": true,
    "source_checked": true,
    "note": {
-    "pt": "Como na planilha da norma, o N5 ignora os 100 ms de silêncio do início e os 500 ms do fim. O N5 do app usa a curva inteira.",
-    "en": "As in the standard's workbook, N5 leaves out the 100 ms of silence at the start and the 500 ms at the end. The app's N5 uses the whole curve."
+    "pt": "Como na planilha da norma, o N5 não conta o silêncio do início (100 ms) e do fim (500 ms): o app detecta o silêncio digital nas pontas do arquivo.",
+    "en": "As in the standard's workbook, N5 leaves out the silence at the start (100 ms) and at the end (500 ms): the app detects the digital silence at the ends of the file."
    }
   },
   {
@@ -3465,7 +3561,7 @@
     "en": "Test signal 17 (machine gun): WAV file of the standard, full scale = 100 dB SPL, free field"
    },
    "expected": 9.722019999999995,
-   "obtained": 9.719882704469482,
+   "obtained": 9.724008383367917,
    "mode": "abs",
    "tolerance": 0.4861009999999998,
    "tolerance_text": "±5 %",
@@ -3473,8 +3569,8 @@
    "pass": true,
    "source_checked": true,
    "note": {
-    "pt": "Como na planilha da norma, o N5 ignora os 100 ms de silêncio do início e os 500 ms do fim. O N5 do app usa a curva inteira.",
-    "en": "As in the standard's workbook, N5 leaves out the 100 ms of silence at the start and the 500 ms at the end. The app's N5 uses the whole curve."
+    "pt": "Como na planilha da norma, o N5 não conta o silêncio do início (100 ms) e do fim (500 ms): o app detecta o silêncio digital nas pontas do arquivo.",
+    "en": "As in the standard's workbook, N5 leaves out the silence at the start (100 ms) and at the end (500 ms): the app detects the digital silence at the ends of the file."
    }
   },
   {
@@ -3533,7 +3629,7 @@
     "en": "Test signal 18 (hammer): WAV file of the standard, full scale = 100 dB SPL, free field"
    },
    "expected": 10.3915,
-   "obtained": 10.81291564407204,
+   "obtained": 10.816941014263035,
    "mode": "abs",
    "tolerance": 0.519575,
    "tolerance_text": "±5 %",
@@ -3541,8 +3637,8 @@
    "pass": true,
    "source_checked": true,
    "note": {
-    "pt": "Como na planilha da norma, o N5 ignora os 100 ms de silêncio do início e os 500 ms do fim. O N5 do app usa a curva inteira.",
-    "en": "As in the standard's workbook, N5 leaves out the 100 ms of silence at the start and the 500 ms at the end. The app's N5 uses the whole curve."
+    "pt": "Como na planilha da norma, o N5 não conta o silêncio do início (100 ms) e do fim (500 ms): o app detecta o silêncio digital nas pontas do arquivo.",
+    "en": "As in the standard's workbook, N5 leaves out the silence at the start (100 ms) and at the end (500 ms): the app detects the digital silence at the ends of the file."
    }
   },
   {
@@ -3601,7 +3697,7 @@
     "en": "Test signal 19 (door creak): WAV file of the standard, full scale = 100 dB SPL, free field"
    },
    "expected": 10.009345,
-   "obtained": 10.008908724090299,
+   "obtained": 10.009853358532459,
    "mode": "abs",
    "tolerance": 0.50046725,
    "tolerance_text": "±5 %",
@@ -3609,8 +3705,8 @@
    "pass": true,
    "source_checked": true,
    "note": {
-    "pt": "Como na planilha da norma, o N5 ignora os 100 ms de silêncio do início e os 500 ms do fim. O N5 do app usa a curva inteira.",
-    "en": "As in the standard's workbook, N5 leaves out the 100 ms of silence at the start and the 500 ms at the end. The app's N5 uses the whole curve."
+    "pt": "Como na planilha da norma, o N5 não conta o silêncio do início (100 ms) e do fim (500 ms): o app detecta o silêncio digital nas pontas do arquivo.",
+    "en": "As in the standard's workbook, N5 leaves out the silence at the start (100 ms) and at the end (500 ms): the app detects the digital silence at the ends of the file."
    }
   },
   {
@@ -3669,7 +3765,7 @@
     "en": "Test signal 20 (shaking coins): WAV file of the standard, full scale = 100 dB SPL, free field"
    },
    "expected": 13.092595,
-   "obtained": 13.092734762966405,
+   "obtained": 13.098674059519933,
    "mode": "abs",
    "tolerance": 0.65462975,
    "tolerance_text": "±5 %",
@@ -3677,8 +3773,8 @@
    "pass": true,
    "source_checked": true,
    "note": {
-    "pt": "Como na planilha da norma, o N5 ignora os 100 ms de silêncio do início e os 500 ms do fim. O N5 do app usa a curva inteira.",
-    "en": "As in the standard's workbook, N5 leaves out the 100 ms of silence at the start and the 500 ms at the end. The app's N5 uses the whole curve."
+    "pt": "Como na planilha da norma, o N5 não conta o silêncio do início (100 ms) e do fim (500 ms): o app detecta o silêncio digital nas pontas do arquivo.",
+    "en": "As in the standard's workbook, N5 leaves out the silence at the start (100 ms) and at the end (500 ms): the app detects the digital silence at the ends of the file."
    }
   },
   {
@@ -3737,7 +3833,7 @@
     "en": "Test signal 21 (jackhammer): WAV file of the standard, full scale = 100 dB SPL, free field"
    },
    "expected": 8.999804999999999,
-   "obtained": 8.999837126571816,
+   "obtained": 9.000342634726975,
    "mode": "abs",
    "tolerance": 0.4499902499999999,
    "tolerance_text": "±5 %",
@@ -3745,8 +3841,8 @@
    "pass": true,
    "source_checked": true,
    "note": {
-    "pt": "Como na planilha da norma, o N5 ignora os 100 ms de silêncio do início e os 500 ms do fim. O N5 do app usa a curva inteira.",
-    "en": "As in the standard's workbook, N5 leaves out the 100 ms of silence at the start and the 500 ms at the end. The app's N5 uses the whole curve."
+    "pt": "Como na planilha da norma, o N5 não conta o silêncio do início (100 ms) e do fim (500 ms): o app detecta o silêncio digital nas pontas do arquivo.",
+    "en": "As in the standard's workbook, N5 leaves out the silence at the start (100 ms) and at the end (500 ms): the app detects the digital silence at the ends of the file."
    }
   },
   {
@@ -3805,7 +3901,7 @@
     "en": "Test signal 22 (ratchet wheel (large)): WAV file of the standard, full scale = 100 dB SPL, free field"
    },
    "expected": 8.15808,
-   "obtained": 8.297462027859382,
+   "obtained": 8.298875052172777,
    "mode": "abs",
    "tolerance": 0.40790400000000004,
    "tolerance_text": "±5 %",
@@ -3813,8 +3909,8 @@
    "pass": true,
    "source_checked": true,
    "note": {
-    "pt": "Como na planilha da norma, o N5 ignora os 100 ms de silêncio do início e os 500 ms do fim. O N5 do app usa a curva inteira.",
-    "en": "As in the standard's workbook, N5 leaves out the 100 ms of silence at the start and the 500 ms at the end. The app's N5 uses the whole curve."
+    "pt": "Como na planilha da norma, o N5 não conta o silêncio do início (100 ms) e do fim (500 ms): o app detecta o silêncio digital nas pontas do arquivo.",
+    "en": "As in the standard's workbook, N5 leaves out the silence at the start (100 ms) and at the end (500 ms): the app detects the digital silence at the ends of the file."
    }
   },
   {
@@ -3873,7 +3969,7 @@
     "en": "Test signal 23 (typewriter): WAV file of the standard, full scale = 100 dB SPL, free field"
    },
    "expected": 10.42144,
-   "obtained": 10.42137541244932,
+   "obtained": 10.421467872721404,
    "mode": "abs",
    "tolerance": 0.5210720000000001,
    "tolerance_text": "±5 %",
@@ -3881,8 +3977,8 @@
    "pass": true,
    "source_checked": true,
    "note": {
-    "pt": "Como na planilha da norma, o N5 ignora os 100 ms de silêncio do início e os 500 ms do fim. O N5 do app usa a curva inteira.",
-    "en": "As in the standard's workbook, N5 leaves out the 100 ms of silence at the start and the 500 ms at the end. The app's N5 uses the whole curve."
+    "pt": "Como na planilha da norma, o N5 não conta o silêncio do início (100 ms) e do fim (500 ms): o app detecta o silêncio digital nas pontas do arquivo.",
+    "en": "As in the standard's workbook, N5 leaves out the silence at the start (100 ms) and at the end (500 ms): the app detects the digital silence at the ends of the file."
    }
   },
   {
@@ -3941,7 +4037,7 @@
     "en": "Test signal 24 (woodpecker): WAV file of the standard, full scale = 100 dB SPL, free field"
    },
    "expected": 8.518889999999999,
-   "obtained": 8.609127456785465,
+   "obtained": 8.611697527164209,
    "mode": "abs",
    "tolerance": 0.42594449999999995,
    "tolerance_text": "±5 %",
@@ -3949,8 +4045,8 @@
    "pass": true,
    "source_checked": true,
    "note": {
-    "pt": "Como na planilha da norma, o N5 ignora os 100 ms de silêncio do início e os 500 ms do fim. O N5 do app usa a curva inteira.",
-    "en": "As in the standard's workbook, N5 leaves out the 100 ms of silence at the start and the 500 ms at the end. The app's N5 uses the whole curve."
+    "pt": "Como na planilha da norma, o N5 não conta o silêncio do início (100 ms) e do fim (500 ms): o app detecta o silêncio digital nas pontas do arquivo.",
+    "en": "As in the standard's workbook, N5 leaves out the silence at the start (100 ms) and at the end (500 ms): the app detects the digital silence at the ends of the file."
    }
   },
   {
@@ -4009,7 +4105,7 @@
     "en": "Test signal 25 (full can rattle): WAV file of the standard, full scale = 100 dB SPL, free field"
    },
    "expected": 5.761419999999999,
-   "obtained": 5.761067000173714,
+   "obtained": 5.762724241950868,
    "mode": "abs",
    "tolerance": 0.28807099999999997,
    "tolerance_text": "±5 %",
@@ -4017,8 +4113,8 @@
    "pass": true,
    "source_checked": true,
    "note": {
-    "pt": "Como na planilha da norma, o N5 ignora os 100 ms de silêncio do início e os 500 ms do fim. O N5 do app usa a curva inteira.",
-    "en": "As in the standard's workbook, N5 leaves out the 100 ms of silence at the start and the 500 ms at the end. The app's N5 uses the whole curve."
+    "pt": "Como na planilha da norma, o N5 não conta o silêncio do início (100 ms) e do fim (500 ms): o app detecta o silêncio digital nas pontas do arquivo.",
+    "en": "As in the standard's workbook, N5 leaves out the silence at the start (100 ms) and at the end (500 ms): the app detects the digital silence at the ends of the file."
    }
   }
  ]

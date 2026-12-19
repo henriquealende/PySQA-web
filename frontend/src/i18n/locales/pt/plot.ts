@@ -179,4 +179,5 @@ export default {
   'plot.stats.tMaxTitle': 'Instante do valor máximo',
   'plot.stats.nTitle': 'Valor excedido em {p} % do tempo',
   'plot.stats.note': 'Unidade: {unit}. {l}5 é o valor excedido em 5 % do tempo (percentil 95); {l}95, em 95 % (percentil 5). A letra segue a métrica: N loudness, S sharpness, R roughness, P as demais.',
+  'plot.stats.span': 'O silêncio digital do início e do fim do arquivo não entra nas estatísticas: elas vão de {a} s a {b} s, como no Anexo B da ISO 532-1.',
 } as Record<string, string>

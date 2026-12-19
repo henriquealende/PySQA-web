@@ -179,4 +179,5 @@ export default {
   'plot.stats.tMaxTitle': 'Time of the maximum value',
   'plot.stats.nTitle': 'Value exceeded in {p} % of the time',
   'plot.stats.note': 'Unit: {unit}. {l}5 is the value exceeded in 5 % of the time (95th percentile); {l}95, in 95 % (5th percentile). The letter follows the metric: N loudness, S sharpness, R roughness, P the others.',
+  'plot.stats.span': 'The digital silence at the start and the end of the file is left out of the statistics: they run from {a} s to {b} s, as in ISO 532-1 Annex B.',
 } as Record<string, string>

@@ -710,7 +710,6 @@ for snd in rs.SOUNDS:
 G = "ISO 532-1 Annex B files"
 import openpyxl                                       # noqa: E402
 import soundfile as sf                                # noqa: E402
-from utils.series_stats import series_statistics      # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from external_files import ISO532_1_SHA256, iso532_1   # noqa: E402
@@ -769,13 +768,16 @@ for annex, book_name in BOOKS:
         if n_max_ref is not None:
             tol, tt = rel(0.01, n_max_ref)
             case(G, (f"{label}: Nmax", f"{label}: Nmax"), src, sig, n_max_ref, float(n_t.max()), tol, "sone", tt)
-        if n5_ref is not None and annex == "B.5":
-            keep = (t >= 0.1) & (t <= t[-1] - 0.5)
-            n5 = series_statistics(t[keep], n_t[keep])["exceeded"]["5"]
+        if n5_ref is not None and (annex == "B.5" or int(num) <= 9):
+            # the app's own statistics (#162: without the digital silence at the ends, as the workbooks say). The tone pulses
+            # 10-13 are left out: their workbook N5 is the one of the whole second (the app keeps it too: sound < MIN_SOUND_S),
+            # but for 12 and 13 it is 5 % below the N(t) the same workbook lists, so it cannot be matched with a stated tolerance
+            svc._add_statistics(r)
+            n5 = (r.get("stats") or {}).get("exceeded", {}).get("5")
             tol, tt = rel(0.05, n5_ref)
             case(G, (f"{label}: N5", f"{label}: N5"), src, sig, n5_ref, n5, tol, "sone", tt,
-                 note=("Como na planilha da norma, o N5 ignora os 100 ms de silêncio do início e os 500 ms do fim. O N5 do app usa a curva inteira.",
-                       "As in the standard's workbook, N5 leaves out the 100 ms of silence at the start and the 500 ms at the end. The app's N5 uses the whole curve."))
+                 note=("Como na planilha da norma, o N5 não conta o silêncio do início (100 ms) e do fim (500 ms): o app detecta o silêncio digital nas pontas do arquivo.",
+                       "As in the standard's workbook, N5 leaves out the silence at the start (100 ms) and at the end (500 ms): the app detects the digital silence at the ends of the file."))
 
 # ── Output ────────────────────────────────────────────────────────────────────
 n_pass = sum(c["pass"] for c in CASES)

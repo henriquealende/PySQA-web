@@ -60,7 +60,14 @@ export default function MetricStats({ rows, metricKey }: { rows: Row[]; metricKe
           {open ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
           {t('plot.stats.title')}
         </button>
-        <InfoTip label={t('plot.stats.title')} testId="mstats-help">{t('plot.stats.note', { unit: rows[0]?.unit || '—', l: L })}</InfoTip>
+        <InfoTip label={t('plot.stats.title')} testId="mstats-help">
+          {t('plot.stats.note', { unit: rows[0]?.unit || '—', l: L })}
+          {rows.filter(r => r.stats.sound_span).map(r => (
+            <span key={r.name} className="block mt-1">
+              {rows.length > 1 ? `${r.name}: ` : ''}{t('plot.stats.span', { a: fmt(r.stats.sound_span![0], locale), b: fmt(r.stats.sound_span![1], locale) })}
+            </span>
+          ))}
+        </InfoTip>
         {open && (
           <button onClick={copy} title={t('plot.stats.copyTitle')}
             className="flex items-center gap-1 text-[11px] text-muted hover:text-fg border border-border rounded px-1.5 py-0.5 transition-colors">
