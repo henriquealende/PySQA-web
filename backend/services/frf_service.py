@@ -446,6 +446,15 @@ def _sdof_fit(f: np.ndarray, Hr: np.ndarray, fn0: float, z0: float, lo: float, h
             "residues": [[float(c[0].real), float(c[0].imag)] for c in coefs]}
 
 
+# A peak is marked doubtful (#142) when the single-mode fit put the damping at its bound (0.5) or the half-power width says more than
+# 30 %, the coherence there is under 0.5, or it lies more than 40 dB under the strongest peak; a fit error over 20 % is named beside them.
+DOUBT_ZETA_BOUND = 0.49
+DOUBT_ZETA_HP = 0.30
+DOUBT_FIT_ERROR = 0.20
+DOUBT_COHERENCE = 0.5
+DOUBT_LEVEL_DB = 40.0
+
+
 def find_modes(f: np.ndarray, H_disp: np.ndarray, H_show: np.ndarray, coh: Optional[np.ndarray], *,
                prominence_db: float, min_sep_hz: float, max_modes: int, fmin: float, fmax: float,
                exp_decay: float, method: str) -> Dict[str, Any]:
@@ -507,6 +516,16 @@ def find_modes(f: np.ndarray, H_disp: np.ndarray, H_show: np.ndarray, coh: Optio
             corr = (exp_decay / (2 * np.pi * fn)) if (exp_decay and fn > 0) else 0.0
             use_fit = method in ("fit", "both") and zeta_fit is not None
             z_main = zeta_fit if use_fit else zeta_hp
+            # #142: a peak of the noise floor is fitted too, often with the damping at the fit's bound (0.5); such peaks are kept
+            # in the table but marked doubtful, with the reason, so they are not copied into a modal summary as modes
+            doubt: List[str] = []
+            if (zeta_fit is not None and zeta_fit >= DOUBT_ZETA_BOUND) or (zeta_hp is not None and zeta_hp >= DOUBT_ZETA_HP):
+                doubt.append(msg("amortecimento no limite do ajuste", "damping at the bound of the fit"))
+            if c_peak is not None and c_peak < DOUBT_COHERENCE:
+                doubt.append(msg(f"coerência {c_peak:.2f}", f"coherence {c_peak:.2f}"))
+            if doubt and fit_err is not None and fit_err > DOUBT_FIT_ERROR:
+                # a poor fit alone is no proof (a real mode in a noisy FRF fits at 30 %); it is named beside a stronger reason
+                doubt.append(msg(f"erro do ajuste de {fit_err:.0%}", f"fit error of {fit_err:.0%}"))
             modes.append({
                 "fn_hz": round(fn_fit if use_fit and fn_fit else fn, 4),
                 "level_db": round(float(mif_db[p]), 2),
@@ -519,7 +538,17 @@ def find_modes(f: np.ndarray, H_disp: np.ndarray, H_show: np.ndarray, coh: Optio
                 "coherence": None if c_peak is None else round(c_peak, 3),
                 "residues": residues,
                 "warnings": warn,
+                "doubt": doubt,
             })
+        # a peak far below the strongest one is in the noise floor more often than not
+        top = max((m["level_db"] for m in modes), default=None)
+        for m in modes:
+            if top is not None and m["level_db"] < top - DOUBT_LEVEL_DB:
+                m["doubt"].append(msg(f"{top - m['level_db']:.0f} dB abaixo do pico mais forte", f"{top - m['level_db']:.0f} dB below the strongest peak"))
+            m["doubtful"] = bool(m["doubt"])
+            if m["doubt"]:
+                m["warnings"].append(msg("Provavelmente não é um modo: " + ", ".join(m["doubt"]) + ". Confira antes de usar.",
+                                         "Probably not a mode: " + ", ".join(m["doubt"]) + ". Check it before using it."))
     return {"modes": modes, "mif_db": np.round(mif_db, 2).tolist()}
 
 

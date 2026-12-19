@@ -68,6 +68,11 @@ def _rpm_curve(entry: AudioEntry, e: AudioEntry, x: np.ndarray, p: Dict[str, Any
             jumps = int(np.sum(np.abs(np.diff(rpm, 2)) > 0.1 * rpm[1:-1])) if rpm.size > 2 else 0
             info.update(ref_order=o_ref, rpm_min=lo, rpm_max=hi,
                         strength_db=round(float(np.median(r["strength"])), 1), at_edge=round(at_edge, 3), jumps=jumps)
+            # a channel that is a pulse train: the RPM would be exact from it (#144)
+            for k in range(n_orig):
+                if k != ch and oa.looks_like_tacho(_mono(e.data, k), sr):
+                    info.update(tacho_suggest=k, tacho_suggest_name=channel_name(k, n_orig))
+                    break
     except (OrderError, ChannelError):
         raise
     except ValueError as ex:
@@ -99,6 +104,11 @@ def compute_orders(entry: AudioEntry, p: Dict[str, Any], t0: Optional[float] = N
     ref = 20e-6 if calibrated else 1.0 / np.sqrt(2.0)
 
     max_order = float(np.clip(float(p.get("max_order", 20.0)), 1.0, 200.0))
+    # a cut above the highest order raises it to fit (and says so), instead of refusing the whole analysis (#144)
+    cuts_req = _parse_orders(p.get("cuts", "1,2"), 200.0)
+    asked_max = max_order
+    if cuts_req and max(cuts_req) > max_order:
+        max_order = float(min(np.ceil(max(cuts_req)), 200.0))
     order_res = float(p.get("order_resolution", 0.125))
     if order_res not in (1.0, 0.5, 0.25, 0.125, 0.0625):
         raise OrderError(msg("Resolução de ordem inválida.", "Invalid order resolution."))
@@ -122,7 +132,6 @@ def compute_orders(entry: AudioEntry, p: Dict[str, Any], t0: Optional[float] = N
     keep_o = blocks["order"] <= max_order + 1e-9
     om = om[:, keep_o]
 
-    cuts_req = _parse_orders(p.get("cuts", "1,2"), max_order)
     res = blocks["order_resolution"]
     off = [o for o in cuts_req if abs(o / res - round(o / res)) > 1e-6]
     if off:
@@ -155,6 +164,8 @@ def compute_orders(entry: AudioEntry, p: Dict[str, Any], t0: Optional[float] = N
                       "order_resolution": blocks["order_resolution"], "samples_per_rev": spr,
                       "lowpass_hz": round(f_cut, 1)},
         "cuts": cuts,
+        "max_order": max_order,
+        **({"max_order_raised": [asked_max, max_order]} if max_order > asked_max else {}),
         "close_cuts": [[a, b] for a, b in close],
         "overall_db": _db_list(overall, ref, -300.0),
         "z_min": vmin, "z_max": vmax,

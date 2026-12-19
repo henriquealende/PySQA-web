@@ -71,7 +71,8 @@ export default function OrderView({ sessionId, audioId, section }: { sessionId: 
             <button key={c} onClick={() => setChart(c)} aria-pressed={chart === c} data-testid={`ord-chart-${c}`}>{t(`ord.chart.${c}`)}</button>
           ))}
         </div>
-        {data && <Summary data={data} />}
+        {data && <Summary data={data} onOpenSettings={openSettings}
+          onUseTacho={(ch) => setOrderParams({ ...orderParams, rpm_source: 'tacho', tacho_channel: ch })} />}
         <InfoTip label={t('ord.title')}>{t('ord.help')}</InfoTip>
       </div>
       {showSettings && (
@@ -238,7 +239,7 @@ function VoldKalman({ params, sessionId, audioId, section, calKey }: { params: O
   )
 }
 
-function Summary({ data }: { data: OrderData }) {
+function Summary({ data, onOpenSettings, onUseTacho }: { data: OrderData; onOpenSettings: () => void; onUseTacho: (ch: number) => void }) {
   const t = useT()
   const i = data.rpm_info
   const rpm = data.rpm_curve.rpm
@@ -256,6 +257,16 @@ function Summary({ data }: { data: OrderData }) {
       {i.source === 'sound' && (i.strength_db ?? 99) < 6 && <Chip tone="warn" title={t('ord.sum.weakHelp')}>{t('ord.sum.weak')}</Chip>}
       {i.source === 'sound' && (i.jumps ?? 0) > 0 && <Chip tone="warn" title={t('ord.sum.jumpsHelp')} testId="ord-jumps">{t('ord.sum.jumps')}</Chip>}
       {i.source === 'sound' && (i.at_edge ?? 0) > 0.1 && <Chip tone="warn" title={t('ord.sum.edgeHelp')} testId="ord-edge">{t('ord.sum.edge')}</Chip>}
+      {data.max_order_raised && <Chip tone="warn" title={t('ord.sum.raisedHelp')} testId="ord-raised">
+        {t('ord.sum.raised', { from: data.max_order_raised[0], to: data.max_order_raised[1] })}</Chip>}
+      {/* #144: the fix next to the warning, not only behind the gear */}
+      {i.source === 'sound' && i.tacho_suggest != null && (
+        <button className="btn btn-primary btn-sm h-6 py-0" title={t('ord.sum.useTachoHelp', { ch: i.tacho_suggest_name ?? String(i.tacho_suggest) })} data-testid="ord-use-tacho"
+          onClick={() => onUseTacho(i.tacho_suggest!)}>{t('ord.sum.useTacho', { ch: i.tacho_suggest_name ?? String(i.tacho_suggest) })}</button>
+      )}
+      {i.source === 'sound' && i.tacho_suggest == null && ((i.jumps ?? 0) > 0 || (i.at_edge ?? 0) > 0.1) && (
+        <button className="btn btn-secondary btn-sm h-6 py-0" data-testid="ord-fix-rpm" onClick={onOpenSettings}>{t('ord.sum.fixRpm')}</button>
+      )}
     </div>
   )
 }

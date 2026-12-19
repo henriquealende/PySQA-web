@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
+import { uncalibratedOthers } from '../utils/calibrationMix'
 import { Upload, Trash2 } from 'lucide-react'
 import { useStore } from '../store/useStore'
 import { toast } from '../store/useToast'
@@ -40,6 +41,7 @@ export default function CalibrationSection({ onUpload }: { onUpload: (files: Fil
   const [freq, setFreq] = useState('1000')
   const [meas, setMeas] = useState<CalibratorMeasurement | null>(null)
   const [measErr, setMeasErr] = useState('')
+  const [lastOne, setLastOne] = useState<{ s: number; v: number } | null>(null)   // #146: values of the last "This file only"
   const fileInput = useRef<HTMLInputElement>(null)
 
   if (!selectedId) return null
@@ -67,8 +69,11 @@ export default function CalibrationSection({ onUpload }: { onUpload: (files: Fil
     } finally { setBusy(false) }
   }
 
-  const setOne = async () => { const x = validInput(); if (x) { await apply([selectedId], x.s, x.v, false); setSens('') } }
-  const setAll = async () => { const x = validInput(); if (x) { await apply(files.map(f => f.audio_id), x.s, x.v, true); setSens('') } }
+  const setOne = async () => { const x = validInput(); if (x) { await apply([selectedId], x.s, x.v, false); setSens(''); setLastOne(x) } }
+  const setAll = async () => { const x = validInput(); if (x) { await apply(files.map(f => f.audio_id), x.s, x.v, true); setSens(''); setLastOne(null) } }
+  // #146: after "This file only", the files still without a calibration can take the same values in one click
+  const others = uncalibratedOthers(files.map(f => f.audio_id), selectedId, calibrations)
+  const several = files.length > 1
   const clearOne = async () => {
     await apiClearCalibration(sessionId, selectedId)
     setCalibration(selectedId, null)
@@ -139,11 +144,22 @@ export default function CalibrationSection({ onUpload }: { onUpload: (files: Fil
             onChange={e => { setFsv(e.target.value); setError(''); setMeas(null) }} className={inputCls} />
         </label>
       </div>
+      {/* #146: with several files the main button calibrates them all; "This file only" is the exception, named as such */}
       <div className="flex gap-1.5">
-        <button onClick={setOne} disabled={busy || !sens} className="btn btn-primary btn-sm flex-1 !px-2" title={selName}>{t('pp.page.set')}</button>
-        <button onClick={setAll} disabled={busy || !sens || files.length < 2} className="btn btn-secondary btn-sm flex-1 !px-2" data-testid="cal-all"
-          title={t('pp.cal.allTip')}>{t('pp.cal.all', { n: files.length })}</button>
+        {several && (
+          <button onClick={setAll} disabled={busy || !sens} className="btn btn-primary btn-sm flex-1 !px-2" data-testid="cal-all"
+            title={t('pp.cal.allTip')}>{t('pp.cal.all', { n: files.length })}</button>
+        )}
+        <button onClick={setOne} disabled={busy || !sens} className={`btn ${several ? 'btn-secondary' : 'btn-primary'} btn-sm flex-1 !px-2`} data-testid="cal-one"
+          title={several ? t('pp.cal.onlyThisTip', { name: selName }) : selName}>{several ? t('pp.cal.onlyThis') : t('pp.page.set')}</button>
       </div>
+      {lastOne && others.length > 0 && (
+        <p className="text-[11px] text-amber-300 flex flex-wrap items-center gap-x-1.5" data-testid="cal-others">
+          <span>{t(others.length === 1 ? 'pp.cal.othersOne' : 'pp.cal.othersMany', { n: others.length })}</span>
+          <button type="button" disabled={busy} onClick={() => void apply(others, lastOne.s, lastOne.v, false).then(() => setLastOne(null))}
+            className="underline hover:text-fg">{t('pp.cal.othersApply')}</button>
+        </p>
+      )}
       <label className="flex items-start gap-2 text-[11px] text-muted cursor-pointer">
         <input type="checkbox" className="mt-0.5 accent-teal" checked={calibrateNew != null} onChange={e => toggleLater(e.target.checked)} data-testid="cal-later" />
         <span>{calibrateNew

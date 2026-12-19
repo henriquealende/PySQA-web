@@ -121,7 +121,8 @@ function modesCsv(r: FrfResult, t: T): string {
   const head = t('sa.page.csv.modesHead')
   const pct = (v: number | null) => (v == null ? '' : (v * 100).toFixed(3))
   const rows = (r.modes ?? []).map((m, i) =>
-    [i + 1, m.fn_hz, pct(m.zeta), pct(m.zeta_hp), pct(m.zeta_fit), m.q ?? '', m.bandwidth_hz ?? '', m.coherence ?? '', m.level_db].join(','))
+    [i + 1, m.fn_hz, pct(m.zeta), pct(m.zeta_hp), pct(m.zeta_fit), m.q ?? '', m.bandwidth_hz ?? '', m.coherence ?? '', m.level_db,
+      m.doubtful ? `"${(m.doubt ?? []).join('; ')}"` : ''].join(','))
   return [head, ...rows].join('\n')
 }
 
@@ -495,10 +496,11 @@ function ModesTable({ result }: { result: FrfResult }) {
         </thead>
         <tbody>
           {modes.map((m, i) => (
-            <tr key={i} className="border-b border-border/50 align-top">
-              <td className="px-2 py-1 text-amber font-semibold">{i + 1}</td>
+            <tr key={i} className={clsx('border-b border-border/50 align-top', m.doubtful && 'text-muted')}
+              title={m.doubtful ? t('sa.page.modeDoubtful', { w: (m.doubt ?? []).join(', ') }) : undefined} data-doubtful={m.doubtful ? '1' : undefined}>
+              <td className={clsx('px-2 py-1 font-semibold', m.doubtful ? 'text-muted' : 'text-amber')}>{i + 1}{m.doubtful ? '?' : ''}</td>
               <td className="px-2 py-1 tabular-nums">{m.fn_hz.toFixed(2)}</td>
-              <td className="px-2 py-1 tabular-nums text-teal font-semibold">{pct(m.zeta)}</td>
+              <td className={clsx('px-2 py-1 tabular-nums font-semibold', m.doubtful ? 'text-muted line-through decoration-muted/60' : 'text-teal')}>{pct(m.zeta)}</td>
               <td className="px-2 py-1 tabular-nums text-muted">{pct(m.zeta_hp)}</td>
               <td className="px-2 py-1 tabular-nums text-muted">{pct(m.zeta_fit)}</td>
               <td className="px-2 py-1 tabular-nums">{m.q ?? '—'}</td>

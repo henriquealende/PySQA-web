@@ -58,6 +58,9 @@ export interface FrfMode {
   coherence: number | null
   residues: number[][] | null
   warnings: string[]
+  /** #142: probably a noise peak (damping at the fit's bound, low coherence, far under the strongest peak); `doubt` says why */
+  doubtful?: boolean
+  doubt?: string[]
 }
 
 export interface FrfResult {

@@ -215,7 +215,7 @@ export default function SystemAnalysisDocEn() {
             PySQA looks for peaks in the curve in dB:
           </P>
           <UL>
-            <li><strong>Peak prominence (default 6 dB):</strong> how much the peak must stand out from the surrounding valley. Raise it to ignore noise; lower it to see weak modes.</li>
+            <li><strong>Peak prominence (default 6 dB):</strong> how much the peak must stand out from the surrounding valley. Raise it to ignore noise; lower it to see weak modes. A peak that is probably not a mode turns grey, with “?” for its number and the reason on hover: damping at the bound of the fit (the peak has no resonance shape), coherence under 0.5, or a level more than 40 dB under the strongest peak; a fit error above 20 % is named beside one of these reasons. It stays in the table and the CSV (column <em>Doubt</em>): check it before using it.</li>
             <li><strong>Min. spacing:</strong> minimum distance between two peaks (default: two FFT lines, at least 1 Hz).</li>
             <li>At most 12 modes, the most prominent ones. The frequency of each peak is refined by parabolic interpolation between the neighboring lines.</li>
           </UL>

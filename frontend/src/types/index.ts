@@ -263,13 +263,16 @@ export interface SpectrogramData {
 export interface OrderData {
   rpm_curve: { t: number[]; rpm: number[] }
   rpm_info: { source: 'tacho' | 'sound'; tacho_channel?: number; tacho_channel_name?: string; ppr?: number; n_pulses?: number; n_dropped?: number
-              ref_order?: number; rpm_min?: number; rpm_max?: number; strength_db?: number; at_edge?: number; jumps?: number }
+              ref_order?: number; rpm_min?: number; rpm_max?: number; strength_db?: number; at_edge?: number; jumps?: number
+              tacho_suggest?: number; tacho_suggest_name?: string }
   rpm_axis: number[]
   rpm_step: number
   rows_with_data: boolean[]
   freq_map: { f: number[]; level_db: (number | null)[][]; df: number }
   order_map: { order: number[]; level_db: (number | null)[][]; order_resolution: number; samples_per_rev: number; lowpass_hz: number }
   cuts: { order: number; level_db: (number | null)[] }[]
+  max_order?: number
+  max_order_raised?: [number, number]   // [asked, used]: a cut above the highest order raised it (#144)
   close_cuts?: [number, number][]     // pairs of cut orders less than 3 lines apart: each leaks into the other's cut
   overall_db: (number | null)[]
   z_min: number

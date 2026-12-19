@@ -11,6 +11,8 @@ export default {
   'batch.goPostProcessing': 'Go to Post-Processing',
   'batch.backToPostProcessing': 'Files, calibration and sections: Post-Processing',
   'batch.calChanged': 'The calibration of a file changed after this run. Compute again so the table uses the new sensitivity.',
+  'batch.calMix': '{u} of the {n} files chosen are not calibrated: their values come out on a digital scale and do not compare with the calibrated ones (loudness, levels, TNR).',
+  'batch.calMixFix': 'Calibrate in Post-Processing',
   'batch.sortHint': 'Click a column name to sort by it; the # column then gives the rank.',
   'batch.sort.by': 'Sort by {name}',
   'batch.sort.descending': '{name}: highest first (click for lowest first)',
