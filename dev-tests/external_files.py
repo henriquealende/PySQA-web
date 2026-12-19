@@ -155,3 +155,15 @@ ROUGHNESS_DW_SHA256 = {
 def roughness_dw_ref(name):
     """The digitized Zwicker & Fastl roughness curve of one carrier, e.g. "Test_fc_1000.xlsx"."""
     return fetch(ROUGHNESS_DW_BASE + urllib.parse.quote(name), ROUGHNESS_DW_SHA256[name], Path("roughness_dw") / name)
+
+
+# A 442 Hz tone in white noise (44.1 kHz, 4 s), the TNR/PR validation file of MoSQITo (Apache-2.0) at the same commit. It has no
+# published TNR or PR, so dev-tests/validation.py only checks that the tone is found at 442 Hz.
+TNR_PR_442_URL = (f"https://raw.githubusercontent.com/Eomys/MoSQITo/{MOSQITO_COMMIT}"
+                  "/validations/sq_metrics/tonality_tnr_pr/white_noise_tone_at_442_Hz.wav")
+TNR_PR_442_SHA256 = "28efc846baac794f322bf5abb5e60202a23f77c2594e9527cc8bad1d0dff9826"
+
+
+def tnr_pr_442():
+    """The MoSQITo file with a 442 Hz tone in white noise."""
+    return fetch(TNR_PR_442_URL, TNR_PR_442_SHA256, Path("tnr_pr") / "white_noise_tone_at_442_Hz.wav")
