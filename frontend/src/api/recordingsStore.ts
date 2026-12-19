@@ -17,6 +17,7 @@ export interface StoredTake {
   capturedAt: string      // ISO date
   mode: string
   calibrationPa?: number | null   // Pa at full scale, when the microphone was calibrated
+  channels?: number               // channels of the file (absent: 1)
 }
 
 let dbPromise: Promise<IDBDatabase | null> | null = null

@@ -17,6 +17,7 @@ export default {
   'cal.wizard.title': 'Calibrar o microfone',
   'cal.wizard.close': 'Fechar',
   'cal.wizard.microphone': 'Microfone:',
+  'cal.wizard.channel': 'canal {n}',
   'cal.wizard.tabCalibrator': 'Com um calibrador',
   'cal.wizard.tabManual': 'Eu sei a sensibilidade',
   'cal.wizard.manualLabel': 'Sensibilidade da folha de dados do microfone (mV/Pa)',

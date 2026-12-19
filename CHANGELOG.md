@@ -10,6 +10,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **Multichannel recording** (#148): Data Acquisition records 2 to 8 separate channels into one WAV file, with a level bar per
+  channel and a chosen channel in the live views; each channel has its own calibration, baked into one full scale for the
+  file (gain c/C, C = the largest); calibration works while monitoring (the wizard listens to the open stream); the live
+  waveform is drawn while monitoring too (it was empty until a take started). The CSV export has one column per channel.
 - **Doubtful modes in System Analysis** (#142): a peak with damping at the bound of the fit, coherence under 0.5 or a level
   40 dB under the strongest peak is kept but marked (grey, "?", the reason on hover, a `Doubt` column in the CSV); the fit
   error above 20 % is named only beside one of those reasons. The modes themselves do not change.

@@ -41,7 +41,7 @@ export default function DataAcquisitionDocEn() {
           rows={[
             ['Input Device', 'Chooses the microphone', 'System list; Refresh'],
             ['Sample Rate', 'How many samples per second', '44,100, 48,000 or 96,000 Hz'],
-            ['Channels', 'Mono, or stereo reduced to mono', 'Mono; Stereo→Mono'],
+            ['Channels', 'Mono, stereo reduced to mono, or 2 to 8 separate channels', 'Mono; Stereo→Mono; N channels'],
             ['Bit Depth', 'Format of the recorded file', '16-bit PCM or 32-bit Float'],
             ['Duration', 'Record until you press Stop, or for an exact time', 'Free Run; Fixed (1 to 3,600 s)'],
             ['Capture mode', 'Record right away, or wait for the sound to appear', 'Immediate; Level Trigger'],
@@ -98,7 +98,21 @@ export default function DataAcquisitionDocEn() {
 
         <Section id="a-canais" title="Channels" level={3}>
           <P>
-            PySQA records a single channel. <K>Stereo→Mono</K> asks the device for two channels and combines them into one (the average of the two). Use <K>Mono</K> with simple microphones.
+            <K>Mono</K> records one channel; <K>Stereo→Mono</K> asks the device for two channels and combines them into one (the average of the two). <K>2 channels</K> to
+            <K>8 channels</K> record every channel apart in a multichannel WAV file (binaural, microphone + tachometer, an audio interface with several inputs). The browser
+            only gets the channels the system shows for the interface: if it gives fewer than you asked for, a notice says how many came and the others are silent.
+            Acquisition hardware that does not show up as an audio device (B&amp;K, LMS, NI) is not read directly yet.
+          </P>
+          <P>
+            With several channels, each has its own level bar beside the meter, and <K>Channel shown</K> picks the one drawn by the live waveform and spectrum. The sound
+            level meter shows channel 1. Level triggers, silence stops and the overload guard follow the loudest channel.
+          </P>
+          <P>
+            Calibration is per channel: channel 1 uses the microphone's calibration (as before) and every other channel keeps its own. You can calibrate while monitoring,
+            the usual way with the calibrator on the microphone: the wizard listens to the same open stream without closing it. The recorded file has one calibration:
+            each calibrated channel is multiplied by c/C, where C is the largest full scale in pascals among the channels, and the file goes to Post-Processing with C.
+            So every calibrated channel reads in pascals and nothing clips. A channel without calibration (a tachometer, say) stays as recorded, on the digital scale.
+            With channels of very different sensitivities, prefer 32-bit (floating point).
           </P>
         </Section>
 

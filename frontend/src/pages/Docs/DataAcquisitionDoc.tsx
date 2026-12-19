@@ -41,7 +41,7 @@ export default function DataAcquisitionDoc() {
           rows={[
             ['Dispositivo de entrada', 'Escolhe o microfone', 'Lista do sistema; Atualizar'],
             ['Taxa de amostragem', 'Quantas amostras por segundo', '44 100, 48 000 ou 96 000 Hz'],
-            ['Canais', 'Mono, ou estéreo reduzido a mono', 'Mono; Estéreo→Mono'],
+            ['Canais', 'Mono, estéreo reduzido a mono, ou de 2 a 8 canais separados', 'Mono; Estéreo→Mono; N canais'],
             ['Resolução (bits)', 'Formato do arquivo gravado', '16 bits (PCM) ou 32 bits (ponto flutuante)'],
             ['Duração', 'Gravar até apertar Parar, ou por tempo exato', 'Livre; Fixa (1 a 3 600 s)'],
             ['Modo de captura', 'Gravar já, ou esperar o som aparecer', 'Imediato; Disparo por nível'],
@@ -98,7 +98,21 @@ export default function DataAcquisitionDoc() {
 
         <Section id="a-canais" title="Canais" level={3}>
           <P>
-            O PySQA grava um único canal. <K>Estéreo→Mono</K> pede ao dispositivo dois canais e os combina em um (média dos dois). Use <K>Mono</K> com microfones simples.
+            <K>Mono</K> grava um canal; <K>Estéreo→Mono</K> pede ao dispositivo dois canais e os combina em um (média dos dois). <K>2 canais</K> a <K>8 canais</K> gravam
+            cada canal separado num arquivo WAV multicanal (binaural, microfone + tacômetro, uma interface de áudio de várias entradas). O navegador só entrega os canais que
+            o sistema mostra para a interface: se ela der menos do que você pediu, um aviso diz quantos vieram e os outros saem em silêncio. Placas de aquisição que não
+            aparecem como placa de áudio (B&amp;K, LMS, NI) ainda não são lidas diretamente.
+          </P>
+          <P>
+            Com vários canais, cada um tem a sua barra de nível ao lado do medidor, e <K>Canal exibido</K> escolhe o canal que aparece na forma de onda e no espectro ao vivo.
+            O medidor de nível sonoro mostra o canal 1. Os disparos por nível, as paradas por silêncio e a proteção contra sobrecarga olham o canal mais alto.
+          </P>
+          <P>
+            A calibração é por canal: o canal 1 usa a calibração do microfone (como antes) e cada outro canal guarda a sua. Dá para calibrar com o monitoramento ligado, o
+            fluxo normal com o calibrador no microfone: o assistente escuta o mesmo sinal aberto, sem fechá-lo. O arquivo gravado tem uma calibração só: cada canal calibrado
+            é multiplicado por c/C, onde C é o maior fundo de escala em pascais entre os canais, e o arquivo vai ao Pós-processamento com C. Assim todos os canais
+            calibrados leem em pascais e nada satura. Um canal sem calibração (um tacômetro, por exemplo) fica como foi gravado, em escala digital. Com canais de
+            sensibilidades muito diferentes, prefira 32 bits (ponto flutuante).
           </P>
         </Section>
 
