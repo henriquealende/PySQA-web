@@ -52,6 +52,7 @@ const GROUPS: Record<string, { pt: string; en: string }> = {
   'Modal analysis (pLSCF)': { pt: 'Análise modal (pLSCF)', en: 'Modal analysis (pLSCF)' },
   'Reference sounds': { pt: 'Biblioteca de sons de referência', en: 'Library of reference sounds' },
   'ISO 532-1 Annex B files': { pt: 'Arquivos do Anexo B da ISO 532-1 (loudness variável no tempo)', en: 'ISO 532-1 Annex B files (time-varying loudness)' },
+  'DIN 45692 test signals': { pt: 'Sinais de teste da DIN 45692 (agudeza)', en: 'DIN 45692 test signals (sharpness)' },
 }
 
 const fmt = (v: number | null) => (v == null ? '–' : Number(v.toPrecision(5)).toString())

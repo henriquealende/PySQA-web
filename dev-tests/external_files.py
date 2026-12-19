@@ -80,3 +80,57 @@ def fetch(url, sha256, dest):
 def iso532_1(name):
     """A file of ISO 532-1 Annex B.4 / B.5 by its path in that folder, e.g. "Annex B.4/Test signal 6 (tone 250 Hz 30 dB - 80 dB).wav"."""
     return fetch(ISO532_1_BASE + urllib.parse.quote(name), ISO532_1_SHA256[name], Path("iso532-1") / name)
+
+
+# DIN 45692:2009 sharpness test signals (narrow-band and broad-band noises, 5 s, 16-bit, full scale = 1 Pa), as distributed in
+# the validation folder of MoSQITo (Apache-2.0) at the same commit; the expected values are in dev-tests/validation.py.
+DIN45692_BASE = (f"https://raw.githubusercontent.com/Eomys/MoSQITo/{MOSQITO_COMMIT}"
+                 "/validations/sq_metrics/sharpness_din/input/")
+DIN45692_SHA256 = {
+    "broadband_250.wav": "959fe5b52fabdea6a8ee6d95828a339bb196f0fd567a61ec4cccbc9d54ba647e",
+    "broadband_350.wav": "c60bac830b1fc48eeb71d76846d8a7db95e6b021a7a5cdf03a0b0b41c93f4bb4",
+    "broadband_450.wav": "df0e8d3dce76dc2b936832a9455d8739bc6804d725d5dfc9c57cd5e02c511ff0",
+    "broadband_570.wav": "4b22473b9ba78d518fd5a54e17b35a45f45c9d6d6824474d37572c8c7028d4d6",
+    "broadband_700.wav": "28171861a2d0f6042580edd6f14df930289b6a694253584364eab90af5e8d1b3",
+    "broadband_840.wav": "13cb182249a2f9a5470bf7bb3b598a4fed62a674a54367a71111314f62602273",
+    "broadband_1000.wav": "fc4380ddc13a9a737f3587aed3cdc245bd19f55c37f6585003a652e98c29fead",
+    "broadband_1170.wav": "7ca003bccb4bf09caa2e9e084a18adceba5b043466635851252621a509dc4428",
+    "broadband_1370.wav": "4c2547d7564f0dcf61ea7cfd502c6f8db5d96615e6b6c33a18d4692bf289343b",
+    "broadband_1600.wav": "ff7a73842817909b9a18197b08a355ec3ef91aaa7fc99f4d4e63455df96e6486",
+    "broadband_1850.wav": "0afb7a0ffe5a0857b2e43401dddc4bc3daca68407adc1c11f955c83a2b170cec",
+    "broadband_2150.wav": "eaa4414f113012ba0dee61ecc438dd3a9e4e9fb2d1e21e12851e81166c8b5a0b",
+    "broadband_2500.wav": "6245bd8dd5eb409b3f83f5f41dfd35056d8378f3da52fe8553acce3e4cb438aa",
+    "broadband_2900.wav": "89ee2fd5dcbb49a78fb7361a09c440c5fea09917ded9f8532a7bcfe34c4e7eb9",
+    "broadband_3400.wav": "2bd8baf3074d45d574e0722f563fa1031c865ec77e0b4120aa72885946ea679b",
+    "broadband_4000.wav": "f30821fe6951209d92bf2fe49936e41c5336c0c99717930384b9ac834f111cc3",
+    "broadband_4800.wav": "a23c773d67e69f0c62d38fb85e8162b7e5af774cba261da967dc0981c4bca402",
+    "broadband_5800.wav": "8801f22d41dd5f3115d7d09932c0b4454fdda45caa35094a4cb7c68e10c01f02",
+    "broadband_7000.wav": "e797946356bcf969ce532fb421912550f34b25e94041c9da608c0626a9fc1efd",
+    "broadband_8500.wav": "f03c6d26a1f4900e92a64a8549498c1e0d18bd9431a511f350ca6996b368e357",
+    "narrowband_250.WAV": "856c944f042368bdd4b7e9c3769e141b15ed61d17cbcf8f3114162e58c1f8320",
+    "narrowband_350.wav": "ac7ae84ecc1cf6efe7f3fe9a0be1e7afd39a4a88854fd517e224608b06e4d9ef",
+    "narrowband_450.wav": "586315812f4d4c9038c3873f16822bc147019c3c97e5711761f8eff71044ab13",
+    "narrowband_570.wav": "78b7962d793c7bd6188fa0a92a576fdb126698b1900ba04a3eeb5af5a11e2312",
+    "narrowband_700.wav": "a8b2dd69c7e6af1eacbe979022a32f37a23f730a460e504eb7fd4f73d743d6c8",
+    "narrowband_840.wav": "56245e29d2ba99c25db27f951b2194782b4f0f9296b3fda87df1588da5f333c4",
+    "narrowband_1000.wav": "b89fe9769dc6382e8938a8aa1f64f025bdf6a38851035694016525fe482adada",
+    "narrowband_1170.wav": "08c2c727537bbcbda479e7fb21910722baf4dfbee566e53014995909da5476c7",
+    "narrowband_1370.wav": "2265dd4879d1b8e57d22764007d65bdfa26bd465d337b2d0866912921ded1899",
+    "narrowband_1600.wav": "b68d12b3287d9ef1684df4ff7a2569c400e2b6c59677c523e36378a3bd8fcc25",
+    "narrowband_1850.wav": "3109bd4b1bcc500bcad1fd40cfe59b1d73f41992d65a052c25daa95dcf46a6c5",
+    "narrowband_2150.wav": "9ca187e0587adbd5dc93c9071119cc37dc2cca7d5bc9af4ca0a3fc2948374eca",
+    "narrowband_2500.wav": "ddd176f073b8c7f629bd70b23288a3b1ff9f79f2902947e8748fece728e1e5e8",
+    "narrowband_2900.wav": "ee37b1994e733fb8cce025fcb99222a5b5a2c6b01aa9bd08d9bd1664d50e46d3",
+    "narrowband_3400.wav": "84e6749e990bd5dfdb0ed14757d0bcadc48486ce29931247d7fcd71ae5aa2c1f",
+    "narrowband_4000.wav": "6386a54112a43408b1956a13c72d5d69b04773bc7fa0d04955bc72cf8c614e12",
+    "narrowband_4800.wav": "c1f0322873fe35a1206b7c702cb6ec5e93e6c5074033c951febd8e3f827658f3",
+    "narrowband_5800.wav": "d8489bf5acac09466f7411fe8d0b49c72cf37d776b7fa3c9ef4e33a72fb09a45",
+    "narrowband_7000.wav": "cc3bcd40fe6be613e14505c9ec3d26ee8b2db57c564a6d7ec4e051d36ea2d818",
+    "narrowband_8500.wav": "d544855d44c09df8c52e18aa6e5c931ae9ff2522ebc1991400acae13258165bb",
+    "narrowband_10500.wav": "7bf874d82c5e19e958c3068b68937e64727ffb09c9bf288aa876bbf3b7289735",
+}
+
+
+def din45692(name):
+    """A sharpness test signal of DIN 45692 by its file name, e.g. "narrowband_1000.wav" (one file is named with .WAV)."""
+    return fetch(DIN45692_BASE + urllib.parse.quote(name), DIN45692_SHA256[name], Path("din45692") / name)
