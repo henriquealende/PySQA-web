@@ -134,3 +134,24 @@ DIN45692_SHA256 = {
 def din45692(name):
     """A sharpness test signal of DIN 45692 by its file name, e.g. "narrowband_1000.wav" (one file is named with .WAV)."""
     return fetch(DIN45692_BASE + urllib.parse.quote(name), DIN45692_SHA256[name], Path("din45692") / name)
+
+
+# Roughness of 100 % AM tones against the modulation frequency (Zwicker & Fastl, Psychoacoustics, Fig. 11.2), digitized as one
+# workbook per carrier (columns fmod, R) in the validation folder of MoSQITo (Apache-2.0) at the same commit. The signals are
+# generated in dev-tests/validation.py; only the reference curves are downloaded.
+ROUGHNESS_DW_BASE = (f"https://raw.githubusercontent.com/Eomys/MoSQITo/{MOSQITO_COMMIT}"
+                     "/validations/sq_metrics/roughness_dw/input/")
+ROUGHNESS_DW_SHA256 = {
+    "Test_fc_125.xlsx": "b76fea1c37337b98f7f7b06105b71bf590dd66a468e122fe437337f64a5c745c",
+    "Test_fc_250.xlsx": "1fcfe65a5c7b7c0cf8f51d4953ca543127b2ecda4bf150f1c8c7253e690e0dc3",
+    "Test_fc_500.xlsx": "5ab24195578ffc21fcdb35f4ed6b4accfb58988886f3d7afa181bfaa85fe8d8d",
+    "Test_fc_1000.xlsx": "0d79ee8640c80777583e3bb80489d339020ae3ff0d978b92108e86bc0964d74c",
+    "Test_fc_2000.xlsx": "6ddb6b2e5cbcbe5112e85e124eb0902d58808fdc8128a524fccf99b6a9530b9b",
+    "Test_fc_4000.xlsx": "163c19fa52437ce6ddb38979b9cf03e0611e84ba19c8924d49a92d5371d24845",
+    "Test_fc_8000.xlsx": "a16bedd6a0d05bb3448e3599a03906c34ef6c2d447a79785cfb630654e9385ab",
+}
+
+
+def roughness_dw_ref(name):
+    """The digitized Zwicker & Fastl roughness curve of one carrier, e.g. "Test_fc_1000.xlsx"."""
+    return fetch(ROUGHNESS_DW_BASE + urllib.parse.quote(name), ROUGHNESS_DW_SHA256[name], Path("roughness_dw") / name)

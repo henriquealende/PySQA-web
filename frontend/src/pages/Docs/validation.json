@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-19 17:28:01 UTC",
+ "generated": "2026-12-19 18:41:10 UTC",
  "app_version": "0.6.0",
  "libraries": {
   "python": "3.13.18",
@@ -11,9 +11,10 @@
   "openpyxl": "3.1.5",
   "libsndfile": "1.2.2"
  },
- "n_cases": 232,
- "n_pass": 232,
- "n_pending_source": 53,
+ "n_cases": 309,
+ "n_pass": 304,
+ "n_pending_source": 130,
+ "n_known": 5,
  "command": "python dev-tests/validation.py",
  "cases": [
   {
@@ -4934,6 +4935,1571 @@
    "tolerance": 0.373,
    "tolerance_text": "±5 % or ±0.05 acum, the larger (the tolerance of DIN 45692 clause 6 as MoSQITo applies it)",
    "unit": "acum",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 125 Hz, modulação 30 Hz",
+    "en": "Carrier 125 Hz, modulation 30 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 125 Hz com modulação em amplitude de 100 % a 30 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "125 Hz tone, 100 % amplitude modulation at 30 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.335,
+   "obtained": 0.3123,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 125 Hz, modulação 40 Hz",
+    "en": "Carrier 125 Hz, modulation 40 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 125 Hz com modulação em amplitude de 100 % a 40 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "125 Hz tone, 100 % amplitude modulation at 40 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.327,
+   "obtained": 0.3209,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 125 Hz, modulação 50 Hz",
+    "en": "Carrier 125 Hz, modulation 50 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 125 Hz com modulação em amplitude de 100 % a 50 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "125 Hz tone, 100 % amplitude modulation at 50 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.252,
+   "obtained": 0.2816,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 125 Hz, modulação 60 Hz",
+    "en": "Carrier 125 Hz, modulation 60 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 125 Hz com modulação em amplitude de 100 % a 60 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "125 Hz tone, 100 % amplitude modulation at 60 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.215,
+   "obtained": 0.2253,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 125 Hz, modulação 70 Hz",
+    "en": "Carrier 125 Hz, modulation 70 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 125 Hz com modulação em amplitude de 100 % a 70 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "125 Hz tone, 100 % amplitude modulation at 70 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.181,
+   "obtained": 0.1725,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 125 Hz, modulação 80 Hz",
+    "en": "Carrier 125 Hz, modulation 80 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 125 Hz com modulação em amplitude de 100 % a 80 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "125 Hz tone, 100 % amplitude modulation at 80 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.146,
+   "obtained": 0.1295,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 125 Hz, modulação 90 Hz",
+    "en": "Carrier 125 Hz, modulation 90 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 125 Hz com modulação em amplitude de 100 % a 90 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "125 Hz tone, 100 % amplitude modulation at 90 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.112,
+   "obtained": 0.0844,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 125 Hz, modulação 100 Hz",
+    "en": "Carrier 125 Hz, modulation 100 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 125 Hz com modulação em amplitude de 100 % a 100 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "125 Hz tone, 100 % amplitude modulation at 100 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.078,
+   "obtained": 0.0441,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 125 Hz, modulação 120 Hz",
+    "en": "Carrier 125 Hz, modulation 120 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 125 Hz com modulação em amplitude de 100 % a 120 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "125 Hz tone, 100 % amplitude modulation at 120 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.075,
+   "obtained": 0.0202,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 125 Hz, modulação 140 Hz",
+    "en": "Carrier 125 Hz, modulation 140 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 125 Hz com modulação em amplitude de 100 % a 140 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "125 Hz tone, 100 % amplitude modulation at 140 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.075,
+   "obtained": 0.0098,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 125 Hz, modulação 160 Hz",
+    "en": "Carrier 125 Hz, modulation 160 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 125 Hz com modulação em amplitude de 100 % a 160 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "125 Hz tone, 100 % amplitude modulation at 160 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.075,
+   "obtained": 0.0102,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 250 Hz, modulação 30 Hz",
+    "en": "Carrier 250 Hz, modulation 30 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 250 Hz com modulação em amplitude de 100 % a 30 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "250 Hz tone, 100 % amplitude modulation at 30 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.399,
+   "obtained": 0.3396,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 250 Hz, modulação 40 Hz",
+    "en": "Carrier 250 Hz, modulation 40 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 250 Hz com modulação em amplitude de 100 % a 40 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "250 Hz tone, 100 % amplitude modulation at 40 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.485,
+   "obtained": 0.4423,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 250 Hz, modulação 50 Hz",
+    "en": "Carrier 250 Hz, modulation 50 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 250 Hz com modulação em amplitude de 100 % a 50 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "250 Hz tone, 100 % amplitude modulation at 50 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.468,
+   "obtained": 0.45,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 250 Hz, modulação 60 Hz",
+    "en": "Carrier 250 Hz, modulation 60 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 250 Hz com modulação em amplitude de 100 % a 60 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "250 Hz tone, 100 % amplitude modulation at 60 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.396,
+   "obtained": 0.4021,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 250 Hz, modulação 70 Hz",
+    "en": "Carrier 250 Hz, modulation 70 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 250 Hz com modulação em amplitude de 100 % a 70 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "250 Hz tone, 100 % amplitude modulation at 70 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.31,
+   "obtained": 0.3522,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 250 Hz, modulação 80 Hz",
+    "en": "Carrier 250 Hz, modulation 80 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 250 Hz com modulação em amplitude de 100 % a 80 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "250 Hz tone, 100 % amplitude modulation at 80 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.269,
+   "obtained": 0.273,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 250 Hz, modulação 90 Hz",
+    "en": "Carrier 250 Hz, modulation 90 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 250 Hz com modulação em amplitude de 100 % a 90 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "250 Hz tone, 100 % amplitude modulation at 90 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.244,
+   "obtained": 0.2079,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 250 Hz, modulação 100 Hz",
+    "en": "Carrier 250 Hz, modulation 100 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 250 Hz com modulação em amplitude de 100 % a 100 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "250 Hz tone, 100 % amplitude modulation at 100 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.219,
+   "obtained": 0.1563,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 250 Hz, modulação 120 Hz",
+    "en": "Carrier 250 Hz, modulation 120 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 250 Hz com modulação em amplitude de 100 % a 120 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "250 Hz tone, 100 % amplitude modulation at 120 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.17,
+   "obtained": 0.0882,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 250 Hz, modulação 140 Hz",
+    "en": "Carrier 250 Hz, modulation 140 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 250 Hz com modulação em amplitude de 100 % a 140 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "250 Hz tone, 100 % amplitude modulation at 140 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.12,
+   "obtained": 0.0501,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 250 Hz, modulação 160 Hz",
+    "en": "Carrier 250 Hz, modulation 160 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 250 Hz com modulação em amplitude de 100 % a 160 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "250 Hz tone, 100 % amplitude modulation at 160 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.077,
+   "obtained": 0.0255,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 500 Hz, modulação 30 Hz",
+    "en": "Carrier 500 Hz, modulation 30 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 500 Hz com modulação em amplitude de 100 % a 30 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "500 Hz tone, 100 % amplitude modulation at 30 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.408,
+   "obtained": 0.4777,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 500 Hz, modulação 40 Hz",
+    "en": "Carrier 500 Hz, modulation 40 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 500 Hz com modulação em amplitude de 100 % a 40 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "500 Hz tone, 100 % amplitude modulation at 40 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.584,
+   "obtained": 0.6751,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 500 Hz, modulação 50 Hz",
+    "en": "Carrier 500 Hz, modulation 50 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 500 Hz com modulação em amplitude de 100 % a 50 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "500 Hz tone, 100 % amplitude modulation at 50 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.672,
+   "obtained": 0.7439,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 500 Hz, modulação 60 Hz",
+    "en": "Carrier 500 Hz, modulation 60 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 500 Hz com modulação em amplitude de 100 % a 60 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "500 Hz tone, 100 % amplitude modulation at 60 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.67,
+   "obtained": 0.7079,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 500 Hz, modulação 70 Hz",
+    "en": "Carrier 500 Hz, modulation 70 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 500 Hz com modulação em amplitude de 100 % a 70 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "500 Hz tone, 100 % amplitude modulation at 70 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.609,
+   "obtained": 0.6561,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 500 Hz, modulação 80 Hz",
+    "en": "Carrier 500 Hz, modulation 80 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 500 Hz com modulação em amplitude de 100 % a 80 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "500 Hz tone, 100 % amplitude modulation at 80 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.51,
+   "obtained": 0.5588,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 500 Hz, modulação 90 Hz",
+    "en": "Carrier 500 Hz, modulation 90 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 500 Hz com modulação em amplitude de 100 % a 90 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "500 Hz tone, 100 % amplitude modulation at 90 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.42,
+   "obtained": 0.4586,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 500 Hz, modulação 100 Hz",
+    "en": "Carrier 500 Hz, modulation 100 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 500 Hz com modulação em amplitude de 100 % a 100 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "500 Hz tone, 100 % amplitude modulation at 100 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.356,
+   "obtained": 0.3689,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 500 Hz, modulação 120 Hz",
+    "en": "Carrier 500 Hz, modulation 120 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 500 Hz com modulação em amplitude de 100 % a 120 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "500 Hz tone, 100 % amplitude modulation at 120 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.264,
+   "obtained": 0.2316,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 500 Hz, modulação 140 Hz",
+    "en": "Carrier 500 Hz, modulation 140 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 500 Hz com modulação em amplitude de 100 % a 140 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "500 Hz tone, 100 % amplitude modulation at 140 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.205,
+   "obtained": 0.1388,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 500 Hz, modulação 160 Hz",
+    "en": "Carrier 500 Hz, modulation 160 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 500 Hz com modulação em amplitude de 100 % a 160 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "500 Hz tone, 100 % amplitude modulation at 160 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.164,
+   "obtained": 0.0803,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 1000 Hz, modulação 30 Hz",
+    "en": "Carrier 1000 Hz, modulation 30 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 1000 Hz com modulação em amplitude de 100 % a 30 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "1000 Hz tone, 100 % amplitude modulation at 30 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.431,
+   "obtained": 0.3895,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 1000 Hz, modulação 40 Hz",
+    "en": "Carrier 1000 Hz, modulation 40 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 1000 Hz com modulação em amplitude de 100 % a 40 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "1000 Hz tone, 100 % amplitude modulation at 40 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.65,
+   "obtained": 0.6345,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 1000 Hz, modulação 50 Hz",
+    "en": "Carrier 1000 Hz, modulation 50 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 1000 Hz com modulação em amplitude de 100 % a 50 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "1000 Hz tone, 100 % amplitude modulation at 50 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.846,
+   "obtained": 0.849,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 1000 Hz, modulação 60 Hz",
+    "en": "Carrier 1000 Hz, modulation 60 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 1000 Hz com modulação em amplitude de 100 % a 60 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "1000 Hz tone, 100 % amplitude modulation at 60 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.958,
+   "obtained": 0.988,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 1000 Hz, modulação 70 Hz",
+    "en": "Carrier 1000 Hz, modulation 70 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 1000 Hz com modulação em amplitude de 100 % a 70 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "1000 Hz tone, 100 % amplitude modulation at 70 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.991,
+   "obtained": 1.0193,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 1000 Hz, modulação 80 Hz",
+    "en": "Carrier 1000 Hz, modulation 80 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 1000 Hz com modulação em amplitude de 100 % a 80 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "1000 Hz tone, 100 % amplitude modulation at 80 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.955,
+   "obtained": 0.9893,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 1000 Hz, modulação 90 Hz",
+    "en": "Carrier 1000 Hz, modulation 90 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 1000 Hz com modulação em amplitude de 100 % a 90 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "1000 Hz tone, 100 % amplitude modulation at 90 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.868,
+   "obtained": 0.8824,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 1000 Hz, modulação 100 Hz",
+    "en": "Carrier 1000 Hz, modulation 100 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 1000 Hz com modulação em amplitude de 100 % a 100 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "1000 Hz tone, 100 % amplitude modulation at 100 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.754,
+   "obtained": 0.778,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 1000 Hz, modulação 120 Hz",
+    "en": "Carrier 1000 Hz, modulation 120 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 1000 Hz com modulação em amplitude de 100 % a 120 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "1000 Hz tone, 100 % amplitude modulation at 120 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.564,
+   "obtained": 0.6067,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 1000 Hz, modulação 140 Hz",
+    "en": "Carrier 1000 Hz, modulation 140 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 1000 Hz com modulação em amplitude de 100 % a 140 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "1000 Hz tone, 100 % amplitude modulation at 140 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.429,
+   "obtained": 0.4534,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 1000 Hz, modulação 160 Hz",
+    "en": "Carrier 1000 Hz, modulation 160 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 1000 Hz com modulação em amplitude de 100 % a 160 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "1000 Hz tone, 100 % amplitude modulation at 160 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.344,
+   "obtained": 0.3203,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 2000 Hz, modulação 30 Hz",
+    "en": "Carrier 2000 Hz, modulation 30 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 2000 Hz com modulação em amplitude de 100 % a 30 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "2000 Hz tone, 100 % amplitude modulation at 30 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.364,
+   "obtained": 0.3482,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 2000 Hz, modulação 40 Hz",
+    "en": "Carrier 2000 Hz, modulation 40 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 2000 Hz com modulação em amplitude de 100 % a 40 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "2000 Hz tone, 100 % amplitude modulation at 40 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.545,
+   "obtained": 0.5643,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 2000 Hz, modulação 50 Hz",
+    "en": "Carrier 2000 Hz, modulation 50 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 2000 Hz com modulação em amplitude de 100 % a 50 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "2000 Hz tone, 100 % amplitude modulation at 50 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.717,
+   "obtained": 0.7666,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 2000 Hz, modulação 60 Hz",
+    "en": "Carrier 2000 Hz, modulation 60 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 2000 Hz com modulação em amplitude de 100 % a 60 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "2000 Hz tone, 100 % amplitude modulation at 60 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.81,
+   "obtained": 0.8926,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 2000 Hz, modulação 70 Hz",
+    "en": "Carrier 2000 Hz, modulation 70 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 2000 Hz com modulação em amplitude de 100 % a 70 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "2000 Hz tone, 100 % amplitude modulation at 70 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.84,
+   "obtained": 0.9251,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 2000 Hz, modulação 80 Hz",
+    "en": "Carrier 2000 Hz, modulation 80 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 2000 Hz com modulação em amplitude de 100 % a 80 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "2000 Hz tone, 100 % amplitude modulation at 80 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.809,
+   "obtained": 0.9127,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": false,
+   "source_checked": false,
+   "known": {
+    "pt": "Limitação conhecida do modelo de Daniel & Weber: em 2 kHz o modelo corrigido fica acima dos dados de audição perto do máximo da curva. A implementação revisada de Dik Hermes e a do SQAT (2026) mostram o mesmo desvio (cerca de 0,10 asper RMS nessa portadora), portanto não é um erro desta implementação.",
+    "en": "Known limitation of the Daniel & Weber model: at 2 kHz the corrected model lies above the listening data around the maximum of the curve. The revised implementation of Dik Hermes and that of SQAT (2026) show the same deviation (about 0.10 asper RMS at this carrier), so it is not an error of this implementation.",
+    "limit": 0.2
+   }
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 2000 Hz, modulação 90 Hz",
+    "en": "Carrier 2000 Hz, modulation 90 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 2000 Hz com modulação em amplitude de 100 % a 90 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "2000 Hz tone, 100 % amplitude modulation at 90 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.731,
+   "obtained": 0.8675,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": false,
+   "source_checked": false,
+   "known": {
+    "pt": "Limitação conhecida do modelo de Daniel & Weber: em 2 kHz o modelo corrigido fica acima dos dados de audição perto do máximo da curva. A implementação revisada de Dik Hermes e a do SQAT (2026) mostram o mesmo desvio (cerca de 0,10 asper RMS nessa portadora), portanto não é um erro desta implementação.",
+    "en": "Known limitation of the Daniel & Weber model: at 2 kHz the corrected model lies above the listening data around the maximum of the curve. The revised implementation of Dik Hermes and that of SQAT (2026) show the same deviation (about 0.10 asper RMS at this carrier), so it is not an error of this implementation.",
+    "limit": 0.2
+   }
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 2000 Hz, modulação 100 Hz",
+    "en": "Carrier 2000 Hz, modulation 100 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 2000 Hz com modulação em amplitude de 100 % a 100 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "2000 Hz tone, 100 % amplitude modulation at 100 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.633,
+   "obtained": 0.8002,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": false,
+   "source_checked": false,
+   "known": {
+    "pt": "Limitação conhecida do modelo de Daniel & Weber: em 2 kHz o modelo corrigido fica acima dos dados de audição perto do máximo da curva. A implementação revisada de Dik Hermes e a do SQAT (2026) mostram o mesmo desvio (cerca de 0,10 asper RMS nessa portadora), portanto não é um erro desta implementação.",
+    "en": "Known limitation of the Daniel & Weber model: at 2 kHz the corrected model lies above the listening data around the maximum of the curve. The revised implementation of Dik Hermes and that of SQAT (2026) show the same deviation (about 0.10 asper RMS at this carrier), so it is not an error of this implementation.",
+    "limit": 0.2
+   }
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 2000 Hz, modulação 120 Hz",
+    "en": "Carrier 2000 Hz, modulation 120 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 2000 Hz com modulação em amplitude de 100 % a 120 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "2000 Hz tone, 100 % amplitude modulation at 120 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.47,
+   "obtained": 0.643,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": false,
+   "source_checked": false,
+   "known": {
+    "pt": "Limitação conhecida do modelo de Daniel & Weber: em 2 kHz o modelo corrigido fica acima dos dados de audição perto do máximo da curva. A implementação revisada de Dik Hermes e a do SQAT (2026) mostram o mesmo desvio (cerca de 0,10 asper RMS nessa portadora), portanto não é um erro desta implementação.",
+    "en": "Known limitation of the Daniel & Weber model: at 2 kHz the corrected model lies above the listening data around the maximum of the curve. The revised implementation of Dik Hermes and that of SQAT (2026) show the same deviation (about 0.10 asper RMS at this carrier), so it is not an error of this implementation.",
+    "limit": 0.2
+   }
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 2000 Hz, modulação 140 Hz",
+    "en": "Carrier 2000 Hz, modulation 140 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 2000 Hz com modulação em amplitude de 100 % a 140 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "2000 Hz tone, 100 % amplitude modulation at 140 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.362,
+   "obtained": 0.5055,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": false,
+   "source_checked": false,
+   "known": {
+    "pt": "Limitação conhecida do modelo de Daniel & Weber: em 2 kHz o modelo corrigido fica acima dos dados de audição perto do máximo da curva. A implementação revisada de Dik Hermes e a do SQAT (2026) mostram o mesmo desvio (cerca de 0,10 asper RMS nessa portadora), portanto não é um erro desta implementação.",
+    "en": "Known limitation of the Daniel & Weber model: at 2 kHz the corrected model lies above the listening data around the maximum of the curve. The revised implementation of Dik Hermes and that of SQAT (2026) show the same deviation (about 0.10 asper RMS at this carrier), so it is not an error of this implementation.",
+    "limit": 0.2
+   }
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 2000 Hz, modulação 160 Hz",
+    "en": "Carrier 2000 Hz, modulation 160 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 2000 Hz com modulação em amplitude de 100 % a 160 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "2000 Hz tone, 100 % amplitude modulation at 160 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.296,
+   "obtained": 0.3641,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 4000 Hz, modulação 30 Hz",
+    "en": "Carrier 4000 Hz, modulation 30 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 4000 Hz com modulação em amplitude de 100 % a 30 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "4000 Hz tone, 100 % amplitude modulation at 30 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.283,
+   "obtained": 0.2282,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 4000 Hz, modulação 40 Hz",
+    "en": "Carrier 4000 Hz, modulation 40 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 4000 Hz com modulação em amplitude de 100 % a 40 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "4000 Hz tone, 100 % amplitude modulation at 40 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.425,
+   "obtained": 0.3651,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 4000 Hz, modulação 50 Hz",
+    "en": "Carrier 4000 Hz, modulation 50 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 4000 Hz com modulação em amplitude de 100 % a 50 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "4000 Hz tone, 100 % amplitude modulation at 50 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.553,
+   "obtained": 0.5011,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 4000 Hz, modulação 60 Hz",
+    "en": "Carrier 4000 Hz, modulation 60 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 4000 Hz com modulação em amplitude de 100 % a 60 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "4000 Hz tone, 100 % amplitude modulation at 60 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.628,
+   "obtained": 0.5883,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 4000 Hz, modulação 70 Hz",
+    "en": "Carrier 4000 Hz, modulation 70 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 4000 Hz com modulação em amplitude de 100 % a 70 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "4000 Hz tone, 100 % amplitude modulation at 70 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.652,
+   "obtained": 0.6171,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 4000 Hz, modulação 80 Hz",
+    "en": "Carrier 4000 Hz, modulation 80 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 4000 Hz com modulação em amplitude de 100 % a 80 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "4000 Hz tone, 100 % amplitude modulation at 80 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.625,
+   "obtained": 0.6108,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 4000 Hz, modulação 90 Hz",
+    "en": "Carrier 4000 Hz, modulation 90 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 4000 Hz com modulação em amplitude de 100 % a 90 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "4000 Hz tone, 100 % amplitude modulation at 90 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.563,
+   "obtained": 0.575,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 4000 Hz, modulação 100 Hz",
+    "en": "Carrier 4000 Hz, modulation 100 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 4000 Hz com modulação em amplitude de 100 % a 100 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "4000 Hz tone, 100 % amplitude modulation at 100 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.487,
+   "obtained": 0.5377,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 4000 Hz, modulação 120 Hz",
+    "en": "Carrier 4000 Hz, modulation 120 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 4000 Hz com modulação em amplitude de 100 % a 120 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "4000 Hz tone, 100 % amplitude modulation at 120 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.359,
+   "obtained": 0.4435,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 4000 Hz, modulação 140 Hz",
+    "en": "Carrier 4000 Hz, modulation 140 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 4000 Hz com modulação em amplitude de 100 % a 140 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "4000 Hz tone, 100 % amplitude modulation at 140 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.281,
+   "obtained": 0.3595,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 4000 Hz, modulação 160 Hz",
+    "en": "Carrier 4000 Hz, modulation 160 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 4000 Hz com modulação em amplitude de 100 % a 160 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "4000 Hz tone, 100 % amplitude modulation at 160 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.227,
+   "obtained": 0.2724,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 8000 Hz, modulação 30 Hz",
+    "en": "Carrier 8000 Hz, modulation 30 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 8000 Hz com modulação em amplitude de 100 % a 30 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "8000 Hz tone, 100 % amplitude modulation at 30 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.193,
+   "obtained": 0.1564,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 8000 Hz, modulação 40 Hz",
+    "en": "Carrier 8000 Hz, modulation 40 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 8000 Hz com modulação em amplitude de 100 % a 40 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "8000 Hz tone, 100 % amplitude modulation at 40 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.288,
+   "obtained": 0.2434,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 8000 Hz, modulação 50 Hz",
+    "en": "Carrier 8000 Hz, modulation 50 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 8000 Hz com modulação em amplitude de 100 % a 50 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "8000 Hz tone, 100 % amplitude modulation at 50 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.372,
+   "obtained": 0.334,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 8000 Hz, modulação 60 Hz",
+    "en": "Carrier 8000 Hz, modulation 60 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 8000 Hz com modulação em amplitude de 100 % a 60 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "8000 Hz tone, 100 % amplitude modulation at 60 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.421,
+   "obtained": 0.386,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 8000 Hz, modulação 70 Hz",
+    "en": "Carrier 8000 Hz, modulation 70 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 8000 Hz com modulação em amplitude de 100 % a 70 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "8000 Hz tone, 100 % amplitude modulation at 70 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.436,
+   "obtained": 0.3995,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 8000 Hz, modulação 80 Hz",
+    "en": "Carrier 8000 Hz, modulation 80 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 8000 Hz com modulação em amplitude de 100 % a 80 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "8000 Hz tone, 100 % amplitude modulation at 80 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.415,
+   "obtained": 0.3863,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 8000 Hz, modulação 90 Hz",
+    "en": "Carrier 8000 Hz, modulation 90 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 8000 Hz com modulação em amplitude de 100 % a 90 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "8000 Hz tone, 100 % amplitude modulation at 90 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.376,
+   "obtained": 0.3568,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 8000 Hz, modulação 100 Hz",
+    "en": "Carrier 8000 Hz, modulation 100 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 8000 Hz com modulação em amplitude de 100 % a 100 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "8000 Hz tone, 100 % amplitude modulation at 100 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.327,
+   "obtained": 0.3211,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 8000 Hz, modulação 120 Hz",
+    "en": "Carrier 8000 Hz, modulation 120 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 8000 Hz com modulação em amplitude de 100 % a 120 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "8000 Hz tone, 100 % amplitude modulation at 120 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.243,
+   "obtained": 0.2581,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 8000 Hz, modulação 140 Hz",
+    "en": "Carrier 8000 Hz, modulation 140 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 8000 Hz com modulação em amplitude de 100 % a 140 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "8000 Hz tone, 100 % amplitude modulation at 140 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.189,
+   "obtained": 0.2081,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "Roughness of AM tones",
+   "case": {
+    "pt": "Portadora 8000 Hz, modulação 160 Hz",
+    "en": "Carrier 8000 Hz, modulation 160 Hz"
+   },
+   "source": "Zwicker & Fastl, Psychoacoustics (1990), Fig. 11.2: roughness of 100 % AM tones at 60 dB against the modulation frequency, as digitized in MoSQITo's validation of Daniel & Weber (Apache-2.0), interpolated at the modulation frequency",
+   "signal": {
+    "pt": "Tom de 8000 Hz com modulação em amplitude de 100 % a 160 Hz, 60 dB SPL (RMS do sinal modulado), 1,5 s",
+    "en": "8000 Hz tone, 100 % amplitude modulation at 160 Hz, 60 dB SPL (RMS of the modulated signal), 1.5 s"
+   },
+   "expected": 0.154,
+   "obtained": 0.1739,
+   "mode": "abs",
+   "tolerance": 0.1,
+   "tolerance_text": "±0.1 asper (the criterion of MoSQITo's validation; about the roughness JND of 17 % near 0.6 asper)",
+   "unit": "asper",
    "pass": true,
    "source_checked": false
   }

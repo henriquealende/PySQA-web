@@ -15,11 +15,11 @@ interface Case {
   group: string; case: { pt: string; en: string }; expected: number | null; obtained: number | null
   mode: string; tolerance: number; pass: boolean; source_checked?: boolean
 }
-interface Validation { n_cases: number; n_pass: number; n_pending_source: number; cases: Case[] }
+interface Validation { n_cases: number; n_pass: number; n_pending_source: number; n_known?: number; cases: Case[] }
 
 const AREAS: { id: string; accent: keyof typeof ACCENT_HEX; groups: string[] }[] = [
   { id: 'psycho', accent: 'teal', groups: ['Loudness ISO 532-1', 'ISO 532-1 Annex B files', 'ECMA-418-2', 'Sharpness DIN 45692',
-    'DIN 45692 test signals', 'Roughness', 'Fluctuation strength', 'Aures tonality', 'Tonal audibility', 'Binaural ECMA-418-2',
+    'DIN 45692 test signals', 'Roughness', 'Roughness of AM tones', 'Fluctuation strength', 'Aures tonality', 'Tonal audibility', 'Binaural ECMA-418-2',
     'TNR and PR (ECMA-74)', 'Speech Intelligibility Index (ANSI S3.5)', 'Modulation spectrum'] },
   { id: 'levels', accent: 'orange', groups: ['A weighting', 'C weighting', '1/3-octave IEC 61260-1', 'Sound pressure levels',
     'Time-weighted levels', 'Spectrum'] },
@@ -166,8 +166,13 @@ export default function ValidationShowcase() {
         <div className="flex flex-col sm:flex-row lg:flex-col items-center gap-4 text-center">
           {data ? <Ring pass={data.n_pass} total={data.n_cases} /> : <div className="w-44 h-44 rounded-full border-[12px] border-border" />}
           <div className="max-w-[15rem]">
-            <p className="text-sm font-semibold text-fg">{t('home.v.ring')}</p>
+            <p className="text-sm font-semibold text-fg">{data?.n_known ? t('home.v.ringKnown') : t('home.v.ring')}</p>
             <p className="text-[12px] text-muted leading-snug mt-1">{t('home.v.ring.d')}</p>
+            {!!data?.n_known && (
+              <Link to="/docs/validacao#limitacoes" className="mt-1 inline-block text-[12px] text-amber hover:underline">
+                {t('home.v.known', { n: data.n_known })}
+              </Link>
+            )}
           </div>
         </div>
         <ul className="flex flex-col gap-4">

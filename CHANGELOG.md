@@ -10,6 +10,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **Validation of the Daniel & Weber roughness against Zwicker & Fastl** (#162): 77 AM tones (carriers 125 Hz to 8 kHz,
+  modulation 30 to 160 Hz, 60 dB) against the roughness curves of Psychoacoustics Fig. 11.2 as digitized in MoSQITo's validation,
+  ±0.1 asper. 72 pass; the 5 cases of the 2 kHz carrier at 80 to 140 Hz lie up to 0.17 asper above the curve, a known
+  limitation of the model (the revised implementation of Dik Hermes and SQAT 2026 show the same deviation). The validation now
+  marks such cases as *known limitations of the model*: shown on the Validation page and in the home infographic, failing the
+  run only beyond their own limit (0.2 asper here). No result of the app changes.
 - **Validation infographic on the home page** (#166): a *Reliability* section with the cases that pass by area, the
   DIN 45692 sharpness signals drawn against their tolerance band, the ISO 532-1 Annex B files, the standards applied, why
   the numbers can be trusted and how many references are still to be checked; read from `validation.json` when it scrolls
