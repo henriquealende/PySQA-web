@@ -550,6 +550,116 @@ for f0, lt, ns in ((1000, 70, 30), (500, 70, 30), (3000, 70, 30), (125, 75, 40))
           "The edges of the neighbouring bands (D.10) come from the equations MoSQITo cites and were not read in the text of ECMA-74 yet; "
           "for white noise they move the PR by a few tenths of a dB."))
 
+
+
+def _exp_tnr(f0, levels, ns):
+    """TNR of Annex D.8 for tones of *levels* (dB, summed as one tone) in white noise of spectrum level *ns*."""
+    return 10 * np.log10(sum(10 ** (lv / 10) for lv in levels)) - ns - 10 * np.log10(25 + 75 * (1 + 1.4 * (f0 / 1000) ** 2) ** 0.69)
+
+
+def _exp_pr(f0, levels, ns):
+    """PR of Annex D.9: the tones and the noise of the middle band against the mean of the two neighbouring bands."""
+    a_, b_ = _cb(f0)
+    l1, l2 = _lcb(f0)
+    u1, u2 = _ucb(f0)
+    w_n = 10 ** (ns / 10)
+    w_l = w_n * (100 if f0 <= 171.4 else (l2 - l1))
+    return 10 * np.log10(sum(10 ** (lv / 10) for lv in levels) + w_n * (b_ - a_)) - 10 * np.log10((w_l + w_n * (u2 - u1)) / 2)
+
+
+def _crit(kind, f0):
+    """Prominence criterion of Annex D: TNR 8 dB (+ 8.33 lg(1000/f) below 1 kHz), PR 9 dB (+ 10 lg(1000/f) up to 1 kHz)."""
+    if kind == "tnr":
+        return 8 + 8.33 * np.log10(1000 / f0) if f0 < 1000 else 8.0
+    return 9 + 10 * np.log10(1000 / f0) if f0 <= 1000 else 9.0
+
+
+def _prominent_at(r, f0):
+    if r is None or r.get("error") or not r["x_axis"]:
+        return None
+    fr = np.array(r["x_axis"])
+    i = int(np.argmin(np.abs(fr - f0)))
+    return float(bool(r["prominent"][i])) if abs(fr[i] - f0) < 5 else None
+
+
+SRC_CRIT = ("ECMA-74, Annex D.8 and D.9: a tone is prominent when TNR ≥ 8 dB (f ≥ 1 kHz) or 8 + 8.33 lg(1000/f) dB (f < 1 kHz), "
+            "or when PR ≥ 9 dB (f > 1 kHz) or 9 + 10 lg(1000/f) dB (f ≤ 1 kHz)")
+_PR_NOTE = ("As bordas das bandas vizinhas (D.10) vêm das equações citadas pelo MoSQITo e ainda não foram lidas no texto da ECMA-74.",
+            "The edges of the neighbouring bands (D.10) come from the equations MoSQITo cites and were not read in the text of ECMA-74 yet.")
+
+# The whole range of the tone search (89.1 Hz to 11.2 kHz): tones 10 dB above the TNR criterion in white noise of 30 dB/Hz.
+for f0 in (100, 200, 315, 2000, 5000, 8000, 10000):
+    lt = 30 + 10 * np.log10(25 + 75 * (1 + 1.4 * (f0 / 1000) ** 2) ** 0.69) + _crit("tnr", f0) + 10
+    x_ = _tone_noise(f0, lt, 30)
+    sig_ = (f"Senoide de {f0} Hz ({lt:.1f} dB SPL) + ruído branco de 30 dB/Hz, 10 s",
+            f"{f0} Hz sine ({lt:.1f} dB SPL) + white noise of 30 dB/Hz, 10 s")
+    case(G, (f"TNR de um tom de {f0} Hz", f"TNR of a {f0} Hz tone"), SRC_TNR, sig_, _exp_tnr(f0, [lt], 30),
+         _value_at(svc._dispatch_metric(x_, FS, "tnr_ecma"), f0), 0.5, "dB")
+    case(G, (f"PR de um tom de {f0} Hz", f"PR of a {f0} Hz tone"), SRC_PR, sig_, _exp_pr(f0, [lt], 30),
+         _value_at(svc._dispatch_metric(x_, FS, "pr_ecma"), f0), 0.5, "dB", source_checked=False, note=_PR_NOTE)
+
+# The prominence decision 2 dB above and 2 dB below the criterion (expected 1 = prominent, 0 = not prominent).
+for kind, name_, exp_fn in (("tnr", "TNR", _exp_tnr), ("pr", "PR", _exp_pr)):
+    for f0 in (200, 2000):
+        for d_ in (2, -2):
+            # tone level that gives the criterion + d_: fixed-point steps on the exact formula (it grows about 1 dB per dB of tone)
+            lt = 60.0
+            for _ in range(20):
+                lt += (_crit(kind, f0) + d_) - exp_fn(f0, [lt], 30)
+            x_ = _tone_noise(f0, lt, 30)
+            up = d_ > 0
+            case(G, (f"{name_} {'2 dB acima' if up else '2 dB abaixo'} do critério, {f0} Hz: "
+                     f"{'proeminente' if up else 'não proeminente'}",
+                     f"{name_} 2 dB {'above' if up else 'below'} the criterion, {f0} Hz: {'prominent' if up else 'not prominent'}"),
+                 SRC_CRIT,
+                 (f"Senoide de {f0} Hz ({lt:.1f} dB SPL) + ruído branco de 30 dB/Hz, 10 s; {name_} esperado {exp_fn(f0, [lt], 30):.1f} dB, "
+                  f"critério {_crit(kind, f0):.1f} dB",
+                  f"{f0} Hz sine ({lt:.1f} dB SPL) + white noise of 30 dB/Hz, 10 s; expected {name_} {exp_fn(f0, [lt], 30):.1f} dB, "
+                  f"criterion {_crit(kind, f0):.1f} dB"),
+                 1.0 if up else 0.0, _prominent_at(svc._dispatch_metric(x_, FS, f"{kind}_ecma"), f0), 0, "",
+                 tol_text="1 = proeminente, 0 = não / 1 = prominent, 0 = not", source_checked=kind == "tnr",
+                 note=None if kind == "tnr" else _PR_NOTE)
+
+# Two tones closer than delta_f = 21 x 10^(1.2 |lg(f/212)|^1.8) Hz count as one tone (D.8); both lie in the middle band of the PR.
+for f1, f2 in ((500, 520), (1000, 1030)):
+    t = np.arange(10 * FS) / FS
+    x_ = (_tone_noise(f1, 70, 30) + np.sqrt(2) * P0 * 10 ** (67 / 20) * np.sin(2 * np.pi * f2 * t))
+    sig_ = (f"Senoides de {f1} Hz (70 dB SPL) e {f2} Hz (67 dB SPL) + ruído branco de 30 dB/Hz, 10 s",
+            f"Sines of {f1} Hz (70 dB SPL) and {f2} Hz (67 dB SPL) + white noise of 30 dB/Hz, 10 s")
+    case(G, (f"TNR de dois tons próximos, {f1} e {f2} Hz", f"TNR of two close tones, {f1} and {f2} Hz"),
+         SRC_TNR + "; two tones closer than delta_f = 21 x 10^(1.2 |lg(f/212)|^1.8) Hz are summed as one tone", sig_,
+         _exp_tnr(f1, [70, 67], 30), _value_at(svc._dispatch_metric(x_, FS, "tnr_ecma"), f1), 0.5, "dB", source_checked=False,
+         note=("A fórmula de delta_f vem do código do MoSQITo e ainda não foi lida no texto da ECMA-74.",
+               "The delta_f formula comes from MoSQITo's code and was not read in the text of ECMA-74 yet."))
+    case(G, (f"PR de dois tons próximos, {f1} e {f2} Hz", f"PR of two close tones, {f1} and {f2} Hz"), SRC_PR, sig_,
+         _exp_pr(f1, [70, 67], 30), _value_at(svc._dispatch_metric(x_, FS, "pr_ecma"), f1), 0.5, "dB", source_checked=False,
+         note=_PR_NOTE)
+
+# White noise alone: no tone for the TNR, no prominent tone for the PR (the PR lists small noise peaks, all well under 9 dB).
+x_ = _tone_noise(1000, -200, 40)
+sig_ = ("Ruído branco de 40 dB/Hz, 10 s, sem tom", "White noise of 40 dB/Hz, 10 s, no tone")
+r_ = svc._dispatch_metric(x_, FS, "tnr_ecma")
+case(G, ("Ruído sem tom: tons encontrados pelo TNR", "Noise without a tone: tones found by the TNR"), SRC_TNR, sig_,
+     0, None if r_.get("error") else r_["n_tones"], 0, "", tol_text="0 tons / 0 tones")
+r_ = svc._dispatch_metric(x_, FS, "pr_ecma")
+case(G, ("Ruído sem tom: tons proeminentes pelo PR", "Noise without a tone: prominent tones by the PR"), SRC_CRIT, sig_,
+     0, None if r_.get("error") else r_["n_prominent"], 0, "", tol_text="0 tons / 0 tones")
+
+# The TNR/PR file of MoSQITo: no published values, so only the frequency of the strongest tone is checked.
+import soundfile as _sf_tn                              # noqa: E402
+from external_files import tnr_pr_442                   # noqa: E402
+x_, fs_ = _sf_tn.read(str(tnr_pr_442()), dtype="float64")
+sig_ = ("Arquivo white_noise_tone_at_442_Hz.wav do MoSQITo (tom de 442 Hz em ruído branco, 44,1 kHz, 4 s)",
+        "MoSQITo file white_noise_tone_at_442_Hz.wav (442 Hz tone in white noise, 44.1 kHz, 4 s)")
+for kind, name_ in (("tnr", "TNR"), ("pr", "PR")):
+    r_ = svc._dispatch_metric(x_, fs_, f"{kind}_ecma")
+    case(G, (f"Arquivo do MoSQITo: tom mais forte pelo {name_}", f"MoSQITo file: strongest tone by the {name_}"),
+         "MoSQITo validation file validations/sq_metrics/tonality_tnr_pr/white_noise_tone_at_442_Hz.wav (Apache-2.0): the tone "
+         "frequency is the one the file was generated with; the file has no published TNR or PR", sig_,
+         442.0, None if r_.get("error") else r_["max_tone_hz"], 1.0, "Hz",
+         note=("O arquivo não traz TNR nem PR publicados (os testes do MoSQITo comparam com a própria saída), então só a frequência é conferida.",
+               "The file has no published TNR or PR (MoSQITo's tests compare with their own output), so only the frequency is checked."))
+
 # ── Speech Intelligibility Index (ANSI S3.5) ─────────────────────────────────
 G = "Speech Intelligibility Index (ANSI S3.5)"
 from psychoacoustics import sii as _sii                                   # noqa: E402

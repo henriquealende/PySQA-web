@@ -10,6 +10,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **More validation of TNR and PR (ECMA-74)** (#162): 30 new cases, all passing. Tones in white noise over the whole search range
+  (100 Hz to 10 kHz), the prominence decision 2 dB above and below the Annex D criterion, two close tones counted as one, white
+  noise alone (no tone, no prominent tone), and the tone of MoSQITo's `white_noise_tone_at_442_Hz.wav` found at 442 Hz (the file
+  has no published TNR or PR, so only the frequency is checked). Expected values come from the Annex D definitions; the PR cases
+  and the two-tone rule stay *pending source check* until D.10 and delta_f are read in the standard. No result of the app changes.
 - **Validation of the Daniel & Weber roughness against Zwicker & Fastl** (#162): 77 AM tones (carriers 125 Hz to 8 kHz,
   modulation 30 to 160 Hz, 60 dB) against the roughness curves of Psychoacoustics Fig. 11.2 as digitized in MoSQITo's validation,
   ±0.1 asper. 72 pass; the 5 cases of the 2 kHz carrier at 80 to 140 Hz lie up to 0.17 asper above the curve, a known

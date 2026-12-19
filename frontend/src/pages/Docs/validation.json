@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-19 18:41:10 UTC",
+ "generated": "2026-12-19 19:26:53 UTC",
  "app_version": "0.6.0",
  "libraries": {
   "python": "3.13.18",
@@ -11,9 +11,9 @@
   "openpyxl": "3.1.5",
   "libsndfile": "1.2.2"
  },
- "n_cases": 309,
- "n_pass": 304,
- "n_pending_source": 130,
+ "n_cases": 339,
+ "n_pass": 334,
+ "n_pending_source": 145,
  "n_known": 5,
  "command": "python dev-tests/validation.py",
  "cases": [
@@ -2039,6 +2039,674 @@
    "note": {
     "pt": "As bordas das bandas vizinhas (D.10) vêm das equações citadas pelo MoSQITo e ainda não foram lidas no texto da ECMA-74. O MoSQITo 1.2.1 dá ~3 dB a mais neste caso (a banda inferior fica abaixo de 89,1 Hz e era somada vazia).",
     "en": "The edges of the neighbouring bands (D.10) come from the equations MoSQITo cites and were not read in the text of ECMA-74 yet. MoSQITo 1.2.1 gives ~3 dB more here (the lower band lies below 89.1 Hz and was summed empty)."
+   }
+  },
+  {
+   "group": "TNR and PR (ECMA-74)",
+   "case": {
+    "pt": "TNR de um tom de 100 Hz",
+    "en": "TNR of a 100 Hz tone"
+   },
+   "source": "ECMA-74, Annex D.8: TNR = L_tone − L_noise, with L_noise the noise in the critical band delta_fc = 25 + 75 (1 + 1.4 (f/1 kHz)^2)^0.69 around the tone, so for white noise of spectrum level N: TNR = L_tone − N − 10 lg delta_fc",
+   "signal": {
+    "pt": "Senoide de 100 Hz (76.4 dB SPL) + ruído branco de 30 dB/Hz, 10 s",
+    "en": "100 Hz sine (76.4 dB SPL) + white noise of 30 dB/Hz, 10 s"
+   },
+   "expected": 26.329999999999995,
+   "obtained": 26.36943742709422,
+   "mode": "abs",
+   "tolerance": 0.5,
+   "tolerance_text": "±0.5 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "TNR and PR (ECMA-74)",
+   "case": {
+    "pt": "PR de um tom de 100 Hz",
+    "en": "PR of a 100 Hz tone"
+   },
+   "source": "ECMA-74, Annex D.9: PR = 10 lg W_M − 10 lg((W_L + W_U)/2) over the critical band of the tone and its two neighbours (below 171.4 Hz the lower band is scaled to 100 Hz); band edges of D.10",
+   "signal": {
+    "pt": "Senoide de 100 Hz (76.4 dB SPL) + ruído branco de 30 dB/Hz, 10 s",
+    "en": "100 Hz sine (76.4 dB SPL) + white noise of 30 dB/Hz, 10 s"
+   },
+   "expected": 26.297991162374693,
+   "obtained": 26.325043972420858,
+   "mode": "abs",
+   "tolerance": 0.5,
+   "tolerance_text": "±0.5 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": false,
+   "note": {
+    "pt": "As bordas das bandas vizinhas (D.10) vêm das equações citadas pelo MoSQITo e ainda não foram lidas no texto da ECMA-74.",
+    "en": "The edges of the neighbouring bands (D.10) come from the equations MoSQITo cites and were not read in the text of ECMA-74 yet."
+   }
+  },
+  {
+   "group": "TNR and PR (ECMA-74)",
+   "case": {
+    "pt": "TNR de um tom de 200 Hz",
+    "en": "TNR of a 200 Hz tone"
+   },
+   "source": "ECMA-74, Annex D.8: TNR = L_tone − L_noise, with L_noise the noise in the critical band delta_fc = 25 + 75 (1 + 1.4 (f/1 kHz)^2)^0.69 around the tone, so for white noise of spectrum level N: TNR = L_tone − N − 10 lg delta_fc",
+   "signal": {
+    "pt": "Senoide de 200 Hz (73.9 dB SPL) + ruído branco de 30 dB/Hz, 10 s",
+    "en": "200 Hz sine (73.9 dB SPL) + white noise of 30 dB/Hz, 10 s"
+   },
+   "expected": 23.822420136119028,
+   "obtained": 23.8539579741528,
+   "mode": "abs",
+   "tolerance": 0.5,
+   "tolerance_text": "±0.5 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "TNR and PR (ECMA-74)",
+   "case": {
+    "pt": "PR de um tom de 200 Hz",
+    "en": "PR of a 200 Hz tone"
+   },
+   "source": "ECMA-74, Annex D.9: PR = 10 lg W_M − 10 lg((W_L + W_U)/2) over the critical band of the tone and its two neighbours (below 171.4 Hz the lower band is scaled to 100 Hz); band edges of D.10",
+   "signal": {
+    "pt": "Senoide de 200 Hz (73.9 dB SPL) + ruído branco de 30 dB/Hz, 10 s",
+    "en": "200 Hz sine (73.9 dB SPL) + white noise of 30 dB/Hz, 10 s"
+   },
+   "expected": 23.777117388542777,
+   "obtained": 23.75490630008484,
+   "mode": "abs",
+   "tolerance": 0.5,
+   "tolerance_text": "±0.5 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": false,
+   "note": {
+    "pt": "As bordas das bandas vizinhas (D.10) vêm das equações citadas pelo MoSQITo e ainda não foram lidas no texto da ECMA-74.",
+    "en": "The edges of the neighbouring bands (D.10) come from the equations MoSQITo cites and were not read in the text of ECMA-74 yet."
+   }
+  },
+  {
+   "group": "TNR and PR (ECMA-74)",
+   "case": {
+    "pt": "TNR de um tom de 315 Hz",
+    "en": "TNR of a 315 Hz tone"
+   },
+   "source": "ECMA-74, Annex D.8: TNR = L_tone − L_noise, with L_noise the noise in the critical band delta_fc = 25 + 75 (1 + 1.4 (f/1 kHz)^2)^0.69 around the tone, so for white noise of spectrum level N: TNR = L_tone − N − 10 lg delta_fc",
+   "signal": {
+    "pt": "Senoide de 315 Hz (72.5 dB SPL) + ruído branco de 30 dB/Hz, 10 s",
+    "en": "315 Hz sine (72.5 dB SPL) + white noise of 30 dB/Hz, 10 s"
+   },
+   "expected": 22.179073086932622,
+   "obtained": 22.272435966746336,
+   "mode": "abs",
+   "tolerance": 0.5,
+   "tolerance_text": "±0.5 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "TNR and PR (ECMA-74)",
+   "case": {
+    "pt": "PR de um tom de 315 Hz",
+    "en": "PR of a 315 Hz tone"
+   },
+   "source": "ECMA-74, Annex D.9: PR = 10 lg W_M − 10 lg((W_L + W_U)/2) over the critical band of the tone and its two neighbours (below 171.4 Hz the lower band is scaled to 100 Hz); band edges of D.10",
+   "signal": {
+    "pt": "Senoide de 315 Hz (72.5 dB SPL) + ruído branco de 30 dB/Hz, 10 s",
+    "en": "315 Hz sine (72.5 dB SPL) + white noise of 30 dB/Hz, 10 s"
+   },
+   "expected": 22.143481922148432,
+   "obtained": 21.820436391098106,
+   "mode": "abs",
+   "tolerance": 0.5,
+   "tolerance_text": "±0.5 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": false,
+   "note": {
+    "pt": "As bordas das bandas vizinhas (D.10) vêm das equações citadas pelo MoSQITo e ainda não foram lidas no texto da ECMA-74.",
+    "en": "The edges of the neighbouring bands (D.10) come from the equations MoSQITo cites and were not read in the text of ECMA-74 yet."
+   }
+  },
+  {
+   "group": "TNR and PR (ECMA-74)",
+   "case": {
+    "pt": "TNR de um tom de 2000 Hz",
+    "en": "TNR of a 2000 Hz tone"
+   },
+   "source": "ECMA-74, Annex D.8: TNR = L_tone − L_noise, with L_noise the noise in the critical band delta_fc = 25 + 75 (1 + 1.4 (f/1 kHz)^2)^0.69 around the tone, so for white noise of spectrum level N: TNR = L_tone − N − 10 lg delta_fc",
+   "signal": {
+    "pt": "Senoide de 2000 Hz (72.8 dB SPL) + ruído branco de 30 dB/Hz, 10 s",
+    "en": "2000 Hz sine (72.8 dB SPL) + white noise of 30 dB/Hz, 10 s"
+   },
+   "expected": 18.000000000000007,
+   "obtained": 17.887813268680198,
+   "mode": "abs",
+   "tolerance": 0.5,
+   "tolerance_text": "±0.5 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "TNR and PR (ECMA-74)",
+   "case": {
+    "pt": "PR de um tom de 2000 Hz",
+    "en": "PR of a 2000 Hz tone"
+   },
+   "source": "ECMA-74, Annex D.9: PR = 10 lg W_M − 10 lg((W_L + W_U)/2) over the critical band of the tone and its two neighbours (below 171.4 Hz the lower band is scaled to 100 Hz); band edges of D.10",
+   "signal": {
+    "pt": "Senoide de 2000 Hz (72.8 dB SPL) + ruído branco de 30 dB/Hz, 10 s",
+    "en": "2000 Hz sine (72.8 dB SPL) + white noise of 30 dB/Hz, 10 s"
+   },
+   "expected": 17.84737363267581,
+   "obtained": 17.701194165599738,
+   "mode": "abs",
+   "tolerance": 0.5,
+   "tolerance_text": "±0.5 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": false,
+   "note": {
+    "pt": "As bordas das bandas vizinhas (D.10) vêm das equações citadas pelo MoSQITo e ainda não foram lidas no texto da ECMA-74.",
+    "en": "The edges of the neighbouring bands (D.10) come from the equations MoSQITo cites and were not read in the text of ECMA-74 yet."
+   }
+  },
+  {
+   "group": "TNR and PR (ECMA-74)",
+   "case": {
+    "pt": "TNR de um tom de 5000 Hz",
+    "en": "TNR of a 5000 Hz tone"
+   },
+   "source": "ECMA-74, Annex D.8: TNR = L_tone − L_noise, with L_noise the noise in the critical band delta_fc = 25 + 75 (1 + 1.4 (f/1 kHz)^2)^0.69 around the tone, so for white noise of spectrum level N: TNR = L_tone − N − 10 lg delta_fc",
+   "signal": {
+    "pt": "Senoide de 5000 Hz (77.6 dB SPL) + ruído branco de 30 dB/Hz, 10 s",
+    "en": "5000 Hz sine (77.6 dB SPL) + white noise of 30 dB/Hz, 10 s"
+   },
+   "expected": 18.000000000000004,
+   "obtained": 17.955156334375474,
+   "mode": "abs",
+   "tolerance": 0.5,
+   "tolerance_text": "±0.5 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "TNR and PR (ECMA-74)",
+   "case": {
+    "pt": "PR de um tom de 5000 Hz",
+    "en": "PR of a 5000 Hz tone"
+   },
+   "source": "ECMA-74, Annex D.9: PR = 10 lg W_M − 10 lg((W_L + W_U)/2) over the critical band of the tone and its two neighbours (below 171.4 Hz the lower band is scaled to 100 Hz); band edges of D.10",
+   "signal": {
+    "pt": "Senoide de 5000 Hz (77.6 dB SPL) + ruído branco de 30 dB/Hz, 10 s",
+    "en": "5000 Hz sine (77.6 dB SPL) + white noise of 30 dB/Hz, 10 s"
+   },
+   "expected": 17.96395402647228,
+   "obtained": 18.009945916974544,
+   "mode": "abs",
+   "tolerance": 0.5,
+   "tolerance_text": "±0.5 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": false,
+   "note": {
+    "pt": "As bordas das bandas vizinhas (D.10) vêm das equações citadas pelo MoSQITo e ainda não foram lidas no texto da ECMA-74.",
+    "en": "The edges of the neighbouring bands (D.10) come from the equations MoSQITo cites and were not read in the text of ECMA-74 yet."
+   }
+  },
+  {
+   "group": "TNR and PR (ECMA-74)",
+   "case": {
+    "pt": "TNR de um tom de 8000 Hz",
+    "en": "TNR of a 8000 Hz tone"
+   },
+   "source": "ECMA-74, Annex D.8: TNR = L_tone − L_noise, with L_noise the noise in the critical band delta_fc = 25 + 75 (1 + 1.4 (f/1 kHz)^2)^0.69 around the tone, so for white noise of spectrum level N: TNR = L_tone − N − 10 lg delta_fc",
+   "signal": {
+    "pt": "Senoide de 8000 Hz (80.3 dB SPL) + ruído branco de 30 dB/Hz, 10 s",
+    "en": "8000 Hz sine (80.3 dB SPL) + white noise of 30 dB/Hz, 10 s"
+   },
+   "expected": 18.0,
+   "obtained": 18.04155937893823,
+   "mode": "abs",
+   "tolerance": 0.5,
+   "tolerance_text": "±0.5 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "TNR and PR (ECMA-74)",
+   "case": {
+    "pt": "PR de um tom de 8000 Hz",
+    "en": "PR of a 8000 Hz tone"
+   },
+   "source": "ECMA-74, Annex D.9: PR = 10 lg W_M − 10 lg((W_L + W_U)/2) over the critical band of the tone and its two neighbours (below 171.4 Hz the lower band is scaled to 100 Hz); band edges of D.10",
+   "signal": {
+    "pt": "Senoide de 8000 Hz (80.3 dB SPL) + ruído branco de 30 dB/Hz, 10 s",
+    "en": "8000 Hz sine (80.3 dB SPL) + white noise of 30 dB/Hz, 10 s"
+   },
+   "expected": 17.99416895917647,
+   "obtained": 17.97283551410908,
+   "mode": "abs",
+   "tolerance": 0.5,
+   "tolerance_text": "±0.5 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": false,
+   "note": {
+    "pt": "As bordas das bandas vizinhas (D.10) vêm das equações citadas pelo MoSQITo e ainda não foram lidas no texto da ECMA-74.",
+    "en": "The edges of the neighbouring bands (D.10) come from the equations MoSQITo cites and were not read in the text of ECMA-74 yet."
+   }
+  },
+  {
+   "group": "TNR and PR (ECMA-74)",
+   "case": {
+    "pt": "TNR de um tom de 10000 Hz",
+    "en": "TNR of a 10000 Hz tone"
+   },
+   "source": "ECMA-74, Annex D.8: TNR = L_tone − L_noise, with L_noise the noise in the critical band delta_fc = 25 + 75 (1 + 1.4 (f/1 kHz)^2)^0.69 around the tone, so for white noise of spectrum level N: TNR = L_tone − N − 10 lg delta_fc",
+   "signal": {
+    "pt": "Senoide de 10000 Hz (81.6 dB SPL) + ruído branco de 30 dB/Hz, 10 s",
+    "en": "10000 Hz sine (81.6 dB SPL) + white noise of 30 dB/Hz, 10 s"
+   },
+   "expected": 18.0,
+   "obtained": 17.95444259054375,
+   "mode": "abs",
+   "tolerance": 0.5,
+   "tolerance_text": "±0.5 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "TNR and PR (ECMA-74)",
+   "case": {
+    "pt": "PR de um tom de 10000 Hz",
+    "en": "PR of a 10000 Hz tone"
+   },
+   "source": "ECMA-74, Annex D.9: PR = 10 lg W_M − 10 lg((W_L + W_U)/2) over the critical band of the tone and its two neighbours (below 171.4 Hz the lower band is scaled to 100 Hz); band edges of D.10",
+   "signal": {
+    "pt": "Senoide de 10000 Hz (81.6 dB SPL) + ruído branco de 30 dB/Hz, 10 s",
+    "en": "10000 Hz sine (81.6 dB SPL) + white noise of 30 dB/Hz, 10 s"
+   },
+   "expected": 17.929148737785,
+   "obtained": 17.887192670414223,
+   "mode": "abs",
+   "tolerance": 0.5,
+   "tolerance_text": "±0.5 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": false,
+   "note": {
+    "pt": "As bordas das bandas vizinhas (D.10) vêm das equações citadas pelo MoSQITo e ainda não foram lidas no texto da ECMA-74.",
+    "en": "The edges of the neighbouring bands (D.10) come from the equations MoSQITo cites and were not read in the text of ECMA-74 yet."
+   }
+  },
+  {
+   "group": "TNR and PR (ECMA-74)",
+   "case": {
+    "pt": "TNR 2 dB acima do critério, 200 Hz: proeminente",
+    "en": "TNR 2 dB above the criterion, 200 Hz: prominent"
+   },
+   "source": "ECMA-74, Annex D.8 and D.9: a tone is prominent when TNR ≥ 8 dB (f ≥ 1 kHz) or 8 + 8.33 lg(1000/f) dB (f < 1 kHz), or when PR ≥ 9 dB (f > 1 kHz) or 9 + 10 lg(1000/f) dB (f ≤ 1 kHz)",
+   "signal": {
+    "pt": "Senoide de 200 Hz (65.9 dB SPL) + ruído branco de 30 dB/Hz, 10 s; TNR esperado 15.8 dB, critério 13.8 dB",
+    "en": "200 Hz sine (65.9 dB SPL) + white noise of 30 dB/Hz, 10 s; expected TNR 15.8 dB, criterion 13.8 dB"
+   },
+   "expected": 1.0,
+   "obtained": 1.0,
+   "mode": "abs",
+   "tolerance": 0.0,
+   "tolerance_text": "1 = proeminente, 0 = não / 1 = prominent, 0 = not",
+   "unit": "",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "TNR and PR (ECMA-74)",
+   "case": {
+    "pt": "TNR 2 dB abaixo do critério, 200 Hz: não proeminente",
+    "en": "TNR 2 dB below the criterion, 200 Hz: not prominent"
+   },
+   "source": "ECMA-74, Annex D.8 and D.9: a tone is prominent when TNR ≥ 8 dB (f ≥ 1 kHz) or 8 + 8.33 lg(1000/f) dB (f < 1 kHz), or when PR ≥ 9 dB (f > 1 kHz) or 9 + 10 lg(1000/f) dB (f ≤ 1 kHz)",
+   "signal": {
+    "pt": "Senoide de 200 Hz (61.9 dB SPL) + ruído branco de 30 dB/Hz, 10 s; TNR esperado 11.8 dB, critério 13.8 dB",
+    "en": "200 Hz sine (61.9 dB SPL) + white noise of 30 dB/Hz, 10 s; expected TNR 11.8 dB, criterion 13.8 dB"
+   },
+   "expected": 0.0,
+   "obtained": 0.0,
+   "mode": "abs",
+   "tolerance": 0.0,
+   "tolerance_text": "1 = proeminente, 0 = não / 1 = prominent, 0 = not",
+   "unit": "",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "TNR and PR (ECMA-74)",
+   "case": {
+    "pt": "TNR 2 dB acima do critério, 2000 Hz: proeminente",
+    "en": "TNR 2 dB above the criterion, 2000 Hz: prominent"
+   },
+   "source": "ECMA-74, Annex D.8 and D.9: a tone is prominent when TNR ≥ 8 dB (f ≥ 1 kHz) or 8 + 8.33 lg(1000/f) dB (f < 1 kHz), or when PR ≥ 9 dB (f > 1 kHz) or 9 + 10 lg(1000/f) dB (f ≤ 1 kHz)",
+   "signal": {
+    "pt": "Senoide de 2000 Hz (64.8 dB SPL) + ruído branco de 30 dB/Hz, 10 s; TNR esperado 10.0 dB, critério 8.0 dB",
+    "en": "2000 Hz sine (64.8 dB SPL) + white noise of 30 dB/Hz, 10 s; expected TNR 10.0 dB, criterion 8.0 dB"
+   },
+   "expected": 1.0,
+   "obtained": 1.0,
+   "mode": "abs",
+   "tolerance": 0.0,
+   "tolerance_text": "1 = proeminente, 0 = não / 1 = prominent, 0 = not",
+   "unit": "",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "TNR and PR (ECMA-74)",
+   "case": {
+    "pt": "TNR 2 dB abaixo do critério, 2000 Hz: não proeminente",
+    "en": "TNR 2 dB below the criterion, 2000 Hz: not prominent"
+   },
+   "source": "ECMA-74, Annex D.8 and D.9: a tone is prominent when TNR ≥ 8 dB (f ≥ 1 kHz) or 8 + 8.33 lg(1000/f) dB (f < 1 kHz), or when PR ≥ 9 dB (f > 1 kHz) or 9 + 10 lg(1000/f) dB (f ≤ 1 kHz)",
+   "signal": {
+    "pt": "Senoide de 2000 Hz (60.8 dB SPL) + ruído branco de 30 dB/Hz, 10 s; TNR esperado 6.0 dB, critério 8.0 dB",
+    "en": "2000 Hz sine (60.8 dB SPL) + white noise of 30 dB/Hz, 10 s; expected TNR 6.0 dB, criterion 8.0 dB"
+   },
+   "expected": 0.0,
+   "obtained": 0.0,
+   "mode": "abs",
+   "tolerance": 0.0,
+   "tolerance_text": "1 = proeminente, 0 = não / 1 = prominent, 0 = not",
+   "unit": "",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "TNR and PR (ECMA-74)",
+   "case": {
+    "pt": "PR 2 dB acima do critério, 200 Hz: proeminente",
+    "en": "PR 2 dB above the criterion, 200 Hz: prominent"
+   },
+   "source": "ECMA-74, Annex D.8 and D.9: a tone is prominent when TNR ≥ 8 dB (f ≥ 1 kHz) or 8 + 8.33 lg(1000/f) dB (f < 1 kHz), or when PR ≥ 9 dB (f > 1 kHz) or 9 + 10 lg(1000/f) dB (f ≤ 1 kHz)",
+   "signal": {
+    "pt": "Senoide de 200 Hz (68.1 dB SPL) + ruído branco de 30 dB/Hz, 10 s; PR esperado 18.0 dB, critério 16.0 dB",
+    "en": "200 Hz sine (68.1 dB SPL) + white noise of 30 dB/Hz, 10 s; expected PR 18.0 dB, criterion 16.0 dB"
+   },
+   "expected": 1.0,
+   "obtained": 1.0,
+   "mode": "abs",
+   "tolerance": 0.0,
+   "tolerance_text": "1 = proeminente, 0 = não / 1 = prominent, 0 = not",
+   "unit": "",
+   "pass": true,
+   "source_checked": false,
+   "note": {
+    "pt": "As bordas das bandas vizinhas (D.10) vêm das equações citadas pelo MoSQITo e ainda não foram lidas no texto da ECMA-74.",
+    "en": "The edges of the neighbouring bands (D.10) come from the equations MoSQITo cites and were not read in the text of ECMA-74 yet."
+   }
+  },
+  {
+   "group": "TNR and PR (ECMA-74)",
+   "case": {
+    "pt": "PR 2 dB abaixo do critério, 200 Hz: não proeminente",
+    "en": "PR 2 dB below the criterion, 200 Hz: not prominent"
+   },
+   "source": "ECMA-74, Annex D.8 and D.9: a tone is prominent when TNR ≥ 8 dB (f ≥ 1 kHz) or 8 + 8.33 lg(1000/f) dB (f < 1 kHz), or when PR ≥ 9 dB (f > 1 kHz) or 9 + 10 lg(1000/f) dB (f ≤ 1 kHz)",
+   "signal": {
+    "pt": "Senoide de 200 Hz (64.0 dB SPL) + ruído branco de 30 dB/Hz, 10 s; PR esperado 14.0 dB, critério 16.0 dB",
+    "en": "200 Hz sine (64.0 dB SPL) + white noise of 30 dB/Hz, 10 s; expected PR 14.0 dB, criterion 16.0 dB"
+   },
+   "expected": 0.0,
+   "obtained": 0.0,
+   "mode": "abs",
+   "tolerance": 0.0,
+   "tolerance_text": "1 = proeminente, 0 = não / 1 = prominent, 0 = not",
+   "unit": "",
+   "pass": true,
+   "source_checked": false,
+   "note": {
+    "pt": "As bordas das bandas vizinhas (D.10) vêm das equações citadas pelo MoSQITo e ainda não foram lidas no texto da ECMA-74.",
+    "en": "The edges of the neighbouring bands (D.10) come from the equations MoSQITo cites and were not read in the text of ECMA-74 yet."
+   }
+  },
+  {
+   "group": "TNR and PR (ECMA-74)",
+   "case": {
+    "pt": "PR 2 dB acima do critério, 2000 Hz: proeminente",
+    "en": "PR 2 dB above the criterion, 2000 Hz: prominent"
+   },
+   "source": "ECMA-74, Annex D.8 and D.9: a tone is prominent when TNR ≥ 8 dB (f ≥ 1 kHz) or 8 + 8.33 lg(1000/f) dB (f < 1 kHz), or when PR ≥ 9 dB (f > 1 kHz) or 9 + 10 lg(1000/f) dB (f ≤ 1 kHz)",
+   "signal": {
+    "pt": "Senoide de 2000 Hz (65.7 dB SPL) + ruído branco de 30 dB/Hz, 10 s; PR esperado 11.0 dB, critério 9.0 dB",
+    "en": "2000 Hz sine (65.7 dB SPL) + white noise of 30 dB/Hz, 10 s; expected PR 11.0 dB, criterion 9.0 dB"
+   },
+   "expected": 1.0,
+   "obtained": 1.0,
+   "mode": "abs",
+   "tolerance": 0.0,
+   "tolerance_text": "1 = proeminente, 0 = não / 1 = prominent, 0 = not",
+   "unit": "",
+   "pass": true,
+   "source_checked": false,
+   "note": {
+    "pt": "As bordas das bandas vizinhas (D.10) vêm das equações citadas pelo MoSQITo e ainda não foram lidas no texto da ECMA-74.",
+    "en": "The edges of the neighbouring bands (D.10) come from the equations MoSQITo cites and were not read in the text of ECMA-74 yet."
+   }
+  },
+  {
+   "group": "TNR and PR (ECMA-74)",
+   "case": {
+    "pt": "PR 2 dB abaixo do critério, 2000 Hz: não proeminente",
+    "en": "PR 2 dB below the criterion, 2000 Hz: not prominent"
+   },
+   "source": "ECMA-74, Annex D.8 and D.9: a tone is prominent when TNR ≥ 8 dB (f ≥ 1 kHz) or 8 + 8.33 lg(1000/f) dB (f < 1 kHz), or when PR ≥ 9 dB (f > 1 kHz) or 9 + 10 lg(1000/f) dB (f ≤ 1 kHz)",
+   "signal": {
+    "pt": "Senoide de 2000 Hz (61.1 dB SPL) + ruído branco de 30 dB/Hz, 10 s; PR esperado 7.0 dB, critério 9.0 dB",
+    "en": "2000 Hz sine (61.1 dB SPL) + white noise of 30 dB/Hz, 10 s; expected PR 7.0 dB, criterion 9.0 dB"
+   },
+   "expected": 0.0,
+   "obtained": 0.0,
+   "mode": "abs",
+   "tolerance": 0.0,
+   "tolerance_text": "1 = proeminente, 0 = não / 1 = prominent, 0 = not",
+   "unit": "",
+   "pass": true,
+   "source_checked": false,
+   "note": {
+    "pt": "As bordas das bandas vizinhas (D.10) vêm das equações citadas pelo MoSQITo e ainda não foram lidas no texto da ECMA-74.",
+    "en": "The edges of the neighbouring bands (D.10) come from the equations MoSQITo cites and were not read in the text of ECMA-74 yet."
+   }
+  },
+  {
+   "group": "TNR and PR (ECMA-74)",
+   "case": {
+    "pt": "TNR de dois tons próximos, 500 e 520 Hz",
+    "en": "TNR of two close tones, 500 and 520 Hz"
+   },
+   "source": "ECMA-74, Annex D.8: TNR = L_tone − L_noise, with L_noise the noise in the critical band delta_fc = 25 + 75 (1 + 1.4 (f/1 kHz)^2)^0.69 around the tone, so for white noise of spectrum level N: TNR = L_tone − N − 10 lg delta_fc; two tones closer than delta_f = 21 x 10^(1.2 |lg(f/212)|^1.8) Hz are summed as one tone",
+   "signal": {
+    "pt": "Senoides de 500 Hz (70 dB SPL) e 520 Hz (67 dB SPL) + ruído branco de 30 dB/Hz, 10 s",
+    "en": "Sines of 500 Hz (70 dB SPL) and 520 Hz (67 dB SPL) + white noise of 30 dB/Hz, 10 s"
+   },
+   "expected": 21.073021928556614,
+   "obtained": 21.07598256332892,
+   "mode": "abs",
+   "tolerance": 0.5,
+   "tolerance_text": "±0.5 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": false,
+   "note": {
+    "pt": "A fórmula de delta_f vem do código do MoSQITo e ainda não foi lida no texto da ECMA-74.",
+    "en": "The delta_f formula comes from MoSQITo's code and was not read in the text of ECMA-74 yet."
+   }
+  },
+  {
+   "group": "TNR and PR (ECMA-74)",
+   "case": {
+    "pt": "PR de dois tons próximos, 500 e 520 Hz",
+    "en": "PR of two close tones, 500 and 520 Hz"
+   },
+   "source": "ECMA-74, Annex D.9: PR = 10 lg W_M − 10 lg((W_L + W_U)/2) over the critical band of the tone and its two neighbours (below 171.4 Hz the lower band is scaled to 100 Hz); band edges of D.10",
+   "signal": {
+    "pt": "Senoides de 500 Hz (70 dB SPL) e 520 Hz (67 dB SPL) + ruído branco de 30 dB/Hz, 10 s",
+    "en": "Sines of 500 Hz (70 dB SPL) and 520 Hz (67 dB SPL) + white noise of 30 dB/Hz, 10 s"
+   },
+   "expected": 21.093241296626665,
+   "obtained": 21.09606658782826,
+   "mode": "abs",
+   "tolerance": 0.5,
+   "tolerance_text": "±0.5 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": false,
+   "note": {
+    "pt": "As bordas das bandas vizinhas (D.10) vêm das equações citadas pelo MoSQITo e ainda não foram lidas no texto da ECMA-74.",
+    "en": "The edges of the neighbouring bands (D.10) come from the equations MoSQITo cites and were not read in the text of ECMA-74 yet."
+   }
+  },
+  {
+   "group": "TNR and PR (ECMA-74)",
+   "case": {
+    "pt": "TNR de dois tons próximos, 1000 e 1030 Hz",
+    "en": "TNR of two close tones, 1000 and 1030 Hz"
+   },
+   "source": "ECMA-74, Annex D.8: TNR = L_tone − L_noise, with L_noise the noise in the critical band delta_fc = 25 + 75 (1 + 1.4 (f/1 kHz)^2)^0.69 around the tone, so for white noise of spectrum level N: TNR = L_tone − N − 10 lg delta_fc; two tones closer than delta_f = 21 x 10^(1.2 |lg(f/212)|^1.8) Hz are summed as one tone",
+   "signal": {
+    "pt": "Senoides de 1000 Hz (70 dB SPL) e 1030 Hz (67 dB SPL) + ruído branco de 30 dB/Hz, 10 s",
+    "en": "Sines of 1000 Hz (70 dB SPL) and 1030 Hz (67 dB SPL) + white noise of 30 dB/Hz, 10 s"
+   },
+   "expected": 19.663392582100407,
+   "obtained": 19.35679577669044,
+   "mode": "abs",
+   "tolerance": 0.5,
+   "tolerance_text": "±0.5 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": false,
+   "note": {
+    "pt": "A fórmula de delta_f vem do código do MoSQITo e ainda não foi lida no texto da ECMA-74.",
+    "en": "The delta_f formula comes from MoSQITo's code and was not read in the text of ECMA-74 yet."
+   }
+  },
+  {
+   "group": "TNR and PR (ECMA-74)",
+   "case": {
+    "pt": "PR de dois tons próximos, 1000 e 1030 Hz",
+    "en": "PR of two close tones, 1000 and 1030 Hz"
+   },
+   "source": "ECMA-74, Annex D.9: PR = 10 lg W_M − 10 lg((W_L + W_U)/2) over the critical band of the tone and its two neighbours (below 171.4 Hz the lower band is scaled to 100 Hz); band edges of D.10",
+   "signal": {
+    "pt": "Senoides de 1000 Hz (70 dB SPL) e 1030 Hz (67 dB SPL) + ruído branco de 30 dB/Hz, 10 s",
+    "en": "Sines of 1000 Hz (70 dB SPL) and 1030 Hz (67 dB SPL) + white noise of 30 dB/Hz, 10 s"
+   },
+   "expected": 19.813703670069252,
+   "obtained": 19.741232473347218,
+   "mode": "abs",
+   "tolerance": 0.5,
+   "tolerance_text": "±0.5 dB",
+   "unit": "dB",
+   "pass": true,
+   "source_checked": false,
+   "note": {
+    "pt": "As bordas das bandas vizinhas (D.10) vêm das equações citadas pelo MoSQITo e ainda não foram lidas no texto da ECMA-74.",
+    "en": "The edges of the neighbouring bands (D.10) come from the equations MoSQITo cites and were not read in the text of ECMA-74 yet."
+   }
+  },
+  {
+   "group": "TNR and PR (ECMA-74)",
+   "case": {
+    "pt": "Ruído sem tom: tons encontrados pelo TNR",
+    "en": "Noise without a tone: tones found by the TNR"
+   },
+   "source": "ECMA-74, Annex D.8: TNR = L_tone − L_noise, with L_noise the noise in the critical band delta_fc = 25 + 75 (1 + 1.4 (f/1 kHz)^2)^0.69 around the tone, so for white noise of spectrum level N: TNR = L_tone − N − 10 lg delta_fc",
+   "signal": {
+    "pt": "Ruído branco de 40 dB/Hz, 10 s, sem tom",
+    "en": "White noise of 40 dB/Hz, 10 s, no tone"
+   },
+   "expected": 0.0,
+   "obtained": 0.0,
+   "mode": "abs",
+   "tolerance": 0.0,
+   "tolerance_text": "0 tons / 0 tones",
+   "unit": "",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "TNR and PR (ECMA-74)",
+   "case": {
+    "pt": "Ruído sem tom: tons proeminentes pelo PR",
+    "en": "Noise without a tone: prominent tones by the PR"
+   },
+   "source": "ECMA-74, Annex D.8 and D.9: a tone is prominent when TNR ≥ 8 dB (f ≥ 1 kHz) or 8 + 8.33 lg(1000/f) dB (f < 1 kHz), or when PR ≥ 9 dB (f > 1 kHz) or 9 + 10 lg(1000/f) dB (f ≤ 1 kHz)",
+   "signal": {
+    "pt": "Ruído branco de 40 dB/Hz, 10 s, sem tom",
+    "en": "White noise of 40 dB/Hz, 10 s, no tone"
+   },
+   "expected": 0.0,
+   "obtained": 0.0,
+   "mode": "abs",
+   "tolerance": 0.0,
+   "tolerance_text": "0 tons / 0 tones",
+   "unit": "",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "TNR and PR (ECMA-74)",
+   "case": {
+    "pt": "Arquivo do MoSQITo: tom mais forte pelo TNR",
+    "en": "MoSQITo file: strongest tone by the TNR"
+   },
+   "source": "MoSQITo validation file validations/sq_metrics/tonality_tnr_pr/white_noise_tone_at_442_Hz.wav (Apache-2.0): the tone frequency is the one the file was generated with; the file has no published TNR or PR",
+   "signal": {
+    "pt": "Arquivo white_noise_tone_at_442_Hz.wav do MoSQITo (tom de 442 Hz em ruído branco, 44,1 kHz, 4 s)",
+    "en": "MoSQITo file white_noise_tone_at_442_Hz.wav (442 Hz tone in white noise, 44.1 kHz, 4 s)"
+   },
+   "expected": 442.0,
+   "obtained": 442.2,
+   "mode": "abs",
+   "tolerance": 1.0,
+   "tolerance_text": "±1 Hz",
+   "unit": "Hz",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "O arquivo não traz TNR nem PR publicados (os testes do MoSQITo comparam com a própria saída), então só a frequência é conferida.",
+    "en": "The file has no published TNR or PR (MoSQITo's tests compare with their own output), so only the frequency is checked."
+   }
+  },
+  {
+   "group": "TNR and PR (ECMA-74)",
+   "case": {
+    "pt": "Arquivo do MoSQITo: tom mais forte pelo PR",
+    "en": "MoSQITo file: strongest tone by the PR"
+   },
+   "source": "MoSQITo validation file validations/sq_metrics/tonality_tnr_pr/white_noise_tone_at_442_Hz.wav (Apache-2.0): the tone frequency is the one the file was generated with; the file has no published TNR or PR",
+   "signal": {
+    "pt": "Arquivo white_noise_tone_at_442_Hz.wav do MoSQITo (tom de 442 Hz em ruído branco, 44,1 kHz, 4 s)",
+    "en": "MoSQITo file white_noise_tone_at_442_Hz.wav (442 Hz tone in white noise, 44.1 kHz, 4 s)"
+   },
+   "expected": 442.0,
+   "obtained": 442.2,
+   "mode": "abs",
+   "tolerance": 1.0,
+   "tolerance_text": "±1 Hz",
+   "unit": "Hz",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "O arquivo não traz TNR nem PR publicados (os testes do MoSQITo comparam com a própria saída), então só a frequência é conferida.",
+    "en": "The file has no published TNR or PR (MoSQITo's tests compare with their own output), so only the frequency is checked."
    }
   },
   {
