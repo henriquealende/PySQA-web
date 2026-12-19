@@ -18,6 +18,8 @@ interface Case {
   pass: boolean
   source_checked: boolean
   note?: { pt: string; en: string }
+  /** outside the tolerance by a documented limitation of the model itself, within `limit` */
+  known?: { pt: string; en: string; limit: number }
 }
 interface Report {
   generated: string
@@ -26,6 +28,7 @@ interface Report {
   n_cases: number
   n_pass: number
   n_pending_source: number
+  n_known?: number
   command: string
   cases: Case[]
 }
@@ -53,15 +56,17 @@ const GROUPS: Record<string, { pt: string; en: string }> = {
   'Reference sounds': { pt: 'Biblioteca de sons de referência', en: 'Library of reference sounds' },
   'ISO 532-1 Annex B files': { pt: 'Arquivos do Anexo B da ISO 532-1 (loudness variável no tempo)', en: 'ISO 532-1 Annex B files (time-varying loudness)' },
   'DIN 45692 test signals': { pt: 'Sinais de teste da DIN 45692 (agudeza)', en: 'DIN 45692 test signals (sharpness)' },
+  'Roughness of AM tones': { pt: 'Flutuação rápida de tons modulados (Zwicker & Fastl, fig. 11.2)', en: 'Roughness of AM tones (Zwicker & Fastl, Fig. 11.2)' },
 }
 
 const fmt = (v: number | null) => (v == null ? '–' : Number(v.toPrecision(5)).toString())
 
-function Chip({ ok, pending, lang }: { ok: boolean; pending?: boolean; lang: 'pt' | 'en' }) {
-  const text = ok ? (lang === 'pt' ? 'passou' : 'pass') : (lang === 'pt' ? 'falhou' : 'fail')
+function Chip({ ok, known, pending, lang }: { ok: boolean; known?: boolean; pending?: boolean; lang: 'pt' | 'en' }) {
+  const text = ok ? (lang === 'pt' ? 'passou' : 'pass') : known ? (lang === 'pt' ? 'limitação do modelo' : 'model limitation') : (lang === 'pt' ? 'falhou' : 'fail')
   return (
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-      <span className={clsx('px-2 py-0.5 rounded-full text-[11px] font-semibold', ok ? 'bg-teal/15 text-teal border border-teal/40' : 'bg-orange/15 text-orange border border-orange/50')}>{text}</span>
+      <span className={clsx('px-2 py-0.5 rounded-full text-[11px] font-semibold', ok ? 'bg-teal/15 text-teal border border-teal/40'
+        : known ? 'bg-amber/10 text-amber border border-amber/40' : 'bg-orange/15 text-orange border border-orange/50')}>{text}</span>
       {pending && <span title={lang === 'pt' ? 'Referência a conferir com a norma' : 'Reference to be checked against the standard'}
         className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber/10 text-amber border border-amber/40">{lang === 'pt' ? 'a conferir' : 'to verify'}</span>}
     </span>
@@ -90,11 +95,12 @@ function CasesTable({ cases, lang }: { cases: Case[]; lang: 'pt' | 'en' }) {
                 <p className="text-muted mt-0.5">{c.signal[lang]}</p>
                 <p className="text-muted mt-0.5"><span className="text-muted">{L ? 'Fonte: ' : 'Source: '}</span>{c.source}</p>
                 {c.note && <p className="text-amber/90 mt-0.5">{c.note[lang]}</p>}
+                {c.known && <p className="text-amber/90 mt-0.5">{c.known[lang]}</p>}
               </td>
               <td className="px-2 py-2 text-right tabular-nums text-fg whitespace-nowrap">{fmt(c.expected)} {c.mode === 'min' ? '' : c.unit}</td>
               <td className="px-2 py-2 text-right tabular-nums text-fg whitespace-nowrap">{fmt(c.obtained)} {c.unit}</td>
               <td className="px-2 py-2 text-fg">{c.tolerance_text}</td>
-              <td className="px-2 py-2"><Chip ok={c.pass} pending={!c.source_checked} lang={lang} /></td>
+              <td className="px-2 py-2"><Chip ok={c.pass} known={!!c.known} pending={!c.source_checked} lang={lang} /></td>
             </tr>
           ))}
         </tbody>
@@ -118,7 +124,8 @@ export default function ValidationDoc() {
 
   const groups = report ? Array.from(new Set(report.cases.map((c) => c.group))) : []
   const pending = report ? report.cases.filter((c) => !c.source_checked) : []
-  const allPass = report ? report.n_pass === report.n_cases : false
+  const known = report ? report.cases.filter((c) => c.known) : []
+  const allPass = report ? report.n_pass + known.length === report.n_cases : false
 
   return (
     <article className="flex flex-col gap-4">
@@ -141,6 +148,11 @@ export default function ValidationDoc() {
               <span className={clsx('px-3 py-1 rounded-full text-sm font-semibold', allPass ? 'bg-teal/15 text-teal border border-teal/40' : 'bg-orange/15 text-orange border border-orange/50')}>
                 {report.n_pass} / {report.n_cases} {L ? 'casos passaram' : 'cases pass'}
               </span>
+              {known.length > 0 && (
+                <a href="#limitacoes" className="px-3 py-1 rounded-full text-sm font-semibold bg-amber/10 text-amber border border-amber/40">
+                  {known.length} {L ? 'fora por limitação conhecida do modelo' : 'outside by a known limitation of the model'}
+                </a>
+              )}
               {report.n_pending_source > 0 && (
                 <span className="px-3 py-1 rounded-full text-sm font-semibold bg-amber/10 text-amber border border-amber/40">
                   {report.n_pending_source} {L ? 'com referência a conferir' : 'with a reference to verify'}
@@ -188,6 +200,16 @@ export default function ValidationDoc() {
               </Section>
             ))}
           </Section>
+
+          {known.length > 0 && (
+            <Section id="limitacoes" title={L ? 'Limitações conhecidas dos modelos' : 'Known limitations of the models'}>
+              <P>{L
+                ? 'Estes casos ficam fora da tolerância por uma propriedade do próprio modelo, confirmada por outras implementações independentes, e não por um erro do PySQA. Eles continuam no teste automático com um limite próprio: se o desvio crescer além dele, o teste falha.'
+                : 'These cases are outside the tolerance because of a property of the model itself, confirmed by other independent implementations, not because of an error of PySQA. They stay in the automatic test with a limit of their own: if the deviation grows beyond it, the test fails.'}</P>
+              <UL>{known.map((c, i) => <li key={i}><strong>{c.case[lang]}</strong>: {fmt(c.obtained)} {L ? 'contra' : 'against'} {fmt(c.expected)} {c.unit} ({L ? 'limite' : 'limit'} ±{c.known!.limit} {c.unit})</li>)}</UL>
+              <P>{known[0].known![lang]}</P>
+            </Section>
+          )}
 
           <Section id="pendentes" title={L ? 'Pendente de conferência' : 'Pending verification'}>
             {pending.length === 0
