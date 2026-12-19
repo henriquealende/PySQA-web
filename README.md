@@ -504,7 +504,7 @@ PySQA web/
 | Report (HTML / PDF) of the Post-Processing view or of the Batch: results, statistics, charts drawn again on white, small tables, provenance, title, author, organisation, notes and logo; PT/EN; built in the browser | Done (#52) |
 | Report as a PDF file made in the browser (no print dialog, works on phones): A4, real text, tables continued with their header, page numbers | Done (#101) |
 | App version (footer, About page, `GET /api/version`) and pinned dependencies (`requirements.txt`, `requirements-lock.txt`) | Done |
-| **Validation**: reference signals of the standards against expected values, with tolerances, produced by `python dev-tests/validation.py`, run in CI and shown in the Documentation under *Validation* (`frontend/src/pages/Docs/validation.json`) | Done |
+| **Validation**: reference signals of the standards against expected values, with tolerances (including the official ISO 532-1 Annex B test files, downloaded at test time), produced by `python dev-tests/validation.py`, run in CI and shown in the Documentation under *Validation* (`frontend/src/pages/Docs/validation.json`) | Done |
 | Continuous integration (GitHub Actions: backend tests, validation, `tsc` with zero errors, build, Node tests) | Done |
 | Listening test (`/listening-test`): paired comparison, 0–10 scale, semantic differential; headphone check, consent, practice, randomised order; Bradley–Terry, Kendall ζ / u / W; XLSX and CSV in the browser; nothing sent to the server | Done |
 | Jury scores as a Batch column and multiple linear regression on the metrics (p, intervals, R², F, VIF, leave-one-out Q²), saved as a user model with each metric's statistic; `Jury regression` sheet in the XLSX | Done |

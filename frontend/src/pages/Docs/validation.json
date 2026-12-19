@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-17 12:30:31 UTC",
+ "generated": "2026-12-19 16:19:11 UTC",
  "app_version": "0.6.0",
  "libraries": {
   "python": "3.13.18",
@@ -11,8 +11,8 @@
   "openpyxl": "3.1.5",
   "libsndfile": "1.2.2"
  },
- "n_cases": 135,
- "n_pass": 135,
+ "n_cases": 187,
+ "n_pass": 187,
  "n_pending_source": 12,
  "command": "python dev-tests/validation.py",
  "cases": [
@@ -2851,6 +2851,1174 @@
    "note": {
     "pt": "Pior banda entre 25 Hz e 16 kHz.",
     "en": "Worst band from 25 Hz to 16 kHz."
+   }
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 6 (tone 250 Hz 30 dB - 80 dB): curva N(t)",
+    "en": "Test signal 6 (tone 250 Hz 30 dB - 80 dB): N(t) curve"
+   },
+   "source": "ISO 532-1:2017, Annex B.4: test signal 6 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 6 (tone 250 Hz 30 dB - 80 dB): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 6 (tone 250 Hz 30 dB - 80 dB): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 0.0,
+   "obtained": 0.0,
+   "mode": "abs",
+   "tolerance": 1.0,
+   "tolerance_text": "≤ 1 (score of the workbook: % of samples outside the ±5 % band + number of samples outside the ±10 % band)",
+   "unit": "",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "0.00 % das amostras fora da faixa de ±5 % (ou ±0,1 sone); 0 fora da faixa de ±10 % (ou ±0,2 sone); 5300 amostras a cada 2 ms.",
+    "en": "0.00 % of the samples outside the ±5 % (or ±0.1 sone) band; 0 outside the ±10 % (or ±0.2 sone) band; 5300 samples every 2 ms."
+   }
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 6 (tone 250 Hz 30 dB - 80 dB): Nmax",
+    "en": "Test signal 6 (tone 250 Hz 30 dB - 80 dB): Nmax"
+   },
+   "source": "ISO 532-1:2017, Annex B.4: test signal 6 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 6 (tone 250 Hz 30 dB - 80 dB): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 6 (tone 250 Hz 30 dB - 80 dB): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 14.3592,
+   "obtained": 14.359219428046515,
+   "mode": "abs",
+   "tolerance": 0.143592,
+   "tolerance_text": "±1 %",
+   "unit": "sone",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 7 (tone 1 kHz 30 dB - 80 dB): curva N(t)",
+    "en": "Test signal 7 (tone 1 kHz 30 dB - 80 dB): N(t) curve"
+   },
+   "source": "ISO 532-1:2017, Annex B.4: test signal 7 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 7 (tone 1 kHz 30 dB - 80 dB): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 7 (tone 1 kHz 30 dB - 80 dB): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 0.0,
+   "obtained": 0.0,
+   "mode": "abs",
+   "tolerance": 1.0,
+   "tolerance_text": "≤ 1 (score of the workbook: % of samples outside the ±5 % band + number of samples outside the ±10 % band)",
+   "unit": "",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "0.00 % das amostras fora da faixa de ±5 % (ou ±0,1 sone); 0 fora da faixa de ±10 % (ou ±0,2 sone); 5300 amostras a cada 2 ms.",
+    "en": "0.00 % of the samples outside the ±5 % (or ±0.1 sone) band; 0 outside the ±10 % (or ±0.2 sone) band; 5300 samples every 2 ms."
+   }
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 7 (tone 1 kHz 30 dB - 80 dB): Nmax",
+    "en": "Test signal 7 (tone 1 kHz 30 dB - 80 dB): Nmax"
+   },
+   "source": "ISO 532-1:2017, Annex B.4: test signal 7 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 7 (tone 1 kHz 30 dB - 80 dB): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 7 (tone 1 kHz 30 dB - 80 dB): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 15.9534,
+   "obtained": 15.953190946056662,
+   "mode": "abs",
+   "tolerance": 0.159534,
+   "tolerance_text": "±1 %",
+   "unit": "sone",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 8 (tone 4 kHz 30 dB - 80 dB): curva N(t)",
+    "en": "Test signal 8 (tone 4 kHz 30 dB - 80 dB): N(t) curve"
+   },
+   "source": "ISO 532-1:2017, Annex B.4: test signal 8 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 8 (tone 4 kHz 30 dB - 80 dB): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 8 (tone 4 kHz 30 dB - 80 dB): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 0.0,
+   "obtained": 0.0,
+   "mode": "abs",
+   "tolerance": 1.0,
+   "tolerance_text": "≤ 1 (score of the workbook: % of samples outside the ±5 % band + number of samples outside the ±10 % band)",
+   "unit": "",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "0.00 % das amostras fora da faixa de ±5 % (ou ±0,1 sone); 0 fora da faixa de ±10 % (ou ±0,2 sone); 5300 amostras a cada 2 ms.",
+    "en": "0.00 % of the samples outside the ±5 % (or ±0.1 sone) band; 0 outside the ±10 % (or ±0.2 sone) band; 5300 samples every 2 ms."
+   }
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 8 (tone 4 kHz 30 dB - 80 dB): Nmax",
+    "en": "Test signal 8 (tone 4 kHz 30 dB - 80 dB): Nmax"
+   },
+   "source": "ISO 532-1:2017, Annex B.4: test signal 8 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 8 (tone 4 kHz 30 dB - 80 dB): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 8 (tone 4 kHz 30 dB - 80 dB): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 23.9501,
+   "obtained": 23.950114561688423,
+   "mode": "abs",
+   "tolerance": 0.239501,
+   "tolerance_text": "±1 %",
+   "unit": "sone",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 9 (pink noise 0 dB - 50 dB): curva N(t)",
+    "en": "Test signal 9 (pink noise 0 dB - 50 dB): N(t) curve"
+   },
+   "source": "ISO 532-1:2017, Annex B.4: test signal 9 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 9 (pink noise 0 dB - 50 dB): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 9 (pink noise 0 dB - 50 dB): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 0.0,
+   "obtained": 0.0,
+   "mode": "abs",
+   "tolerance": 1.0,
+   "tolerance_text": "≤ 1 (score of the workbook: % of samples outside the ±5 % band + number of samples outside the ±10 % band)",
+   "unit": "",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "0.00 % das amostras fora da faixa de ±5 % (ou ±0,1 sone); 0 fora da faixa de ±10 % (ou ±0,2 sone); 5300 amostras a cada 2 ms.",
+    "en": "0.00 % of the samples outside the ±5 % (or ±0.1 sone) band; 0 outside the ±10 % (or ±0.2 sone) band; 5300 samples every 2 ms."
+   }
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 9 (pink noise 0 dB - 50 dB): Nmax",
+    "en": "Test signal 9 (pink noise 0 dB - 50 dB): Nmax"
+   },
+   "source": "ISO 532-1:2017, Annex B.4: test signal 9 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 9 (pink noise 0 dB - 50 dB): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 9 (pink noise 0 dB - 50 dB): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 29.3141,
+   "obtained": 29.31435166843132,
+   "mode": "abs",
+   "tolerance": 0.293141,
+   "tolerance_text": "±1 %",
+   "unit": "sone",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 10 (tone pulse 1 kHz 10 ms 70 dB): curva N(t)",
+    "en": "Test signal 10 (tone pulse 1 kHz 10 ms 70 dB): N(t) curve"
+   },
+   "source": "ISO 532-1:2017, Annex B.4: test signal 10 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 10 (tone pulse 1 kHz 10 ms 70 dB): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 10 (tone pulse 1 kHz 10 ms 70 dB): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 0.0,
+   "obtained": 0.0,
+   "mode": "abs",
+   "tolerance": 1.0,
+   "tolerance_text": "≤ 1 (score of the workbook: % of samples outside the ±5 % band + number of samples outside the ±10 % band)",
+   "unit": "",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "0.00 % das amostras fora da faixa de ±5 % (ou ±0,1 sone); 0 fora da faixa de ±10 % (ou ±0,2 sone); 500 amostras a cada 2 ms.",
+    "en": "0.00 % of the samples outside the ±5 % (or ±0.1 sone) band; 0 outside the ±10 % (or ±0.2 sone) band; 500 samples every 2 ms."
+   }
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 10 (tone pulse 1 kHz 10 ms 70 dB): Nmax",
+    "en": "Test signal 10 (tone pulse 1 kHz 10 ms 70 dB): Nmax"
+   },
+   "source": "ISO 532-1:2017, Annex B.4: test signal 10 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 10 (tone pulse 1 kHz 10 ms 70 dB): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 10 (tone pulse 1 kHz 10 ms 70 dB): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 4.2998,
+   "obtained": 4.299699390986519,
+   "mode": "abs",
+   "tolerance": 0.042998,
+   "tolerance_text": "±1 %",
+   "unit": "sone",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 11 (tone pulse 1 kHz 50 ms 70 dB): curva N(t)",
+    "en": "Test signal 11 (tone pulse 1 kHz 50 ms 70 dB): N(t) curve"
+   },
+   "source": "ISO 532-1:2017, Annex B.4: test signal 11 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 11 (tone pulse 1 kHz 50 ms 70 dB): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 11 (tone pulse 1 kHz 50 ms 70 dB): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 0.0,
+   "obtained": 0.0,
+   "mode": "abs",
+   "tolerance": 1.0,
+   "tolerance_text": "≤ 1 (score of the workbook: % of samples outside the ±5 % band + number of samples outside the ±10 % band)",
+   "unit": "",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "0.00 % das amostras fora da faixa de ±5 % (ou ±0,1 sone); 0 fora da faixa de ±10 % (ou ±0,2 sone); 500 amostras a cada 2 ms.",
+    "en": "0.00 % of the samples outside the ±5 % (or ±0.1 sone) band; 0 outside the ±10 % (or ±0.2 sone) band; 500 samples every 2 ms."
+   }
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 11 (tone pulse 1 kHz 50 ms 70 dB): Nmax",
+    "en": "Test signal 11 (tone pulse 1 kHz 50 ms 70 dB): Nmax"
+   },
+   "source": "ISO 532-1:2017, Annex B.4: test signal 11 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 11 (tone pulse 1 kHz 50 ms 70 dB): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 11 (tone pulse 1 kHz 50 ms 70 dB): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 5.9746,
+   "obtained": 5.974667967721576,
+   "mode": "abs",
+   "tolerance": 0.059746,
+   "tolerance_text": "±1 %",
+   "unit": "sone",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 12 (tone pulse 1 kHz 500 ms 70 dB): curva N(t)",
+    "en": "Test signal 12 (tone pulse 1 kHz 500 ms 70 dB): N(t) curve"
+   },
+   "source": "ISO 532-1:2017, Annex B.4: test signal 12 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 12 (tone pulse 1 kHz 500 ms 70 dB): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 12 (tone pulse 1 kHz 500 ms 70 dB): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 0.0,
+   "obtained": 0.0,
+   "mode": "abs",
+   "tolerance": 1.0,
+   "tolerance_text": "≤ 1 (score of the workbook: % of samples outside the ±5 % band + number of samples outside the ±10 % band)",
+   "unit": "",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "0.00 % das amostras fora da faixa de ±5 % (ou ±0,1 sone); 0 fora da faixa de ±10 % (ou ±0,2 sone); 500 amostras a cada 2 ms.",
+    "en": "0.00 % of the samples outside the ±5 % (or ±0.1 sone) band; 0 outside the ±10 % (or ±0.2 sone) band; 500 samples every 2 ms."
+   }
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 12 (tone pulse 1 kHz 500 ms 70 dB): Nmax",
+    "en": "Test signal 12 (tone pulse 1 kHz 500 ms 70 dB): Nmax"
+   },
+   "source": "ISO 532-1:2017, Annex B.4: test signal 12 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 12 (tone pulse 1 kHz 500 ms 70 dB): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 12 (tone pulse 1 kHz 500 ms 70 dB): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 8.0772,
+   "obtained": 8.07749781639994,
+   "mode": "abs",
+   "tolerance": 0.080772,
+   "tolerance_text": "±1 %",
+   "unit": "sone",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 13 (combined tone pulses 1 kHz): curva N(t)",
+    "en": "Test signal 13 (combined tone pulses 1 kHz): N(t) curve"
+   },
+   "source": "ISO 532-1:2017, Annex B.4: test signal 13 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 13 (combined tone pulses 1 kHz): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 13 (combined tone pulses 1 kHz): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 0.0,
+   "obtained": 0.0,
+   "mode": "abs",
+   "tolerance": 1.0,
+   "tolerance_text": "≤ 1 (score of the workbook: % of samples outside the ±5 % band + number of samples outside the ±10 % band)",
+   "unit": "",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "0.00 % das amostras fora da faixa de ±5 % (ou ±0,1 sone); 0 fora da faixa de ±10 % (ou ±0,2 sone); 500 amostras a cada 2 ms.",
+    "en": "0.00 % of the samples outside the ±5 % (or ±0.1 sone) band; 0 outside the ±10 % (or ±0.2 sone) band; 500 samples every 2 ms."
+   }
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 13 (combined tone pulses 1 kHz): Nmax",
+    "en": "Test signal 13 (combined tone pulses 1 kHz): Nmax"
+   },
+   "source": "ISO 532-1:2017, Annex B.4: test signal 13 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 13 (combined tone pulses 1 kHz): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 13 (combined tone pulses 1 kHz): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 9.9756,
+   "obtained": 9.975560466566677,
+   "mode": "abs",
+   "tolerance": 0.099756,
+   "tolerance_text": "±1 %",
+   "unit": "sone",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 14 (propeller-driven airplane): curva N(t)",
+    "en": "Test signal 14 (propeller-driven airplane): N(t) curve"
+   },
+   "source": "ISO 532-1:2017, Annex B.5: test signal 14 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 14 (propeller-driven airplane): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 14 (propeller-driven airplane): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 0.0,
+   "obtained": 0.0,
+   "mode": "abs",
+   "tolerance": 1.0,
+   "tolerance_text": "≤ 1 (score of the workbook: % of samples outside the ±5 % band + number of samples outside the ±10 % band)",
+   "unit": "",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "0.00 % das amostras fora da faixa de ±5 % (ou ±0,1 sone); 0 fora da faixa de ±10 % (ou ±0,2 sone); 6577 amostras a cada 2 ms.",
+    "en": "0.00 % of the samples outside the ±5 % (or ±0.1 sone) band; 0 outside the ±10 % (or ±0.2 sone) band; 6577 samples every 2 ms."
+   }
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 14 (propeller-driven airplane): Nmax",
+    "en": "Test signal 14 (propeller-driven airplane): Nmax"
+   },
+   "source": "ISO 532-1:2017, Annex B.5: test signal 14 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 14 (propeller-driven airplane): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 14 (propeller-driven airplane): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 22.6399,
+   "obtained": 22.64014817017311,
+   "mode": "abs",
+   "tolerance": 0.22639900000000002,
+   "tolerance_text": "±1 %",
+   "unit": "sone",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 14 (propeller-driven airplane): N5",
+    "en": "Test signal 14 (propeller-driven airplane): N5"
+   },
+   "source": "ISO 532-1:2017, Annex B.5: test signal 14 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 14 (propeller-driven airplane): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 14 (propeller-driven airplane): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 18.08146,
+   "obtained": 18.081125098495697,
+   "mode": "abs",
+   "tolerance": 0.904073,
+   "tolerance_text": "±5 %",
+   "unit": "sone",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "Como na planilha da norma, o N5 ignora os 100 ms de silêncio do início e os 500 ms do fim. O N5 do app usa a curva inteira.",
+    "en": "As in the standard's workbook, N5 leaves out the 100 ms of silence at the start and the 500 ms at the end. The app's N5 uses the whole curve."
+   }
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 15 (vehicle interior 40 kmh): curva N(t)",
+    "en": "Test signal 15 (vehicle interior 40 kmh): N(t) curve"
+   },
+   "source": "ISO 532-1:2017, Annex B.5: test signal 15 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 15 (vehicle interior 40 kmh): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo difuso",
+    "en": "Test signal 15 (vehicle interior 40 kmh): WAV file of the standard, full scale = 100 dB SPL, diffuse field"
+   },
+   "expected": 0.0,
+   "obtained": 0.0,
+   "mode": "abs",
+   "tolerance": 1.0,
+   "tolerance_text": "≤ 1 (score of the workbook: % of samples outside the ±5 % band + number of samples outside the ±10 % band)",
+   "unit": "",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "0.00 % das amostras fora da faixa de ±5 % (ou ±0,1 sone); 0 fora da faixa de ±10 % (ou ±0,2 sone); 5768 amostras a cada 2 ms.",
+    "en": "0.00 % of the samples outside the ±5 % (or ±0.1 sone) band; 0 outside the ±10 % (or ±0.2 sone) band; 5768 samples every 2 ms."
+   }
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 15 (vehicle interior 40 kmh): Nmax",
+    "en": "Test signal 15 (vehicle interior 40 kmh): Nmax"
+   },
+   "source": "ISO 532-1:2017, Annex B.5: test signal 15 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 15 (vehicle interior 40 kmh): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo difuso",
+    "en": "Test signal 15 (vehicle interior 40 kmh): WAV file of the standard, full scale = 100 dB SPL, diffuse field"
+   },
+   "expected": 9.6059,
+   "obtained": 9.605531314888719,
+   "mode": "abs",
+   "tolerance": 0.096059,
+   "tolerance_text": "±1 %",
+   "unit": "sone",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 15 (vehicle interior 40 kmh): N5",
+    "en": "Test signal 15 (vehicle interior 40 kmh): N5"
+   },
+   "source": "ISO 532-1:2017, Annex B.5: test signal 15 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 15 (vehicle interior 40 kmh): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo difuso",
+    "en": "Test signal 15 (vehicle interior 40 kmh): WAV file of the standard, full scale = 100 dB SPL, diffuse field"
+   },
+   "expected": 8.755009999999999,
+   "obtained": 8.754474907428348,
+   "mode": "abs",
+   "tolerance": 0.43775049999999993,
+   "tolerance_text": "±5 %",
+   "unit": "sone",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "Como na planilha da norma, o N5 ignora os 100 ms de silêncio do início e os 500 ms do fim. O N5 do app usa a curva inteira.",
+    "en": "As in the standard's workbook, N5 leaves out the 100 ms of silence at the start and the 500 ms at the end. The app's N5 uses the whole curve."
+   }
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 16 (hairdryer): curva N(t)",
+    "en": "Test signal 16 (hairdryer): N(t) curve"
+   },
+   "source": "ISO 532-1:2017, Annex B.5: test signal 16 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 16 (hairdryer): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 16 (hairdryer): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 0.0,
+   "obtained": 0.0,
+   "mode": "abs",
+   "tolerance": 1.0,
+   "tolerance_text": "≤ 1 (score of the workbook: % of samples outside the ±5 % band + number of samples outside the ±10 % band)",
+   "unit": "",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "0.00 % das amostras fora da faixa de ±5 % (ou ±0,1 sone); 0 fora da faixa de ±10 % (ou ±0,2 sone); 2054 amostras a cada 2 ms.",
+    "en": "0.00 % of the samples outside the ±5 % (or ±0.1 sone) band; 0 outside the ±10 % (or ±0.2 sone) band; 2054 samples every 2 ms."
+   }
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 16 (hairdryer): Nmax",
+    "en": "Test signal 16 (hairdryer): Nmax"
+   },
+   "source": "ISO 532-1:2017, Annex B.5: test signal 16 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 16 (hairdryer): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 16 (hairdryer): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 38.5363,
+   "obtained": 38.53697095134922,
+   "mode": "abs",
+   "tolerance": 0.38536299999999996,
+   "tolerance_text": "±1 %",
+   "unit": "sone",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 16 (hairdryer): N5",
+    "en": "Test signal 16 (hairdryer): N5"
+   },
+   "source": "ISO 532-1:2017, Annex B.5: test signal 16 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 16 (hairdryer): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 16 (hairdryer): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 36.887570000000004,
+   "obtained": 36.88812684869722,
+   "mode": "abs",
+   "tolerance": 1.8443785000000004,
+   "tolerance_text": "±5 %",
+   "unit": "sone",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "Como na planilha da norma, o N5 ignora os 100 ms de silêncio do início e os 500 ms do fim. O N5 do app usa a curva inteira.",
+    "en": "As in the standard's workbook, N5 leaves out the 100 ms of silence at the start and the 500 ms at the end. The app's N5 uses the whole curve."
+   }
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 17 (machine gun): curva N(t)",
+    "en": "Test signal 17 (machine gun): N(t) curve"
+   },
+   "source": "ISO 532-1:2017, Annex B.5: test signal 17 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 17 (machine gun): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 17 (machine gun): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 0.0,
+   "obtained": 0.0,
+   "mode": "abs",
+   "tolerance": 1.0,
+   "tolerance_text": "≤ 1 (score of the workbook: % of samples outside the ±5 % band + number of samples outside the ±10 % band)",
+   "unit": "",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "0.00 % das amostras fora da faixa de ±5 % (ou ±0,1 sone); 0 fora da faixa de ±10 % (ou ±0,2 sone); 1454 amostras a cada 2 ms.",
+    "en": "0.00 % of the samples outside the ±5 % (or ±0.1 sone) band; 0 outside the ±10 % (or ±0.2 sone) band; 1454 samples every 2 ms."
+   }
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 17 (machine gun): Nmax",
+    "en": "Test signal 17 (machine gun): Nmax"
+   },
+   "source": "ISO 532-1:2017, Annex B.5: test signal 17 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 17 (machine gun): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 17 (machine gun): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 11.2105,
+   "obtained": 11.210518261902795,
+   "mode": "abs",
+   "tolerance": 0.112105,
+   "tolerance_text": "±1 %",
+   "unit": "sone",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 17 (machine gun): N5",
+    "en": "Test signal 17 (machine gun): N5"
+   },
+   "source": "ISO 532-1:2017, Annex B.5: test signal 17 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 17 (machine gun): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 17 (machine gun): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 9.722019999999995,
+   "obtained": 9.719882704469482,
+   "mode": "abs",
+   "tolerance": 0.4861009999999998,
+   "tolerance_text": "±5 %",
+   "unit": "sone",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "Como na planilha da norma, o N5 ignora os 100 ms de silêncio do início e os 500 ms do fim. O N5 do app usa a curva inteira.",
+    "en": "As in the standard's workbook, N5 leaves out the 100 ms of silence at the start and the 500 ms at the end. The app's N5 uses the whole curve."
+   }
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 18 (hammer): curva N(t)",
+    "en": "Test signal 18 (hammer): N(t) curve"
+   },
+   "source": "ISO 532-1:2017, Annex B.5: test signal 18 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 18 (hammer): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 18 (hammer): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 0.0,
+   "obtained": 0.0,
+   "mode": "abs",
+   "tolerance": 1.0,
+   "tolerance_text": "≤ 1 (score of the workbook: % of samples outside the ±5 % band + number of samples outside the ±10 % band)",
+   "unit": "",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "0.00 % das amostras fora da faixa de ±5 % (ou ±0,1 sone); 0 fora da faixa de ±10 % (ou ±0,2 sone); 1083 amostras a cada 2 ms.",
+    "en": "0.00 % of the samples outside the ±5 % (or ±0.1 sone) band; 0 outside the ±10 % (or ±0.2 sone) band; 1083 samples every 2 ms."
+   }
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 18 (hammer): Nmax",
+    "en": "Test signal 18 (hammer): Nmax"
+   },
+   "source": "ISO 532-1:2017, Annex B.5: test signal 18 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 18 (hammer): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 18 (hammer): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 12.6468,
+   "obtained": 12.646826158435353,
+   "mode": "abs",
+   "tolerance": 0.126468,
+   "tolerance_text": "±1 %",
+   "unit": "sone",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 18 (hammer): N5",
+    "en": "Test signal 18 (hammer): N5"
+   },
+   "source": "ISO 532-1:2017, Annex B.5: test signal 18 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 18 (hammer): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 18 (hammer): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 10.3915,
+   "obtained": 10.81291564407204,
+   "mode": "abs",
+   "tolerance": 0.519575,
+   "tolerance_text": "±5 %",
+   "unit": "sone",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "Como na planilha da norma, o N5 ignora os 100 ms de silêncio do início e os 500 ms do fim. O N5 do app usa a curva inteira.",
+    "en": "As in the standard's workbook, N5 leaves out the 100 ms of silence at the start and the 500 ms at the end. The app's N5 uses the whole curve."
+   }
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 19 (door creak): curva N(t)",
+    "en": "Test signal 19 (door creak): N(t) curve"
+   },
+   "source": "ISO 532-1:2017, Annex B.5: test signal 19 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 19 (door creak): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 19 (door creak): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 0.0,
+   "obtained": 0.0,
+   "mode": "abs",
+   "tolerance": 1.0,
+   "tolerance_text": "≤ 1 (score of the workbook: % of samples outside the ±5 % band + number of samples outside the ±10 % band)",
+   "unit": "",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "0.00 % das amostras fora da faixa de ±5 % (ou ±0,1 sone); 0 fora da faixa de ±10 % (ou ±0,2 sone); 1300 amostras a cada 2 ms.",
+    "en": "0.00 % of the samples outside the ±5 % (or ±0.1 sone) band; 0 outside the ±10 % (or ±0.2 sone) band; 1300 samples every 2 ms."
+   }
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 19 (door creak): Nmax",
+    "en": "Test signal 19 (door creak): Nmax"
+   },
+   "source": "ISO 532-1:2017, Annex B.5: test signal 19 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 19 (door creak): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 19 (door creak): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 10.8817,
+   "obtained": 10.881273436190469,
+   "mode": "abs",
+   "tolerance": 0.10881700000000001,
+   "tolerance_text": "±1 %",
+   "unit": "sone",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 19 (door creak): N5",
+    "en": "Test signal 19 (door creak): N5"
+   },
+   "source": "ISO 532-1:2017, Annex B.5: test signal 19 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 19 (door creak): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 19 (door creak): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 10.009345,
+   "obtained": 10.008908724090299,
+   "mode": "abs",
+   "tolerance": 0.50046725,
+   "tolerance_text": "±5 %",
+   "unit": "sone",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "Como na planilha da norma, o N5 ignora os 100 ms de silêncio do início e os 500 ms do fim. O N5 do app usa a curva inteira.",
+    "en": "As in the standard's workbook, N5 leaves out the 100 ms of silence at the start and the 500 ms at the end. The app's N5 uses the whole curve."
+   }
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 20 (shaking coins): curva N(t)",
+    "en": "Test signal 20 (shaking coins): N(t) curve"
+   },
+   "source": "ISO 532-1:2017, Annex B.5: test signal 20 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 20 (shaking coins): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 20 (shaking coins): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 0.0,
+   "obtained": 0.0,
+   "mode": "abs",
+   "tolerance": 1.0,
+   "tolerance_text": "≤ 1 (score of the workbook: % of samples outside the ±5 % band + number of samples outside the ±10 % band)",
+   "unit": "",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "0.00 % das amostras fora da faixa de ±5 % (ou ±0,1 sone); 0 fora da faixa de ±10 % (ou ±0,2 sone); 1300 amostras a cada 2 ms.",
+    "en": "0.00 % of the samples outside the ±5 % (or ±0.1 sone) band; 0 outside the ±10 % (or ±0.2 sone) band; 1300 samples every 2 ms."
+   }
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 20 (shaking coins): Nmax",
+    "en": "Test signal 20 (shaking coins): Nmax"
+   },
+   "source": "ISO 532-1:2017, Annex B.5: test signal 20 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 20 (shaking coins): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 20 (shaking coins): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 14.8802,
+   "obtained": 14.87977339294455,
+   "mode": "abs",
+   "tolerance": 0.14880200000000002,
+   "tolerance_text": "±1 %",
+   "unit": "sone",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 20 (shaking coins): N5",
+    "en": "Test signal 20 (shaking coins): N5"
+   },
+   "source": "ISO 532-1:2017, Annex B.5: test signal 20 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 20 (shaking coins): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 20 (shaking coins): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 13.092595,
+   "obtained": 13.092734762966405,
+   "mode": "abs",
+   "tolerance": 0.65462975,
+   "tolerance_text": "±5 %",
+   "unit": "sone",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "Como na planilha da norma, o N5 ignora os 100 ms de silêncio do início e os 500 ms do fim. O N5 do app usa a curva inteira.",
+    "en": "As in the standard's workbook, N5 leaves out the 100 ms of silence at the start and the 500 ms at the end. The app's N5 uses the whole curve."
+   }
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 21 (jackhammer): curva N(t)",
+    "en": "Test signal 21 (jackhammer): N(t) curve"
+   },
+   "source": "ISO 532-1:2017, Annex B.5: test signal 21 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 21 (jackhammer): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 21 (jackhammer): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 0.0,
+   "obtained": 0.0,
+   "mode": "abs",
+   "tolerance": 1.0,
+   "tolerance_text": "≤ 1 (score of the workbook: % of samples outside the ±5 % band + number of samples outside the ±10 % band)",
+   "unit": "",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "0.00 % das amostras fora da faixa de ±5 % (ou ±0,1 sone); 0 fora da faixa de ±10 % (ou ±0,2 sone); 1300 amostras a cada 2 ms.",
+    "en": "0.00 % of the samples outside the ±5 % (or ±0.1 sone) band; 0 outside the ±10 % (or ±0.2 sone) band; 1300 samples every 2 ms."
+   }
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 21 (jackhammer): Nmax",
+    "en": "Test signal 21 (jackhammer): Nmax"
+   },
+   "source": "ISO 532-1:2017, Annex B.5: test signal 21 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 21 (jackhammer): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 21 (jackhammer): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 9.7188,
+   "obtained": 9.718878909956118,
+   "mode": "abs",
+   "tolerance": 0.097188,
+   "tolerance_text": "±1 %",
+   "unit": "sone",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 21 (jackhammer): N5",
+    "en": "Test signal 21 (jackhammer): N5"
+   },
+   "source": "ISO 532-1:2017, Annex B.5: test signal 21 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 21 (jackhammer): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 21 (jackhammer): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 8.999804999999999,
+   "obtained": 8.999837126571816,
+   "mode": "abs",
+   "tolerance": 0.4499902499999999,
+   "tolerance_text": "±5 %",
+   "unit": "sone",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "Como na planilha da norma, o N5 ignora os 100 ms de silêncio do início e os 500 ms do fim. O N5 do app usa a curva inteira.",
+    "en": "As in the standard's workbook, N5 leaves out the 100 ms of silence at the start and the 500 ms at the end. The app's N5 uses the whole curve."
+   }
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 22 (ratchet wheel (large)): curva N(t)",
+    "en": "Test signal 22 (ratchet wheel (large)): N(t) curve"
+   },
+   "source": "ISO 532-1:2017, Annex B.5: test signal 22 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 22 (ratchet wheel (large)): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 22 (ratchet wheel (large)): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 0.0,
+   "obtained": 0.0,
+   "mode": "abs",
+   "tolerance": 1.0,
+   "tolerance_text": "≤ 1 (score of the workbook: % of samples outside the ±5 % band + number of samples outside the ±10 % band)",
+   "unit": "",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "0.00 % das amostras fora da faixa de ±5 % (ou ±0,1 sone); 0 fora da faixa de ±10 % (ou ±0,2 sone); 925 amostras a cada 2 ms.",
+    "en": "0.00 % of the samples outside the ±5 % (or ±0.1 sone) band; 0 outside the ±10 % (or ±0.2 sone) band; 925 samples every 2 ms."
+   }
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 22 (ratchet wheel (large)): Nmax",
+    "en": "Test signal 22 (ratchet wheel (large)): Nmax"
+   },
+   "source": "ISO 532-1:2017, Annex B.5: test signal 22 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 22 (ratchet wheel (large)): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 22 (ratchet wheel (large)): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 8.9063,
+   "obtained": 8.906350265315455,
+   "mode": "abs",
+   "tolerance": 0.089063,
+   "tolerance_text": "±1 %",
+   "unit": "sone",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 22 (ratchet wheel (large)): N5",
+    "en": "Test signal 22 (ratchet wheel (large)): N5"
+   },
+   "source": "ISO 532-1:2017, Annex B.5: test signal 22 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 22 (ratchet wheel (large)): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 22 (ratchet wheel (large)): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 8.15808,
+   "obtained": 8.297462027859382,
+   "mode": "abs",
+   "tolerance": 0.40790400000000004,
+   "tolerance_text": "±5 %",
+   "unit": "sone",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "Como na planilha da norma, o N5 ignora os 100 ms de silêncio do início e os 500 ms do fim. O N5 do app usa a curva inteira.",
+    "en": "As in the standard's workbook, N5 leaves out the 100 ms of silence at the start and the 500 ms at the end. The app's N5 uses the whole curve."
+   }
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 23 (typewriter): curva N(t)",
+    "en": "Test signal 23 (typewriter): N(t) curve"
+   },
+   "source": "ISO 532-1:2017, Annex B.5: test signal 23 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 23 (typewriter): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 23 (typewriter): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 0.0,
+   "obtained": 0.0,
+   "mode": "abs",
+   "tolerance": 1.0,
+   "tolerance_text": "≤ 1 (score of the workbook: % of samples outside the ±5 % band + number of samples outside the ±10 % band)",
+   "unit": "",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "0.00 % das amostras fora da faixa de ±5 % (ou ±0,1 sone); 0 fora da faixa de ±10 % (ou ±0,2 sone); 1275 amostras a cada 2 ms.",
+    "en": "0.00 % of the samples outside the ±5 % (or ±0.1 sone) band; 0 outside the ±10 % (or ±0.2 sone) band; 1275 samples every 2 ms."
+   }
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 23 (typewriter): Nmax",
+    "en": "Test signal 23 (typewriter): Nmax"
+   },
+   "source": "ISO 532-1:2017, Annex B.5: test signal 23 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 23 (typewriter): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 23 (typewriter): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 11.1858,
+   "obtained": 11.185971017831989,
+   "mode": "abs",
+   "tolerance": 0.11185800000000001,
+   "tolerance_text": "±1 %",
+   "unit": "sone",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 23 (typewriter): N5",
+    "en": "Test signal 23 (typewriter): N5"
+   },
+   "source": "ISO 532-1:2017, Annex B.5: test signal 23 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 23 (typewriter): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 23 (typewriter): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 10.42144,
+   "obtained": 10.42137541244932,
+   "mode": "abs",
+   "tolerance": 0.5210720000000001,
+   "tolerance_text": "±5 %",
+   "unit": "sone",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "Como na planilha da norma, o N5 ignora os 100 ms de silêncio do início e os 500 ms do fim. O N5 do app usa a curva inteira.",
+    "en": "As in the standard's workbook, N5 leaves out the 100 ms of silence at the start and the 500 ms at the end. The app's N5 uses the whole curve."
+   }
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 24 (woodpecker): curva N(t)",
+    "en": "Test signal 24 (woodpecker): N(t) curve"
+   },
+   "source": "ISO 532-1:2017, Annex B.5: test signal 24 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 24 (woodpecker): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 24 (woodpecker): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 0.0,
+   "obtained": 0.0,
+   "mode": "abs",
+   "tolerance": 1.0,
+   "tolerance_text": "≤ 1 (score of the workbook: % of samples outside the ±5 % band + number of samples outside the ±10 % band)",
+   "unit": "",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "0.00 % das amostras fora da faixa de ±5 % (ou ±0,1 sone); 0 fora da faixa de ±10 % (ou ±0,2 sone); 1200 amostras a cada 2 ms.",
+    "en": "0.00 % of the samples outside the ±5 % (or ±0.1 sone) band; 0 outside the ±10 % (or ±0.2 sone) band; 1200 samples every 2 ms."
+   }
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 24 (woodpecker): Nmax",
+    "en": "Test signal 24 (woodpecker): Nmax"
+   },
+   "source": "ISO 532-1:2017, Annex B.5: test signal 24 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 24 (woodpecker): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 24 (woodpecker): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 9.2751,
+   "obtained": 9.274847964210911,
+   "mode": "abs",
+   "tolerance": 0.092751,
+   "tolerance_text": "±1 %",
+   "unit": "sone",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 24 (woodpecker): N5",
+    "en": "Test signal 24 (woodpecker): N5"
+   },
+   "source": "ISO 532-1:2017, Annex B.5: test signal 24 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 24 (woodpecker): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 24 (woodpecker): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 8.518889999999999,
+   "obtained": 8.609127456785465,
+   "mode": "abs",
+   "tolerance": 0.42594449999999995,
+   "tolerance_text": "±5 %",
+   "unit": "sone",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "Como na planilha da norma, o N5 ignora os 100 ms de silêncio do início e os 500 ms do fim. O N5 do app usa a curva inteira.",
+    "en": "As in the standard's workbook, N5 leaves out the 100 ms of silence at the start and the 500 ms at the end. The app's N5 uses the whole curve."
+   }
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 25 (full can rattle): curva N(t)",
+    "en": "Test signal 25 (full can rattle): N(t) curve"
+   },
+   "source": "ISO 532-1:2017, Annex B.5: test signal 25 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 25 (full can rattle): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 25 (full can rattle): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 0.0,
+   "obtained": 0.0,
+   "mode": "abs",
+   "tolerance": 1.0,
+   "tolerance_text": "≤ 1 (score of the workbook: % of samples outside the ±5 % band + number of samples outside the ±10 % band)",
+   "unit": "",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "0.00 % das amostras fora da faixa de ±5 % (ou ±0,1 sone); 0 fora da faixa de ±10 % (ou ±0,2 sone); 1275 amostras a cada 2 ms.",
+    "en": "0.00 % of the samples outside the ±5 % (or ±0.1 sone) band; 0 outside the ±10 % (or ±0.2 sone) band; 1275 samples every 2 ms."
+   }
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 25 (full can rattle): Nmax",
+    "en": "Test signal 25 (full can rattle): Nmax"
+   },
+   "source": "ISO 532-1:2017, Annex B.5: test signal 25 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 25 (full can rattle): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 25 (full can rattle): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 7.2593,
+   "obtained": 7.259307311773916,
+   "mode": "abs",
+   "tolerance": 0.072593,
+   "tolerance_text": "±1 %",
+   "unit": "sone",
+   "pass": true,
+   "source_checked": true
+  },
+  {
+   "group": "ISO 532-1 Annex B files",
+   "case": {
+    "pt": "Test signal 25 (full can rattle): N5",
+    "en": "Test signal 25 (full can rattle): N5"
+   },
+   "source": "ISO 532-1:2017, Annex B.5: test signal 25 and its result workbook (time-varying loudness), as distributed with MoSQITo (Apache-2.0)",
+   "signal": {
+    "pt": "Test signal 25 (full can rattle): arquivo WAV da norma, fundo de escala = 100 dB SPL, campo livre",
+    "en": "Test signal 25 (full can rattle): WAV file of the standard, full scale = 100 dB SPL, free field"
+   },
+   "expected": 5.761419999999999,
+   "obtained": 5.761067000173714,
+   "mode": "abs",
+   "tolerance": 0.28807099999999997,
+   "tolerance_text": "±5 %",
+   "unit": "sone",
+   "pass": true,
+   "source_checked": true,
+   "note": {
+    "pt": "Como na planilha da norma, o N5 ignora os 100 ms de silêncio do início e os 500 ms do fim. O N5 do app usa a curva inteira.",
+    "en": "As in the standard's workbook, N5 leaves out the 100 ms of silence at the start and the 500 ms at the end. The app's N5 uses the whole curve."
    }
   }
  ]
