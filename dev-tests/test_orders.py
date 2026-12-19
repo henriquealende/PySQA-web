@@ -130,6 +130,17 @@ if res.status_code == 200:
     check("route: unit dBFS (uncalibrated)", d["unit"] == "dBFS")
 snd = client.get(f"/api/audio/{sess}/{aid}/orders", params={"channel": 0, "rpm_source": "sound", "ref_order": 1, "rpm_min": 300, "rpm_max": 7000})
 check("GET /orders from the sound", snd.status_code == 200, snd.text[:300])
+# #144: the tachometer channel is suggested when the RPM comes from the sound; a cut above the highest order raises it
+check("sound with a pulse-train channel: tachometer suggested (channel 1)", snd.json()["rpm_info"].get("tacho_suggest") == 1, snd.json()["rpm_info"])
+rng = np.random.default_rng(7)
+tt_ = np.arange(FS * 2) / FS
+check("looks_like_tacho: a sine and noise are not pulse trains",
+      not oa.looks_like_tacho(np.sin(2 * np.pi * 50 * tt_), FS) and not oa.looks_like_tacho(rng.standard_normal(tt_.size), FS))
+check("looks_like_tacho: narrow pulses (2 % duty) are", oa.looks_like_tacho(((tt_ * 30) % 1 < 0.02).astype(float), FS))
+hi = client.get(f"/api/audio/{sess}/{aid}/orders", params={"channel": 0, "tacho_channel": 1, "cuts": "1,24", "max_order": 20})
+hj = hi.json()
+check("cut 24 with max order 20: 200, max order raised to 24 and said",
+      hi.status_code == 200 and hj.get("max_order_raised") == [20.0, 24.0] and max(hj["order_map"]["order"]) >= 24, hi.text[:200])
 # The wrong ridge order: an engine-like file whose order 2 dominates, analysed as if order 1 were the strongest
 buf2 = io.BytesIO()
 sf.write(buf2, (x2 / 4).astype(np.float32), FS, format="WAV", subtype="FLOAT")
@@ -142,8 +153,8 @@ bad = client.get(f"/api/audio/{sess}/{aid}/orders", params={"channel": 0, "tacho
 check("tacho channel = analysed channel: 400", bad.status_code == 400 and "tacômetro" in bad.text, bad.text[:200])
 bad = client.get(f"/api/audio/{sess}/{aid}/orders", params={"channel": 0})
 check("no tacho channel: 400", bad.status_code == 400, bad.text[:200])
-bad = client.get(f"/api/audio/{sess}/{aid}/orders", params={"channel": 0, "tacho_channel": 1, "cuts": "1,50"})
-check("a cut above the highest order: 400", bad.status_code == 400, bad.text[:200])
+bad = client.get(f"/api/audio/{sess}/{aid}/orders", params={"channel": 0, "tacho_channel": 1, "cuts": "1,250"})
+check("a cut above order 200 (the ceiling): 400", bad.status_code == 400, bad.text[:200])
 bad = client.get(f"/api/audio/{sess}/{aid}/orders", params={"channel": 0, "tacho_channel": 1, "cuts": "1.125", "order_resolution": 0.25})
 check("an order between two lines: 400 (it would read the neighbour line)", bad.status_code == 400 and "1.125" in bad.text, bad.text[:200])
 ok = client.get(f"/api/audio/{sess}/{aid}/orders", params={"channel": 0, "tacho_channel": 1, "cuts": "1.125", "order_resolution": 0.125})

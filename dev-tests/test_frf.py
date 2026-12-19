@@ -83,6 +83,21 @@ for m, (fn, z, _) in zip(modes, MODES):
     check(f"mode {fn} Hz: frequency within 0.2 Hz", abs(m["fn_hz"] - fn) < 0.2, m["fn_hz"])
     check(f"mode {fn} Hz: damping from the fit within 8%", m["zeta_fit"] is not None and rel(m["zeta_fit"], z) < 0.08, m["zeta_fit"])
     check(f"mode {fn} Hz: half-power damping within 15%", m["zeta_hp"] is not None and rel(m["zeta_hp"], z) < 0.15, m["zeta_hp"])
+    check(f"mode {fn} Hz: a real mode is not marked doubtful (#142)", m.get("doubtful") is False and m["doubt"] == [], m.get("doubt"))
+
+# #142: a short noisy record picked with a low prominence: noise peaks are kept but marked doubtful, the real modes are not
+xq = np.random.default_rng(3).standard_normal(int(FS * 8))
+eq, rq = put("s8", xq, [simulate(xq, noise=0.5, seed=4)])
+rn = frf.analyse("s8", dict(body, excitation=eq, responses=rq, nperseg=2048, fmax=1000,
+                            modes=dict(prominence_db=3, method="both", min_sep_hz=10, max_modes=12)))
+real = [m for m in rn["modes"] if any(abs(m["fn_hz"] - fn) < 1.5 for fn, _, _ in MODES)]
+extra = [m for m in rn["modes"] if m not in real]
+check("#142: the three real modes are found and none of them is doubtful", len(real) == 3 and not any(m["doubtful"] for m in real),
+      [(m["fn_hz"], m["doubt"]) for m in real])
+flagged = [m for m in extra if m["doubtful"]]
+check("#142: most noise peaks are marked doubtful, each with its reason in the warnings",
+      len(flagged) >= 5 and all(any("mode" in w.lower() or "modo" in w.lower() for w in m["warnings"]) for m in flagged),
+      [(round(m["fn_hz"]), m["doubt"]) for m in extra])
 
 # input noise: H1 reads low, H2 high, Hv in between
 xn = x + 0.2 * np.std(x) * rng.standard_normal(len(x))

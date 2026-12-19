@@ -10,6 +10,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **Doubtful modes in System Analysis** (#142): a peak with damping at the bound of the fit, coherence under 0.5 or a level
+  40 dB under the strongest peak is kept but marked (grey, "?", the reason on hover, a `Doubt` column in the CSV); the fit
+  error above 20 % is named only beside one of those reasons. The modes themselves do not change.
+- **Calibration of one file among several** (#146): with several files the main button is *All files*; *This file only*
+  calibrates the selected one and then offers the same values to the others. Batch warns when the files chosen mix
+  calibrated and uncalibrated ones.
+- **Orders: tachometer suggested, highest order raised** (#144): with the RPM from the sound, a channel that is a pulse train
+  is offered as *Use the tachometer (channel X)*; the RPM warnings get an *Adjust the RPM* button; a cut above the highest
+  order raises it for that analysis (and says so) instead of refusing it (only a cut above order 200 is refused).
 - **Light theme** (#56): Settings (and the phone menu) choose System, Light or Dark; System follows the device and
   is the default. Every colour of the interface is a theme token (CSS variables in `index.css`, read by `tailwind.config.js`);
   the light values were measured (text >= 4.5:1, curves >= 4.5:1 on white). The theme is applied before the first paint

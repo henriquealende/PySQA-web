@@ -5,6 +5,7 @@ import { useStore } from '../../store/useStore'
 import { toast } from '../../store/useToast'
 import { useT, currentLocale } from '../../i18n'
 import { analysisFiles } from '../../utils/fileRoles'
+import { calibrationMix } from '../../utils/calibrationMix'
 import { modelNeeds } from '../../utils/batchModels'
 import { rankColumn } from '../../utils/stats'
 import { loadLimits, useLimits } from '../../api/limitsApi'
@@ -179,6 +180,17 @@ export default function BatchPage() {
           {selectedFiles.some(f => f.channels > 1) && <ChannelNotice batch />}
 
           <Controls busy={run.busy} actions={actions} />
+
+          {(() => {
+            // #146: warn before running when the chosen files mix calibrated and uncalibrated ones
+            const mix = calibrationMix(selectedFiles.map(f => f.audio_id), calibrations)
+            return mix.mixed && !run.busy && (
+              <Notice id="batch.calMix" signature={mix.uncalibrated.join(',')} testId="batch-cal-mix"
+                actions={<Link to="/post-processing" className="underline text-muted hover:text-fg whitespace-nowrap">{t('batch.calMixFix')}</Link>}>
+                {t('batch.calMix', { u: mix.uncalibrated.length, n: selectedFiles.length })}
+              </Notice>
+            )
+          })()}
 
           {withSection.length > 0 && (
             <p className="text-[11px] text-muted flex items-center gap-1.5">

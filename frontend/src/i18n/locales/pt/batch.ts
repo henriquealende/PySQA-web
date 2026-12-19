@@ -11,6 +11,8 @@ export default {
   'batch.goPostProcessing': 'Ir para o Pós-processamento',
   'batch.backToPostProcessing': 'Arquivos, calibração e trechos: Pós-processamento',
   'batch.calChanged': 'A calibração de um arquivo mudou depois desta rodada. Calcule de novo para a tabela usar a nova sensibilidade.',
+  'batch.calMix': '{u} dos {n} arquivos escolhidos não estão calibrados: os valores deles saem em escala digital e não se comparam com os calibrados (loudness, níveis, TNR).',
+  'batch.calMixFix': 'Calibrar no Pós-processamento',
   'batch.sortHint': 'Clique no nome de uma coluna para ordenar; a coluna # mostra então a posição (ranking).',
   'batch.sort.by': 'Ordenar por {name}',
   'batch.sort.descending': '{name}: maior primeiro (clique para menor primeiro)',

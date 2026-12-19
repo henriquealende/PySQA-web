@@ -215,7 +215,7 @@ export default function SystemAnalysisDoc() {
             O PySQA procura picos na curva em dB:
           </P>
           <UL>
-            <li><strong>Proeminência do pico (padrão 6 dB):</strong> o quanto o pico precisa se destacar do vale ao redor. Aumente para ignorar ruído; baixe para ver modos fracos.</li>
+            <li><strong>Proeminência do pico (padrão 6 dB):</strong> o quanto o pico precisa se destacar do vale ao redor. Aumente para ignorar ruído; baixe para ver modos fracos. Um pico que provavelmente não é modo fica cinza, com “?” no número e o motivo ao passar o mouse: amortecimento no limite do ajuste (o pico não tem forma de ressonância), coerência abaixo de 0,5 ou nível mais de 40 dB abaixo do pico mais forte; o erro do ajuste acima de 20 % é citado junto de um desses motivos. Ele continua na tabela e no CSV (coluna <em>Dúvida</em>): confira antes de usar.</li>
             <li><strong>Espaçamento mín.:</strong> distância mínima entre dois picos (padrão: duas linhas da FFT, no mínimo 1 Hz).</li>
             <li>No máximo 12 modos, os mais proeminentes. A frequência de cada pico é refinada por interpolação parabólica entre as linhas vizinhas.</li>
           </UL>

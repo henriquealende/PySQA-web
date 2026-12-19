@@ -68,6 +68,23 @@ def tacho_edges(x: np.ndarray, fs: float, level: float | None = None, hysteresis
     return times
 
 
+def looks_like_tacho(x: np.ndarray, fs: float, max_s: float = 10.0) -> bool:
+    """True when x looks like a pulse train (a tachometer): nearly every sample sits at one of two levels and there are at
+    least 3 rising edges in the first `max_s` seconds. A sine keeps about half of its samples near its extremes, noise fewer."""
+    x = np.asarray(x[: int(max_s * fs)], dtype=np.float64)
+    if x.size < 16:
+        return False
+    lo, hi = np.percentile(x, [0.1, 99.9])
+    span = hi - lo
+    if not np.isfinite(span) or span <= 0:
+        return False
+    near_lo = np.mean(x <= lo + 0.15 * span)
+    near_hi = np.mean(x >= hi - 0.15 * span)
+    if near_lo + near_hi < 0.9 or min(near_lo, near_hi) < 0.003:
+        return False
+    return tacho_edges(x, fs).size >= 3
+
+
 def rpm_from_tacho(x: np.ndarray, fs: float, ppr: int = 1, level: float | None = None, hysteresis: float = 0.1,
                    per_revolution: bool = True) -> dict:
     """RPM curve from a tachometer channel. Returns {t, rpm, n_edges, n_dropped}."""

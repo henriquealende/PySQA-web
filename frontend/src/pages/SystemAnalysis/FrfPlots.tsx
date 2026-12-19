@@ -114,9 +114,12 @@ export default function FrfPlots({ result, view, xLog, showModes }: {
     { x: f, y: mif, name: curves.length > 1 ? t('sa.plots.mif') : curves[0]?.name ?? 'FRF', type: 'scatter', mode: 'lines',
       line: { color: '#50b89e', width: 1.5 } },
     { x: modes.map((m) => m.fn_hz), y: modes.map((m) => m.level_db), type: 'scatter', mode: 'markers+text', name: t('sa.plots.modes'),
-      marker: { color: '#ffa94d', size: 9, symbol: 'diamond' }, text: modes.map((_, i) => `${i + 1}`), textposition: 'top center',
-      textfont: { color: '#ffa94d', size: 10 },
-      hovertemplate: modes.map((m) => `${m.fn_hz.toFixed(2)} Hz` + (m.zeta != null ? `<br>ζ = ${(m.zeta * 100).toFixed(2)} %` : '')).map((h) => h + '<extra></extra>') },
+      // #142: a doubtful peak is a grey hollow diamond marked "?"
+      marker: { color: modes.map((m) => (m.doubtful ? '#94a3b8' : '#ffa94d')), size: 9, symbol: modes.map((m) => (m.doubtful ? 'diamond-open' : 'diamond')) },
+      text: modes.map((m, i) => `${i + 1}${m.doubtful ? '?' : ''}`), textposition: 'top center',
+      textfont: { color: modes.map((m) => (m.doubtful ? '#94a3b8' : '#ffa94d')), size: 10 },
+      hovertemplate: modes.map((m) => `${m.fn_hz.toFixed(2)} Hz` + (m.zeta != null ? `<br>ζ = ${(m.zeta * 100).toFixed(2)} %` : '')
+        + (m.doubtful ? `<br>? ${(m.doubt ?? []).join(', ')}` : '')).map((h) => h + '<extra></extra>') },
   ]
   const layout = {
     ...BASE, showlegend: true,
