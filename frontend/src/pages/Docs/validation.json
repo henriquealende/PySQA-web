@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-19 16:35:05 UTC",
+ "generated": "2026-12-19 17:28:01 UTC",
  "app_version": "0.6.0",
  "libraries": {
   "python": "3.13.18",
@@ -11,9 +11,9 @@
   "openpyxl": "3.1.5",
   "libsndfile": "1.2.2"
  },
- "n_cases": 191,
- "n_pass": 191,
- "n_pending_source": 12,
+ "n_cases": 232,
+ "n_pass": 232,
+ "n_pending_source": 53,
  "command": "python dev-tests/validation.py",
  "cases": [
   {
@@ -4116,6 +4116,826 @@
     "pt": "Como na planilha da norma, o N5 não conta o silêncio do início (100 ms) e do fim (500 ms): o app detecta o silêncio digital nas pontas do arquivo.",
     "en": "As in the standard's workbook, N5 leaves out the silence at the start (100 ms) and at the end (500 ms): the app detects the digital silence at the ends of the file."
    }
+  },
+  {
+   "group": "DIN 45692 test signals",
+   "case": {
+    "pt": "Ruído de banda estreita, 250 Hz",
+    "en": "Narrow-band noise, 250 Hz"
+   },
+   "source": "DIN 45692:2009, clause 6 (test signals and expected sharpness), as listed in MoSQITo's validation (Apache-2.0)",
+   "signal": {
+    "pt": "Arquivo narrowband_250.WAV: ruído de banda estreita (uma banda crítica) centrado em 250 Hz, 5 s, fundo de escala = 1 Pa, campo livre",
+    "en": "File narrowband_250.WAV: narrow-band noise (one critical band) centred at 250 Hz, 5 s, full scale = 1 Pa, free field"
+   },
+   "expected": 0.38,
+   "obtained": 0.414,
+   "mode": "abs",
+   "tolerance": 0.05,
+   "tolerance_text": "±5 % or ±0.05 acum, the larger (the tolerance of DIN 45692 clause 6 as MoSQITo applies it)",
+   "unit": "acum",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "DIN 45692 test signals",
+   "case": {
+    "pt": "Ruído de banda estreita, 350 Hz",
+    "en": "Narrow-band noise, 350 Hz"
+   },
+   "source": "DIN 45692:2009, clause 6 (test signals and expected sharpness), as listed in MoSQITo's validation (Apache-2.0)",
+   "signal": {
+    "pt": "Arquivo narrowband_350.wav: ruído de banda estreita (uma banda crítica) centrado em 350 Hz, 5 s, fundo de escala = 1 Pa, campo livre",
+    "en": "File narrowband_350.wav: narrow-band noise (one critical band) centred at 350 Hz, 5 s, full scale = 1 Pa, free field"
+   },
+   "expected": 0.49,
+   "obtained": 0.492,
+   "mode": "abs",
+   "tolerance": 0.05,
+   "tolerance_text": "±5 % or ±0.05 acum, the larger (the tolerance of DIN 45692 clause 6 as MoSQITo applies it)",
+   "unit": "acum",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "DIN 45692 test signals",
+   "case": {
+    "pt": "Ruído de banda estreita, 450 Hz",
+    "en": "Narrow-band noise, 450 Hz"
+   },
+   "source": "DIN 45692:2009, clause 6 (test signals and expected sharpness), as listed in MoSQITo's validation (Apache-2.0)",
+   "signal": {
+    "pt": "Arquivo narrowband_450.wav: ruído de banda estreita (uma banda crítica) centrado em 450 Hz, 5 s, fundo de escala = 1 Pa, campo livre",
+    "en": "File narrowband_450.wav: narrow-band noise (one critical band) centred at 450 Hz, 5 s, full scale = 1 Pa, free field"
+   },
+   "expected": 0.6,
+   "obtained": 0.595,
+   "mode": "abs",
+   "tolerance": 0.05,
+   "tolerance_text": "±5 % or ±0.05 acum, the larger (the tolerance of DIN 45692 clause 6 as MoSQITo applies it)",
+   "unit": "acum",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "DIN 45692 test signals",
+   "case": {
+    "pt": "Ruído de banda estreita, 570 Hz",
+    "en": "Narrow-band noise, 570 Hz"
+   },
+   "source": "DIN 45692:2009, clause 6 (test signals and expected sharpness), as listed in MoSQITo's validation (Apache-2.0)",
+   "signal": {
+    "pt": "Arquivo narrowband_570.wav: ruído de banda estreita (uma banda crítica) centrado em 570 Hz, 5 s, fundo de escala = 1 Pa, campo livre",
+    "en": "File narrowband_570.wav: narrow-band noise (one critical band) centred at 570 Hz, 5 s, full scale = 1 Pa, free field"
+   },
+   "expected": 0.71,
+   "obtained": 0.713,
+   "mode": "abs",
+   "tolerance": 0.05,
+   "tolerance_text": "±5 % or ±0.05 acum, the larger (the tolerance of DIN 45692 clause 6 as MoSQITo applies it)",
+   "unit": "acum",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "DIN 45692 test signals",
+   "case": {
+    "pt": "Ruído de banda estreita, 700 Hz",
+    "en": "Narrow-band noise, 700 Hz"
+   },
+   "source": "DIN 45692:2009, clause 6 (test signals and expected sharpness), as listed in MoSQITo's validation (Apache-2.0)",
+   "signal": {
+    "pt": "Arquivo narrowband_700.wav: ruído de banda estreita (uma banda crítica) centrado em 700 Hz, 5 s, fundo de escala = 1 Pa, campo livre",
+    "en": "File narrowband_700.wav: narrow-band noise (one critical band) centred at 700 Hz, 5 s, full scale = 1 Pa, free field"
+   },
+   "expected": 0.82,
+   "obtained": 0.82,
+   "mode": "abs",
+   "tolerance": 0.05,
+   "tolerance_text": "±5 % or ±0.05 acum, the larger (the tolerance of DIN 45692 clause 6 as MoSQITo applies it)",
+   "unit": "acum",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "DIN 45692 test signals",
+   "case": {
+    "pt": "Ruído de banda estreita, 840 Hz",
+    "en": "Narrow-band noise, 840 Hz"
+   },
+   "source": "DIN 45692:2009, clause 6 (test signals and expected sharpness), as listed in MoSQITo's validation (Apache-2.0)",
+   "signal": {
+    "pt": "Arquivo narrowband_840.wav: ruído de banda estreita (uma banda crítica) centrado em 840 Hz, 5 s, fundo de escala = 1 Pa, campo livre",
+    "en": "File narrowband_840.wav: narrow-band noise (one critical band) centred at 840 Hz, 5 s, full scale = 1 Pa, free field"
+   },
+   "expected": 0.93,
+   "obtained": 0.909,
+   "mode": "abs",
+   "tolerance": 0.05,
+   "tolerance_text": "±5 % or ±0.05 acum, the larger (the tolerance of DIN 45692 clause 6 as MoSQITo applies it)",
+   "unit": "acum",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "DIN 45692 test signals",
+   "case": {
+    "pt": "Ruído de banda estreita, 1000 Hz",
+    "en": "Narrow-band noise, 1000 Hz"
+   },
+   "source": "DIN 45692:2009, clause 6 (test signals and expected sharpness), as listed in MoSQITo's validation (Apache-2.0)",
+   "signal": {
+    "pt": "Arquivo narrowband_1000.wav: ruído de banda estreita (uma banda crítica) centrado em 1000 Hz, 5 s, fundo de escala = 1 Pa, campo livre",
+    "en": "File narrowband_1000.wav: narrow-band noise (one critical band) centred at 1000 Hz, 5 s, full scale = 1 Pa, free field"
+   },
+   "expected": 1.0,
+   "obtained": 1.003,
+   "mode": "abs",
+   "tolerance": 0.05,
+   "tolerance_text": "±5 % or ±0.05 acum, the larger (the tolerance of DIN 45692 clause 6 as MoSQITo applies it)",
+   "unit": "acum",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "DIN 45692 test signals",
+   "case": {
+    "pt": "Ruído de banda estreita, 1170 Hz",
+    "en": "Narrow-band noise, 1170 Hz"
+   },
+   "source": "DIN 45692:2009, clause 6 (test signals and expected sharpness), as listed in MoSQITo's validation (Apache-2.0)",
+   "signal": {
+    "pt": "Arquivo narrowband_1170.wav: ruído de banda estreita (uma banda crítica) centrado em 1170 Hz, 5 s, fundo de escala = 1 Pa, campo livre",
+    "en": "File narrowband_1170.wav: narrow-band noise (one critical band) centred at 1170 Hz, 5 s, full scale = 1 Pa, free field"
+   },
+   "expected": 1.13,
+   "obtained": 1.122,
+   "mode": "abs",
+   "tolerance": 0.056499999999999995,
+   "tolerance_text": "±5 % or ±0.05 acum, the larger (the tolerance of DIN 45692 clause 6 as MoSQITo applies it)",
+   "unit": "acum",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "DIN 45692 test signals",
+   "case": {
+    "pt": "Ruído de banda estreita, 1370 Hz",
+    "en": "Narrow-band noise, 1370 Hz"
+   },
+   "source": "DIN 45692:2009, clause 6 (test signals and expected sharpness), as listed in MoSQITo's validation (Apache-2.0)",
+   "signal": {
+    "pt": "Arquivo narrowband_1370.wav: ruído de banda estreita (uma banda crítica) centrado em 1370 Hz, 5 s, fundo de escala = 1 Pa, campo livre",
+    "en": "File narrowband_1370.wav: narrow-band noise (one critical band) centred at 1370 Hz, 5 s, full scale = 1 Pa, free field"
+   },
+   "expected": 1.26,
+   "obtained": 1.247,
+   "mode": "abs",
+   "tolerance": 0.063,
+   "tolerance_text": "±5 % or ±0.05 acum, the larger (the tolerance of DIN 45692 clause 6 as MoSQITo applies it)",
+   "unit": "acum",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "DIN 45692 test signals",
+   "case": {
+    "pt": "Ruído de banda estreita, 1600 Hz",
+    "en": "Narrow-band noise, 1600 Hz"
+   },
+   "source": "DIN 45692:2009, clause 6 (test signals and expected sharpness), as listed in MoSQITo's validation (Apache-2.0)",
+   "signal": {
+    "pt": "Arquivo narrowband_1600.wav: ruído de banda estreita (uma banda crítica) centrado em 1600 Hz, 5 s, fundo de escala = 1 Pa, campo livre",
+    "en": "File narrowband_1600.wav: narrow-band noise (one critical band) centred at 1600 Hz, 5 s, full scale = 1 Pa, free field"
+   },
+   "expected": 1.35,
+   "obtained": 1.348,
+   "mode": "abs",
+   "tolerance": 0.0675,
+   "tolerance_text": "±5 % or ±0.05 acum, the larger (the tolerance of DIN 45692 clause 6 as MoSQITo applies it)",
+   "unit": "acum",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "DIN 45692 test signals",
+   "case": {
+    "pt": "Ruído de banda estreita, 1850 Hz",
+    "en": "Narrow-band noise, 1850 Hz"
+   },
+   "source": "DIN 45692:2009, clause 6 (test signals and expected sharpness), as listed in MoSQITo's validation (Apache-2.0)",
+   "signal": {
+    "pt": "Arquivo narrowband_1850.wav: ruído de banda estreita (uma banda crítica) centrado em 1850 Hz, 5 s, fundo de escala = 1 Pa, campo livre",
+    "en": "File narrowband_1850.wav: narrow-band noise (one critical band) centred at 1850 Hz, 5 s, full scale = 1 Pa, free field"
+   },
+   "expected": 1.49,
+   "obtained": 1.469,
+   "mode": "abs",
+   "tolerance": 0.0745,
+   "tolerance_text": "±5 % or ±0.05 acum, the larger (the tolerance of DIN 45692 clause 6 as MoSQITo applies it)",
+   "unit": "acum",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "DIN 45692 test signals",
+   "case": {
+    "pt": "Ruído de banda estreita, 2150 Hz",
+    "en": "Narrow-band noise, 2150 Hz"
+   },
+   "source": "DIN 45692:2009, clause 6 (test signals and expected sharpness), as listed in MoSQITo's validation (Apache-2.0)",
+   "signal": {
+    "pt": "Arquivo narrowband_2150.wav: ruído de banda estreita (uma banda crítica) centrado em 2150 Hz, 5 s, fundo de escala = 1 Pa, campo livre",
+    "en": "File narrowband_2150.wav: narrow-band noise (one critical band) centred at 2150 Hz, 5 s, full scale = 1 Pa, free field"
+   },
+   "expected": 1.64,
+   "obtained": 1.623,
+   "mode": "abs",
+   "tolerance": 0.082,
+   "tolerance_text": "±5 % or ±0.05 acum, the larger (the tolerance of DIN 45692 clause 6 as MoSQITo applies it)",
+   "unit": "acum",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "DIN 45692 test signals",
+   "case": {
+    "pt": "Ruído de banda estreita, 2500 Hz",
+    "en": "Narrow-band noise, 2500 Hz"
+   },
+   "source": "DIN 45692:2009, clause 6 (test signals and expected sharpness), as listed in MoSQITo's validation (Apache-2.0)",
+   "signal": {
+    "pt": "Arquivo narrowband_2500.wav: ruído de banda estreita (uma banda crítica) centrado em 2500 Hz, 5 s, fundo de escala = 1 Pa, campo livre",
+    "en": "File narrowband_2500.wav: narrow-band noise (one critical band) centred at 2500 Hz, 5 s, full scale = 1 Pa, free field"
+   },
+   "expected": 1.78,
+   "obtained": 1.76,
+   "mode": "abs",
+   "tolerance": 0.08900000000000001,
+   "tolerance_text": "±5 % or ±0.05 acum, the larger (the tolerance of DIN 45692 clause 6 as MoSQITo applies it)",
+   "unit": "acum",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "DIN 45692 test signals",
+   "case": {
+    "pt": "Ruído de banda estreita, 2900 Hz",
+    "en": "Narrow-band noise, 2900 Hz"
+   },
+   "source": "DIN 45692:2009, clause 6 (test signals and expected sharpness), as listed in MoSQITo's validation (Apache-2.0)",
+   "signal": {
+    "pt": "Arquivo narrowband_2900.wav: ruído de banda estreita (uma banda crítica) centrado em 2900 Hz, 5 s, fundo de escala = 1 Pa, campo livre",
+    "en": "File narrowband_2900.wav: narrow-band noise (one critical band) centred at 2900 Hz, 5 s, full scale = 1 Pa, free field"
+   },
+   "expected": 2.06,
+   "obtained": 2.067,
+   "mode": "abs",
+   "tolerance": 0.10300000000000001,
+   "tolerance_text": "±5 % or ±0.05 acum, the larger (the tolerance of DIN 45692 clause 6 as MoSQITo applies it)",
+   "unit": "acum",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "DIN 45692 test signals",
+   "case": {
+    "pt": "Ruído de banda estreita, 3400 Hz",
+    "en": "Narrow-band noise, 3400 Hz"
+   },
+   "source": "DIN 45692:2009, clause 6 (test signals and expected sharpness), as listed in MoSQITo's validation (Apache-2.0)",
+   "signal": {
+    "pt": "Arquivo narrowband_3400.wav: ruído de banda estreita (uma banda crítica) centrado em 3400 Hz, 5 s, fundo de escala = 1 Pa, campo livre",
+    "en": "File narrowband_3400.wav: narrow-band noise (one critical band) centred at 3400 Hz, 5 s, full scale = 1 Pa, free field"
+   },
+   "expected": 2.4,
+   "obtained": 2.411,
+   "mode": "abs",
+   "tolerance": 0.12,
+   "tolerance_text": "±5 % or ±0.05 acum, the larger (the tolerance of DIN 45692 clause 6 as MoSQITo applies it)",
+   "unit": "acum",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "DIN 45692 test signals",
+   "case": {
+    "pt": "Ruído de banda estreita, 4000 Hz",
+    "en": "Narrow-band noise, 4000 Hz"
+   },
+   "source": "DIN 45692:2009, clause 6 (test signals and expected sharpness), as listed in MoSQITo's validation (Apache-2.0)",
+   "signal": {
+    "pt": "Arquivo narrowband_4000.wav: ruído de banda estreita (uma banda crítica) centrado em 4000 Hz, 5 s, fundo de escala = 1 Pa, campo livre",
+    "en": "File narrowband_4000.wav: narrow-band noise (one critical band) centred at 4000 Hz, 5 s, full scale = 1 Pa, free field"
+   },
+   "expected": 2.82,
+   "obtained": 2.785,
+   "mode": "abs",
+   "tolerance": 0.141,
+   "tolerance_text": "±5 % or ±0.05 acum, the larger (the tolerance of DIN 45692 clause 6 as MoSQITo applies it)",
+   "unit": "acum",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "DIN 45692 test signals",
+   "case": {
+    "pt": "Ruído de banda estreita, 4800 Hz",
+    "en": "Narrow-band noise, 4800 Hz"
+   },
+   "source": "DIN 45692:2009, clause 6 (test signals and expected sharpness), as listed in MoSQITo's validation (Apache-2.0)",
+   "signal": {
+    "pt": "Arquivo narrowband_4800.wav: ruído de banda estreita (uma banda crítica) centrado em 4800 Hz, 5 s, fundo de escala = 1 Pa, campo livre",
+    "en": "File narrowband_4800.wav: narrow-band noise (one critical band) centred at 4800 Hz, 5 s, full scale = 1 Pa, free field"
+   },
+   "expected": 3.48,
+   "obtained": 3.465,
+   "mode": "abs",
+   "tolerance": 0.17400000000000002,
+   "tolerance_text": "±5 % or ±0.05 acum, the larger (the tolerance of DIN 45692 clause 6 as MoSQITo applies it)",
+   "unit": "acum",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "DIN 45692 test signals",
+   "case": {
+    "pt": "Ruído de banda estreita, 5800 Hz",
+    "en": "Narrow-band noise, 5800 Hz"
+   },
+   "source": "DIN 45692:2009, clause 6 (test signals and expected sharpness), as listed in MoSQITo's validation (Apache-2.0)",
+   "signal": {
+    "pt": "Arquivo narrowband_5800.wav: ruído de banda estreita (uma banda crítica) centrado em 5800 Hz, 5 s, fundo de escala = 1 Pa, campo livre",
+    "en": "File narrowband_5800.wav: narrow-band noise (one critical band) centred at 5800 Hz, 5 s, full scale = 1 Pa, free field"
+   },
+   "expected": 4.43,
+   "obtained": 4.406,
+   "mode": "abs",
+   "tolerance": 0.2215,
+   "tolerance_text": "±5 % or ±0.05 acum, the larger (the tolerance of DIN 45692 clause 6 as MoSQITo applies it)",
+   "unit": "acum",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "DIN 45692 test signals",
+   "case": {
+    "pt": "Ruído de banda estreita, 7000 Hz",
+    "en": "Narrow-band noise, 7000 Hz"
+   },
+   "source": "DIN 45692:2009, clause 6 (test signals and expected sharpness), as listed in MoSQITo's validation (Apache-2.0)",
+   "signal": {
+    "pt": "Arquivo narrowband_7000.wav: ruído de banda estreita (uma banda crítica) centrado em 7000 Hz, 5 s, fundo de escala = 1 Pa, campo livre",
+    "en": "File narrowband_7000.wav: narrow-band noise (one critical band) centred at 7000 Hz, 5 s, full scale = 1 Pa, free field"
+   },
+   "expected": 5.52,
+   "obtained": 5.454,
+   "mode": "abs",
+   "tolerance": 0.27599999999999997,
+   "tolerance_text": "±5 % or ±0.05 acum, the larger (the tolerance of DIN 45692 clause 6 as MoSQITo applies it)",
+   "unit": "acum",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "DIN 45692 test signals",
+   "case": {
+    "pt": "Ruído de banda estreita, 8500 Hz",
+    "en": "Narrow-band noise, 8500 Hz"
+   },
+   "source": "DIN 45692:2009, clause 6 (test signals and expected sharpness), as listed in MoSQITo's validation (Apache-2.0)",
+   "signal": {
+    "pt": "Arquivo narrowband_8500.wav: ruído de banda estreita (uma banda crítica) centrado em 8500 Hz, 5 s, fundo de escala = 1 Pa, campo livre",
+    "en": "File narrowband_8500.wav: narrow-band noise (one critical band) centred at 8500 Hz, 5 s, full scale = 1 Pa, free field"
+   },
+   "expected": 6.81,
+   "obtained": 6.743,
+   "mode": "abs",
+   "tolerance": 0.3405,
+   "tolerance_text": "±5 % or ±0.05 acum, the larger (the tolerance of DIN 45692 clause 6 as MoSQITo applies it)",
+   "unit": "acum",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "DIN 45692 test signals",
+   "case": {
+    "pt": "Ruído de banda estreita, 10500 Hz",
+    "en": "Narrow-band noise, 10500 Hz"
+   },
+   "source": "DIN 45692:2009, clause 6 (test signals and expected sharpness), as listed in MoSQITo's validation (Apache-2.0)",
+   "signal": {
+    "pt": "Arquivo narrowband_10500.wav: ruído de banda estreita (uma banda crítica) centrado em 10500 Hz, 5 s, fundo de escala = 1 Pa, campo livre",
+    "en": "File narrowband_10500.wav: narrow-band noise (one critical band) centred at 10500 Hz, 5 s, full scale = 1 Pa, free field"
+   },
+   "expected": 8.55,
+   "obtained": 8.134,
+   "mode": "abs",
+   "tolerance": 0.42750000000000005,
+   "tolerance_text": "±5 % or ±0.05 acum, the larger (the tolerance of DIN 45692 clause 6 as MoSQITo applies it)",
+   "unit": "acum",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "DIN 45692 test signals",
+   "case": {
+    "pt": "Ruído de banda larga, 250 Hz",
+    "en": "Broad-band noise, 250 Hz"
+   },
+   "source": "DIN 45692:2009, clause 6 (test signals and expected sharpness), as listed in MoSQITo's validation (Apache-2.0)",
+   "signal": {
+    "pt": "Arquivo broadband_250.wav: ruído de banda larga com frequência de corte inferior de 250 Hz, 5 s, fundo de escala = 1 Pa, campo livre",
+    "en": "File broadband_250.wav: broad-band noise with a lower cut-off frequency of 250 Hz, 5 s, full scale = 1 Pa, free field"
+   },
+   "expected": 2.7,
+   "obtained": 2.646,
+   "mode": "abs",
+   "tolerance": 0.135,
+   "tolerance_text": "±5 % or ±0.05 acum, the larger (the tolerance of DIN 45692 clause 6 as MoSQITo applies it)",
+   "unit": "acum",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "DIN 45692 test signals",
+   "case": {
+    "pt": "Ruído de banda larga, 350 Hz",
+    "en": "Broad-band noise, 350 Hz"
+   },
+   "source": "DIN 45692:2009, clause 6 (test signals and expected sharpness), as listed in MoSQITo's validation (Apache-2.0)",
+   "signal": {
+    "pt": "Arquivo broadband_350.wav: ruído de banda larga com frequência de corte inferior de 350 Hz, 5 s, fundo de escala = 1 Pa, campo livre",
+    "en": "File broadband_350.wav: broad-band noise with a lower cut-off frequency of 350 Hz, 5 s, full scale = 1 Pa, free field"
+   },
+   "expected": 2.74,
+   "obtained": 2.697,
+   "mode": "abs",
+   "tolerance": 0.137,
+   "tolerance_text": "±5 % or ±0.05 acum, the larger (the tolerance of DIN 45692 clause 6 as MoSQITo applies it)",
+   "unit": "acum",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "DIN 45692 test signals",
+   "case": {
+    "pt": "Ruído de banda larga, 450 Hz",
+    "en": "Broad-band noise, 450 Hz"
+   },
+   "source": "DIN 45692:2009, clause 6 (test signals and expected sharpness), as listed in MoSQITo's validation (Apache-2.0)",
+   "signal": {
+    "pt": "Arquivo broadband_450.wav: ruído de banda larga com frequência de corte inferior de 450 Hz, 5 s, fundo de escala = 1 Pa, campo livre",
+    "en": "File broadband_450.wav: broad-band noise with a lower cut-off frequency of 450 Hz, 5 s, full scale = 1 Pa, free field"
+   },
+   "expected": 2.78,
+   "obtained": 2.749,
+   "mode": "abs",
+   "tolerance": 0.13899999999999998,
+   "tolerance_text": "±5 % or ±0.05 acum, the larger (the tolerance of DIN 45692 clause 6 as MoSQITo applies it)",
+   "unit": "acum",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "DIN 45692 test signals",
+   "case": {
+    "pt": "Ruído de banda larga, 570 Hz",
+    "en": "Broad-band noise, 570 Hz"
+   },
+   "source": "DIN 45692:2009, clause 6 (test signals and expected sharpness), as listed in MoSQITo's validation (Apache-2.0)",
+   "signal": {
+    "pt": "Arquivo broadband_570.wav: ruído de banda larga com frequência de corte inferior de 570 Hz, 5 s, fundo de escala = 1 Pa, campo livre",
+    "en": "File broadband_570.wav: broad-band noise with a lower cut-off frequency of 570 Hz, 5 s, full scale = 1 Pa, free field"
+   },
+   "expected": 2.85,
+   "obtained": 2.811,
+   "mode": "abs",
+   "tolerance": 0.14250000000000002,
+   "tolerance_text": "±5 % or ±0.05 acum, the larger (the tolerance of DIN 45692 clause 6 as MoSQITo applies it)",
+   "unit": "acum",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "DIN 45692 test signals",
+   "case": {
+    "pt": "Ruído de banda larga, 700 Hz",
+    "en": "Broad-band noise, 700 Hz"
+   },
+   "source": "DIN 45692:2009, clause 6 (test signals and expected sharpness), as listed in MoSQITo's validation (Apache-2.0)",
+   "signal": {
+    "pt": "Arquivo broadband_700.wav: ruído de banda larga com frequência de corte inferior de 700 Hz, 5 s, fundo de escala = 1 Pa, campo livre",
+    "en": "File broadband_700.wav: broad-band noise with a lower cut-off frequency of 700 Hz, 5 s, full scale = 1 Pa, free field"
+   },
+   "expected": 2.91,
+   "obtained": 2.878,
+   "mode": "abs",
+   "tolerance": 0.14550000000000002,
+   "tolerance_text": "±5 % or ±0.05 acum, the larger (the tolerance of DIN 45692 clause 6 as MoSQITo applies it)",
+   "unit": "acum",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "DIN 45692 test signals",
+   "case": {
+    "pt": "Ruído de banda larga, 840 Hz",
+    "en": "Broad-band noise, 840 Hz"
+   },
+   "source": "DIN 45692:2009, clause 6 (test signals and expected sharpness), as listed in MoSQITo's validation (Apache-2.0)",
+   "signal": {
+    "pt": "Arquivo broadband_840.wav: ruído de banda larga com frequência de corte inferior de 840 Hz, 5 s, fundo de escala = 1 Pa, campo livre",
+    "en": "File broadband_840.wav: broad-band noise with a lower cut-off frequency of 840 Hz, 5 s, full scale = 1 Pa, free field"
+   },
+   "expected": 2.96,
+   "obtained": 2.944,
+   "mode": "abs",
+   "tolerance": 0.148,
+   "tolerance_text": "±5 % or ±0.05 acum, the larger (the tolerance of DIN 45692 clause 6 as MoSQITo applies it)",
+   "unit": "acum",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "DIN 45692 test signals",
+   "case": {
+    "pt": "Ruído de banda larga, 1000 Hz",
+    "en": "Broad-band noise, 1000 Hz"
+   },
+   "source": "DIN 45692:2009, clause 6 (test signals and expected sharpness), as listed in MoSQITo's validation (Apache-2.0)",
+   "signal": {
+    "pt": "Arquivo broadband_1000.wav: ruído de banda larga com frequência de corte inferior de 1000 Hz, 5 s, fundo de escala = 1 Pa, campo livre",
+    "en": "File broadband_1000.wav: broad-band noise with a lower cut-off frequency of 1000 Hz, 5 s, full scale = 1 Pa, free field"
+   },
+   "expected": 3.05,
+   "obtained": 3.026,
+   "mode": "abs",
+   "tolerance": 0.1525,
+   "tolerance_text": "±5 % or ±0.05 acum, the larger (the tolerance of DIN 45692 clause 6 as MoSQITo applies it)",
+   "unit": "acum",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "DIN 45692 test signals",
+   "case": {
+    "pt": "Ruído de banda larga, 1170 Hz",
+    "en": "Broad-band noise, 1170 Hz"
+   },
+   "source": "DIN 45692:2009, clause 6 (test signals and expected sharpness), as listed in MoSQITo's validation (Apache-2.0)",
+   "signal": {
+    "pt": "Arquivo broadband_1170.wav: ruído de banda larga com frequência de corte inferior de 1170 Hz, 5 s, fundo de escala = 1 Pa, campo livre",
+    "en": "File broadband_1170.wav: broad-band noise with a lower cut-off frequency of 1170 Hz, 5 s, full scale = 1 Pa, free field"
+   },
+   "expected": 3.12,
+   "obtained": 3.106,
+   "mode": "abs",
+   "tolerance": 0.15600000000000003,
+   "tolerance_text": "±5 % or ±0.05 acum, the larger (the tolerance of DIN 45692 clause 6 as MoSQITo applies it)",
+   "unit": "acum",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "DIN 45692 test signals",
+   "case": {
+    "pt": "Ruído de banda larga, 1370 Hz",
+    "en": "Broad-band noise, 1370 Hz"
+   },
+   "source": "DIN 45692:2009, clause 6 (test signals and expected sharpness), as listed in MoSQITo's validation (Apache-2.0)",
+   "signal": {
+    "pt": "Arquivo broadband_1370.wav: ruído de banda larga com frequência de corte inferior de 1370 Hz, 5 s, fundo de escala = 1 Pa, campo livre",
+    "en": "File broadband_1370.wav: broad-band noise with a lower cut-off frequency of 1370 Hz, 5 s, full scale = 1 Pa, free field"
+   },
+   "expected": 3.2,
+   "obtained": 3.181,
+   "mode": "abs",
+   "tolerance": 0.16000000000000003,
+   "tolerance_text": "±5 % or ±0.05 acum, the larger (the tolerance of DIN 45692 clause 6 as MoSQITo applies it)",
+   "unit": "acum",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "DIN 45692 test signals",
+   "case": {
+    "pt": "Ruído de banda larga, 1600 Hz",
+    "en": "Broad-band noise, 1600 Hz"
+   },
+   "source": "DIN 45692:2009, clause 6 (test signals and expected sharpness), as listed in MoSQITo's validation (Apache-2.0)",
+   "signal": {
+    "pt": "Arquivo broadband_1600.wav: ruído de banda larga com frequência de corte inferior de 1600 Hz, 5 s, fundo de escala = 1 Pa, campo livre",
+    "en": "File broadband_1600.wav: broad-band noise with a lower cut-off frequency of 1600 Hz, 5 s, full scale = 1 Pa, free field"
+   },
+   "expected": 3.3,
+   "obtained": 3.282,
+   "mode": "abs",
+   "tolerance": 0.165,
+   "tolerance_text": "±5 % or ±0.05 acum, the larger (the tolerance of DIN 45692 clause 6 as MoSQITo applies it)",
+   "unit": "acum",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "DIN 45692 test signals",
+   "case": {
+    "pt": "Ruído de banda larga, 1850 Hz",
+    "en": "Broad-band noise, 1850 Hz"
+   },
+   "source": "DIN 45692:2009, clause 6 (test signals and expected sharpness), as listed in MoSQITo's validation (Apache-2.0)",
+   "signal": {
+    "pt": "Arquivo broadband_1850.wav: ruído de banda larga com frequência de corte inferior de 1850 Hz, 5 s, fundo de escala = 1 Pa, campo livre",
+    "en": "File broadband_1850.wav: broad-band noise with a lower cut-off frequency of 1850 Hz, 5 s, full scale = 1 Pa, free field"
+   },
+   "expected": 3.42,
+   "obtained": 3.405,
+   "mode": "abs",
+   "tolerance": 0.171,
+   "tolerance_text": "±5 % or ±0.05 acum, the larger (the tolerance of DIN 45692 clause 6 as MoSQITo applies it)",
+   "unit": "acum",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "DIN 45692 test signals",
+   "case": {
+    "pt": "Ruído de banda larga, 2150 Hz",
+    "en": "Broad-band noise, 2150 Hz"
+   },
+   "source": "DIN 45692:2009, clause 6 (test signals and expected sharpness), as listed in MoSQITo's validation (Apache-2.0)",
+   "signal": {
+    "pt": "Arquivo broadband_2150.wav: ruído de banda larga com frequência de corte inferior de 2150 Hz, 5 s, fundo de escala = 1 Pa, campo livre",
+    "en": "File broadband_2150.wav: broad-band noise with a lower cut-off frequency of 2150 Hz, 5 s, full scale = 1 Pa, free field"
+   },
+   "expected": 3.53,
+   "obtained": 3.523,
+   "mode": "abs",
+   "tolerance": 0.1765,
+   "tolerance_text": "±5 % or ±0.05 acum, the larger (the tolerance of DIN 45692 clause 6 as MoSQITo applies it)",
+   "unit": "acum",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "DIN 45692 test signals",
+   "case": {
+    "pt": "Ruído de banda larga, 2500 Hz",
+    "en": "Broad-band noise, 2500 Hz"
+   },
+   "source": "DIN 45692:2009, clause 6 (test signals and expected sharpness), as listed in MoSQITo's validation (Apache-2.0)",
+   "signal": {
+    "pt": "Arquivo broadband_2500.wav: ruído de banda larga com frequência de corte inferior de 2500 Hz, 5 s, fundo de escala = 1 Pa, campo livre",
+    "en": "File broadband_2500.wav: broad-band noise with a lower cut-off frequency of 2500 Hz, 5 s, full scale = 1 Pa, free field"
+   },
+   "expected": 3.69,
+   "obtained": 3.687,
+   "mode": "abs",
+   "tolerance": 0.1845,
+   "tolerance_text": "±5 % or ±0.05 acum, the larger (the tolerance of DIN 45692 clause 6 as MoSQITo applies it)",
+   "unit": "acum",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "DIN 45692 test signals",
+   "case": {
+    "pt": "Ruído de banda larga, 2900 Hz",
+    "en": "Broad-band noise, 2900 Hz"
+   },
+   "source": "DIN 45692:2009, clause 6 (test signals and expected sharpness), as listed in MoSQITo's validation (Apache-2.0)",
+   "signal": {
+    "pt": "Arquivo broadband_2900.wav: ruído de banda larga com frequência de corte inferior de 2900 Hz, 5 s, fundo de escala = 1 Pa, campo livre",
+    "en": "File broadband_2900.wav: broad-band noise with a lower cut-off frequency of 2900 Hz, 5 s, full scale = 1 Pa, free field"
+   },
+   "expected": 3.89,
+   "obtained": 3.884,
+   "mode": "abs",
+   "tolerance": 0.1945,
+   "tolerance_text": "±5 % or ±0.05 acum, the larger (the tolerance of DIN 45692 clause 6 as MoSQITo applies it)",
+   "unit": "acum",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "DIN 45692 test signals",
+   "case": {
+    "pt": "Ruído de banda larga, 3400 Hz",
+    "en": "Broad-band noise, 3400 Hz"
+   },
+   "source": "DIN 45692:2009, clause 6 (test signals and expected sharpness), as listed in MoSQITo's validation (Apache-2.0)",
+   "signal": {
+    "pt": "Arquivo broadband_3400.wav: ruído de banda larga com frequência de corte inferior de 3400 Hz, 5 s, fundo de escala = 1 Pa, campo livre",
+    "en": "File broadband_3400.wav: broad-band noise with a lower cut-off frequency of 3400 Hz, 5 s, full scale = 1 Pa, free field"
+   },
+   "expected": 4.12,
+   "obtained": 4.107,
+   "mode": "abs",
+   "tolerance": 0.20600000000000002,
+   "tolerance_text": "±5 % or ±0.05 acum, the larger (the tolerance of DIN 45692 clause 6 as MoSQITo applies it)",
+   "unit": "acum",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "DIN 45692 test signals",
+   "case": {
+    "pt": "Ruído de banda larga, 4000 Hz",
+    "en": "Broad-band noise, 4000 Hz"
+   },
+   "source": "DIN 45692:2009, clause 6 (test signals and expected sharpness), as listed in MoSQITo's validation (Apache-2.0)",
+   "signal": {
+    "pt": "Arquivo broadband_4000.wav: ruído de banda larga com frequência de corte inferior de 4000 Hz, 5 s, fundo de escala = 1 Pa, campo livre",
+    "en": "File broadband_4000.wav: broad-band noise with a lower cut-off frequency of 4000 Hz, 5 s, full scale = 1 Pa, free field"
+   },
+   "expected": 4.49,
+   "obtained": 4.466,
+   "mode": "abs",
+   "tolerance": 0.22450000000000003,
+   "tolerance_text": "±5 % or ±0.05 acum, the larger (the tolerance of DIN 45692 clause 6 as MoSQITo applies it)",
+   "unit": "acum",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "DIN 45692 test signals",
+   "case": {
+    "pt": "Ruído de banda larga, 4800 Hz",
+    "en": "Broad-band noise, 4800 Hz"
+   },
+   "source": "DIN 45692:2009, clause 6 (test signals and expected sharpness), as listed in MoSQITo's validation (Apache-2.0)",
+   "signal": {
+    "pt": "Arquivo broadband_4800.wav: ruído de banda larga com frequência de corte inferior de 4800 Hz, 5 s, fundo de escala = 1 Pa, campo livre",
+    "en": "File broadband_4800.wav: broad-band noise with a lower cut-off frequency of 4800 Hz, 5 s, full scale = 1 Pa, free field"
+   },
+   "expected": 5.04,
+   "obtained": 4.995,
+   "mode": "abs",
+   "tolerance": 0.252,
+   "tolerance_text": "±5 % or ±0.05 acum, the larger (the tolerance of DIN 45692 clause 6 as MoSQITo applies it)",
+   "unit": "acum",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "DIN 45692 test signals",
+   "case": {
+    "pt": "Ruído de banda larga, 5800 Hz",
+    "en": "Broad-band noise, 5800 Hz"
+   },
+   "source": "DIN 45692:2009, clause 6 (test signals and expected sharpness), as listed in MoSQITo's validation (Apache-2.0)",
+   "signal": {
+    "pt": "Arquivo broadband_5800.wav: ruído de banda larga com frequência de corte inferior de 5800 Hz, 5 s, fundo de escala = 1 Pa, campo livre",
+    "en": "File broadband_5800.wav: broad-band noise with a lower cut-off frequency of 5800 Hz, 5 s, full scale = 1 Pa, free field"
+   },
+   "expected": 5.69,
+   "obtained": 5.632,
+   "mode": "abs",
+   "tolerance": 0.28450000000000003,
+   "tolerance_text": "±5 % or ±0.05 acum, the larger (the tolerance of DIN 45692 clause 6 as MoSQITo applies it)",
+   "unit": "acum",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "DIN 45692 test signals",
+   "case": {
+    "pt": "Ruído de banda larga, 7000 Hz",
+    "en": "Broad-band noise, 7000 Hz"
+   },
+   "source": "DIN 45692:2009, clause 6 (test signals and expected sharpness), as listed in MoSQITo's validation (Apache-2.0)",
+   "signal": {
+    "pt": "Arquivo broadband_7000.wav: ruído de banda larga com frequência de corte inferior de 7000 Hz, 5 s, fundo de escala = 1 Pa, campo livre",
+    "en": "File broadband_7000.wav: broad-band noise with a lower cut-off frequency of 7000 Hz, 5 s, full scale = 1 Pa, free field"
+   },
+   "expected": 6.47,
+   "obtained": 6.402,
+   "mode": "abs",
+   "tolerance": 0.3235,
+   "tolerance_text": "±5 % or ±0.05 acum, the larger (the tolerance of DIN 45692 clause 6 as MoSQITo applies it)",
+   "unit": "acum",
+   "pass": true,
+   "source_checked": false
+  },
+  {
+   "group": "DIN 45692 test signals",
+   "case": {
+    "pt": "Ruído de banda larga, 8500 Hz",
+    "en": "Broad-band noise, 8500 Hz"
+   },
+   "source": "DIN 45692:2009, clause 6 (test signals and expected sharpness), as listed in MoSQITo's validation (Apache-2.0)",
+   "signal": {
+    "pt": "Arquivo broadband_8500.wav: ruído de banda larga com frequência de corte inferior de 8500 Hz, 5 s, fundo de escala = 1 Pa, campo livre",
+    "en": "File broadband_8500.wav: broad-band noise with a lower cut-off frequency of 8500 Hz, 5 s, full scale = 1 Pa, free field"
+   },
+   "expected": 7.46,
+   "obtained": 7.454,
+   "mode": "abs",
+   "tolerance": 0.373,
+   "tolerance_text": "±5 % or ±0.05 acum, the larger (the tolerance of DIN 45692 clause 6 as MoSQITo applies it)",
+   "unit": "acum",
+   "pass": true,
+   "source_checked": false
   }
  ]
 }

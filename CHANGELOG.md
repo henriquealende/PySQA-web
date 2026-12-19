@@ -10,6 +10,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **Validation with the DIN 45692 sharpness test signals** (#162): the 21 narrow-band and 20 broad-band noises of DIN 45692
+  clause 6 (files from MoSQITo's validation, downloaded at test time) against their expected sharpness, with the tolerance
+  ±5 % or ±0.05 acum; all 41 pass (largest deviations: 250 Hz narrow band +0.034 acum, 10.5 kHz narrow band −4.9 %). The
+  expected values are the ones MoSQITo lists and are marked as not yet checked against the text of the standard.
 - **Validation with the official ISO 532-1 files** (#162): the validation suite runs the 20 test signals of ISO 532-1 Annex B.4
   (synthetic) and B.5 (technical sounds: propeller aircraft, vehicle interior, hair dryer, jackhammer...) against the result
   workbooks of the standard: the N(t) curve with the workbooks' ±5 % / ±10 % test, Nmax and N5. The files are downloaded

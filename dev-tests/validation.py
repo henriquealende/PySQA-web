@@ -779,6 +779,36 @@ for annex, book_name in BOOKS:
                  note=("Como na planilha da norma, o N5 não conta o silêncio do início (100 ms) e do fim (500 ms): o app detecta o silêncio digital nas pontas do arquivo.",
                        "As in the standard's workbook, N5 leaves out the silence at the start (100 ms) and at the end (500 ms): the app detects the digital silence at the ends of the file."))
 
+# ── DIN 45692 sharpness test signals ──────────────────────────────────────────
+# The narrow-band and broad-band noises of DIN 45692:2009 clause 6 (files from MoSQITo's validation folder, downloaded by
+# external_files.py). The expected values are the ones MoSQITo's validation script lists for them, citing the standard's clause 6;
+# they are not yet checked against the text of the standard here, so every case is marked source_checked: false.
+G = "DIN 45692 test signals"
+from external_files import DIN45692_SHA256, din45692   # noqa: E402
+
+DIN_FULL_SCALE_PA = 1.0   # the files are read with a calibration of 1 Pa at full scale (MoSQITo: wav_calib=1)
+DIN_EXPECTED = {           # centre frequency (Hz) -> sharpness (acum)
+    "narrowband": {250: 0.38, 350: 0.49, 450: 0.60, 570: 0.71, 700: 0.82, 840: 0.93, 1000: 1.00, 1170: 1.13, 1370: 1.26, 1600: 1.35,
+                   1850: 1.49, 2150: 1.64, 2500: 1.78, 2900: 2.06, 3400: 2.40, 4000: 2.82, 4800: 3.48, 5800: 4.43, 7000: 5.52,
+                   8500: 6.81, 10500: 8.55},
+    "broadband": {250: 2.70, 350: 2.74, 450: 2.78, 570: 2.85, 700: 2.91, 840: 2.96, 1000: 3.05, 1170: 3.12, 1370: 3.20, 1600: 3.30,
+                  1850: 3.42, 2150: 3.53, 2500: 3.69, 2900: 3.89, 3400: 4.12, 4000: 4.49, 4800: 5.04, 5800: 5.69, 7000: 6.47, 8500: 7.46},
+}
+DIN_NAMES = {"narrowband": ("Ruído de banda estreita", "Narrow-band noise"), "broadband": ("Ruído de banda larga", "Broad-band noise")}
+DIN_SIGNALS = {"narrowband": ("ruído de banda estreita (uma banda crítica) centrado em {f} Hz", "narrow-band noise (one critical band) centred at {f} Hz"),
+               "broadband": ("ruído de banda larga com frequência de corte inferior de {f} Hz", "broad-band noise with a lower cut-off frequency of {f} Hz")}
+for kind, table in DIN_EXPECTED.items():
+    for f_hz, s_ref in table.items():
+        fname = next(k for k in DIN45692_SHA256 if k.lower() == f"{kind}_{f_hz}.wav")
+        x, fs_ = sf.read(str(din45692(fname)), dtype="float64")
+        tol = max(0.05 * s_ref, 0.05)
+        sig = (f"Arquivo {fname}: {DIN_SIGNALS[kind][0].format(f=f_hz)}, 5 s, fundo de escala = 1 Pa, campo livre",
+               f"File {fname}: {DIN_SIGNALS[kind][1].format(f=f_hz)}, 5 s, full scale = 1 Pa, free field")
+        case(G, (f"{DIN_NAMES[kind][0]}, {f_hz} Hz", f"{DIN_NAMES[kind][1]}, {f_hz} Hz"),
+             "DIN 45692:2009, clause 6 (test signals and expected sharpness), as listed in MoSQITo's validation (Apache-2.0)",
+             sig, s_ref, metric("sharpness_din", x * DIN_FULL_SCALE_PA, fs_), tol, "acum",
+             "±5 % or ±0.05 acum, the larger (the tolerance of DIN 45692 clause 6 as MoSQITo applies it)", source_checked=False)
+
 # ── Output ────────────────────────────────────────────────────────────────────
 n_pass = sum(c["pass"] for c in CASES)
 doc = {
