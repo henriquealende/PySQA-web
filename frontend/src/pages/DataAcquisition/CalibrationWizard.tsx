@@ -7,6 +7,7 @@ import type { MicCalibration } from '../../api/micCalibration'
 import { RECORDER_WORKLET_URL } from './worklet'
 import { useDialog } from '../../hooks/useDialog'
 import { useT } from '../../i18n'
+import { channelKeys } from '../../utils/multichannel'
 
 const P0 = 20e-6
 const MEASURE_S = 5
@@ -25,13 +26,18 @@ interface Result { m: ToneMeasurement; calibrationPa: number; warnings: { text: 
  * (for example 94 dB SPL), which gives the pressure a full-scale signal stands for. Or type the
  * sensitivity from the microphone's data sheet.
  *
- * The microphone is opened by this dialog only, so it opens when the page is idle.
+ * The dialog opens the microphone itself when the page is idle; while the page monitors, it is given that open stream
+ * (`stream`) and listens to it without closing it (#148). `channel` of `channelCount` is the one measured; its
+ * calibration is kept under `deviceKeys` (the page passes the channel's keys).
  */
-export default function CalibrationWizard({ deviceId, deviceKeys, deviceLabel, sampleRate, onClose, onSaved }: {
+export default function CalibrationWizard({ deviceId, deviceKeys, deviceLabel, sampleRate, channel = 0, channelCount = 1, stream: shared = null, onClose, onSaved }: {
   deviceId: string
   deviceKeys: string[]
   deviceLabel: string
   sampleRate: number
+  channel?: number
+  channelCount?: number
+  stream?: MediaStream | null
   onClose: () => void
   onSaved: (c: MicCalibration) => void
 }) {
@@ -50,7 +56,7 @@ export default function CalibrationWizard({ deviceId, deviceKeys, deviceLabel, s
   // Read by the audio callbacks, which were created before the latest render
   const params = useRef({ level, freq })
   params.current = { level, freq }
-  const rig = useRef<{ stream: MediaStream; ctx: AudioContext; node: AudioWorkletNode } | null>(null)
+  const rig = useRef<{ stream: MediaStream; ctx: AudioContext; node: AudioWorkletNode; own: boolean } | null>(null)
   const chunks = useRef<Float32Array[]>([])
   const measuring = useRef(false)
   // Once the browser lets us read the microphone's real name, the calibration is also kept under it
@@ -62,7 +68,7 @@ export default function CalibrationWizard({ deviceId, deviceKeys, deviceLabel, s
     if (!r) return
     rig.current = null
     try { r.node.port.onmessage = null; r.node.disconnect() } catch { /* already gone */ }
-    r.stream.getTracks().forEach((t) => t.stop())
+    if (r.own) r.stream.getTracks().forEach((t) => t.stop())      // a stream lent by the page stays open
     void r.ctx.close()
   }
   useEffect(() => closeRig, [])          // closing the dialog closes the microphone
@@ -98,18 +104,23 @@ export default function CalibrationWizard({ deviceId, deviceKeys, deviceLabel, s
     try {
       const audio: MediaTrackConstraints = {
         deviceId: deviceId && deviceId !== 'default' ? { ideal: deviceId } : undefined,
+        channelCount: channelCount > 1 ? { ideal: channelCount } : undefined,
         echoCancellation: false, noiseSuppression: false, autoGainControl: false,      // a calibration needs the sound untouched
       }
       let stream: MediaStream
-      try { stream = await navigator.mediaDevices.getUserMedia({ audio }) }
-      catch (e: any) {
-        if (e?.name === 'NotAllowedError') throw e
-        stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      const own = !(shared && shared.active)
+      if (!own) stream = shared!
+      else {
+        try { stream = await navigator.mediaDevices.getUserMedia({ audio }) }
+        catch (e: any) {
+          if (e?.name === 'NotAllowedError') throw e
+          stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+        }
       }
       try {
         const inputs = (await navigator.mediaDevices.enumerateDevices())
           .filter((d) => d.kind === 'audioinput').map((d) => ({ deviceId: d.deviceId, label: d.label }))
-        keys.current = Array.from(new Set([...keys.current, ...keysOf(inputs, deviceId)]))
+        keys.current = Array.from(new Set([...keys.current, ...channelKeys(keysOf(inputs, deviceId), channel)]))
         label.current = inputs.find((d) => d.deviceId === deviceId)?.label || label.current
       } catch { /* the names stay as they were */ }
       const ctx = new AudioContext({ sampleRate })
@@ -118,7 +129,13 @@ export default function CalibrationWizard({ deviceId, deviceKeys, deviceLabel, s
       const node = new AudioWorkletNode(ctx, 'recorder-processor', {
         processorOptions: { preRollSec: 0.1 }, channelCount: 1, channelCountMode: 'explicit',
       })
-      ctx.createMediaStreamSource(stream).connect(node)
+      const src = ctx.createMediaStreamSource(stream)
+      if (channelCount > 1) {
+        // the channel measured, alone (#148)
+        const split = ctx.createChannelSplitter(channelCount)
+        src.connect(split)
+        split.connect(node, Math.min(channel, channelCount - 1))
+      } else src.connect(node)
       node.port.onmessage = (e) => {
         const m = e.data
         if (m.type === 'level') {
@@ -130,7 +147,7 @@ export default function CalibrationWizard({ deviceId, deviceKeys, deviceLabel, s
           finish(ctx.sampleRate)
         }
       }
-      rig.current = { stream, ctx, node }
+      rig.current = { stream, ctx, node, own }
       setPhase('listening')
     } catch (e: any) {
       closeRig()
@@ -191,7 +208,8 @@ export default function CalibrationWizard({ deviceId, deviceKeys, deviceLabel, s
         </div>
 
         <div className="p-4 flex flex-col gap-3 text-xs">
-          <p className="text-muted">{t('cal.wizard.microphone')} <span className="text-fg">{deviceLabel}</span></p>
+          <p className="text-muted">{t('cal.wizard.microphone')} <span className="text-fg">{deviceLabel}</span>
+            {channelCount > 1 && <span className="text-fg"> · {t('cal.wizard.channel', { n: channel + 1 })}</span>}</p>
 
           <div className="flex gap-1 p-0.5 bg-panel rounded border border-border">
             {([['calibrator', t('cal.wizard.tabCalibrator')], ['manual', t('cal.wizard.tabManual')]] as const).map(([k, label]) => (

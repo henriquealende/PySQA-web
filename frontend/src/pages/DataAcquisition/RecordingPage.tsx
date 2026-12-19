@@ -35,6 +35,8 @@ import { logEvent } from '../../store/useEventLog'
 import { messageOf } from '../../api/errors'
 import { usePrefs, useTheme } from '../../store/usePrefs'
 import { themeColor } from '../../utils/chartTheme'
+import { averageTakes, bakeCalibration, channelKeys, encodeWav, joinChunks, MAX_REC_CHANNELS, uncalibratedChannels, workletChannels } from '../../utils/multichannel'
+import type { ChannelMode } from '../../utils/multichannel'
 
 /** canvas colours are written for the dark theme; read at every draw so a theme switch shows on the next frame (#56) */
 const cc = (c: string) => themeColor(c, usePrefs.getState().resolved)
@@ -46,37 +48,12 @@ interface Recording  {
   id: string; name: string; blob: Blob; durationSec: number; url: string
   bitDepth: number; sr: number; device: string; capturedAt: string; mode: string
   calibrationPa?: number | null      // Pa at full scale, when the microphone was calibrated
+  channels?: number                  // channels of the file (absent: 1)
 }
 type CaptureMode = 'immediate' | 'triggered'
 type DurMode     = 'free' | 'fixed'
 type TrigEdge    = 'rising' | 'falling'
 type RecState    = 'idle' | 'armed' | 'waiting' | 'recording' | 'reviewing' | 'busy'
-
-// ── WAV encoders ──────────────────────────────────────────────────────────────
-
-function encodeWAV16(pcm: Float32Array, sr: number): ArrayBuffer {
-  const dataLen = pcm.length * 2
-  const buf = new ArrayBuffer(44 + dataLen); const view = new DataView(buf)
-  const str = (off: number, s: string) => { for (let i = 0; i < s.length; i++) view.setUint8(off+i, s.charCodeAt(i)) }
-  str(0,'RIFF'); view.setUint32(4,36+dataLen,true); str(8,'WAVE'); str(12,'fmt ')
-  view.setUint32(16,16,true); view.setUint16(20,1,true); view.setUint16(22,1,true)
-  view.setUint32(24,sr,true); view.setUint32(28,sr*2,true); view.setUint16(32,2,true); view.setUint16(34,16,true)
-  str(36,'data'); view.setUint32(40,dataLen,true)
-  let off=44; for (let i=0;i<pcm.length;i++){const s=Math.max(-1,Math.min(1,pcm[i]));view.setInt16(off,s<0?s*0x8000:s*0x7FFF,true);off+=2}
-  return buf
-}
-
-function encodeWAV32(pcm: Float32Array, sr: number): ArrayBuffer {
-  const dataLen = pcm.length * 4
-  const buf = new ArrayBuffer(44 + dataLen); const view = new DataView(buf)
-  const str = (off: number, s: string) => { for (let i = 0; i < s.length; i++) view.setUint8(off+i, s.charCodeAt(i)) }
-  str(0,'RIFF'); view.setUint32(4,36+dataLen,true); str(8,'WAVE'); str(12,'fmt ')
-  view.setUint32(16,16,true); view.setUint16(20,3,true); view.setUint16(22,1,true)
-  view.setUint32(24,sr,true); view.setUint32(28,sr*4,true); view.setUint16(32,4,true); view.setUint16(34,32,true)
-  str(36,'data'); view.setUint32(40,dataLen,true)
-  let off=44; for (let i=0;i<pcm.length;i++){view.setFloat32(off,pcm[i],true);off+=4}
-  return buf
-}
 
 // ── Utility ───────────────────────────────────────────────────────────────────
 
@@ -661,6 +638,39 @@ function StaticSpectrum({ pcm, sampleRate }: { pcm: Float32Array; sampleRate: nu
 
 // ── Badges ────────────────────────────────────────────────────────────────────
 
+/** One peak bar per channel (#148), from the worklet's level reports; red at full scale. */
+function ChannelMeters({ n }: { n: number }) {
+  const t = useT()
+  const [peaks, setPeaks] = useState<number[]>(() => new Array(n).fill(0))
+  useEffect(() => {
+    let last = 0
+    return levelBus.on((m) => {
+      const now = performance.now()
+      if (now - last < 100 || !m.peaks) return            // ten redraws a second are enough
+      last = now
+      setPeaks(m.peaks.slice(0, n))
+    })
+  }, [n])
+  return (
+    <div className="flex flex-col gap-1" data-testid="rec-channel-meters">
+      {Array.from({ length: n }, (_, k) => {
+        const p = peaks[k] ?? 0
+        const db = p > 0 ? 20 * Math.log10(p) : -120
+        const w = Math.max(0, Math.min(100, (db + 60) / 60 * 100))
+        return (
+          <div key={k} className="flex items-center gap-2 text-xs">
+            <span className="w-16 shrink-0 whitespace-nowrap text-muted">{t('rec.live.channelN', { n: k + 1 })}</span>
+            <div className="flex-1 h-2 bg-panel rounded overflow-hidden">
+              <div className={`h-full ${p >= 0.999 ? 'bg-red-500' : db > -6 ? 'bg-amber' : 'bg-teal'}`} style={{ width: `${w}%` }} />
+            </div>
+            <span className="w-24 shrink-0 whitespace-nowrap text-right font-mono text-muted">{db > -120 ? `${db.toFixed(1)} dBFS` : '—'}</span>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 function ClipIndicator({ clipping }: { clipping: boolean }) {
   return <div className={`px-2 py-0.5 rounded text-xs font-bold tracking-widest transition-colors ${clipping?'bg-orange text-dark':'bg-panel text-border'}`}>CLIP</div>
 }
@@ -684,7 +694,10 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
   const [sampleRate,   setSampleRate]   = useState<number>(48000)
   const [liveRate,     setLiveRate]     = useState<number | null>(null)   // the rate the device really runs at (iPhone: its own)
   const locale = useLang((s) => (s.lang === 'pt' ? 'pt-BR' : 'en-US'))
-  const [channels,     setChannels]     = useState<1|2>(1)
+  const [chanMode,     setChanMode]     = useState<ChannelMode>('mono')
+  const [nChan,        setNChan]        = useState<number>(2)             // channels asked for in 'multi' (#148)
+  const [liveCh,       setLiveCh]       = useState<number>(1)             // channels the worklet keeps now
+  const [viewCh,       setViewCh]       = useState<number>(0)             // channel drawn by the live views
   const [bitDepth,     setBitDepth]     = useState<16|32>(16)
 
   // Duration
@@ -695,7 +708,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
   const [avgEnabled,   setAvgEnabled]   = useState<boolean>(false)
   const [avgTotal,     setAvgTotal]     = useState<number>(3)
   const [avgAutoAccept,setAvgAutoAccept]= useState<boolean>(false)
-  const avgTakesRef    = useRef<Float32Array[]>([])       // accumulated PCM buffers
+  const avgTakesRef    = useRef<Float32Array[][]>([])     // accumulated takes (channels of each)
   const avgSrRef       = useRef<number>(48000)
   const [avgCount,     setAvgCount]     = useState<number>(0)  // takes accepted so far
 
@@ -737,13 +750,17 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
 
   // Calibration of the selected microphone (kept in this browser) and its dialog
   const [cal,          setCal]          = useState<MicCalibration | null>(null)
-  const [wizardOpen,   setWizardOpen]   = useState(false)
+  const [wizardCh,     setWizardCh]     = useState<number | null>(null)   // channel being calibrated
+  const [chanCals,     setChanCals]     = useState<(MicCalibration | null)[]>([])   // channels 2..N (index = channel)
+  const chanCalsRef    = useRef<(MicCalibration | null)[]>([])
+  const viewChRef      = useRef<number>(0)
+  const splitRef       = useRef<{ split: ChannelSplitterNode; an: AnalyserNode; ch: number } | null>(null)
 
   // Audio refs
   const streamRef      = useRef<MediaStream|null>(null)
   const audioCtxRef    = useRef<AudioContext|null>(null)
   const workletNodeRef = useRef<AudioWorkletNode|null>(null)
-  const pcmChunksRef   = useRef<Float32Array[]>([])
+  const pcmChunksRef   = useRef<Float32Array[][]>([])      // blocks, each with one array per channel
   const mediaChunksRef = useRef<Blob[]>([])
   const mediaRecRef    = useRef<MediaRecorder|null>(null)
 
@@ -752,7 +769,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
   const wavePosRef     = useRef<number>(0)
 
   // Static waveform/spectrum for reviewing + accepted recordings
-  const pendingPcmRef      = useRef<{ pcm: Float32Array; sr: number } | null>(null)
+  const pendingPcmRef      = useRef<{ pcm: Float32Array; sr: number; chans: Float32Array[] } | null>(null)   // chans: as recorded (not scaled)
   const [selectedRecId,    setSelectedRecId]    = useState<string | null>(null)
   const [selectedPcm,      setSelectedPcm]      = useState<{ pcm: Float32Array; sr: number } | null>(null)
   const [selectedPcmLoading, setSelectedPcmLoading] = useState(false)
@@ -786,6 +803,31 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
   useEffect(() => { overloadDbRef.current= overloadDb },  [overloadDb])
   useEffect(() => { selectedDevRef.current = selectedDev }, [selectedDev])
   useEffect(() => { captureModeRef.current = captureMode }, [captureMode])
+  // While monitoring, the worklet sends no samples (only levels), so the live waveform is fed from the analyser: its
+  // last fftSize samples, read once per fftSize. A display only: a block may be repeated or skipped by a few samples.
+  useEffect(() => {
+    if (!analyser || !(['armed', 'waiting'].includes(recState) || (recState === 'recording' && !workletActive))) return
+    const buf = new Float32Array(analyser.fftSize)
+    const ms = Math.max(20, (analyser.fftSize / analyser.context.sampleRate) * 1000)
+    const id = setInterval(() => {
+      analyser.getFloatTimeDomainData(buf)
+      const cap = waveBufRef.current.length
+      for (let i = 0; i < buf.length; i++) { waveBufRef.current[wavePosRef.current % cap] = buf[i]; wavePosRef.current++ }
+    }, ms)
+    return () => clearInterval(id)
+  }, [analyser, recState, workletActive])
+
+  // The live views follow the channel chosen (#148): the splitter feeds the analyser from that channel
+  useEffect(() => {
+    viewChRef.current = viewCh
+    const r = splitRef.current
+    if (!r) return
+    const ch = Math.min(viewCh, liveCh - 1)
+    if (ch === r.ch) return
+    try { r.split.disconnect(r.an, r.ch); r.split.connect(r.an, ch); r.ch = ch } catch { /* the stream has closed */ }
+    wavePosRef.current = 0
+    waveBufRef.current.fill(0)
+  }, [viewCh, liveCh])
 
   // The calibration belongs to the selected microphone
   const devKeys = micDeviceKeys(devices, selectedDev)
@@ -793,6 +835,8 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
   useEffect(() => {
     const c = getCalibration(devKeys)
     setCal(c); calRef.current = c
+    const others = [null, ...Array.from({ length: MAX_REC_CHANNELS - 1 }, (_, i) => getCalibration(channelKeys(devKeys, i + 1)))]
+    setChanCals(others); chanCalsRef.current = others
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [devKeysText])
 
@@ -912,6 +956,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
     streamRef.current = null
     audioCtxRef.current?.close()
     audioCtxRef.current = null
+    splitRef.current = null
     setAnalyser(null); setWorkletActive(false)
   }
 
@@ -942,7 +987,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
       const audioConstraints: MediaTrackConstraints = {
         deviceId:         selectedDev && selectedDev !== 'default' ? { ideal: selectedDev } : undefined,
         sampleRate:       { ideal: sampleRate },
-        channelCount:     { ideal: channels },
+        channelCount:     { ideal: chanMode === 'mono' ? 1 : chanMode === 'mix' ? 2 : nChan },
         echoCancellation: false,
         noiseSuppression: false,
         autoGainControl:  false,
@@ -973,15 +1018,32 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
       logEvent('info', `recording: microphone open (${track?.label || 'no name'}; ${ctx.sampleRate} Hz; ${track?.getSettings?.().channelCount ?? '?'} channel(s))`)
       const src  = ctx.createMediaStreamSource(stream)
       const node = ctx.createAnalyser(); node.fftSize = FFT_SIZE
-      src.connect(node)
+      const nW = workletChannels(chanMode, nChan)
+      if (nW > 1) {
+        // every channel apart (#148): the live views draw one of them, through a splitter
+        const got = track?.getSettings?.().channelCount
+        if (got && got < nW) {
+          logEvent('warn', `recording: asked for ${nW} channels, the device gives ${got}`)
+          toast.info(tr('rec.mic.fewerChannels', { asked: nW, got }))
+        }
+        const split = ctx.createChannelSplitter(nW)
+        src.connect(split)
+        const ch = Math.min(viewChRef.current, nW - 1)
+        split.connect(node, ch)
+        splitRef.current = { split, an: node, ch }
+      } else {
+        src.connect(node)
+        splitRef.current = null
+      }
+      setLiveCh(nW)
       setAnalyser(node)
 
       let useWorklet = false
       try {
         await ctx.audioWorklet.addModule(RECORDER_WORKLET_URL)
         const wn = new AudioWorkletNode(ctx, 'recorder-processor', {
-          processorOptions: { preRollSec: trigPreRoll },
-          channelCount: 1, channelCountMode: 'explicit',
+          processorOptions: { preRollSec: trigPreRoll, channels: nW },
+          channelCount: nW, channelCountMode: 'explicit', channelInterpretation: nW > 1 ? 'discrete' : 'speakers',
         })
         src.connect(wn)
         workletNodeRef.current = wn
@@ -989,8 +1051,9 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
         wn.port.onmessage = (e) => {
           const msg = e.data
           if (msg.type === 'chunk') {
-            const chunk = new Float32Array(msg.data)
-            pcmChunksRef.current.push(chunk)
+            const block = [new Float32Array(msg.data), ...((msg.more ?? []) as ArrayBuffer[]).map((b) => new Float32Array(b))]
+            pcmChunksRef.current.push(block)
+            const chunk = block[Math.min(viewChRef.current, block.length - 1)]
             // Feed waveform display ring buffer
             const cap = waveBufRef.current.length
             for (let i=0;i<chunk.length;i++) {
@@ -1122,18 +1185,16 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
     if (stopFallbackRef.current) { clearTimeout(stopFallbackRef.current); stopFallbackRef.current = null }
     if (finalizedRef.current) return
     finalizedRef.current = true
-    const chunks = pcmChunksRef.current
-    const totalLen = chunks.reduce((s,c)=>s+c.length, 0)
+    const chans = joinChunks(pcmChunksRef.current)
+    const totalLen = chans[0]?.length ?? 0
     if (totalLen === 0) {
       // nothing reached the page: say so instead of going back to the start in silence
       logEvent('warn', `recording: no audio captured (context ${audioCtxRef.current?.state ?? 'closed'})`)
       toast.error(tr('rec.mic.nothing'))
       stopStream(); setRecState('idle'); return
     }
-    const pcm = new Float32Array(totalLen); let off=0
-    for (const c of chunks) { pcm.set(c,off); off+=c.length }
     const sr = audioCtxRef.current?.sampleRate ?? sampleRate
-    buildRecording(pcm, sr)
+    buildRecording(chans, sr)
   }
 
   // ── Finalize: MediaRecorder fallback ──────────────────────────────────────────
@@ -1148,28 +1209,38 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
       const ab = await blob.arrayBuffer()
       const ctx = new AudioContext(); const decoded = await ctx.decodeAudioData(ab); await ctx.close()
       const len = decoded.length, sr = decoded.sampleRate, nCh = decoded.numberOfChannels
-      let pcm: Float32Array
-      if (nCh===1) { pcm = decoded.getChannelData(0) }
-      else { const L=decoded.getChannelData(0),R=decoded.getChannelData(1); pcm=new Float32Array(len); for(let i=0;i<len;i++) pcm[i]=(L[i]+R[i])/2 }
-      buildRecording(pcm, sr)
+      let chans: Float32Array[]
+      if (chanMode === 'multi') chans = Array.from({ length: Math.min(nCh, workletChannels('multi', nChan)) }, (_, k) => new Float32Array(decoded.getChannelData(k)))
+      else if (nCh===1 || chanMode === 'mono') chans = [decoded.getChannelData(0)]
+      else { const L=decoded.getChannelData(0),R=decoded.getChannelData(1); const pcm=new Float32Array(len); for(let i=0;i<len;i++) pcm[i]=(L[i]+R[i])/2; chans = [pcm] }
+      buildRecording(chans, sr)
     } catch(e:any) { toast.error(tr('rec.toast.encodeFail', { msg: messageOf(e) })); stopStream(); setRecState('idle') }
   }
 
   // ── Build recording object → reviewing state ──────────────────────────────────
 
-  const buildRecording = (pcm: Float32Array, sr: number) => {
-    pendingPcmRef.current = { pcm, sr }  // save for static waveform/spectrum
-    const wavBuf  = bitDepth===32 ? encodeWAV32(pcm,sr) : encodeWAV16(pcm,sr)
+  // The calibration of each channel, baked into one full scale for the file (see utils/multichannel.ts)
+  const channelCals = (n: number) => [calRef.current?.calibrationPa ?? null,
+    ...Array.from({ length: n - 1 }, (_, k) => chanCalsRef.current[k + 1]?.calibrationPa ?? null)]
+
+  const buildRecording = (chans: Float32Array[], sr: number, opts: { name?: string; mode?: string } = {}) => {
+    const n = chans.length
+    const baked = bakeCalibration(chans, channelCals(n))
+    const shown = Math.min(viewChRef.current, n - 1)
+    pendingPcmRef.current = { pcm: baked.chans[shown], sr, chans }  // the take as recorded, for the average; one channel to draw
+    const wavBuf  = encodeWav(baked.chans, sr, bitDepth)
     const wavBlob = new Blob([wavBuf], { type:'audio/wav' })
     const url     = URL.createObjectURL(wavBlob)
-    const durSec  = Math.round(pcm.length / sr)       // counted in samples, not by the clock
+    const durSec  = Math.round(chans[0].length / sr)       // counted in samples, not by the clock
     const rawName = recNameRef.current.trim()
-    const name    = rawName ? `${rawName}.wav` : `Recording_${new Date().toISOString().slice(0,19).replace(/[T:]/g,'-')}.wav`
+    const name    = opts.name ?? (rawName ? `${rawName}.wav` : `Recording_${new Date().toISOString().slice(0,19).replace(/[T:]/g,'-')}.wav`)
     const devLabel = devices.find(d=>d.deviceId===selectedDevRef.current)?.label ?? selectedDevRef.current
+    const unc = uncalibratedChannels(n, channelCals(n))
+    if (unc.length) logEvent('info', `recording: channel(s) ${unc.map((k) => k + 1).join(', ')} not calibrated, kept on the digital scale`)
     const rec: Recording = {
       id: crypto.randomUUID(), name, blob: wavBlob, durationSec: durSec, url,
       bitDepth, sr, device: devLabel, capturedAt: new Date().toISOString(),
-      mode: captureModeRef.current, calibrationPa: calRef.current?.calibrationPa ?? null,
+      mode: opts.mode ?? captureModeRef.current, calibrationPa: baked.calibrationPa, channels: n,
     }
     setPendingRec(rec)
     stopStream()
@@ -1180,26 +1251,8 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
 
   // ── Average PCM stacks ─────────────────────────────────────────────────────
 
-  const buildAveragedRecording = (takes: Float32Array[], sr: number, name: string) => {
-    const minLen = Math.min(...takes.map(t => t.length))
-    const avg = new Float32Array(minLen)
-    for (const take of takes) for (let i = 0; i < minLen; i++) avg[i] += take[i] / takes.length
-    buildRecording(avg, sr)
-    // Override name that buildRecording would set from recNameRef
-    pendingPcmRef.current = { pcm: avg, sr }
-    // We build a final recording object manually over the pending one
-    const wavBuf  = bitDepth===32 ? encodeWAV32(avg, sr) : encodeWAV16(avg, sr)
-    const wavBlob = new Blob([wavBuf], { type: 'audio/wav' })
-    const url     = URL.createObjectURL(wavBlob)
-    const durSec  = Math.round(minLen / sr)
-    const devLabel = devices.find(d=>d.deviceId===selectedDevRef.current)?.label ?? selectedDevRef.current
-    const rec: Recording = {
-      id: crypto.randomUUID(), name, blob: wavBlob, durationSec: durSec, url,
-      bitDepth, sr, device: devLabel, capturedAt: new Date().toISOString(),
-      mode: `${takes.length}-take average`, calibrationPa: calRef.current?.calibrationPa ?? null,
-    }
-    setPendingRec(rec); pendingPcmRef.current = { pcm: avg, sr }
-    stopStream(); setRecState('reviewing')
+  const buildAveragedRecording = (takes: Float32Array[][], sr: number, name: string) => {
+    buildRecording(averageTakes(takes), sr, { name, mode: `${takes.length}-take average` })
   }
 
   // Add a take to the list and keep a copy of it in this browser
@@ -1208,6 +1261,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
     saveTake({
       id: rec.id, name: rec.name, blob: rec.blob, durationSec: rec.durationSec, bitDepth: rec.bitDepth,
       sr: rec.sr, device: rec.device, capturedAt: rec.capturedAt, mode: rec.mode, calibrationPa: rec.calibrationPa ?? null,
+      channels: rec.channels ?? 1,
     }).then(ok => {
       if (!ok) toast.info(tr('rec.toast.keepFail'))
     })
@@ -1227,7 +1281,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
     if (avgEnabled) {
       // Store this take's PCM
       if (pendingPcmRef.current) {
-        avgTakesRef.current.push(new Float32Array(pendingPcmRef.current.pcm))
+        avgTakesRef.current.push(pendingPcmRef.current.chans.map((c) => new Float32Array(c)))
         avgSrRef.current = pendingPcmRef.current.sr
       }
       const newCount = avgTakesRef.current.length
@@ -1282,7 +1336,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
     try {
       const ab = await rec.blob.arrayBuffer()
       const ctx = new AudioContext(); const decoded = await ctx.decodeAudioData(ab); await ctx.close()
-      const raw = decoded.getChannelData(0)
+      const raw = decoded.getChannelData(Math.min(viewChRef.current, decoded.numberOfChannels - 1))
       setSelectedPcm({ pcm: new Float32Array(raw), sr: decoded.sampleRate })
     } catch { toast.error(tr('rec.toast.decodeFail')) }
     finally { setSelectedPcmLoading(false) }
@@ -1348,7 +1402,9 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
     try {
       const ab  = await rec.blob.arrayBuffer()
       const ctx = new AudioContext(); const decoded = await ctx.decodeAudioData(ab); await ctx.close()
-      const pcm = decoded.getChannelData(0), sr = decoded.sampleRate
+      const nCh = decoded.numberOfChannels
+      const chs = Array.from({ length: nCh }, (_, k) => decoded.getChannelData(k))
+      const pcm = chs[0], sr = decoded.sampleRate
       const MAX_PTS = 500_000
       const step = Math.max(1, Math.floor(pcm.length/MAX_PTS))
       const lines: string[] = [
@@ -1366,9 +1422,10 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
           ? `# ${tr('rec.csv.calibration')}: ${tr('rec.csv.calYes', { pa: rec.calibrationPa.toPrecision(6), sens: sensitivityFromPa(rec.calibrationPa).toFixed(3) })}`
           : `# ${tr('rec.csv.calibration')}: ${tr('rec.csv.calNo')}`,
         step>1 ? `# ${tr('rec.csv.decimated', { step, rows: Math.ceil(pcm.length/step) })}` : '',
-        tr('rec.csv.columns'),
+        nCh > 1 ? `# ${tr('rec.csv.channels')}: ${nCh}` : '',
+        nCh > 1 ? [tr('rec.csv.time'), ...chs.map((_, k) => tr('rec.csv.channelCol', { n: k + 1 }))].join(',') : tr('rec.csv.columns'),
       ].filter(Boolean)
-      for (let i=0; i<pcm.length; i+=step) lines.push(`${(i/sr).toFixed(6)},${pcm[i].toFixed(8)}`)
+      for (let i=0; i<pcm.length; i+=step) lines.push(`${(i/sr).toFixed(6)},${chs.map((c) => c[i].toFixed(8)).join(',')}`)
       const blob = new Blob([lines.join('\n')], { type:'text/csv' })
       const url  = URL.createObjectURL(blob)
       const a    = document.createElement('a'); a.href=url; a.download=rec.name.replace('.wav','.csv'); a.click()
@@ -1451,6 +1508,8 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
   const isActive    = ['armed','waiting','recording'].includes(recState)
   const isRecording = recState === 'recording'
   const isArmed     = recState === 'armed'
+  // a calibration can be measured while monitoring (#148): the dialog then uses the stream that is open
+  const calLocked   = ['waiting','recording','busy'].includes(recState)
   const isWaiting   = recState === 'waiting'
   const isBusy      = recState === 'busy'
   const isReviewing = recState === 'reviewing'
@@ -1544,6 +1603,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
             <WorkletBadge active={workletActive}/>
           </div>
         </div>
+        {analyser && liveCh > 1 && <ChannelMeters n={liveCh} />}
         {analyser && (
           <SplMeter calibrationPa={cal?.calibrationPa ?? null} workletActive={workletActive} recording={isRecording} />
         )}
@@ -1559,7 +1619,18 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
       {/* ── Live plots: always on screen, idle until the microphone opens ── */}
       <div className="bg-surface border border-border rounded-xl p-4 flex flex-col gap-3">
         <div className="flex flex-col gap-1">
-          <span className="eyebrow">{t('rec.live.waveform')}</span>
+          <div className="flex items-center gap-3 flex-wrap">
+            <span className="eyebrow">{t('rec.live.waveform')}</span>
+            {chanMode === 'multi' && (
+              <label className="flex items-center gap-1.5 text-xs text-muted">
+                {t('rec.live.channel')}
+                <select value={viewCh} onChange={(e) => setViewCh(Number(e.target.value))} data-testid="rec-view-ch"
+                  className="bg-panel border border-field rounded px-1.5 py-0.5 text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal">
+                  {Array.from({ length: nChan }, (_, k) => <option key={k} value={k}>{k + 1}</option>)}
+                </select>
+              </label>
+            )}
+          </div>
           <LiveWaveform bufRef={waveBufRef} posRef={wavePosRef} sampleRate={liveRate ?? sampleRate}
             idleMessage={isActive ? undefined : t('rec.live.idle')}/>
         </div>
@@ -1617,7 +1688,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
             <div className="flex flex-col flex-1 min-w-0">
               <span className="text-sm truncate">{pendingRec.name}</span>
               <span className="text-xs text-muted">
-                {fmtTime(pendingRec.durationSec)} · {t('rec.list.bits', { n: pendingRec.bitDepth })} · {(pendingRec.sr/1000).toFixed(1)} kHz · {pendingRec.device}{pendingRec.calibrationPa ? ' · ' + t('rec.list.calibrated') : ''}
+                {fmtTime(pendingRec.durationSec)} · {t('rec.list.bits', { n: pendingRec.bitDepth })} · {(pendingRec.sr/1000).toFixed(1)} kHz{(pendingRec.channels ?? 1) > 1 ? ' · ' + t('rec.list.channels', { n: pendingRec.channels ?? 1 }) : ''} · {pendingRec.device}{pendingRec.calibrationPa ? ' · ' + t('rec.list.calibrated') : ''}
               </span>
             </div>
           </div>
@@ -1680,7 +1751,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
                   onClick={()=>selectRecording(rec)} title={t('rec.list.view')}>
                   <span className="text-sm truncate">{rec.name}</span>
                   <span className="text-xs text-muted truncate">
-                    {fmtTime(rec.durationSec)} · {t('rec.list.bits', { n: rec.bitDepth })} · {(rec.sr/1000).toFixed(1)} kHz · {rec.device}{rec.calibrationPa ? ' · ' + t('rec.list.calibrated') : ''}
+                    {fmtTime(rec.durationSec)} · {t('rec.list.bits', { n: rec.bitDepth })} · {(rec.sr/1000).toFixed(1)} kHz{(rec.channels ?? 1) > 1 ? ' · ' + t('rec.list.channels', { n: rec.channels ?? 1 }) : ''} · {rec.device}{rec.calibrationPa ? ' · ' + t('rec.list.calibrated') : ''}
                   </span>
                 </div>
 
@@ -1772,7 +1843,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
           <ChevronRight size={14} className={`shrink-0 text-muted transition-transform lg:hidden ${settingsOpen ? 'rotate-90' : ''}`}/>
           <span className="eyebrow shrink-0">{t('rec.settings.title')}</span>
           <span className="text-xs text-muted truncate lg:hidden">
-            {(sampleRate/1000).toFixed(1)} kHz · {channels===1?t('rec.settings.mono'):t('rec.settings.stereoMono')} · {t('rec.list.bits', { n: bitDepth })} · {captureMode==='immediate'?t('rec.settings.immediate'):t('rec.settings.levelTrigger')}{durMode==='fixed'?` · ${durSeconds} s`:''}{avgEnabled?` · ${t('rec.settings.avgSummary', { n: avgTotal })}`:''}
+            {(sampleRate/1000).toFixed(1)} kHz · {chanMode==='mono'?t('rec.settings.mono'):chanMode==='mix'?t('rec.settings.stereoMono'):t('rec.settings.multiN', { n: nChan })} · {t('rec.list.bits', { n: bitDepth })} · {captureMode==='immediate'?t('rec.settings.immediate'):t('rec.settings.levelTrigger')}{durMode==='fixed'?` · ${durSeconds} s`:''}{avgEnabled?` · ${t('rec.settings.avgSummary', { n: avgTotal })}`:''}
           </span>
         </button>
       <div className={`px-4 pb-4 lg:px-1 flex-col gap-4 ${settingsOpen ? 'flex' : 'hidden'} lg:flex`}>
@@ -1802,10 +1873,12 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
           </div>
           <div className="flex flex-col gap-1 flex-1 min-w-24">
             <label htmlFor="da-ch" className="text-xs text-muted">{t('rec.settings.channels')}</label>
-            <select id="da-ch" value={channels} onChange={e=>setChannels(Number(e.target.value) as 1|2)} disabled={isActive}
+            <select id="da-ch" value={chanMode === 'multi' ? `m${nChan}` : chanMode} data-testid="rec-channels"
+              onChange={e=>{ const v = e.target.value; if (v.startsWith('m')) { setChanMode('multi'); setNChan(Number(v.slice(1))) } else { setChanMode(v as ChannelMode); setViewCh(0) } }} disabled={isActive}
               className="bg-panel border border-field rounded px-2 py-1.5 text-sm text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal disabled:opacity-50">
-              <option value={1}>{t('rec.settings.mono')}</option>
-              <option value={2}>{t('rec.settings.stereoMono')}</option>
+              <option value="mono">{t('rec.settings.mono')}</option>
+              <option value="mix">{t('rec.settings.stereoMono')}</option>
+              {[2, 3, 4, 6, 8].map((n) => <option key={n} value={`m${n}`}>{t('rec.settings.multiN', { n })}</option>)}
             </select>
           </div>
           <div className="flex flex-col gap-1 flex-1 min-w-24">
@@ -1924,28 +1997,42 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
         {/* Microphone calibration */}
         <div className="flex flex-col gap-2 p-3 bg-panel/50 rounded">
           <span className="eyebrow">{t('rec.cal.title')}</span>
-          {cal ? (
-            <div className="flex items-center gap-2 flex-wrap text-xs">
-              <CheckCircle size={13} className="text-teal shrink-0"/>
-              <span className="text-fg">
-                {cal.sensitivityMvPa.toFixed(2)} mV/Pa
-                <span className="text-muted">
-                  {cal.source === 'calibrator' ? t('rec.cal.calibrator', { level: cal.levelDb ?? '?', freq: cal.freqHz ? Math.round(cal.freqHz) : '?' }) : t('rec.cal.typed')}
-                  {' · '}{new Date(cal.at).toLocaleDateString()}
+          {Array.from({ length: chanMode === 'multi' ? nChan : 1 }, (_, k) => {
+            // one row per channel (#148); channel 1 is the microphone's own calibration, as before
+            const c = k === 0 ? cal : chanCals[k] ?? null
+            const label = chanMode === 'multi' ? <span className="basis-full whitespace-nowrap text-fg-soft font-medium">{t('rec.live.channelN', { n: k + 1 })}</span> : null
+            const drop = () => {
+              if (k === 0) { removeCalibration(devKeys); setCal(null); calRef.current = null; return }
+              removeCalibration(channelKeys(devKeys, k))
+              const next = chanCalsRef.current.slice(); next[k] = null
+              setChanCals(next); chanCalsRef.current = next
+            }
+            return c ? (
+              <div key={k} className="flex items-center gap-2 flex-wrap text-xs" data-testid={`rec-cal-row-${k + 1}`}>
+                {label}
+                <CheckCircle size={13} className="text-teal shrink-0"/>
+                <span className="text-fg">
+                  {c.sensitivityMvPa.toFixed(2)} mV/Pa
+                  <span className="text-muted">
+                    {c.source === 'calibrator' ? t('rec.cal.calibrator', { level: c.levelDb ?? '?', freq: c.freqHz ? Math.round(c.freqHz) : '?' }) : t('rec.cal.typed')}
+                    {' · '}{new Date(c.at).toLocaleDateString()}
+                  </span>
                 </span>
-              </span>
-              <button onClick={()=>setWizardOpen(true)} disabled={isActive}
-                className="px-2 py-0.5 rounded border border-border text-muted hover:text-fg disabled:opacity-50 transition-colors">{t('rec.cal.recalibrate')}</button>
-              <button onClick={()=>{ removeCalibration(devKeys); setCal(null); calRef.current = null }} disabled={isActive}
-                className="px-2 py-0.5 rounded text-muted hover:text-orange disabled:opacity-50 transition-colors">{t('rec.cal.remove')}</button>
-            </div>
-          ) : (
-            <div className="flex items-center gap-2 flex-wrap text-xs">
-              <span className="text-muted inline-flex items-center gap-1.5">{t('rec.cal.noneShort')}<InfoTip label={t('rec.cal.title')} testId="rec-cal-help">{t('rec.cal.none')}</InfoTip></span>
-              <button onClick={()=>setWizardOpen(true)} disabled={isActive}
-                className="px-3 py-1 rounded bg-teal/20 text-teal font-medium hover:bg-teal/30 disabled:opacity-50 transition-colors">{t('rec.cal.calibrate')}</button>
-            </div>
-          )}
+                <button onClick={()=>setWizardCh(k)} disabled={calLocked}
+                  className="px-2 py-0.5 rounded border border-border text-muted hover:text-fg disabled:opacity-50 transition-colors">{t('rec.cal.recalibrate')}</button>
+                <button onClick={drop} disabled={calLocked}
+                  className="px-2 py-0.5 rounded text-muted hover:text-orange disabled:opacity-50 transition-colors">{t('rec.cal.remove')}</button>
+              </div>
+            ) : (
+              <div key={k} className="flex items-center gap-2 flex-wrap text-xs" data-testid={`rec-cal-row-${k + 1}`}>
+                {label}
+                <span className="text-muted inline-flex items-center gap-1.5">{t('rec.cal.noneShort')}{k === 0 && <InfoTip label={t('rec.cal.title')} testId="rec-cal-help">{t('rec.cal.none')}</InfoTip>}</span>
+                <button onClick={()=>setWizardCh(k)} disabled={calLocked} data-testid={`rec-cal-btn-${k + 1}`}
+                  className="px-3 py-1 rounded bg-teal/20 text-teal font-medium hover:bg-teal/30 disabled:opacity-50 transition-colors">{t('rec.cal.calibrate')}</button>
+              </div>
+            )
+          })}
+          {chanMode === 'multi' && <p className="text-xs text-muted inline-flex items-center gap-1.5">{t('rec.cal.multiNote')}<InfoTip label={t('rec.cal.title')}>{t('rec.cal.multiHelp')}</InfoTip></p>}
         </div>
 
         {/* Signal protection */}
@@ -1983,15 +2070,21 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
       <BugReportButton />
       </aside>
 
-      {wizardOpen && (
+      {wizardCh != null && (
         <CalibrationWizard
           deviceId={selectedDev}
-          deviceKeys={devKeys}
+          deviceKeys={channelKeys(devKeys, wizardCh)}
           deviceLabel={devices.find(d=>d.deviceId===selectedDev)?.label ?? 'Default microphone'}
           sampleRate={sampleRate}
-          onClose={()=>setWizardOpen(false)}
+          channel={chanMode === 'multi' ? wizardCh : 0}
+          channelCount={chanMode === 'multi' ? nChan : 1}
+          stream={isArmed ? streamRef.current : null}
+          onClose={()=>setWizardCh(null)}
           onSaved={(c)=>{
-            setCal(c); calRef.current = c; setWizardOpen(false)
+            const k = wizardCh
+            if (k === 0) { setCal(c); calRef.current = c }
+            else { const next = chanCalsRef.current.slice(); next[k] = c; setChanCals(next); chanCalsRef.current = next }
+            setWizardCh(null)
             listDevices().catch(()=>{})       // the microphone's real name can be read now
             toast.success(tr('rec.toast.calibrated', { sens: c.sensitivityMvPa.toFixed(1) }))
           }}

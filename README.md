@@ -117,7 +117,7 @@ Record straight from a microphone connected to your computer. Nothing is uploade
 
 ![Data Acquisition with the live level meter](docs/img/acquisition.png)
 
-- Pick the **input device**, **sample rate**, **channels** and **bit depth** on the left.
+- Pick the **input device**, **sample rate**, **channels** (mono, stereo mixed to mono, or 2 to 8 separate channels, each with its own calibration) and **bit depth** on the left.
 - Press **Monitor** to see the live waveform, the live spectrum and a level meter (current level, Leq, Max, with a CLIP warning). Nothing is recorded yet.
 - Press **Record**, then **Stop**, then **Accept** (keep it) or **Discard**.
 - Capture modes: free run, **fixed duration** (exact to the sample), **level trigger** (starts when the sound rises above a threshold, and keeps a short pre-roll), plus optional **overload abort** and **auto-stop on silence**.

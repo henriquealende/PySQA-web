@@ -4,7 +4,8 @@ import { useT } from '../../i18n'
 
 /** What the recorder worklet reports about the last ~50 ms of sound. */
 export interface LevelMsg {
-  peak: number        // highest absolute sample (full scale = 1)
+  peak: number        // highest absolute sample (full scale = 1), loudest channel
+  peaks?: number[]    // the same per channel (#148)
   rms: number         // unweighted RMS
   rmsA: number        // A-weighted RMS
   seconds: number     // how long the figures cover
