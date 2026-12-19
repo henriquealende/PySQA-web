@@ -592,6 +592,12 @@ export default function PostProcessingDoc() {
             ou <em>estacionário</em>; os outros dois continuam na linha ao lado. O método escolhido é salvo na configuração de análise. Para um som constante, N e N5 coincidem
             (uma diferença maior que 5 % indica que o som varia).
           </P>
+          <P>
+            <strong>Silêncio nas pontas.</strong> Como no Anexo B da ISO 532-1, o N5, o Nmax e as demais estatísticas não contam o silêncio digital
+            (amostras 100 dB abaixo do pico) do início e do fim do arquivo: um arquivo com 100 ms de silêncio antes e 500 ms depois tem o mesmo N5 que o som sozinho.
+            A curva no tempo continua inteira. Um ruído de fundo não é silêncio, e um som de menos de 1 s (um clique, um pulso) mantém o arquivo inteiro,
+            como fazem as planilhas da norma para os pulsos de tom.
+          </P>
           <P><strong>Interpretação:</strong> para sons com forte variação temporal, use o N5 e a curva no tempo e, se
             necessário, selecione o trecho de interesse.</P>
         </Section>

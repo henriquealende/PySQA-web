@@ -202,7 +202,34 @@ def _shift_time(result: Dict[str, Any], offset_s: float) -> Dict[str, Any]:
     td = result.get("time_data")
     if td and "t" in td:
         td["t"] = [round(x + offset_s, 6) for x in td["t"]]
+    if result.get("sound_span"):
+        result["sound_span"] = [round(x + offset_s, 6) for x in result["sound_span"]]
     return result
+
+
+#: A sample counts as digital silence below this fraction of the peak (-100 dB): exact zeros, or a dither of a few LSB in a padded file.
+SILENCE_REL = 1e-5
+#: The silence is left out only around a sound at least this long. For a short event (a click, a tone pulse) N5 keeps the whole
+#: file: the ISO 532-1 workbooks do the same for their tone pulses of 10 to 500 ms, and N5 of a few samples would be the peak.
+MIN_SOUND_S = 1.0
+
+
+def sound_span(x: np.ndarray, sr: int):
+    """(start, end) in s of the part of *x* between its leading and trailing digital silence, or None when there is
+    none to leave out (or the signal is all silence). ISO 532-1 Annex B computes N5 without these silent intervals."""
+    a = np.abs(np.asarray(x, dtype=np.float64).ravel())
+    if a.size == 0:
+        return None
+    peak = float(a.max())
+    if peak <= 0:
+        return None
+    loud = np.flatnonzero(a > peak * SILENCE_REL)
+    first, last = int(loud[0]), int(loud[-1])
+    if first == 0 and last == a.size - 1:
+        return None
+    if (last + 1 - first) / sr < MIN_SOUND_S:
+        return None
+    return [round(first / sr, 6), round((last + 1) / sr, 6)]
 
 
 # ── Channels ──────────────────────────────────────────────────────────────────
@@ -845,7 +872,18 @@ def _add_statistics(result: Dict[str, Any]) -> None:
         # statistics card and the "Levels" table give the same minimum and LN (it was 45.5 against 56.3 dB for one file)
         keep = [i for i, ti in enumerate(t) if ti is not None and ti >= settle + 1e-9]
         t, v = [t[i] for i in keep], [v[i] for i in keep]
+    span = result.get("sound_span")
+    if span:
+        # ISO 532-1 loudness (#162): N5 is computed without the digital silence at the start and the end of the file, as the
+        # standard's Annex B does (otherwise the silent ends pull N5 down: -3.9 % on the machine-gun test signal)
+        keep = [i for i, ti in enumerate(t) if ti is not None and span[0] - 1e-9 <= ti <= span[1] + 1e-9]
+        if len(keep) >= 3:
+            t, v = [t[i] for i in keep], [v[i] for i in keep]
+        else:
+            span = None
     stats = series_statistics(t, v)
+    if stats is not None and span:
+        stats["sound_span"] = span
     if stats is not None:
         lv = result.get("levels") or {}
         if settle and lv:
@@ -929,6 +967,9 @@ def _metric_loudness_zwk(mono, sr, diffuse=False, compute_time_varying=True):
             "t": time_data["t"].tolist(),
             "values": time_data["values"].tolist(),
         }
+        span = sound_span(mono, sr)
+        if span:
+            out["sound_span"] = span   # N5 and the other statistics leave out the silence at the ends (ISO 532-1 Annex B)
     return out
 
 

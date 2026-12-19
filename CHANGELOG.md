@@ -36,6 +36,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   Canvases of Data Acquisition and the SVG drawings follow the theme; `dev-tests/test_theme.js` keeps new screens on the tokens
   (no `text-white`, no untokened palette, hex only in chart and canvas files). Documentation › About, README, CLAUDE.md.
 
+### Results that change
+- **ISO 532-1 loudness: N5 without the silence at the ends** (#162): N5, Nmax and the other statistics of `loudness_zwk`
+  (result card, statistics table, Batch columns, the Zwicker-Fastl, More and Di annoyance) leave out the digital silence
+  (samples 100 dB below the peak) at the start and the end of the file, as ISO 532-1 Annex B does; the curve itself is
+  unchanged, and a sound shorter than 1 s keeps the whole file. On the Annex B.5 test files N5 moves from up to 3.9 % below
+  the standard's value to within 1.7 % of it (4.1 % above it for the hammer). A recording with no silent ends gives the same numbers.
+
 ### Fixed
 - **Quick fixes from an NVH engineer's review** (#141, #145, #153; the 15 findings are issues #141-#155 and a Roadmap phase).
   The colour maps magma (the default), inferno and plasma are not Plotly scales and were drawn as a blue-grey-red diverging

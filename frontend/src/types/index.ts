@@ -112,6 +112,8 @@ export interface MetricStats {
   t_max: number
   duration_s: number
   exceeded: Record<'5' | '10' | '50' | '90' | '95', number>
+  /** ISO 532-1 loudness (#162): the part between the digital silence at the ends that the statistics cover, in s. */
+  sound_span?: [number, number]
 }
 
 /** How the headline number of the ISO 532-1 loudness is chosen: the stationary N, or N5 of the time-varying loudness. */

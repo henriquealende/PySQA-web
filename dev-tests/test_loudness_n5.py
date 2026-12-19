@@ -103,6 +103,38 @@ check("the five answers differ where they should (global != N5)", abs(row_glob["
 code, row_other = batch(None, ("sharpness_din",))
 check("another metric defaults to the global value", row_other["statistic"]["sharpness_din"] == "global" and row_other["sharpness_din"] is not None)
 
+# ── #162: N5 leaves out the digital silence at the ends (ISO 532-1 Annex B) ──────────────────────────────────────────
+span = svc.sound_span
+z = np.zeros(FS // 2)
+burst = rng.standard_normal(2 * FS) * 0.02
+check("sound_span: silence at both ends", span(np.r_[z, burst, z, z], FS) == [0.5, 2.5], span(np.r_[z, burst, z, z], FS))
+check("sound_span: none to leave out", span(burst, FS) is None)
+check("sound_span: all silence", span(np.zeros(FS), FS) is None)
+check("sound_span: a sound shorter than MIN_SOUND_S keeps the whole file", span(np.r_[z, burst[: FS // 2], z], FS) is None)
+floor = np.r_[z, burst, z] + rng.standard_normal(len(z) * 2 + len(burst)) * 0.02 * 1e-3      # background noise, -60 dB: not silence
+check("sound_span: a noise floor is not silence", span(floor, FS) is None)
+dither = np.r_[z, burst, z]
+dither[: len(z)] = rng.choice([-1, 0, 1], len(z)) * 2 ** -23                                       # a few LSB of dither at the start
+check("sound_span: a dither of a few LSB is silence", span(dither, FS) == [0.5, 2.5], span(dither, FS))
+
+
+def n5_of(x):
+    r = svc._dispatch_metric(x, FS, "loudness_zwk")
+    svc._add_statistics(r)
+    return r, r["stats"]["exceeded"]["5"]
+
+
+loud = rng.standard_normal(3 * FS) * 0.05
+r_bare, n5_bare = n5_of(loud)
+r_pad, n5_pad = n5_of(np.r_[np.zeros(FS // 10), loud, np.zeros(FS // 2)])
+check("padding with silence (100 ms + 500 ms) leaves N5 within 1 %", abs(n5_pad / n5_bare - 1) < 0.01, f"{n5_pad:.3f} vs {n5_bare:.3f}")
+check("the result and its statistics name the span used", r_pad.get("sound_span") == [0.1, 3.1] and r_pad["stats"].get("sound_span") == [0.1, 3.1],
+      r_pad.get("sound_span"))
+check("the time curve itself is not cut", len(r_pad["time_data"]["t"]) > len(r_bare["time_data"]["t"]))
+check("a file without silent ends has no span", "sound_span" not in r_bare and "sound_span" not in r_bare["stats"])
+r_sec = svc._shift_time(dict(r_pad, time_data=dict(r_pad["time_data"])), 2.0)
+check("a section moves the span with the time axis", r_sec["sound_span"] == [2.1, 5.1], r_sec["sound_span"])
+
 print()
 print("FAILS:", len(FAILS), FAILS)
 sys.exit(1 if FAILS else 0)

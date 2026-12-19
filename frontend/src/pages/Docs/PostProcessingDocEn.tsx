@@ -590,6 +590,12 @@ export default function PostProcessingDocEn() {
             or <em>stationary</em>; the other two stay on the line beside it. The chosen method is saved in the analysis configuration. For a constant sound N and N5 coincide
             (a difference larger than 5 % tells you that the sound varies).
           </P>
+          <P>
+            <strong>Silence at the ends.</strong> As in ISO 532-1 Annex B, N5, Nmax and the other statistics leave out the digital silence
+            (samples 100 dB below the peak) at the start and the end of the file: a file with 100 ms of silence before and 500 ms after has the same N5 as the sound alone.
+            The curve over time stays whole. A background noise is not silence, and a sound shorter than 1 s (a click, a pulse) keeps the whole file,
+            as the standard's workbooks do for their tone pulses.
+          </P>
           <P><strong>Interpretation:</strong> for sounds with strong temporal variation, use N5 and the curve over time and, if
             necessary, select the segment of interest.</P>
         </Section>
