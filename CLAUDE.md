@@ -253,6 +253,8 @@ Stage 3 (#177): step `vk` (`_vold_kalman_step` on `order_service.vold_kalman_dat
 tachometer for it; `needsTacho` in the browser), `exportFlow.ts` (`flowSheets`, `sheetName`, `flowMeta`, CSV), `flowReportBlocks` /
 `buildFlowReport` in `api/report.ts` (also appended by `buildBatchReport` when a flow ran). Shared display helpers (`chartTitle`,
 `fileStyle`) live in `flow/labels.ts`, so the report does not load the lazy result view.
+**No weighting before a metric**: `flowWarnings` (advice, the flow still runs) flags a weighting block before any metric (they model the ear or
+weight themselves) or before a weighted 1/3 octave; the example flow (`defaultFlow`) never does it.
 
 ## Adding a metric (checklist; the six metrics of December 2026 are the model)
 

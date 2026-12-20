@@ -51,7 +51,7 @@ export default {
   'flow.openTip': 'Abre um arquivo .pysqa-fluxo salvo antes; substitui o fluxo atual.',
   'flow.opened': 'Fluxo aberto',
   'flow.reset': 'Fluxo de exemplo',
-  'flow.resetTip': 'Volta ao fluxo de exemplo (ponderação A, 1/3 de oitava e loudness)',
+  'flow.resetTip': 'Volta ao fluxo de exemplo (passa-alta de 10 Hz; 1/3 de oitava com ponderação A; loudness do sinal sem ponderação)',
   'flow.resetConfirm': 'Substituir o fluxo atual pelo fluxo de exemplo?',
   'flow.toTable': 'Valores na tabela',
   'flow.toTableTip': 'Os valores únicos de cada análise (máximo de cada corte de ordem, valor global de uma métrica, nível total...) aparecem como colunas na tabela de métricas, junto das outras, para ordenar, correlacionar e exportar.',
@@ -178,5 +178,7 @@ export default {
   'flow.err.noVkOrders': 'Indique ao menos uma ordem no bloco Vold-Kalman (por exemplo 1, 2).',
   'flow.reportTip': 'Relatório em HTML ou PDF: a cadeia de cada análise, os valores e todos os gráficos, prontos para o papel',
   'flow.reportTitle': 'Fluxo de processamento do lote',
+  'flow.warn.weightMetric': 'Ponderação {curve} antes de {metric}: a métrica já inclui o filtro do ouvido (ou a ponderação A, no NPS) e lê o sinal sem ponderação, em Pa. Ponderar antes aplica a correção duas vezes e muda o resultado. Tire a ponderação desse caminho, a menos que seja de propósito.',
+  'flow.warn.weightTwice': 'Ponderação {curve} antes de um espectro 1/3 de oitava com ponderação {inner}: a ponderação é aplicada duas vezes. Use só uma das duas (de preferência a do próprio espectro).',
   'busy.flow': 'Executando o fluxo do lote',
 } as Record<string, string>

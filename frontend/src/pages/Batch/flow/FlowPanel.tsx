@@ -8,14 +8,15 @@ import { toast } from '../../../store/useToast'
 import { useLimits } from '../../../api/limitsApi'
 import { messageOf } from '../../../api/errors'
 import { estimateSeconds } from '../../../utils/fits'
-import { defaultFlow, flowJobs, jobSeconds, parseFlow, serializeFlow, validateFlow } from '../../../utils/batchFlow'
+import { defaultFlow, flowJobs, flowWarnings, jobSeconds, parseFlow, serializeFlow, validateFlow } from '../../../utils/batchFlow'
 import InfoTip from '../../../components/ui/InfoTip'
 import type { AudioFile, Section } from '../../../types'
 import FlowEditor from './FlowEditor'
 import FlowCanvas from './FlowCanvas'
 import FlowProgress from './FlowProgress'
 import { useFlowRun } from './useFlowRun'
-import { blockName } from './labels'
+import { blockName, metricName } from './labels'
+import Notice from '../../../components/Notice'
 
 const FlowResults = lazy(() => import('./FlowResults'))     // Plotly only when there is something to draw
 
@@ -43,6 +44,7 @@ export default function FlowPanel({ files, sectionOf }: { files: AudioFile[]; se
 
   const jobs = useMemo(() => flowJobs(flow), [flow])
   const errors = validateFlow(flow)
+  const warnings = flowWarnings(flow)
   const calibrated = files.filter(f => calibrations[f.audio_id]).length
   const channels = Math.max(1, ...files.map(f => f.channels))
   const estimate = useMemo(() => {
@@ -119,6 +121,13 @@ export default function FlowPanel({ files, sectionOf }: { files: AudioFile[]; se
       </div>
       {files.length === 0 && <p className="text-[11px] text-amber-400">{t('flow.noFiles')}</p>}
       {errors.map(e => <p key={e.key} className="text-[11px] text-amber-400" data-testid="flow-error">{t(e.key, e.vars)}</p>)}
+      {warnings.length > 0 && (
+        <Notice id="flow-weighting" signature={warnings.map(w => `${w.jobId}:${w.vars.curve}`).join()} tone="warn" testId="flow-warning">
+          <ul className="flex flex-col gap-1">
+            {warnings.map(w => <li key={w.jobId}>{t(w.key, { ...w.vars, metric: w.vars.metric ? metricName(String(w.vars.metric)) : '' })}</li>)}
+          </ul>
+        </Notice>
+      )}
 
       <div className="flex lg:hidden rounded-lg border border-border bg-dark p-0.5" role="tablist" aria-label={t('flow.tab.flow')}>
         {(['editor', 'results', 'progress'] as const).map(k => (

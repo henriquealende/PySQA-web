@@ -51,7 +51,7 @@ export default {
   'flow.openTip': 'Opens a .pysqa-fluxo file saved before; it replaces the current flow.',
   'flow.opened': 'Flow opened',
   'flow.reset': 'Example flow',
-  'flow.resetTip': 'Back to the example flow (A-weighting, 1/3 octave and loudness)',
+  'flow.resetTip': 'Back to the example flow (10 Hz high-pass; A-weighted 1/3 octave; loudness of the unweighted signal)',
   'flow.resetConfirm': 'Replace the current flow with the example flow?',
   'flow.toTable': 'Values in the table',
   'flow.toTableTip': 'The single values of each analysis (maximum of each order cut, global value of a metric, total level...) appear as columns of the metrics table, next to the others, to sort, correlate and export.',
@@ -178,5 +178,7 @@ export default {
   'flow.err.noVkOrders': 'Name at least one order in the Vold-Kalman block (for example 1, 2).',
   'flow.reportTip': 'HTML or PDF report: the chain of each analysis, the values and every chart, ready for paper',
   'flow.reportTitle': 'Batch processing flow',
+  'flow.warn.weightMetric': '{curve}-weighting before {metric}: the metric already includes the ear filter (or the A-weighting, for the sound level meter) and reads the unweighted signal, in Pa. Weighting before it applies the correction twice and changes the result. Take the weighting out of that path, unless it is on purpose.',
+  'flow.warn.weightTwice': '{curve}-weighting before a 1/3-octave spectrum with {inner}-weighting: the weighting is applied twice. Use only one of them (preferably the spectrum\'s own).',
   'busy.flow': 'Running the batch flow',
 } as Record<string, string>

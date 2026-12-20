@@ -110,7 +110,8 @@ tc = w["curves"][0]
 check("Tukey fade: the level is low at the start and unchanged in the middle",
       tc["y"][2] < sc(g0, "global") - 10 and abs(at(tc, 2.0) - at(g0["curves"][0], 2.0)) < 0.05, (tc["y"][2], at(tc, 2.0)))
 
-# ── Same numbers as Post-Processing: weighting A as a derived file, then the loudness metric
+# ── Same numbers as Post-Processing: weighting A as a derived file, then the loudness metric. A numerical check of the chain only:
+#    acoustically a weighting before a psychoacoustic model counts the ear twice, and the browser warns about it (flowWarnings)
 short = upload("short.wav", tones[: 2 * FS])
 d = client.post("/api/processing/weighting", json={"session_id": SESS, "audio_id": short, "curve": "A"}).json()
 ref = client.post(f"/api/audio/{SESS}/{d['audio_id']}/metrics", json={"metric_key": "loudness_zwk"}).json()

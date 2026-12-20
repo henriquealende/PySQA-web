@@ -1012,8 +1012,8 @@ export default function PostProcessingDocEn() {
           </P>
           <P>
             The flow has a <strong>common trunk</strong> (blocks that apply to everything) and one or more <strong>branches</strong>. Inside a branch, each analysis gets the
-            trunk and the processing blocks above it: for example, trunk <K>A-weighting</K>; branch 1 <K>High-pass 20 Hz</K> → <K>Order map</K>; branch 2
-            <K> 1/3-octave spectrum</K> → <K>Loudness ZWK</K>. Tap <K>+</K> between two blocks to insert one, and a block to set it up, move it or remove it. The analysed
+            trunk and the processing blocks above it: for example, trunk <K>High-pass 10 Hz</K>; branch 1 <K>A-weighting</K> → <K>Order map</K>; branch 2
+            <K> Loudness ZWK</K> (unweighted). Tap <K>+</K> between two blocks to insert one, and a block to set it up, move it or remove it. The analysed
             channel is each file&apos;s metric channel (Post-Processing &gt; Channels); for the order map with a tachometer, choose the <K>Tachometer channel</K> in
             <K> Batch files</K>: that channel does not go through the filters (only through the trim), so the RPM stays right after a weighting.
           </P>
@@ -1032,8 +1032,16 @@ export default function PostProcessingDocEn() {
             compared with limits and exported.
           </P>
           <Callout kind="tip" title="The same numbers as Post-Processing">
-            Each block uses the same function as Post-Processing: an A-weighting followed by loudness in the flow gives the same value as applying the weighting in
-            Processing and calculating the loudness of the new file (checked by <K>dev-tests/test_flow.py</K>).
+            Each block uses the same function as Post-Processing: a chain in the flow gives the same value as applying the same blocks in Processing and running
+            the analysis on the new file (checked by <K>dev-tests/test_flow.py</K>).
+          </Callout>
+          <Callout kind="warn" title="When to weight">
+            Do not put a <K>Weighting</K> before a <K>Metric</K>. The psychoacoustic models (ISO 532-1 and ECMA-418-2 loudness, sharpness, roughness, fluctuation
+            strength, tonality) already include the outer- and middle-ear filter and expect the unweighted signal, in Pa; the sound level meter (LAF, LAS) applies
+            the A-weighting itself; TNR, PR, SII and tonal audibility read the unweighted spectrum. Weighting before them applies the correction twice: for a noise
+            with low frequencies the loudness comes out well below the real one. Weighting is for the spectra and the order map in dB(A); in the <K>1/3-octave
+            spectrum</K>, use the block&apos;s own weighting. The flow warns when a weighting comes before a metric or an already weighted spectrum. To remove DC and
+            infrasound without touching the loudness bands, use a low high-pass (10 Hz), as in the example flow.
           </Callout>
           <P>
             <strong>Canvas and list.</strong> On a computer the flow is a <strong>canvas</strong>: the palette of blocks on the left, the linked boxes in the middle (the

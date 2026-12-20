@@ -77,7 +77,16 @@ check('values clamped, unknown params dropped, unsafe ids replaced', clamp.trunk
 check('unknown metric and option fall back to the defaults, a numeric option stays a number', clamp.branches[0].blocks[0].params.key === 'loudness_zwk' && clamp.branches[0].blocks[1].params.kind === 'highpass' && clamp.branches[0].blocks[1].params.order === 8)
 const dup = F.parseFlow({ tacho: null, trunk: [{ id: 'same', type: 'gain' }], branches: [{ id: 'same', blocks: [{ id: 'same', type: 'octave' }] }] })
 check('duplicate ids are made unique', new Set([dup.trunk[0].id, dup.branches[0].id, dup.branches[0].blocks[0].id]).size === 3)
-check('the default flow is valid', F.validateFlow(F.defaultFlow()).length === 0 && F.parseFlow(F.serializeFlow(F.defaultFlow())).branches.length === 1)
+check('the default flow is valid and warns nothing', F.validateFlow(F.defaultFlow()).length === 0 && F.flowWarnings(F.defaultFlow()).length === 0 && F.parseFlow(F.serializeFlow(F.defaultFlow())).branches.length === 2)
+check('the default flow: no weighting before the loudness, the 1/3 octave weighted inside', (() => { const j = F.flowJobs(F.defaultFlow())
+  const lj = j.find(x => x.analysis.type === 'metric'), oj = j.find(x => x.analysis.type === 'octave')
+  return lj && !lj.steps.some(s => s.type === 'weighting') && oj && oj.analysis.params.weighting === 'A' })())
+// a weighting before a metric, or before a weighted 1/3 octave, is advised against (the flow still runs)
+const wFlow = { tacho: null, trunk: [F.newBlock('weighting', { curve: 'A' })], branches: [{ id: 'r1', name: '', blocks: [F.newBlock('metric', { key: 'loudness_zwk' }), F.newBlock('octave', { weighting: 'A' }), F.newBlock('octave', { weighting: 'Z' }), F.newBlock('spectrum')] }] }
+const ws = F.flowWarnings(wFlow)
+check('warning: weighting before a metric and before a weighted 1/3 octave, not before Z bands or a spectrum',
+  ws.length === 2 && ws[0].key === 'flow.warn.weightMetric' && ws[0].vars.metric === 'loudness_zwk' && ws[1].key === 'flow.warn.weightTwice' && F.validateFlow(wFlow).length === 0)
+check('a Z weighting block warns nothing', F.flowWarnings({ ...wFlow, trunk: [F.newBlock('weighting', { curve: 'Z' })] }).length === 0)
 
 // ── Editing
 let f2 = F.insertBlock(flow, { where: 'trunk' }, 1, F.newBlock('gain', { db: 3 }))
