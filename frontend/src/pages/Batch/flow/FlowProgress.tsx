@@ -3,7 +3,7 @@ import clsx from 'clsx'
 import { useT } from '../../../i18n'
 import type { FlowResult } from '../../../utils/batchFlow'
 import type { FlowProgress as Progress } from './useFlowRun'
-import { fileStyle } from './FlowResults'
+import { fileStyle } from './labels'
 import { useThemeColor } from '../../../hooks/useThemeColor'
 
 /** The grid file × analysis: waiting, running, done or failed (a failed cell says why when tapped). */

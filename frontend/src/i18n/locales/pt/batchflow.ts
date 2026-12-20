@@ -176,5 +176,7 @@ export default {
   'flow.f.mode': 'Modo', 'flow.f.orders': 'Ordens', 'flow.f.bandwidth': 'Largura de banda (−3 dB)', 'flow.f.poles': 'Polos',
   'flow.o.extract': 'Manter ordens', 'flow.o.remove': 'Remover ordens',
   'flow.err.noVkOrders': 'Indique ao menos uma ordem no bloco Vold-Kalman (por exemplo 1, 2).',
+  'flow.reportTip': 'Relatório em HTML ou PDF: a cadeia de cada análise, os valores e todos os gráficos, prontos para o papel',
+  'flow.reportTitle': 'Fluxo de processamento do lote',
   'busy.flow': 'Executando o fluxo do lote',
 } as Record<string, string>

@@ -176,5 +176,7 @@ export default {
   'flow.f.mode': 'Mode', 'flow.f.orders': 'Orders', 'flow.f.bandwidth': 'Bandwidth (−3 dB)', 'flow.f.poles': 'Poles',
   'flow.o.extract': 'Keep orders', 'flow.o.remove': 'Remove orders',
   'flow.err.noVkOrders': 'Name at least one order in the Vold-Kalman block (for example 1, 2).',
+  'flow.reportTip': 'HTML or PDF report: the chain of each analysis, the values and every chart, ready for paper',
+  'flow.reportTitle': 'Batch processing flow',
   'busy.flow': 'Running the batch flow',
 } as Record<string, string>

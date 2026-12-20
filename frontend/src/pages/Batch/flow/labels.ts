@@ -1,4 +1,5 @@
 import { BATCH_METRICS } from '../config'
+import { FILE_COLORS, FILE_DASH, letterOf } from '../../../utils/compare'
 import { serverLabel } from '../../../i18n/serverLabels'
 import { blockDef, flowCharts, type FlowBlock, type FlowChart, type FlowResult } from '../../../utils/batchFlow'
 
@@ -74,4 +75,11 @@ export function chartTitle(t: T, res: FlowResult, c: FlowChart): string {
   const branch = multi && job ? ` (${t('flow.branch', { n: job.branchIndex + 1 })})` : ''
   const single = flowCharts(res).filter(x => x.jobId === c.jobId).length <= 1
   return `${job?.label ?? ''}${branch}${single ? '' : ` · ${serverText(t, c.title)}`}`
+}
+
+const PLOTLY_DASH: Record<string, string> = { solid: 'solid', dash: 'dash' }
+/** Colour, dash and letter of the i-th file of the run; past 8 files the colours repeat dotted. */
+export function fileStyle(i: number) {
+  const slot = i % FILE_COLORS.length
+  return { color: FILE_COLORS[slot], dash: i >= FILE_COLORS.length ? 'dot' : PLOTLY_DASH[FILE_DASH[slot]], letter: letterOf(i) }
 }

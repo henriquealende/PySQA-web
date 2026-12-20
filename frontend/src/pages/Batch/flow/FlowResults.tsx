@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { Download, FileSpreadsheet, Loader2 } from 'lucide-react'
+import { Download, FileBarChart, FileSpreadsheet, Loader2 } from 'lucide-react'
+import ReportModal from '../../../components/ReportModal'
 import clsx from 'clsx'
 import Plot from '../../../components/Plot'
 import Card from '../../../components/ui/Card'
@@ -7,7 +8,6 @@ import InfoTip from '../../../components/ui/InfoTip'
 import { BASE_LAYOUT, PLOT_CONFIG } from '../../../components/plot/common'
 import { useT } from '../../../i18n'
 import { useThemeColor } from '../../../hooks/useThemeColor'
-import { FILE_COLORS, FILE_DASH, letterOf } from '../../../utils/compare'
 import { deltaSeries, flowCharts, flowColumns, type FlowResult } from '../../../utils/batchFlow'
 import { flowChartCsv, flowMeta, flowSheets } from './exportFlow'
 import { exportXlsx } from '../../../api/exportApi'
@@ -16,14 +16,9 @@ import { useStore } from '../../../store/useStore'
 import { toast } from '../../../store/useToast'
 import { useBusyWhile } from '../../../store/useBusy'
 import { metricChannel } from '../../../utils/channelState'
-import { chartTitle, scalarText, serverText } from './labels'
+import { chartTitle, fileStyle, scalarText, serverText } from './labels'
 
-const PLOTLY_DASH: Record<string, string> = { solid: 'solid', dash: 'dash' }
-/** Colour, dash and letter of the i-th file of the run; past 8 files the colours repeat dotted. */
-export function fileStyle(i: number) {
-  const slot = i % FILE_COLORS.length
-  return { color: FILE_COLORS[slot], dash: i >= FILE_COLORS.length ? 'dot' : PLOTLY_DASH[FILE_DASH[slot]], letter: letterOf(i) }
-}
+export { fileStyle }
 
 
 /** The curves of every file overlaid, one chart at a time, and the single values. */
@@ -35,6 +30,7 @@ export default function FlowResults({ result, stale }: { result: FlowResult; sta
   const [delta, setDelta] = useState(false)
   const [hidden, setHidden] = useState<Set<string>>(new Set())
   const [saving, setSaving] = useState(false)
+  const [report, setReport] = useState(false)
   useBusyWhile(saving, t('busy.export'))
   const saveXlsx = async () => {
     setSaving(true)
@@ -91,6 +87,13 @@ export default function FlowResults({ result, stale }: { result: FlowResult; sta
         <button type="button" className="btn btn-secondary" onClick={saveXlsx} disabled={saving} title={t('flow.xlsxTip')} data-testid="flow-xlsx">
           {saving ? <Loader2 size={12} className="animate-spin" /> : <FileSpreadsheet size={12} />} {t('flow.xlsx')}
         </button>
+        <button type="button" className="btn btn-secondary" onClick={() => setReport(true)} title={t('flow.reportTip')} data-testid="flow-report">
+          <FileBarChart size={12} /> {t('rep.batchButton')}
+        </button>
+        {report && (
+          <ReportModal defaultTitle={t('flow.reportTitle')} onClose={() => setReport(false)}
+            build={async (opts) => (await import('../../../api/report')).buildFlowReport(result, opts)} />
+        )}
       </div>
       <div className="flex gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label={t('flow.chartPick')}>
         {charts.map(c => (
