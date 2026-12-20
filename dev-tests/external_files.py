@@ -167,3 +167,25 @@ TNR_PR_442_SHA256 = "28efc846baac794f322bf5abb5e60202a23f77c2594e9527cc8bad1d0df
 def tnr_pr_442():
     """The MoSQITo file with a 442 Hz tone in white noise."""
     return fetch(TNR_PR_442_URL, TNR_PR_442_SHA256, Path("tnr_pr") / "white_noise_tone_at_442_Hz.wav")
+
+
+# Test files of pyuff (MIT, https://github.com/ladisk/pyuff) at a pinned commit, to test the UFF reader of System Analysis with files
+# written by real acquisition and analysis software (B&K LAN-XI, binary and ASCII variants, Latin-1 units, a PSD). Read as data only.
+PYUFF_COMMIT = "26af7a4c988553716e8ec18289e45f7aa553e1b5"
+PYUFF_BASE = f"https://raw.githubusercontent.com/ladisk/pyuff/{PYUFF_COMMIT}/data/"
+PYUFF_SHA256 = {
+    "BK_4_channels.uff": "7e2d8860ce16b93dd11043b8f187bd280cfac08cb93079ba7192882586aa2d4b",
+    "Sample_UFF58_ascii.uff": "d3e5e2814c0f5d33ab0d570b3fc0907c0097e7bfc4a091b1a424ab514e7d9060",
+    "Sample_UFF58b_bin.uff": "0ca033c8a04470f9d459e1319f26ec9b79602c70cabfc20cee081c7b8340298b",
+    "MPSTD#Set001_2024_10_08_10_27_07.uff": "62523c43d1bf8845d8745e0adb0e61088df683125fd312adf1a13dc2e0481b33",
+    "MPSTD#Set001_2024_10_08_10_27_07_fixed_test.uff": "402b339549c8583eaeee3e736dcd4fcc500bd3140e58979614e4bacc2e39f8f5",
+    "binary8byte.uff": "2f6f15f9513372f16c6039efd11f96889f494638b0fd9a3bb19c6a4dc4d0be5d",
+    "dataset58_all_cases.uff": "97ccb8d434f1fa2cc62485c68fc05af5275209b23a9700bc3ef8ed19e92c41c8",
+    "non_ascii_header.uff": "0d1c7951c620c6f3ae19d36099dfa1b8c46c20981ab5b6ddf2302a0bf0f61d12",
+    "sample_dataset58_psd.uff": "7e9d7d20e05022ce51270d91008575580f2964b6059ab338e814ee9bada7f948",
+}
+
+
+def pyuff_file(name):
+    """A test file of pyuff by its name in the data folder, e.g. "BK_4_channels.uff"."""
+    return fetch(PYUFF_BASE + urllib.parse.quote(name), PYUFF_SHA256[name], Path("pyuff") / name)

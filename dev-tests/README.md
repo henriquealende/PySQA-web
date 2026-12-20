@@ -22,6 +22,11 @@ all of them must end with `FAILS: 0 []`.
 `test_frf` (System Analysis) needs no server: it builds a system with known modes and checks the FRF estimators,
 coherence, impact averaging, mode detection and damping, and the UFF/WAV/CSV readers.
 
+`test_uff_files` (no server, #172) runs the UFF reader on the test files of pyuff (MIT: B&K LAN-XI at 65 536 Hz, the same record as
+ASCII and binary, a binary file with a wrong byte count and its corrected copy, 8-byte binary values, one FRF in every ordinate type
+and spacing, Latin-1 units, a PSD that must be refused) and uploads two of them through the API. `external_files.py` downloads them
+from a pinned pyuff commit with SHA-256 checks into `dev-tests/.cache/` (never committed), so the first run needs the network.
+
 `test_static_paths` (no server, `TestClient` with a fake `frontend/dist` set through `PYSQA_DIST_DIR`): the SPA fallback must not serve files outside the
 dist folder (encoded `..` segments), normal files, `/assets` and SPA routes still work, and a 500 response carries an error id and no traceback.
 

@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import io
 import os
+import re
 import tempfile
 import threading
 import time
@@ -200,10 +201,30 @@ def read_csv(file_id: str, filename: str, raw: bytes, fs_hint: Optional[float]) 
     return out
 
 
-_UFF_FRF_TYPES = {4: "frf", 2: "frf", 3: "frf"}     # 4 FRF, 3 cross spectrum, 2 auto spectrum (shown as plain spectra)
+# UFF 58 function types (the names the left-out ones are reported with)
+_UFF_FUNC_NAMES = {2: ("autoespectro", "auto spectrum"), 3: ("espectro cruzado", "cross spectrum"), 5: ("transmissibilidade", "transmissibility"),
+                   6: ("coerência", "coherence"), 9: ("densidade espectral de potência (PSD)", "power spectral density (PSD)"),
+                   12: ("espectro", "spectrum")}
 
 
-def read_uff(file_id: str, filename: str, raw: bytes) -> List[Channel]:
+def _uff_label(label: str, raw: bytes) -> str:
+    """A header label with the non-ASCII characters pyuff could not decode (U+FFFD) read again from the file's own bytes: UFF writers
+    put units like m/s² in Windows-1252 / Latin-1 (#172)."""
+    if "\ufffd" not in label:
+        return label
+    parts = [re.escape(s.encode("ascii", "ignore")) for s in label.split("\ufffd")]
+    m = re.search(b"([\x80-\xff])".join(parts), raw)
+    if not m:
+        return label.replace("\ufffd", "?")
+    out = label.split("\ufffd")[0]
+    for k, s in enumerate(label.split("\ufffd")[1:]):
+        out += m.group(k + 1).decode("cp1252", errors="replace") + s
+    return out
+
+
+def read_uff(file_id: str, filename: str, raw: bytes, notes: Optional[List[str]] = None) -> List[Channel]:
+    """Time records (function types 0 and 1) and FRFs (type 4) of the dataset-58 sets of a UFF file. Other function types (spectra,
+    PSD, coherence...) are left out and named in *notes*."""
     try:
         import pyuff
     except ImportError:
@@ -226,8 +247,17 @@ def read_uff(file_id: str, filename: str, raw: bytes) -> List[Channel]:
         sets = [sets]
     base = os.path.splitext(_clean_name(filename))[0]
     out: List[Channel] = []
+    left_out: Dict[str, int] = {}
     for s in sets or []:
         if not isinstance(s, dict) or s.get("type") != 58:
+            continue
+        ftype = int(s.get("func_type", 0))
+        if ftype not in (0, 1, 4):
+            # A spectrum, PSD or coherence is not a time record nor an FRF: reading it as an FRF would feed the modal analysis
+            # with the wrong quantity (#172)
+            nm = _UFF_FUNC_NAMES.get(ftype, (f"função tipo {ftype}", f"function type {ftype}"))
+            key = msg(f"{nm[0]} (tipo {ftype})", f"{nm[1]} (type {ftype})")
+            left_out[key] = left_out.get(key, 0) + 1
             continue
         y = np.asarray(s.get("data"))
         if y.size < 4:
@@ -236,19 +266,28 @@ def read_uff(file_id: str, filename: str, raw: bytes) -> List[Channel]:
             x = np.asarray(s["x"], dtype=float)
         else:
             x = float(s.get("abscissa_min", 0.0)) + float(s["abscissa_inc"]) * np.arange(len(y))
-        ftype = int(s.get("func_type", 0))
-        label = (str(s.get("id1") or "").strip() or f"{s.get('rsp_node', '')}:{s.get('rsp_dir', '')}").strip(": ")
-        ref = f" ← {s.get('ref_node')}:{s.get('ref_dir')}" if ftype in (4, 3) and s.get("ref_node") else ""
+        if x.size != y.size:
+            continue
+        label = _uff_label((str(s.get("id1") or "").strip() or f"{s.get('rsp_node', '')}:{s.get('rsp_dir', '')}").strip(": "), raw)
+        ref = f" ← {s.get('ref_node')}:{s.get('ref_dir')}" if ftype == 4 and s.get("ref_node") else ""
         name = f"{base} · {label or len(out) + 1}{ref}"
-        unit = str(s.get("ordinate_axis_units_lab") or s.get("ord_axis_units_lab") or "").strip()
+        unit = _uff_label(str(s.get("ordinate_axis_units_lab") or s.get("ord_axis_units_lab") or "").strip(), raw)
         unit = "" if unit.upper() == "NONE" else unit
         node = f"{s.get('rsp_node')}:{s.get('rsp_dir')}" if s.get("rsp_node") is not None else ""
-        refpt = f"{s.get('ref_node')}:{s.get('ref_dir')}" if ftype in (4, 3) and s.get("ref_node") is not None else ""
-        if np.iscomplexobj(y) or ftype in (4, 3):
-            f = x if np.all(np.diff(x) > 0) else np.sort(x)
+        refpt = f"{s.get('ref_node')}:{s.get('ref_dir')}" if ftype == 4 and s.get("ref_node") is not None else ""
+        if ftype == 4:
+            if not np.all(np.diff(x) > 0):
+                # Lines out of order: sort them with their values and keep one value per frequency (#172: the frequencies
+                # used to be sorted alone, pairing each value with another line)
+                order = np.argsort(x, kind="stable")
+                x, y = x[order], y[order]
+                keep = np.concatenate([[True], np.diff(x) > 0])
+                x, y = x[keep], y[keep]
+                if x.size < 4:
+                    continue
             out.append(Channel(f"{file_id}_{len(out)}", name, _clean_name(filename), "frf",
-                               np.ascontiguousarray(y.astype(complex)), freqs=f.astype(float), unit=unit, node=node, ref=refpt))
-        elif ftype in (0, 1) or ftype == 0:
+                               np.ascontiguousarray(y.astype(complex)), freqs=x.astype(float), unit=unit, node=node, ref=refpt))
+        else:
             step = float(np.median(np.diff(x))) if len(x) > 1 else 0.0
             if step <= 0:
                 continue
@@ -262,18 +301,25 @@ def read_uff(file_id: str, filename: str, raw: bytes) -> List[Channel]:
                 fs_uff = float(round(fs_uff))
             out.append(Channel(f"{file_id}_{len(out)}", name, _clean_name(filename), "time",
                                np.ascontiguousarray(np.asarray(y, dtype=float)), fs=fs_uff, unit=unit, node=node))
+    skipped = ", ".join(f"{n}× {k}" if n > 1 else k for k, n in left_out.items())
     if not out:
-        raise FrfError(msg(f"{filename}: este arquivo UFF não tem registros no tempo (dataset 58, tipo 1) nem FRFs (tipo 4).",
-                           f"{filename}: no time records (dataset 58, type 1) or FRFs (type 4) were found in this UFF file."))
+        extra = msg(f" Ele tem: {skipped}.", f" It has: {skipped}.") if skipped else ""
+        raise FrfError(msg(f"{filename}: este arquivo UFF não tem registros no tempo (dataset 58, tipo 1) nem FRFs (tipo 4).{extra} "
+                           "Exporte do software de medição os registros no tempo ou as FRFs.",
+                           f"{filename}: no time records (dataset 58, type 1) or FRFs (type 4) were found in this UFF file.{extra} "
+                           "Export the time records or the FRFs from the measurement software."))
+    if skipped and notes is not None:
+        notes.append(msg(f"Ficaram de fora {skipped}: a Análise de Sistemas lê registros no tempo e FRFs.",
+                         f"Left out {skipped}: System Analysis reads time records and FRFs."))
     return out
 
 
-def read_any(file_id: str, filename: str, raw: bytes, fs_hint: Optional[float] = None) -> List[Channel]:
+def read_any(file_id: str, filename: str, raw: bytes, fs_hint: Optional[float] = None, notes: Optional[List[str]] = None) -> List[Channel]:
     low = filename.lower()
     if low.endswith(".wav"):
         return read_wav(file_id, filename, raw)
     if low.endswith((".uff", ".unv", ".uf")):
-        return read_uff(file_id, filename, raw)
+        return read_uff(file_id, filename, raw, notes)
     if low.endswith((".csv", ".txt", ".dat", ".tsv")):
         return read_csv(file_id, filename, raw, fs_hint)
     raise FrfError(msg(f"{filename}: tipo de arquivo não suportado. Use .uff/.unv, .wav ou .csv.", f"{filename}: unsupported file type. Use .uff/.unv, .wav or .csv."))
