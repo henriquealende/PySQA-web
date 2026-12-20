@@ -170,5 +170,6 @@ export default {
   'flow.inspectorHint': 'Click a box to set its parameters here.',
   'flow.layoutCanvas': 'Canvas', 'flow.layoutList': 'List', 'flow.layoutTip': 'Canvas of linked boxes, or the vertical list of the phone',
 
+  'flow.x.file': 'File', 'flow.x.values': 'Values', 'flow.x.chain': 'Chain',
   'busy.flow': 'Running the batch flow',
 } as Record<string, string>

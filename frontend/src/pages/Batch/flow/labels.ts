@@ -1,6 +1,6 @@
 import { BATCH_METRICS } from '../config'
 import { serverLabel } from '../../../i18n/serverLabels'
-import { blockDef, type FlowBlock } from '../../../utils/batchFlow'
+import { blockDef, flowCharts, type FlowBlock, type FlowChart, type FlowResult } from '../../../utils/batchFlow'
 
 type T = (key: string, vars?: Record<string, string | number>) => string
 
@@ -64,4 +64,13 @@ export function scalarText(t: T, key: string, label: string): string {
   const k = 'flow.s.' + key
   const v = t(k)
   return v === k ? label : v
+}
+
+/** The title of a result chart: the job's name, its branch when two jobs share a name, and the curve when the job has several. */
+export function chartTitle(t: T, res: FlowResult, c: FlowChart): string {
+  const job = res.jobs.find(j => j.id === c.jobId)
+  const multi = res.jobs.filter(j => j.label === job?.label).length > 1
+  const branch = multi && job ? ` (${t('flow.branch', { n: job.branchIndex + 1 })})` : ''
+  const single = flowCharts(res).filter(x => x.jobId === c.jobId).length <= 1
+  return `${job?.label ?? ''}${branch}${single ? '' : ` · ${serverText(t, c.title)}`}`
 }

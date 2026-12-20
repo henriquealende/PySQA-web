@@ -12,7 +12,7 @@ import { flowJobs, jobRequest, type FlowCell, type FlowResult } from '../../../u
 import { useT } from '../../../i18n'
 import type { AudioFile, Section } from '../../../types'
 import { AUDIO_EXT_RE } from '../../../utils/audioFormats'
-import { blockName } from './labels'
+import { blockName, blockSummary } from './labels'
 
 export interface FlowProgress { done: number; total: number; current: string; cells: Record<string, Record<string, 'run' | 'ok' | 'fail'>> }
 
@@ -38,7 +38,7 @@ export function useFlowRun() {
     setBusy(true)
     const started = Date.now()
     const result: FlowResult = {
-      jobs: jobs.map(j => ({ id: j.id, branchIndex: j.branchIndex, type: j.analysis.type, label: blockName(t, j.analysis), steps: j.steps.map(s => blockName(t, s)) })),
+      jobs: jobs.map(j => ({ id: j.id, branchIndex: j.branchIndex, type: j.analysis.type, label: blockName(t, j.analysis), steps: j.steps.map(s => `${blockName(t, s)} (${blockSummary(t, s)})`) })),
       files: files.map(f => ({ audio_id: f.audio_id, name: f.name.replace(AUDIO_EXT_RE, '') })),
       cells: {}, ranAt: started, flow,
     }

@@ -108,4 +108,23 @@ check('saved result: curves cleaned (numbers only, matched lengths, known kinds)
 check('saved result: non-numeric scalars become null', cell.answer.scalars[0].value === null && cell.answer.scalars[1].value === 70)
 check('saved result: garbage refused', F.parseFlowResult({ jobs: 3 }, new Set()) === null && F.parseFlowResult({ ...saved, flow: { format: 'x' } }, new Set(['aaaaaaaa01'])) === null)
 check('saved result: charts drawn from it', F.flowCharts(fr).length === 1)
+
+// Excel of a run (#177)
+const X = loadTs('pages/Batch/flow/exportFlow.ts')
+const used = new Set()
+check('sheet names: forbidden characters out, 31 characters, unique', X.sheetName('Ordem 2 / RPM: [x]', used) === 'Ordem 2 RPM x' && X.sheetName('Ordem 2 / RPM: [x]', used) === 'Ordem 2 RPM x (2)'
+  && X.sheetName('a'.repeat(40), used).length === 31 && X.sheetName('a'.repeat(40), used).length === 31 && used.size === 4)
+const okAns = (id, ys, x = [100, 200]) => ({ ok: true, answer: { audio_id: id, name: id, curves: [{ key: 'bands', label: 'L', x, y: ys, x_label: 'Frequency (Hz)', y_label: 'Level', unit: 'dB', x_scale: 'log', kind: 'bands', delta: 'diff' }],
+  scalars: [{ key: 'total_db', label: 'Total', value: ys[0], unit: 'dB' }] } })
+const run = { jobs: [{ id: 'o1', branchIndex: 0, type: 'octave', label: 'Oitava', steps: ['A'] }], files: [{ audio_id: 'f1', name: 'x.wav' }, { audio_id: 'f2', name: 'x.wav' }],
+  cells: { o1: { f1: okAns('f1', [60, 61]), f2: okAns('f2', [70, 71]) } }, ranAt: 1, flow }
+const tt = (k) => k
+const sh = X.flowSheets(run, tt, c => 'Oitava', (k, l) => l)
+check('Excel: a values sheet and one sheet per chart', sh.length === 2 && sh[0].sheet_name === 'flow.x.values' && sh[1].sheet_name === 'Oitava')
+check('Excel: one column per file, same names kept apart', Object.keys(sh[1].columns).length === 3 && sh[1].columns['x.wav (dB)'][1] === 61 && sh[1].columns['x.wav (dB) (2)'][0] === 70)
+check('Excel: single values per file', Object.values(sh[0].columns)[1].join() === '60,70')
+const run2 = { ...run, cells: { o1: { f1: okAns('f1', [60, 61]), f2: okAns('f2', [70, 71, 72], [100, 200, 400]) } } }
+check('Excel: files on another x axis get their own x column', Object.keys(X.flowSheets(run2, tt, () => 'O', (k, l) => l)[1].columns).length === 4)
+const meta = X.flowMeta(run, tt, () => 1)
+check('Excel metadata: chain of each analysis, channel of each file', meta.extra.some(r => r[0] === 'Oitava' && r[1] === 'A') && meta.channels.f2[0] === 1 && meta.metric_keys.includes('loudness_zwk'))
 done()

@@ -1,4 +1,5 @@
-import type { FlowChart, FlowResult } from '../../../utils/batchFlow'
+import { flowCharts, flowColumns, type FlowChart, type FlowResult } from '../../../utils/batchFlow'
+import type { ExportMeta } from '../../../api/provenance'
 
 const cell = (v: unknown) => (v == null ? '' : String(v))
 const quote = (s: string) => (/[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s)
@@ -18,4 +19,71 @@ export function flowChartCsv(chart: FlowChart, res: FlowResult, title: string): 
     for (let i = 0; i < n; i++) lines.push(chart.series.flatMap(s => [cell(s.x[i]), cell(s.y[i])]).join(';'))
   }
   return lines.join('\n') + '\n'
+}
+
+// ---- Excel (#177): one sheet of single values, one sheet per chart (x, then one column per file), the Metadata sheet ----
+
+type T = (key: string, vars?: Record<string, string | number>) => string
+export interface FlowSheet { sheet_name: string; columns: Record<string, (number | string | null)[]>; notes?: string[] }
+
+/** A sheet name Excel accepts: no []:*?/\, at most 31 characters, unique in the workbook. */
+export function sheetName(raw: string, used: Set<string>): string {
+  const base = raw.replace(/[[\]:*?/\\]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 31) || 'Sheet'
+  let name = base, n = 2
+  while (used.has(name.toLowerCase())) { const sfx = ` (${n++})`; name = base.slice(0, 31 - sfx.length) + sfx }
+  used.add(name.toLowerCase())
+  return name
+}
+
+/** Column names stay unique when two files share a name. */
+function uniqueKey(raw: string, cols: Record<string, unknown>): string {
+  const name = /[ \n]/.test(raw) ? raw : `${raw} `     // the server title-cases a name without a space ("rpm" → "Rpm"); a trailing space keeps it as written
+  let k = name, n = 2
+  while (k in cols) k = `${name} (${n++})`
+  return k
+}
+
+/** The sheets of a flow result. `title(chart)` names a chart as the screen does; `scalarLabel` names a single value. */
+export function flowSheets(res: FlowResult, t: T, title: (c: FlowChart) => string, scalarLabel: (key: string, label: string) => string,
+  labelOf: (s: string) => string = s => s): FlowSheet[] {
+  const used = new Set<string>()
+  const sheets: FlowSheet[] = []
+  const cols = flowColumns(res, scalarLabel)
+  if (cols.columns.length) {
+    const columns: FlowSheet['columns'] = { [t('flow.x.file')]: res.files.map(f => f.name) }
+    for (const c of cols.columns) {
+      columns[uniqueKey(`${c.label}${c.unit ? ` (${c.unit})` : ''}`, columns)] = res.files.map(f => cols.values[f.audio_id]?.[c.key] ?? null)
+    }
+    sheets.push({ sheet_name: sheetName(t('flow.x.values'), used), columns })
+  }
+  for (const chart of flowCharts(res)) {
+    if (!chart.series.length) continue
+    const job = res.jobs.find(j => j.id === chart.jobId)
+    const xName = labelOf(chart.x_label) || 'x'
+    const unit = chart.unit ? ` (${chart.unit})` : ''
+    const columns: FlowSheet['columns'] = {}
+    const ref = chart.series[0]
+    const same = chart.series.every(s => s.x.length === ref.x.length && s.x.every((x, i) => x === ref.x[i]))
+    if (same) {
+      columns[xName] = ref.x
+      for (const s of chart.series) columns[uniqueKey(`${s.name}${unit}`, columns)] = s.y
+    } else {
+      for (const s of chart.series) {
+        columns[uniqueKey(`${xName} · ${s.name}`, columns)] = s.x
+        columns[uniqueKey(`${s.name}${unit}`, columns)] = s.y
+      }
+    }
+    sheets.push({ sheet_name: sheetName(title(chart), used), columns,
+      notes: [`${labelOf(chart.y_label)}${unit}`, `${t('flow.x.chain')}: ${job?.steps.join(' → ') || '—'}`] })
+  }
+  return sheets
+}
+
+/** What the server writes in the Metadata sheet: the chain of each analysis and the channel of each file. */
+export function flowMeta(res: FlowResult, t: T, channelOf: (audioId: string) => number): ExportMeta {
+  const metricKeys = [...new Set(res.flow.branches.flatMap(b => b.blocks).filter(b => b.type === 'metric').map(b => String(b.params.key)))]
+  const extra: [string, string][] = [[t('pp.meta.view'), t('flow.tab.flow')]]
+  for (const j of res.jobs) extra.push([j.label, j.steps.join(' → ') || '—'])
+  if (res.flow.tacho != null) extra.push([t('flow.tacho'), String(res.flow.tacho + 1)])
+  return { metric_keys: metricKeys, view: 'batch-flow', extra, channels: Object.fromEntries(res.files.map(f => [f.audio_id, [channelOf(f.audio_id)]])) }
 }

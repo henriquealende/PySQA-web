@@ -170,5 +170,6 @@ export default {
   'flow.inspectorHint': 'Clique numa caixa para ajustar seus parâmetros aqui.',
   'flow.layoutCanvas': 'Canvas', 'flow.layoutList': 'Lista', 'flow.layoutTip': 'Canvas com caixas ligadas, ou a lista vertical do celular',
 
+  'flow.x.file': 'Arquivo', 'flow.x.values': 'Valores', 'flow.x.chain': 'Cadeia',
   'busy.flow': 'Executando o fluxo do lote',
 } as Record<string, string>

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Download } from 'lucide-react'
+import { Download, FileSpreadsheet, Loader2 } from 'lucide-react'
 import clsx from 'clsx'
 import Plot from '../../../components/Plot'
 import Card from '../../../components/ui/Card'
@@ -8,9 +8,15 @@ import { BASE_LAYOUT, PLOT_CONFIG } from '../../../components/plot/common'
 import { useT } from '../../../i18n'
 import { useThemeColor } from '../../../hooks/useThemeColor'
 import { FILE_COLORS, FILE_DASH, letterOf } from '../../../utils/compare'
-import { deltaSeries, flowCharts, flowColumns, type FlowChart, type FlowResult } from '../../../utils/batchFlow'
-import { flowChartCsv } from './exportFlow'
-import { scalarText, serverText } from './labels'
+import { deltaSeries, flowCharts, flowColumns, type FlowResult } from '../../../utils/batchFlow'
+import { flowChartCsv, flowMeta, flowSheets } from './exportFlow'
+import { exportXlsx } from '../../../api/exportApi'
+import { messageOf } from '../../../api/errors'
+import { useStore } from '../../../store/useStore'
+import { toast } from '../../../store/useToast'
+import { useBusyWhile } from '../../../store/useBusy'
+import { metricChannel } from '../../../utils/channelState'
+import { chartTitle, scalarText, serverText } from './labels'
 
 const PLOTLY_DASH: Record<string, string> = { solid: 'solid', dash: 'dash' }
 /** Colour, dash and letter of the i-th file of the run; past 8 files the colours repeat dotted. */
@@ -19,15 +25,6 @@ export function fileStyle(i: number) {
   return { color: FILE_COLORS[slot], dash: i >= FILE_COLORS.length ? 'dot' : PLOTLY_DASH[FILE_DASH[slot]], letter: letterOf(i) }
 }
 
-const charts = (res: FlowResult, jobId: string) => flowCharts(res).filter(c => c.jobId === jobId).length
-
-function chartTitle(t: (k: string, v?: Record<string, string | number>) => string, res: FlowResult, c: FlowChart): string {
-  const job = res.jobs.find(j => j.id === c.jobId)
-  const multi = res.jobs.filter(j => j.label === job?.label).length > 1
-  const branch = multi && job ? ` (${t('flow.branch', { n: job.branchIndex + 1 })})` : ''
-  const single = charts(res, c.jobId) <= 1
-  return `${job?.label ?? ''}${branch}${single ? '' : ` · ${serverText(t, c.title)}`}`
-}
 
 /** The curves of every file overlaid, one chart at a time, and the single values. */
 export default function FlowResults({ result, stale }: { result: FlowResult; stale: boolean }) {
@@ -37,6 +34,15 @@ export default function FlowResults({ result, stale }: { result: FlowResult; sta
   const [pick, setPick] = useState<string | null>(null)
   const [delta, setDelta] = useState(false)
   const [hidden, setHidden] = useState<Set<string>>(new Set())
+  const [saving, setSaving] = useState(false)
+  useBusyWhile(saving, t('busy.export'))
+  const saveXlsx = async () => {
+    setSaving(true)
+    try {
+      const sheets = flowSheets(result, t, c => chartTitle(t, result, c), (k, l) => scalarText(t, k, l), s => serverText(t, s))
+      await exportXlsx(useStore.getState().sessionId, result.files.map(f => f.audio_id), sheets, 'pysqa-fluxo.xlsx', flowMeta(result, t, metricChannel))
+    } catch (e) { toast.error(messageOf(e)) } finally { setSaving(false) }
+  }
   const chart = charts.find(c => c.id === pick) ?? charts[0]
   const index = useMemo(() => Object.fromEntries(result.files.map((f, i) => [f.audio_id, i])), [result])
   const cols = useMemo(() => flowColumns(result, (k, l) => scalarText(t, k, l)), [result, t])
@@ -80,6 +86,12 @@ export default function FlowResults({ result, stale }: { result: FlowResult; sta
       {failed > 0 && (
         <p className="text-[11px] text-orange flex items-center gap-1.5">{t('flow.failedCells', { n: failed })}<InfoTip label={t('flow.failedCells', { n: failed })}>{t('flow.failedTip')}</InfoTip></p>
       )}
+      <div className="flex items-center gap-2">
+        <p className="eyebrow flex-1">{t('flow.view.results')}</p>
+        <button type="button" className="btn btn-secondary" onClick={saveXlsx} disabled={saving} title={t('flow.xlsxTip')} data-testid="flow-xlsx">
+          {saving ? <Loader2 size={12} className="animate-spin" /> : <FileSpreadsheet size={12} />} {t('flow.xlsx')}
+        </button>
+      </div>
       <div className="flex gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label={t('flow.chartPick')}>
         {charts.map(c => (
           <button key={c.id} type="button" role="tab" aria-selected={c.id === chart?.id} onClick={() => setPick(c.id)} data-testid="flow-chart-tab"
