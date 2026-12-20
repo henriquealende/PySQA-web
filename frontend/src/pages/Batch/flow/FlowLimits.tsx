@@ -6,9 +6,6 @@ import { flowCharts, type FlowResult } from '../../../utils/batchFlow'
 import { xUnit, type FlowBatch } from '../../../utils/flowBatch'
 import { fileStyle, limitDefinition, limitName, refNote, refText, valueRule, verdictWhy } from './labels'
 
-/** A reference mean of fewer files than this is flagged: each file is compared with the mean of the others (#199). */
-const SMALL_REF = 5
-
 const num = (v: number) => (Math.abs(v) >= 100 ? v.toFixed(0) : String(Number(v.toPrecision(3))))
 
 /** The verdict of each file over every limit (#200) and of each limit block (#189): how many files pass, and for each file
@@ -58,9 +55,10 @@ export default function FlowLimits({ result, batch }: { result: FlowResult; batc
               {l.problem === 'ambiguousGolden' && <p className="text-amber-400" data-testid="flow-golden-ambiguous">{t('flow.lim.goldenMany', { names: (l.matches ?? []).join(', ') })}</p>}
               {l.ref && l.block.params.limit_mode === 'golden' && <p className="text-muted">{t('flow.lim.golden', { file: nameOf(l.ref) })}</p>}
               {l.block.params.limit_mode === 'mean' && !l.problem && (
-                <p className={(l.refN ?? 0) < SMALL_REF ? 'text-amber-400' : 'text-muted'} data-testid="flow-limit-loo">
-                  {refText(t, l.block.params)}: {refNote(t, l)}{(l.refN ?? 0) < SMALL_REF ? ` ${t('flow.lim.smallRef', { n: SMALL_REF })}` : ''}
-                </p>
+                <p className="text-muted" data-testid="flow-limit-loo">{refText(t, l.block.params)}: {refNote(t, l)}</p>
+              )}
+              {l.problem === 'smallRef' && (
+                <p className="text-amber-400" data-testid="flow-limit-smallref">{t('flow.lim.smallRefN', { n: l.refN ?? 0, m: l.minRef ?? 5 })}</p>
               )}
               {fail.length > 0 && (
                 <ul className="flex flex-col gap-0.5 text-fg-soft">
@@ -74,7 +72,7 @@ export default function FlowLimits({ result, batch }: { result: FlowResult; batc
                 </ul>
               )}
               {none.length > 0 && !l.problem && (
-                <p className="text-muted" data-testid="flow-limit-open">{none.map(f => `${nameOf(f.audio_id)}: ${t('flow.lim.reason.' + (f.reason ?? 'none'))}${
+                <p className="text-muted" data-testid="flow-limit-open">{none.map(f => `${nameOf(f.audio_id)}: ${t('flow.lim.reason.' + (f.reason ?? 'none'), { n: f.cover ?? 0, m: Number(l.block.params.min_cover ?? 95) })}${
                   f.raw_margin != null ? ` (${t('flow.lim.rawMargin', { v: num(f.raw_margin), unit })})` : ''}`).join(' · ')}</p>
               )}
               {uncovered.length > 0 && !l.block.params.outside_fail && (

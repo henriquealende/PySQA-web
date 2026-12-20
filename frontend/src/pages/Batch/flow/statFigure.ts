@@ -13,13 +13,18 @@ const rgba = (hex: string, a: number) => {
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`
 }
 
-/** The mean (thick), the ± standard deviation band and the min/max envelope of each set. `name(set)` labels a set. */
+/** The mean or median (thick), the P10–P90 band (#223), the ± standard deviation band and the min/max envelope of each set. `name(set)` labels a set. */
 export function statTraces(sets: StatSet[], band: string, colorOf: (set: StatSet) => string, name: (set: StatSet) => string, bands: boolean, unit: string): any[] {
   const out: any[] = []
   const shape = bands ? 'hvh' : 'linear'
   for (const s of sets) {
     const c = colorOf(s)
     const label = name(s)
+    if (band === 'pct') {
+      out.push({ x: s.x, y: s.p10, type: 'scatter', mode: 'lines', line: { width: 0, shape }, hoverinfo: 'skip', showlegend: false, name: `${label} P10` })
+      out.push({ x: s.x, y: s.p90, type: 'scatter', mode: 'lines', line: { width: 0, shape }, fill: 'tonexty', fillcolor: rgba(c, 0.2), name: `${label} P10–P90`,
+        customdata: s.p10.map(v => v ?? NaN), hovertemplate: `${label} P10–P90: %{customdata:.2f} – %{y:.2f} ${unit}<extra></extra>` })
+    }
     if (band === 'std' || band === 'both') {
       const lo = s.mean.map((m, i) => (m == null || s.std[i] == null ? null : m - s.std[i]!))
       const hi = s.mean.map((m, i) => (m == null || s.std[i] == null ? null : m + s.std[i]!))

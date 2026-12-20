@@ -319,6 +319,20 @@ def rpm_bins(rpm_values: np.ndarray, step: float | None) -> tuple[np.ndarray, fl
     return centres, float(step)
 
 
+_NICE_STEPS = np.array([1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000])
+
+
+def auto_rpm_step(rpm_curve: np.ndarray, block_rpm: np.ndarray) -> float:
+    """The automatic RPM step of the order analysis (#223): the usual ~80 steps over the range, but never finer than the RPM change
+    between two consecutive order blocks (90th percentile), so every step of a fast run-up holds at least one block (no empty
+    cells between filled ones in the order cuts)."""
+    base = rpm_bins(np.asarray(rpm_curve, float), None)[1]
+    d = np.abs(np.diff(np.asarray(block_rpm, float)))
+    need = float(np.percentile(d, 90)) if d.size else 0.0
+    want = max(base, need)
+    return float(_NICE_STEPS[np.searchsorted(_NICE_STEPS, want)] if want <= _NICE_STEPS[-1] else np.ceil(want))
+
+
 def _bin_power(rows_rpm: np.ndarray, rows_pow: np.ndarray, centres: np.ndarray, step: float) -> np.ndarray:
     """Mean power of the rows that fall in each RPM step (NaN where none does)."""
     k = np.clip(np.round((rows_rpm - centres[0]) / step).astype(int), 0, centres.size - 1)

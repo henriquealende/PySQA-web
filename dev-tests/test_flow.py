@@ -308,8 +308,8 @@ rv2 = 1200 / 60 * tr + 1200 / 60 * tr ** 2 / (2 * T)
 two = 0.25 * np.sin(2 * np.pi * rv2) + 0.5 * np.sin(2 * np.pi * 2 * rv2)
 a_two = upload("orders12.wav", two)
 wt = run(a_two, [], {"type": "orders", "params": snd}).json()
-check("#205: a ridge with a strong line at half its frequency is flagged (the reference order may be 2)",
-      any("1/2" in w for w in wt.get("warnings", [])), wt.get("warnings"))
+check("#205/#222: a ridge with a strong line at half its frequency gets a note (not a warning: the right reference looks the same)",
+      any("1/2" in w for w in wt.get("notes", [])) and not any("1/2" in w for w in wt.get("warnings", [])), (wt.get("notes"), wt.get("warnings")))
 one = 0.5 * np.sin(2 * np.pi * rv2) + 0.12 * np.sin(2 * np.pi * 2 * rv2)
 a_one = upload("order1.wav", one)
 wo = run(a_one, [], {"type": "orders", "params": snd}).json()
@@ -322,6 +322,27 @@ wv = run(a_sine, [{"type": "vk", "params": {"mode": "extract", "orders": "1", "r
          {"type": "spectrum"}).json()
 check("#205: the Vold-Kalman block from the sound warns as well", any(w.startswith("Vold-Kalman: RPM") for w in wv.get("warnings", [])), wv.get("warnings"))
 n_files += 3                                   # sine1k, orders12, order1
+
+# ── Wave 7 (#219, #221, #222, #223)
+lv0 = run(a_sine, [], {"type": "metric", "params": {"key": "level_laf"}}).json()
+g0 = next(s for s in lv0["scalars"] if s["key"] == "global")
+tc0 = next(c for c in lv0["curves"] if c["key"] == "time")
+want0 = 20 * np.log10(0.3)                       # 0.3 peak at 1 kHz (A = 0 dB there): -10.46 dBFS(A)
+check("#219: LAeq of an uncalibrated 1 kHz tone of 0.3 peak reads -10.46 dBFS(A) (0 dBFS = full-scale sine), not +80.5",
+      g0["unit"] == "dBFS(A)" and abs(g0["value"] - want0) < 0.1 and abs(np.median([v for v in tc0["y"] if v is not None]) - want0) < 0.1, (g0, want0))
+check("#221: every answer carries the analysed channel's level (RMS 0 dBFS = full-scale sine) and no clipping on a clean file",
+      abs(lv0["signal"]["rms_dbfs"] - want0) < 0.05 and lv0["signal"]["clipped"] == 0 and not any("lipping" in w for w in lv0["warnings"]), lv0.get("signal"))
+a_clip = upload("clipped.wav", np.clip(2.0 * np.sin(2 * np.pi * 1000 * tr), -1, 1))
+wc = run(a_clip, [], {"type": "spectrum"}).json()
+check("#221: a clipped recording is a configuration warning", wc["signal"]["clipped"] > 100 and any("Clipping" in w for w in wc["warnings"]), (wc.get("signal"), wc.get("warnings")))
+o7 = run(a_run, [], {"type": "orders", "params": {"cuts": "2"}}, channel=0, tacho_channel=1).json()
+check("#222: the order map returns the RPM it used over time", any(c["key"] == "rpm_time" and c["unit"] == "rpm" and len(c["x"]) > 10 for c in o7["curves"]),
+      [c["key"] for c in o7["curves"]])
+cut = next(c for c in o7["curves"] if c["key"] == "order_2")
+filled = [i for i, v in enumerate(cut["y"]) if v is not None]
+holes = sum(1 for i in range(filled[0], filled[-1] + 1) if cut["y"][i] is None)
+check("#223: a fast run-up (600 -> 3600 rpm in 6 s) has no empty RPM step between filled ones in an order cut", holes == 0, (holes, len(cut["y"])))
+n_files += 1                                   # clipped
 
 # ── Cache and the session
 x1 = run(a_tones, [{"type": "weighting", "params": {"curve": "C"}}], {"type": "spectrum", "params": {"df": 4}}).json()

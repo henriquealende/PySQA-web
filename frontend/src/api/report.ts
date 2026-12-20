@@ -20,9 +20,9 @@ import { BATCH_METRICS } from '../pages/Batch/config'
 import type { MetricKey } from '../types'
 import { useBatchFlow } from '../store/useBatchFlow'
 import { fileCalibrated, flowCharts, flowMaps, type FlowResult } from '../utils/batchFlow'
-import { chartTitle, fileStyle, fittedText, limitDefinition, limitName, passText, scalarText, serverText, setName, tableColumns, verdictWhy } from '../pages/Batch/flow/labels'
+import { chartTitle, fileNotes, fileStyle, fileWarnings, fittedText, limitDefinition, limitName, passText, scalarText, serverText, setName, tableColumns, verdictWhy } from '../pages/Batch/flow/labels'
 import { flowBatch } from '../utils/flowBatch'
-import { flowMeta } from '../pages/Batch/flow/exportFlow'
+import { flowMeta, flowParamsRows } from '../pages/Batch/flow/exportFlow'
 import { metricChannel } from '../utils/channelState'
 import pdfFontUrl from '../assets/fonts/DejaVuSans-subset.ttf?url'
 import pdfFontBoldUrl from '../assets/fonts/DejaVuSans-Bold-subset.ttf?url'
@@ -295,6 +295,12 @@ export async function flowReportBlocks(res: FlowResult, charts: boolean): Promis
   if (notPassed.length) blocks.push({ kind: 'kv', title: t('flow.verdict'), rows: notPassed.map((f) => [`${fileStyle(res.files.indexOf(f)).letter} · ${f.name}`, verdictWhy(tr, res, batch, f.audio_id)] as [string, string]) })
   const fitted = res.files.filter((f) => fittedText(res, f.audio_id))
   if (fitted.length) blocks.push({ kind: 'kv', title: t('flow.fittedCol'), rows: fitted.map((f) => [f.name, fittedText(res, f.audio_id)] as [string, string]) })
+  // #216: the warnings and notes in full, and every block's parameters
+  const warned = res.files.map((f) => [f.name, fileWarnings(tr, res, batch, f.audio_id).join(' | ')] as [string, string]).filter((r) => r[1])
+  if (warned.length) blocks.push({ kind: 'kv', title: t('flow.x.warnings'), rows: warned })
+  const noted = res.files.map((f) => [f.name, fileNotes(res, f.audio_id).join(' | ')] as [string, string]).filter((r) => r[1])
+  if (noted.length) blocks.push({ kind: 'kv', title: t('flow.x.notes'), rows: noted })
+  blocks.push({ kind: 'kv', title: t('flow.x.flowSheet'), rows: flowParamsRows(res, tr, batch).map(([w, b, p]) => [`${w} · ${b}`, p] as [string, string]) })
   for (const l of batch.limits) {
     const fail = l.files.filter((f) => f.pass === false).length
     // every limit with its whole definition (#207), so the report says what was checked

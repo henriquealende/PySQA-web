@@ -80,18 +80,23 @@ export const FLOW_BLOCKS: FlowBlockDef[] = [
       { key: 'ppr', kind: 'number', min: 1, max: 10000, step: 1 }, { key: 'ref_order', kind: 'number', min: 0.01, max: 200, step: 0.5 },
       { key: 'rpm_min', kind: 'number', min: 1, max: 200000, step: 50, unit: 'rpm' }, { key: 'rpm_max', kind: 'number', min: 1, max: 200000, step: 50, unit: 'rpm' },
       { key: 'rpm_step', kind: 'number', min: 0, max: 5000, step: 10, unit: 'rpm' }] },
-  { type: 'stats', group: 'batch', analysis: false, batch: true, icon: 'μ', defaults: { mean: 'auto', band: 'std', by_group: true, hide_files: false },
-    fields: [{ key: 'mean', kind: 'select', options: ['auto', 'energy', 'arith'] }, { key: 'band', kind: 'select', options: ['std', 'minmax', 'both', 'none'] },
+  { type: 'stats', group: 'batch', analysis: false, batch: true, icon: 'μ', defaults: { mean: 'median', band: 'pct', by_group: true, hide_files: false },
+    fields: [{ key: 'mean', kind: 'select', options: ['median', 'auto', 'energy', 'arith'] }, { key: 'band', kind: 'select', options: ['pct', 'std', 'minmax', 'both', 'none'] },
       { key: 'by_group', kind: 'bool' }, { key: 'hide_files', kind: 'bool' }] },
   { type: 'limit', group: 'batch', analysis: false, batch: true, icon: '⊤',
-    defaults: { on_curve: '', limit_mode: 'mask', mask: '', golden: '', ref_group: '', ref_stat: 'median', ref_reject: true, tol_up: 3, two_sided: false, tol_down: 3, x_min: 0, x_max: 0,
-      on_value: '', v_up: '', v_lo: '', need_cal: true, outside_fail: false, on_warning: 'open' },
+    defaults: { on_curve: '', limit_mode: 'mask', mask: '', golden: '', ref_group: '', ref_stat: 'median', ref_reject: true, min_ref: 5, tol_kind: 'fixed', k_sigma: 3, tol_min: 0.5,
+      tol_up: 3, two_sided: false, tol_down: 3, x_min: 0, x_max: 0, min_cover: 95,
+      on_value: '', v_ref: 'abs', v_up: '', v_lo: '', need_cal: true, outside_fail: false, on_warning: 'open' },
     fields: [{ key: 'limit_mode', kind: 'select', options: ['mask', 'mean', 'golden', 'value'] }, { key: 'on_curve', kind: 'curve' }, { key: 'on_value', kind: 'value' },
+      { key: 'v_ref', kind: 'select', options: ['abs', 'median', 'golden'] },
       { key: 'mask', kind: 'mask' }, { key: 'golden', kind: 'text' }, { key: 'ref_group', kind: 'text' },
-      { key: 'ref_stat', kind: 'select', options: ['median', 'arith', 'energy'] }, { key: 'ref_reject', kind: 'bool' }, { key: 'tol_up', kind: 'number', min: 0, max: 200, step: 0.5 },
+      { key: 'ref_stat', kind: 'select', options: ['median', 'arith', 'energy'] }, { key: 'ref_reject', kind: 'bool' }, { key: 'min_ref', kind: 'number', min: 2, max: 1000, step: 1 },
+      { key: 'tol_kind', kind: 'select', options: ['fixed', 'sigma'] }, { key: 'k_sigma', kind: 'number', min: 0.5, max: 10, step: 0.5 }, { key: 'tol_min', kind: 'number', min: 0, max: 200, step: 0.1 },
+      { key: 'tol_up', kind: 'number', min: 0, max: 200, step: 0.5 },
       { key: 'two_sided', kind: 'bool' }, { key: 'tol_down', kind: 'number', min: 0, max: 200, step: 0.5 },
       { key: 'v_up', kind: 'text' }, { key: 'v_lo', kind: 'text' },
       { key: 'x_min', kind: 'number', min: 0, max: 1e6, step: 1 }, { key: 'x_max', kind: 'number', min: 0, max: 1e6, step: 1 },
+      { key: 'min_cover', kind: 'number', min: 0, max: 100, step: 5, unit: '%' },
       { key: 'need_cal', kind: 'bool' }, { key: 'outside_fail', kind: 'bool' }, { key: 'on_warning', kind: 'select', options: ['open', 'fail'] }] },
 ]
 
@@ -289,6 +294,10 @@ export interface FlowCurve { key: string; label: string; x: (number | null)[]; y
   full?: { x: (number | null)[]; y: (number | null)[]; averaged?: string }; n_points?: number }
 export interface FlowScalar { key: string; label: string; value: number | null; unit: string }
 export interface FlowAnswer { audio_id: string; name: string; analysis: string; duration_s: number; calibrated: boolean; steps: string[]; cached_chain?: boolean; curves: FlowCurve[]; scalars: FlowScalar[]; info?: Record<string, unknown>; elapsed_s?: number; warnings?: string[]; maps?: FlowMap[]
+  /** Information that does not block a verdict (#222: a hint about the RPM read from the sound). */
+  notes?: string[]
+  /** The level of the analysed channel before the chain (#221): RMS and peak in dBFS (0 dBFS = full-scale sine), clipping found. */
+  signal?: { rms_dbfs: number | null; peak_dbfs: number | null; clipped: number }
   /** Set by the browser (#206): the cell was computed on this stretch (s) instead of the file's section ("first stretch that fits"). */
   fitted?: [number, number] }
 /** A 2D map of one file (#187): z[y][x], x the RPM steps, y the orders or the frequencies; null where nothing was measured. */
@@ -626,6 +635,9 @@ export function parseFlowResult(input: unknown, known: Set<string>): FlowResult 
         scalars: (Array.isArray(a.scalars) ? a.scalars.slice(0, 64) : []).filter((x: any) => x && typeof x.key === 'string')
           .map((x: any) => ({ key: str(x.key, 80), label: str(x.label), value: numOrNull(x.value), unit: str(x.unit, 20) })),
         warnings: Array.isArray(a.warnings) ? a.warnings.slice(0, 8).map((x: unknown) => str(x, 400)).filter(Boolean) : [],
+        notes: Array.isArray(a.notes) ? a.notes.slice(0, 8).map((x: unknown) => str(x, 400)).filter(Boolean) : [],
+        ...(a.signal && typeof a.signal === 'object' ? { signal: { rms_dbfs: numOrNull(a.signal.rms_dbfs), peak_dbfs: numOrNull(a.signal.peak_dbfs),
+          clipped: Math.max(0, Math.round(numOrNull(a.signal.clipped) ?? 0)) } } : {}),
         maps: (Array.isArray(a.maps) ? a.maps.slice(0, 4) : []).map(cleanMap).filter((m: FlowMap | null): m is FlowMap => !!m),
         ...(Array.isArray(a.fitted) && a.fitted.length === 2 && a.fitted.every((v: unknown) => Number.isFinite(v)) ? { fitted: [Number(a.fitted[0]), Number(a.fitted[1])] as [number, number] } : {}),
       } }

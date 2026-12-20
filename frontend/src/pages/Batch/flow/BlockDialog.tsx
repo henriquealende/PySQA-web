@@ -68,12 +68,17 @@ export function BlockFields({ flow, block, onChange }: { flow: BatchFlow; block:
     if (block.type === 'limit') {
       const mode = block.params.limit_mode
       if (f.key === 'mask' || f.key === 'outside_fail') return mode === 'mask'
-      if (f.key === 'golden') return mode === 'golden'
-      if (f.key === 'ref_group' || f.key === 'ref_stat' || f.key === 'ref_reject') return mode === 'mean'
-      if (f.key === 'tol_up' || f.key === 'two_sided') return mode === 'mean' || mode === 'golden'
-      if (f.key === 'tol_down') return (mode === 'mean' || mode === 'golden') && !!block.params.two_sided
-      if (f.key === 'on_value' || f.key === 'v_up' || f.key === 'v_lo') return mode === 'value'
-      if (f.key === 'on_curve' || f.key === 'x_min' || f.key === 'x_max') return mode !== 'value'
+      const vref = block.params.v_ref
+      const sigma = mode === 'mean' && block.params.tol_kind === 'sigma'
+      if (f.key === 'golden') return mode === 'golden' || (mode === 'value' && vref === 'golden')
+      if (f.key === 'ref_group' || f.key === 'ref_stat' || f.key === 'ref_reject' || f.key === 'tol_kind') return mode === 'mean'
+      if (f.key === 'min_ref') return mode === 'mean' || (mode === 'value' && vref === 'median')
+      if (f.key === 'k_sigma' || f.key === 'tol_min') return sigma
+      if (f.key === 'two_sided') return mode === 'mean' || mode === 'golden'
+      if (f.key === 'tol_up') return (mode === 'mean' || mode === 'golden') && !sigma
+      if (f.key === 'tol_down') return (mode === 'mean' || mode === 'golden') && !sigma && !!block.params.two_sided
+      if (f.key === 'on_value' || f.key === 'v_up' || f.key === 'v_lo' || f.key === 'v_ref') return mode === 'value'
+      if (f.key === 'on_curve' || f.key === 'x_min' || f.key === 'x_max' || f.key === 'min_cover') return mode !== 'value'
       if (f.key === 'need_cal') return mode === 'mask' || mode === 'value'
     }
     if (block.type === 'metric' && f.key !== 'key' && f.key !== 'x_rpm') {

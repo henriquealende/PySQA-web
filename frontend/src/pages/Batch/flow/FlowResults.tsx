@@ -22,7 +22,7 @@ import { useStore } from '../../../store/useStore'
 import { toast } from '../../../store/useToast'
 import { useBusyWhile } from '../../../store/useBusy'
 import { metricChannel } from '../../../utils/channelState'
-import { chartTitle, fileStyle, fittedText, limitName, passText, scalarText, serverText, setName, tableColumns, verdictWhy } from './labels'
+import { chartTitle, fileNotes, fileStyle, fileWarnings, fittedText, limitName, passText, scalarText, serverText, setName, tableColumns, verdictWhy } from './labels'
 import { provenanceLines } from '../../../api/provenance'
 
 export { fileStyle }
@@ -72,14 +72,9 @@ export default function FlowResults({ result, stale }: { result: FlowResult; sta
   // files on another scale than the reference get no Δ (#180): another unit, or uncalibrated against calibrated
   const scaleRef = meanRef ?? ref
   const offScale = showDelta && scaleRef ? chart!.series.filter(s => !sameScale(s, scaleRef)).map(s => fileStyle(index[s.audio_id]).letter) : []
-  const serverWarnings = useMemo(() => {
-    const out: string[] = []
-    for (const j of result.jobs) for (const f of result.files) {
-      const c = result.cells[j.id]?.[f.audio_id]
-      if (c?.ok) for (const w of c.answer.warnings ?? []) { const line = `${f.name}: ${w}`; if (!out.includes(line)) out.push(line) }
-    }
-    return out
-  }, [result])
+  // the server's warnings and the batch's plausibility checks (#221), then the notes that do not block a verdict (#222)
+  const serverWarnings = useMemo(() => result.files.flatMap(f => fileWarnings(t, result, batch, f.audio_id).map(w => `${f.name}: ${w}`)), [result, batch, t])
+  const serverNotes = useMemo(() => result.files.flatMap(f => fileNotes(result, f.audio_id).map(w => `${f.name}: ${w}`)), [result])
   const hideFiles = !!st?.block.params.hide_files && !showDelta
   const data: any[] = hideFiles ? [] : series.filter(s => !hidden.has(s.audio_id)).map(s => {
     const fs = fileStyle(index[s.audio_id])
@@ -133,6 +128,11 @@ export default function FlowResults({ result, stale }: { result: FlowResult; sta
       {serverWarnings.length > 0 && (
         <Notice id="flow-run-warnings" signature={serverWarnings.join('|')} tone="warn" testId="flow-run-warning">
           <ul className="flex flex-col gap-1">{serverWarnings.map(w => <li key={w}>{w}</li>)}</ul>
+        </Notice>
+      )}
+      {serverNotes.length > 0 && (
+        <Notice id="flow-run-notes" signature={serverNotes.join('|')} tone="info" hideable testId="flow-run-note">
+          <ul className="flex flex-col gap-1">{serverNotes.map(w => <li key={w}>{w}</li>)}</ul>
         </Notice>
       )}
       <div className="flex items-center gap-2">
