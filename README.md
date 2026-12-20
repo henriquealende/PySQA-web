@@ -479,7 +479,7 @@ PySQA web/
 | Library of reference sounds (1 sone, 1 acum, 1 asper, 1 vacil, calibrator, tone bursts, pink noise), open calibrated in Post-Processing | Done (Documentation > Validation; checked by the validation suite) |
 | Glossary of the terms in plain words (PT/EN), with what a high or low value means, the technical section and the reference sound | Done (Documentation > Glossary) |
 | Example sounds to try without a recording: low / medium / high scales of five sensations and two synthetic scenes | Done (Documentation > Examples; empty Post-Processing page) |
-| Example measurements for System Analysis (shaker, noisy load cell, impact hammer on a simulated bar with exact modes) and the learning path *First FRF and modes* | Done (Documentation > Examples; empty System Analysis page) |
+| Example measurements for System Analysis (shaker, noisy load cell, impact hammer on a simulated bar with exact modes; CSV or UFF, plus an exported FRF set in UFF) and the learning path *First FRF and modes* | Done (Documentation > Examples; empty System Analysis page) |
 | Error messages and empty screens that say the next step | Done |
 | A tip on every button: on hover, and on a long touch on phones and tablets | Done |
 | Tutorial cards the first time each tool is opened (what it does, its steps), opened again from the header | Done (graduation cap in the header; Settings) |

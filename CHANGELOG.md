@@ -10,6 +10,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **Example measurements in UFF on System Analysis** (#170): the three simulated tests (shaker, shaker with a noisy load cell,
+  impact hammer) can also be downloaded as UFF dataset 58 time records, with the node, direction (+Z) and unit of each channel,
+  and a fourth example, *Exported FRFs (UFF)*, holds the H1 accelerances of the shaker test as dataset 58 FRFs with response and
+  reference nodes, opened straight in the Modal (MDOF) view. `test_example_frf.py` checks that the UFF records equal the
+  simulation and that the FRF set leads to the three exact modes (MAC > 0.99).
+
 - **More validation of TNR and PR (ECMA-74)** (#162): 30 new cases, all passing. Tones in white noise over the whole search range
   (100 Hz to 10 kHz), the prominence decision 2 dB above and below the Annex D criterion, two close tones counted as one, white
   noise alone (no tone, no prominent tone), and the tone of MoSQITo's `white_noise_tone_at_442_Hz.wav` found at 442 Hz (the file
@@ -63,6 +69,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   the standard's value to within 1.7 % of it (4.1 % above it for the hammer). A recording with no silent ends gives the same numbers.
 
 ### Fixed
+- **UFF time records keep their exact sample rate** (#170): the UFF header stores the time step with six significant digits, so
+  a 1024 Hz record read as 1024.0005 Hz and a 65 536 Hz one as 65 535.7 Hz. A rate within that precision of a whole number is now
+  read as that number.
 - **Quick fixes from an NVH engineer's review** (#141, #145, #153; the 15 findings are issues #141-#155 and a Roadmap phase).
   The colour maps magma (the default), inferno and plasma are not Plotly scales and were drawn as a blue-grey-red diverging
   map; they are now stop lists (`utils/colormaps.ts`), the same in both themes. LAF/LAS: the statistics card left the rise of

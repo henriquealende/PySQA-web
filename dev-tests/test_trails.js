@@ -120,7 +120,7 @@ check('batch: done', T.checkDone(bc, s))
 check('manual never ticks by itself, none always', !T.checkDone({ kind: 'manual' }, s) && T.checkDone({ kind: 'none' }, s))
 
 // System Analysis (#137): channels as (file name, column of the file)
-check('example file name as served', frfPy.includes('return f"pysqa_frf_{example_id}.csv"') && T.frfExampleFileName('hammer') === 'pysqa_frf_hammer.csv')
+check('example file name as served', frfPy.includes('def file_name(example_id: str, fmt: str = "csv")') && frfPy.includes('return f"pysqa_frf_{example_id}.{fmt}"') && T.frfExampleFileName('hammer') === 'pysqa_frf_hammer.csv')
 const SH = 'pysqa_frf_shaker.csv', ch = (file, col) => ({ file, col })
 const fc = { kind: 'frf', example: 'shaker', outputs: 1, view: 'bode' }
 s = base()

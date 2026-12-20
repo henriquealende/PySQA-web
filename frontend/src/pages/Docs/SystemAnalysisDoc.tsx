@@ -95,7 +95,9 @@ export default function SystemAnalysisDoc() {
         </P>
         <Callout kind="info" title="Sem medição? Use os exemplos">
           <K>Experimentar com medições de exemplo</K>, na página vazia, abre três ensaios simulados de uma barra de três massas (shaker, shaker com célula de carga
-          ruidosa e martelo de impacto), cujos modos exatos estão em <Link to="/docs/exemplos#medicoes" className="text-teal underline">Exemplos</Link>. A trilha
+          ruidosa e martelo de impacto), cujos modos exatos estão em <Link to="/docs/exemplos#medicoes" className="text-teal underline">Exemplos</Link>. Lá cada ensaio
+          também pode ser baixado em UFF (dataset 58, com o nó e a unidade de cada canal), e há um quarto exemplo, <em>FRFs exportadas (UFF)</em>: as FRFs do ensaio
+          com shaker já calculadas, como um software de medição as exporta, que abre direto na vista Modal (MDOF). A trilha
           {' '}<Link to="/docs/trilhas#trilha-frf" className="text-teal underline">Primeira FRF e modos</Link> percorre a página passo a passo com eles.
         </Callout>
         <Callout kind="info" title="Os registros e o servidor">

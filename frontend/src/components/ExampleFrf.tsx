@@ -9,8 +9,8 @@ import { currentLocale, useLang, useT } from '../i18n'
 
 /**
  * Example measurements of System Analysis (#137): three records of one simulated three-mass bar (shaker, shaker with a noisy load
- * cell, impact hammer), opened with force -> accelerations and the settings that suit them, and the exact modes the analysis should
- * find. Shown in Documentation > Example sounds and in a dialog of the empty System Analysis page (`onOpened` closes it).
+ * cell, impact hammer), opened with force -> accelerations and the settings that suit them, each also downloadable as UFF (#170),
+ * plus the FRF set of the shaker test as UFF (opened in the MDOF view), and the exact modes the analysis should find. Shown in Documentation > Example sounds and in a dialog of the empty System Analysis page (`onOpened` closes it).
  */
 export default function ExampleFrf({ compact = false, onOpened }: { compact?: boolean; onOpened?: () => void }) {
   const lang = useLang((s) => s.lang)
@@ -54,7 +54,7 @@ export default function ExampleFrf({ compact = false, onOpened }: { compact?: bo
   const n = (v: number, d: number) => v.toLocaleString(loc, { minimumFractionDigits: d, maximumFractionDigits: d })
   return (
     <div className="flex flex-col gap-4" data-testid="example-frf">
-      <div className={`grid gap-3 ${compact ? 'md:grid-cols-3' : 'lg:grid-cols-3'}`}>
+      <div className={`grid gap-3 ${compact ? 'md:grid-cols-2' : 'md:grid-cols-2 xl:grid-cols-4'}`}>
         {cat.examples.map((e) => (
           <article key={e.id} id={`frf-${e.id}`} className="scroll-mt-4 rounded-lg border border-border bg-panel/40 p-3 flex flex-col gap-2" data-testid={`frf-ex-${e.id}`}>
             <h4 className="text-[14px] font-semibold text-fg">{e.title}</h4>
@@ -64,9 +64,12 @@ export default function ExampleFrf({ compact = false, onOpened }: { compact?: bo
                 className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded border border-teal/50 text-teal hover:bg-teal/10 disabled:opacity-40">
                 <FolderInput size={13} aria-hidden="true" />{L ? 'Abrir na Análise de Sistemas' : 'Open in System Analysis'}
               </button>
-              <a href={frfExampleUrl(e.id)} download={e.file_name} className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded border border-border text-fg-soft hover:text-fg">
-                <Download size={13} aria-hidden="true" />CSV
-              </a>
+              {e.formats.map((fmt) => (
+                <a key={fmt} href={frfExampleUrl(e.id, fmt)} download={e.files[fmt]} data-testid={`frf-dl-${e.id}-${fmt}`}
+                  className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded border border-border text-fg-soft hover:text-fg">
+                  <Download size={13} aria-hidden="true" />{fmt.toUpperCase()}
+                </a>
+              ))}
             </div>
           </article>
         ))}
@@ -97,8 +100,8 @@ export default function ExampleFrf({ compact = false, onOpened }: { compact?: bo
         </div>
       </section>
       <p className="text-xs text-muted max-w-[72ch]">
-        {L ? `Barra simulada de três massas e molas, presa numa ponta; força na massa ${cat.force_point}, acelerômetros nas três massas. Tabelas CSV com o tempo na primeira coluna (${cat.fs} amostras/s). Os valores acima são os exatos do modelo; abra um exemplo e compare com o que o PySQA estima.`
-          : `A simulated bar of three masses and springs, fixed at one end; force on mass ${cat.force_point}, accelerometers on the three masses. CSV tables with time in the first column (${cat.fs} samples/s). The values above are the model's exact ones; open an example and compare them with what PySQA estimates.`}
+        {L ? `Barra simulada de três massas e molas, presa numa ponta; força na massa ${cat.force_point}, acelerômetros nas três massas. Tabelas CSV com o tempo na primeira coluna (${cat.fs} amostras/s), ou arquivos UFF (dataset 58) com o nó, a direção (+Z) e a unidade de cada canal: força e acelerômetro 1 no nó 1, acelerômetros 2 e 3 nos nós 2 e 3. Os valores acima são os exatos do modelo; abra um exemplo e compare com o que o PySQA estima.`
+          : `A simulated bar of three masses and springs, fixed at one end; force on mass ${cat.force_point}, accelerometers on the three masses. CSV tables with time in the first column (${cat.fs} samples/s), or UFF files (dataset 58) with the node, direction (+Z) and unit of each channel: force and accelerometer 1 on node 1, accelerometers 2 and 3 on nodes 2 and 3. The values above are the model's exact ones; open an example and compare them with what PySQA estimates.`}
       </p>
     </div>
   )
