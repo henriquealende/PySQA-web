@@ -14,7 +14,7 @@ import { BlockFields } from './BlockDialog'
 import { blockName, blockSummary, GROUP_COLOR, groupOf, isHeavy } from './labels'
 
 // Geometry: the source and the trunk on the top row; one row per branch below, fed by a bus from the end of the trunk.
-const W = 160, H = 76, GAP = 40, ROW = 100, PAD = 16, TOP = 22
+const W = 160, H = 88, GAP = 40, ROW = 112, PAD = 16, TOP = 22
 const DRAG = 'application/x-pysqa-flow'
 
 type Drag = { type: FlowBlockType } | { move: string }
@@ -169,7 +169,7 @@ export default function FlowCanvas({ files, calibrated, channels }: { files: Aud
               <select value={flow.tacho ?? ''} onChange={e => setFlow({ ...flow, tacho: e.target.value === '' ? null : Number(e.target.value) })}
                 className="bg-panel border border-border rounded px-1 text-[11px] text-fg" data-testid="flow-tacho" title={t('flow.tachoTip')}>
                 <option value="">{t('flow.tachoNone')}</option>
-                {Array.from({ length: Math.max(channels, 2) }, (_, i) => <option key={i} value={i}>{channels === 2 ? ['L', 'R'][i] : i + 1}</option>)}
+                {Array.from({ length: Math.max(channels, 2) }, (_, i) => <option key={i} value={i}>{channels === 2 ? `${i + 1} (${['L', 'R'][i]})` : i + 1}</option>)}
               </select>
             </label>
             <span className="sr-only">{calibrated ? t('flow.cal', { n: calibrated }) : t('flow.uncalAll')}</span>
@@ -193,7 +193,7 @@ export default function FlowCanvas({ files, calibrated, channels }: { files: Aud
               onDragStart={e => { const d: Drag = { move: n.block!.id }; e.dataTransfer.setData(DRAG, JSON.stringify(d)); e.dataTransfer.effectAllowed = 'move'; setDragging(d) }}
               onDragEnd={() => { setDragging(null); setOver(null) }}
               onClick={() => setSel(n.block!.id)} aria-pressed={sel === n.block.id}
-              title={t('flow.edit')} aria-label={`${t('flow.edit')}: ${blockName(t, n.block)}`}
+              title={`${blockName(t, n.block)}: ${blockSummary(t, n.block)}`} aria-label={`${t('flow.edit')}: ${blockName(t, n.block)}`}
               className={clsx('absolute text-left rounded-xl border bg-surface px-2.5 py-2 shadow-lg cursor-grab active:cursor-grabbing',
                 sel === n.block.id ? 'border-teal ring-2 ring-teal/30' : 'border-border hover:border-field')}
               style={{ left: n.x, top: n.y, width: W, height: H }}>
@@ -201,7 +201,7 @@ export default function FlowCanvas({ files, calibrated, channels }: { files: Aud
                 <span className={clsx('w-2 h-2 rounded-sm shrink-0', GROUP_COLOR[groupOf(n.block)])} aria-hidden="true" />
                 <span className="truncate">{blockName(t, n.block)}</span>
               </span>
-              <span className="block text-[11px] text-muted truncate mt-0.5">{blockSummary(t, n.block)}</span>
+              <span className="block text-[11px] text-muted leading-tight line-clamp-2 mt-0.5">{blockSummary(t, n.block)}</span>
               <span className="flex gap-1 mt-1">{isAnalysis(n.block) && <Chip tone="ok">{t('flow.analysis')}</Chip>}{isHeavy(n.block) && <Chip tone="warn">{t('flow.heavy')}</Chip>}</span>
             </button>
           ) : (

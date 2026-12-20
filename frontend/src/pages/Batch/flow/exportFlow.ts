@@ -1,4 +1,4 @@
-import { flowCharts, flowColumns, type FlowChart, type FlowResult } from '../../../utils/batchFlow'
+import { fileCalibrated, flowCharts, flowColumns, type FlowChart, type FlowResult } from '../../../utils/batchFlow'
 import type { ExportMeta } from '../../../api/provenance'
 
 const cell = (v: unknown) => (v == null ? '' : String(v))
@@ -50,7 +50,8 @@ export function flowSheets(res: FlowResult, t: T, title: (c: FlowChart) => strin
   const sheets: FlowSheet[] = []
   const cols = flowColumns(res, scalarLabel)
   if (cols.columns.length) {
-    const columns: FlowSheet['columns'] = { [t('flow.x.file')]: res.files.map(f => f.name) }
+    const columns: FlowSheet['columns'] = { [t('flow.x.file')]: res.files.map(f => f.name),
+      [t('flow.x.calibrated')]: res.files.map(f => t(fileCalibrated(res, f.audio_id) ? 'flow.x.yes' : 'flow.x.no')) }
     for (const c of cols.columns) {
       columns[uniqueKey(`${c.label}${c.unit ? ` (${c.unit})` : ''}`, columns)] = res.files.map(f => cols.values[f.audio_id]?.[c.key] ?? null)
     }
@@ -61,16 +62,19 @@ export function flowSheets(res: FlowResult, t: T, title: (c: FlowChart) => strin
     const job = res.jobs.find(j => j.id === chart.jobId)
     const xName = labelOf(chart.x_label) || 'x'
     const unit = chart.unit ? ` (${chart.unit})` : ''
+    // each file's column carries its own unit, and says when the file was not calibrated (#180)
+    const anyCal = chart.series.some(s => s.calibrated)
+    const head = (s: FlowChart['series'][number]) => `${s.name}${s.unit ? ` (${s.unit})` : ''}${anyCal && !s.calibrated ? ` [${t('flow.uncalShort')}]` : ''}`
     const columns: FlowSheet['columns'] = {}
     const ref = chart.series[0]
     const same = chart.series.every(s => s.x.length === ref.x.length && s.x.every((x, i) => x === ref.x[i]))
     if (same) {
       columns[xName] = ref.x
-      for (const s of chart.series) columns[uniqueKey(`${s.name}${unit}`, columns)] = s.y
+      for (const s of chart.series) columns[uniqueKey(head(s), columns)] = s.y
     } else {
       for (const s of chart.series) {
         columns[uniqueKey(`${xName} · ${s.name}`, columns)] = s.x
-        columns[uniqueKey(`${s.name}${unit}`, columns)] = s.y
+        columns[uniqueKey(head(s), columns)] = s.y
       }
     }
     sheets.push({ sheet_name: sheetName(title(chart), used), columns,

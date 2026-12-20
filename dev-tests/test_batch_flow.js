@@ -53,7 +53,7 @@ const charts = F.flowCharts(res)
 check('one chart per curve key, one series per file that answered', charts.length === 1 && charts[0].series.length === 2, charts.length)
 const d = F.deltaSeries(charts[0])
 check('delta: A is 0, B minus A, gaps stay gaps', d[0].y.join() === '0,0,0' && d[1].y[0] === 2 && d[1].y[1] === null && d[1].y[2] === 1, JSON.stringify(d.map(s => s.y)))
-const other = { ...charts[0], series: [charts[0].series[0], { audio_id: 'z', name: 'Z', x: [150, 300], y: [10, 20] }] }
+const other = { ...charts[0], series: [charts[0].series[0], { audio_id: 'z', name: 'Z', x: [150, 300], y: [10, 20], unit: 'dB', calibrated: true }] }
 const di = F.deltaSeries(other)
 check('delta on A\'s axis: interpolated, null outside', di[1].y[0] === null && close(di[1].y[1], 13.3333 - 60, 1e-3) && di[1].y[2] === null, JSON.stringify(di[1].y))
 
@@ -142,9 +142,38 @@ const tt = (k) => k
 const sh = X.flowSheets(run, tt, c => 'Oitava', (k, l) => l)
 check('Excel: a values sheet and one sheet per chart', sh.length === 2 && sh[0].sheet_name === 'flow.x.values' && sh[1].sheet_name === 'Oitava')
 check('Excel: one column per file, same names kept apart', Object.keys(sh[1].columns).length === 3 && sh[1].columns['x.wav (dB)'][1] === 61 && sh[1].columns['x.wav (dB) (2)'][0] === 70)
-check('Excel: single values per file', Object.values(sh[0].columns)[1].join() === '60,70')
+check('Excel: single values per file, after the calibration column', Object.values(sh[0].columns)[2].join() === '60,70' && Object.keys(sh[0].columns)[1] === 'flow.x.calibrated')
 const run2 = { ...run, cells: { o1: { f1: okAns('f1', [60, 61]), f2: okAns('f2', [70, 71, 72], [100, 200, 400]) } } }
 check('Excel: files on another x axis get their own x column', Object.keys(X.flowSheets(run2, tt, () => 'O', (k, l) => l)[1].columns).length === 4)
 const meta = X.flowMeta(run, tt, () => 1)
 check('Excel metadata: chain of each analysis, channel of each file', meta.extra.some(r => r[0] === 'Oitava' && r[1] === 'A') && meta.channels.f2[0] === 1 && meta.metric_keys.includes('loudness_zwk'))
+
+// ── Wave 1 of the NVH review (#180, #181, #185, #190) ──
+const ansU = (id, ys, unit, cal) => ({ ok: true, answer: { audio_id: id, name: id, calibrated: cal, curves: [{ key: 'spectrum', label: 'Spectrum', x: [100, 200], y: ys, x_label: 'Frequency (Hz)', y_label: 'Level', unit, x_scale: 'log', kind: 'line', delta: 'diff' }],
+  scalars: [{ key: 'peak_db', label: 'Peak level', value: ys[0], unit }] } })
+const mixed = { ...run, files: [{ audio_id: 'f1', name: 'cal' }, { audio_id: 'f2', name: 'raw' }, { audio_id: 'f3', name: 'cal2' }],
+  cells: { o1: { f1: ansU('f1', [60, 61], 'dB(A)', true), f2: ansU('f2', [-50, -49], 'dBFS(A)', false), f3: ansU('f3', [63, 65], 'dB(A)', true) } } }
+const mc = F.flowCharts(mixed)[0]
+check('#180: each series keeps its unit and calibration; the chart says it is mixed', mc.series[1].unit === 'dBFS(A)' && !mc.series[1].calibrated && mc.mixed && mc.unit === 'dB(A) / dBFS(A)')
+const md = F.deltaSeries(mc)
+check('#180: no Δ between a calibrated and an uncalibrated file', md[1].y.every(v => v == null) && md[2].y.join() === '3,4')
+const mr = F.deltaSeries(mc, 'f3')
+check('#190: Δ against a chosen reference', mr[2].y.join() === '0,0' && mr[0].y.join() === '-3,-4')
+check('#180: a column lists every unit of its files', F.flowColumns(mixed).columns[0].unit === 'dB(A) / dBFS(A)')
+check('#180: fileCalibrated reads the answers', F.fileCalibrated(mixed, 'f1') && !F.fileCalibrated(mixed, 'f2'))
+const mx = X.flowSheets(mixed, tt, () => 'S', (k, l) => l)[1]
+check('#180: Excel columns carry each file\'s unit and mark the uncalibrated one', 'raw (dBFS(A)) [flow.uncalShort]' in mx.columns && 'cal (dB(A))' in mx.columns)
+const same = F.flowCharts({ ...mixed, cells: { o1: { f1: ansU('f1', [60, 61], 'dB SPL', true), f3: ansU('f3', [63, 65], 'dB SPL', true) } } })[0]
+check('#180: files on one scale are not mixed', !same.mixed && same.unit === 'dB SPL')
+const winFlow = { ...F.defaultFlow(), trunk: [F.newBlock('window', { kind: 'hann' })] }
+check('#185: a whole-record window before an analysis warns, Tukey does not',
+  F.flowWarnings(winFlow).filter(w => w.key === 'flow.warn.window').length === 2 && F.flowWarnings(winFlow)[0].vars.window === 'hann'
+  && F.flowWarnings({ ...F.defaultFlow(), trunk: [F.newBlock('window', { kind: 'tukey' })] }).length === 0)
+const savedW = F.parseFlowResult(JSON.parse(JSON.stringify({ ...mixed, cells: { o1: { f1: { ok: true, answer: { ...mixed.cells.o1.f1.answer, warnings: ['RPM!'] } } } } })), new Set(['f1']))
+check('#182: server warnings survive a saved project', savedW.cells.o1.f1.answer.warnings[0] === 'RPM!')
+const L = loadTs('pages/Batch/flow/labels.ts')
+check('#181: metric statistics keep their symbol; ISO 532-1 global is the stationary N',
+  L.scalarText(tt, 'n5', 'LAF5') === 'LAF5' && L.scalarText(tt, 'max', 'Kmax') === 'Kmax' && L.scalarText(tt, 'max', 'Max') === 'flow.s.max'
+  && L.scalarText(tt, 'global', 'Stationary N') === 'flow.s.stationaryN' && L.scalarText(tt, 'global', 'LAeq') === 'LAeq' && L.scalarText(tt, 'global', 'Global') === 'flow.s.global')
+check('#181: a named branch names its job', L.jobLabel('Sem ordem 24', 'Loudness') === 'Sem ordem 24 · Loudness' && L.jobLabel('  ', 'Loudness') === 'Loudness')
 done()

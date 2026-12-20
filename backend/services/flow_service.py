@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import threading
 import time
 from collections import OrderedDict
@@ -141,6 +142,33 @@ def apply_step(x: np.ndarray, sr: int, step: Dict[str, Any], tacho: Optional[np.
         y, d = _vold_kalman_step(x, sr, p, tacho)
         return y, tacho, d
     raise FlowError(msg(f"Bloco desconhecido: {kind!r}.", f"Unknown block: {kind!r}."))
+
+
+def chain_weights(steps: List[Dict[str, Any]]) -> List[str]:
+    """The frequency weightings (A, C) the chain applies, in order: they go into the unit of the levels (#180)."""
+    out = []
+    for s in steps:
+        if s.get("type") == "weighting":
+            c = str((s.get("params") or {}).get("curve", "A")).upper()
+            if c in ("A", "C"):
+                out.append(c)
+    return out
+
+
+def weighted_unit(unit: str, weights: List[str]) -> str:
+    """A level unit with the chain's weightings in it: "dB SPL" + A = "dB(A)", "dBFS" + A = "dBFS(A)", an octave band
+    level already weighted C after an A block = "dB(A+C)". Units that are not levels (Hz, rpm, sone...) are left alone."""
+    if not unit or not unit.startswith("dB"):
+        return unit
+    m = re.match(r"^dB(?: SPL)?(FS)?(?:\(([AC+]+)\))?(FS)?$", unit)
+    if not m:
+        return unit
+    fs = bool(m.group(1) or m.group(3))
+    inner = weights + ([w for w in m.group(2).split("+")] if m.group(2) else [])
+    if not inner:
+        return "dBFS" if fs else ("dB SPL" if "SPL" in unit else "dB")
+    tag = "+".join(inner)
+    return f"dBFS({tag})" if fs else f"dB({tag})"
 
 
 def step_needs_tacho(step: Dict[str, Any]) -> bool:
@@ -301,7 +329,7 @@ def _analyse_octave(e: AudioEntry, p: Dict[str, Any]):
     if w not in ("Z", "A", "C"):
         raise FlowError(msg("1/3 de oitava: ponderação A, C ou Z.", "1/3 octave: weighting A, C or Z."))
     out = svc.compute_octave_bands(e, weighting=w, channel=0)
-    unit = ("dB(%s)" % w if w != "Z" else "dB") + ("" if out.get("calibrated") else "FS")
+    unit = weighted_unit("dB SPL" if out.get("calibrated") else "dBFS", [] if w == "Z" else [w])
     total = _energy_db(out["levels_db"])
     return ([_curve("octave", "1/3 octave", out["centres_hz"], out["levels_db"], "Frequency (Hz)", "Band level", unit, "log", kind="bands")],
             [_scalar("total_db", "Total level", total, unit)], {"weighting": w})
@@ -355,7 +383,38 @@ def _analyse_orders(e: AudioEntry, p: Dict[str, Any], has_tacho: bool):
     rc = out["rpm_curve"]
     rmin, rmax = (float(np.nanmin(rc["rpm"])), float(np.nanmax(rc["rpm"]))) if rc["rpm"] else (None, None)
     scalars += [_scalar("rpm_min", "RPM min", rmin, "rpm"), _scalar("rpm_max", "RPM max", rmax, "rpm")]
-    return curves, scalars, {"rpm_step": out["rpm_step"], "close_cuts": out.get("close_cuts", []), "max_order_raised": out.get("max_order_raised")}
+    extra = {"rpm_step": out["rpm_step"], "close_cuts": out.get("close_cuts", []), "max_order_raised": out.get("max_order_raised")}
+    if src == "tacho":
+        extra["warnings"] = rpm_warnings(rmin, rmax, q["rpm_min"], q["rpm_max"], q["ppr"])
+    return curves, scalars, extra
+
+
+RPM_CEILING = 20000.0
+
+
+def rpm_warnings(rmin: Optional[float], rmax: Optional[float], lo: float, hi: float, ppr: int) -> List[str]:
+    """A tachometer RPM outside the range the block expects, or above any engine or e-motor (#182): the pulses per
+    revolution or the channel are probably wrong. The flow still runs; the answer carries the advice."""
+    if rmax is None or rmin is None:
+        return []
+    if rmax <= max(hi * 1.2, 0) and rmin >= lo * 0.8 and rmax <= RPM_CEILING:
+        return []
+    k = int(np.ceil(rmax / hi)) if rmax > hi * 1.2 else 1
+    hint_pt = f" Com {ppr * k} pulsos por rotação ela ficaria entre {rmin / k:.0f} e {rmax / k:.0f} rpm." if k >= 2 else ""
+    hint_en = f" With {ppr * k} pulses per revolution it would be {rmin / k:.0f} to {rmax / k:.0f} rpm." if k >= 2 else ""
+    return [msg(f"RPM do tacômetro de {rmin:.0f} a {rmax:.0f} rpm, fora da faixa esperada do bloco ({lo:.0f} a {hi:.0f} rpm). "
+                f"Confira os pulsos por rotação ({ppr}) e o canal do tacômetro.{hint_pt}",
+                f"Tachometer RPM from {rmin:.0f} to {rmax:.0f} rpm, outside the range the block expects ({lo:.0f} to {hi:.0f} rpm). "
+                f"Check the pulses per revolution ({ppr}) and the tachometer channel.{hint_en}")]
+
+
+# The symbol of each metric's percentile statistics (#181): N5 is a loudness, a level's 5 % exceedance is L5.
+_STAT_SYMBOL = {"loudness_zwk": "N", "loudness_ecma": "N", "sharpness_din": "S", "sharpness_aures": "S", "sharpness_bismarck": "S",
+                "sharpness_fastl": "S", "roughness_dw": "R", "roughness_ecma": "R", "fluctuation_ecma": "F", "tonality_ecma": "T",
+                "tonality_aures": "K", "level_laf": "LAF", "level_las": "LAS"}
+# What "global" is for metrics where the word misleads: the ISO 532-1 global is the stationary loudness of the whole record
+# (use N5 for sounds that vary), the global of the level meters is LAeq.
+_GLOBAL_LABEL = {"loudness_zwk": "Stationary N", "level_laf": "LAeq", "level_las": "LAeq"}
 
 
 def _metric_curves(res: Dict[str, Any], key: str) -> List[Dict[str, Any]]:
@@ -387,6 +446,12 @@ def run(entry: AudioEntry, steps: List[Dict[str, Any]], analysis: Dict[str, Any]
     sec_dur = (svc._section(entry, t0, t1, as_float64=False).entry.duration_s)
     if kind == "metric":
         svc.check_metric_not_removed(str(p.get("key", "")))
+    warnings: List[str] = []
+    if need_tacho and tacho_channel is not None and tacho_channel == channel:
+        warnings.append(msg("O canal analisado é o do tacômetro: os níveis e as métricas são do sinal de pulsos, não do som. "
+                            "Escolha outro canal para este arquivo no Pós-processamento.",
+                            "The analysed channel is the tachometer channel: levels and metrics are those of the pulse train, "
+                            "not of the sound. Choose another channel for this file in Post-Processing."))
     with limits.heavy_slot(cancelled, job, "flow"):
         if steps:
             limits.check_budget("flow_steps", sec_dur, entry.sample_rate, audio_ram_mb())
@@ -411,16 +476,24 @@ def run(entry: AudioEntry, steps: List[Dict[str, Any]], analysis: Dict[str, Any]
         curves = _metric_curves(res, key)
         unit = res.get("unit") or ""
         st = res.get("stats")
-        scalars = [_scalar("global", "Global", res.get("global"), unit)]
+        scalars = [_scalar("global", _GLOBAL_LABEL.get(key, "Global"), res.get("global"), unit)]
         if st:
-            scalars += [_scalar("n5", "N5", st["exceeded"]["5"], unit), _scalar("max", "Max", st["max"], unit)]
+            sym = _STAT_SYMBOL.get(key, "X")
+            scalars += [_scalar("n5", f"{sym}5", st["exceeded"]["5"], unit), _scalar("max", f"{sym}max", st["max"], unit)]
         want = p.get("statistic")
         if want:
             v, used = pick_statistic(res, want)
             extra["statistic"] = used
             extra["value"] = v
         extra["metric"] = key
+    weights = chain_weights(steps)
+    if weights and kind in ("spectrum", "orders", "octave"):
+        for c in curves:
+            c["unit"] = weighted_unit(c["unit"], weights)
+        for s in scalars:
+            s["unit"] = weighted_unit(s["unit"], weights)
+    warnings += extra.pop("warnings", [])
     return {"audio_id": entry.audio_id, "name": entry.name, "analysis": kind, "fs": entry.sample_rate,
             "duration_s": round(len(x) / entry.sample_rate, 4), "calibrated": entry.calibration_pa is not None,
-            "steps": done, "cached_chain": cached, "curves": curves, "scalars": scalars, "info": extra,
+            "steps": done, "cached_chain": cached, "curves": curves, "scalars": scalars, "info": extra, "warnings": warnings,
             "elapsed_s": round(time.monotonic() - started, 3)}

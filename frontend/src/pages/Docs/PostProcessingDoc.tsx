@@ -1028,11 +1028,20 @@ export default function PostProcessingDoc() {
           </P>
           <P>
             Em <K>Resultados</K>, escolha a curva: as de todos os arquivos aparecem sobrepostas, com as mesmas letras e cores da comparação do Pós-processamento.
-            <K> Δ vs A</K> desenha a diferença de cada arquivo em relação ao primeiro, no eixo do primeiro (interpolação linear; fora da faixa comum, sem valor);
-            com níveis em dB a diferença é em dB. Os arquivos podem ser ocultados um a um, e <K>CSV</K> baixa a curva mostrada com uma coluna por arquivo e a cadeia no
-            cabeçalho. Os <strong>valores únicos</strong> de cada análise (nível total, pico, máximo de cada corte de ordem e a RPM dele, global, N5 e máximo de uma métrica)
-            aparecem numa tabela e, com <K>Valores na tabela</K> marcado, viram colunas da <K>Tabela de métricas</K>, onde podem ser ordenados, correlacionados com as
-            métricas, comparados com limites e exportados.
+            <K> Δ vs A</K> desenha a diferença de cada arquivo em relação ao arquivo de referência (o A, ou outro escolhido ao lado do botão), no eixo dele
+            (interpolação linear; fora da faixa comum, sem valor); com níveis em dB a diferença é em dB. Os arquivos podem ser ocultados um a um, e <K>CSV</K> baixa a
+            curva mostrada com uma coluna por arquivo e a cadeia no cabeçalho. Os <strong>valores únicos</strong> de cada análise (nível total, pico, máximo de cada
+            corte de ordem e a RPM dele; de uma métrica, o global e as estatísticas com o símbolo dela: N5, S5, R5, LAF5, máximo) aparecem numa tabela e, com
+            <K> Valores na tabela</K> marcado, viram colunas da <K>Tabela de métricas</K>, onde podem ser ordenados, correlacionados com as métricas, comparados com
+            limites e exportados. O nome que você der a um ramo aparece nos títulos, nas colunas, no Excel e no relatório.
+          </P>
+          <P>
+            <strong>Unidades e calibração.</strong> Cada arquivo leva a sua unidade: um espectro, um corte de ordem ou um 1/3 de oitava depois de um bloco de
+            ponderação sai em dB(A) ou dB(C) (dBFS(A) num arquivo sem calibração), e um arquivo sem calibração fica marcado <K>não cal.</K> na legenda, na tabela, no
+            Excel (coluna <K>Calibrado</K>) e no relatório. O Δ só é desenhado entre arquivos na mesma escala: um arquivo sem calibração não tem Δ contra um
+            calibrado. A <K>Global</K> da Loudness ZWK é a loudness estacionária do registro inteiro (<K>N estacionária</K>); para sons que variam, como um run-up,
+            a ISO 532-1 manda usar N5. Com o tacômetro, a RPM medida é conferida com a faixa esperada do bloco: fora dela (ou acima de 20 000 rpm) o resultado
+            traz um aviso, em geral de pulsos por rotação ou canal errados.
           </P>
           <Callout kind="tip" title="Mesmos números do Pós-processamento">
             Cada bloco usa a mesma função do Pós-processamento: uma cadeia no fluxo dá o mesmo valor que aplicar os mesmos blocos em Processamento e calcular
@@ -1044,7 +1053,9 @@ export default function PostProcessingDoc() {
             conta própria; TNR, PR, SII e audibilidade tonal leem o espectro sem ponderação. Ponderar antes aplica a correção duas vezes: num ruído com graves, a
             loudness sai bem menor do que a real. A ponderação serve para os espectros e o mapa de ordens em dB(A); no <K>Espectro 1/3 de oitava</K>, use a
             ponderação do próprio bloco. O fluxo avisa quando uma ponderação vem antes de uma métrica ou de um espectro já ponderado. Para tirar DC e
-            infrassom sem mexer nas bandas da loudness, use um passa-alta baixo (10 Hz), como no fluxo de exemplo.
+            infrassom sem mexer nas bandas da loudness, use um passa-alta baixo (10 Hz), como no fluxo de exemplo. O filtro é de fase zero (aplicado ida e volta):
+            fica com −6 dB na frequência de corte e o dobro da inclinação. Uma janela Hann, Hamming ou Blackman no arquivo inteiro baixa o nível das pontas
+            (cerca de 3 a 4 dB nos níveis, e o início e o fim de um run-up): o fluxo também avisa; para tirar cliques, use Tukey.
           </Callout>
           <P>
             <strong>Canvas e lista.</strong> No computador o fluxo aparece como um <strong>canvas</strong>: a paleta de blocos à esquerda, as caixas ligadas no meio (o

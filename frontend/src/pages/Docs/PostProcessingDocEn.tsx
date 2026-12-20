@@ -1025,11 +1025,20 @@ export default function PostProcessingDocEn() {
           </P>
           <P>
             In <K>Results</K>, pick the curve: those of every file are overlaid, with the same letters and colours as the comparison of Post-Processing.
-            <K> Δ vs A</K> draws the difference of each file from the first one, on the axis of the first (linear interpolation; outside the common range, no value);
-            with levels in dB the difference is in dB. Files can be hidden one by one, and <K>CSV</K> downloads the curve shown with one column per file and the chain in the
-            header. The <strong>single values</strong> of each analysis (total level, peak, maximum of each order cut and its RPM, global, N5 and maximum of a metric) are
-            listed in a table and, with <K>Values in the table</K> ticked, become columns of the <K>Metrics table</K>, where they can be sorted, correlated with the metrics,
-            compared with limits and exported.
+            <K> Δ vs A</K> draws the difference of each file from the reference file (A, or another one chosen beside the button), on its axis (linear
+            interpolation; outside the common range, no value); with levels in dB the difference is in dB. Files can be hidden one by one, and <K>CSV</K> downloads
+            the curve shown with one column per file and the chain in the header. The <strong>single values</strong> of each analysis (total level, peak, maximum of
+            each order cut and its RPM; of a metric, the global value and the statistics with its own symbol: N5, S5, R5, LAF5, maximum) are listed in a table
+            and, with <K>Values in the table</K> ticked, become columns of the <K>Metrics table</K>, where they can be sorted, correlated with the metrics,
+            compared with limits and exported. The name you give a branch appears in the titles, the columns, the Excel file and the report.
+          </P>
+          <P>
+            <strong>Units and calibration.</strong> Each file keeps its own unit: a spectrum, an order cut or a 1/3 octave after a weighting block is in dB(A) or
+            dB(C) (dBFS(A) for an uncalibrated file), and an uncalibrated file is marked <K>uncal.</K> in the legend, the table, the Excel file (column
+            <K> Calibrated</K>) and the report. The Δ is drawn only between files on one scale: an uncalibrated file has no Δ against a calibrated one. The
+            <K> Global</K> of Loudness ZWK is the stationary loudness of the whole record (<K>Stationary N</K>); for sounds that vary, such as a run-up, ISO 532-1
+            calls for N5. With a tachometer, the measured RPM is checked against the block's expected range: outside it (or above 20 000 rpm) the result carries a
+            warning, usually of wrong pulses per revolution or a wrong channel.
           </P>
           <Callout kind="tip" title="The same numbers as Post-Processing">
             Each block uses the same function as Post-Processing: a chain in the flow gives the same value as applying the same blocks in Processing and running
@@ -1041,7 +1050,9 @@ export default function PostProcessingDocEn() {
             the A-weighting itself; TNR, PR, SII and tonal audibility read the unweighted spectrum. Weighting before them applies the correction twice: for a noise
             with low frequencies the loudness comes out well below the real one. Weighting is for the spectra and the order map in dB(A); in the <K>1/3-octave
             spectrum</K>, use the block&apos;s own weighting. The flow warns when a weighting comes before a metric or an already weighted spectrum. To remove DC and
-            infrasound without touching the loudness bands, use a low high-pass (10 Hz), as in the example flow.
+            infrasound without touching the loudness bands, use a low high-pass (10 Hz), as in the example flow. The filter is zero-phase (run forwards
+            and backwards): it is −6 dB at the cut-off and twice as steep. A Hann, Hamming or Blackman window over the whole file lowers the level at its ends
+            (about 3 to 4 dB in the levels, and the start and end of a run-up): the flow warns about that too; to remove clicks, use Tukey.
           </Callout>
           <P>
             <strong>Canvas and list.</strong> On a computer the flow is a <strong>canvas</strong>: the palette of blocks on the left, the linked boxes in the middle (the

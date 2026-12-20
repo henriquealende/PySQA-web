@@ -8,7 +8,8 @@ import InfoTip from '../../../components/ui/InfoTip'
 import { BASE_LAYOUT, PLOT_CONFIG } from '../../../components/plot/common'
 import { useT } from '../../../i18n'
 import { useThemeColor } from '../../../hooks/useThemeColor'
-import { deltaSeries, flowCharts, flowColumns, type FlowResult } from '../../../utils/batchFlow'
+import { deltaSeries, fileCalibrated, flowCharts, flowColumns, sameScale, type FlowResult } from '../../../utils/batchFlow'
+import Notice from '../../../components/Notice'
 import { flowChartCsv, flowMeta, flowSheets } from './exportFlow'
 import { exportXlsx } from '../../../api/exportApi'
 import { messageOf } from '../../../api/errors'
@@ -28,6 +29,7 @@ export default function FlowResults({ result, stale }: { result: FlowResult; sta
   const charts = useMemo(() => flowCharts(result), [result])
   const [pick, setPick] = useState<string | null>(null)
   const [delta, setDelta] = useState(false)
+  const [refId, setRefId] = useState<string | null>(null)
   const [hidden, setHidden] = useState<Set<string>>(new Set())
   const [saving, setSaving] = useState(false)
   const [report, setReport] = useState(false)
@@ -43,7 +45,21 @@ export default function FlowResults({ result, stale }: { result: FlowResult; sta
   const index = useMemo(() => Object.fromEntries(result.files.map((f, i) => [f.audio_id, i])), [result])
   const cols = useMemo(() => flowColumns(result, (k, l) => scalarText(t, k, l)), [result, t])
 
-  const series = chart ? (delta && chart.delta === 'diff' ? deltaSeries(chart) : chart.series) : []
+  const showDelta = !!chart && delta && chart.delta === 'diff'
+  const ref = chart ? (chart.series.find(s => s.audio_id === refId) ?? chart.series[0]) : undefined
+  const series = chart ? (showDelta ? deltaSeries(chart, ref?.audio_id) : chart.series) : []
+  const uncal = useMemo(() => new Set(result.files.filter(f => !fileCalibrated(result, f.audio_id)).map(f => f.audio_id)), [result])
+  const anyCal = uncal.size < result.files.length
+  // files on another scale than the reference get no Δ (#180): another unit, or uncalibrated against calibrated
+  const offScale = showDelta && ref ? chart!.series.filter(s => !sameScale(s, ref)).map(s => fileStyle(index[s.audio_id]).letter) : []
+  const serverWarnings = useMemo(() => {
+    const out: string[] = []
+    for (const j of result.jobs) for (const f of result.files) {
+      const c = result.cells[j.id]?.[f.audio_id]
+      if (c?.ok) for (const w of c.answer.warnings ?? []) { const line = `${f.name}: ${w}`; if (!out.includes(line)) out.push(line) }
+    }
+    return out
+  }, [result])
   const data = series.filter(s => !hidden.has(s.audio_id)).map(s => {
     const st = fileStyle(index[s.audio_id])
     const bars = chart!.kind === 'bands'
@@ -53,10 +69,11 @@ export default function FlowResults({ result, stale }: { result: FlowResult; sta
       line: { color: st.color, dash: st.dash, width: 1.6, shape: bars ? 'hvh' : 'linear' },
       marker: { color: st.color, size: chart!.kind === 'stem' ? 7 : 4 },
       connectgaps: chart!.kind === 'line',          // an RPM step or a frame without data is a gap of the analysis, not of the sound
-      hovertemplate: `${st.letter}: %{y:.2f}<extra></extra>`,
+      hovertemplate: `${st.letter}: %{y:.2f} ${showDelta && /^dB/.test(s.unit) ? 'dB' : s.unit}${uncal.has(s.audio_id) && anyCal ? ` (${t('flow.uncalShort')})` : ''}<extra></extra>`,
     }
   })
-  const yTitle = chart ? `${delta && chart.delta === 'diff' ? 'Δ ' : ''}${serverText(t, chart.y_label)}${chart.unit ? ` (${delta && chart.delta === 'diff' && /^dB/.test(chart.unit) ? 'dB' : chart.unit})` : ''}` : ''
+  const yUnit = chart ? (showDelta && ref ? (/^dB/.test(ref.unit) ? 'dB' : ref.unit) : chart.unit) : ''
+  const yTitle = chart ? `${showDelta ? 'Δ ' : ''}${serverText(t, chart.y_label)}${yUnit ? ` (${yUnit})` : ''}` : ''
   const layout = chart && {
     ...BASE_LAYOUT,
     margin: { l: 56, r: 12, t: 12, b: 44 },
@@ -80,7 +97,12 @@ export default function FlowResults({ result, stale }: { result: FlowResult; sta
     <div className="flex flex-col gap-3" data-testid="flow-results">
       {stale && <p className="text-[11px] text-amber-400">{t('flow.stale')}</p>}
       {failed > 0 && (
-        <p className="text-[11px] text-orange flex items-center gap-1.5">{t('flow.failedCells', { n: failed })}<InfoTip label={t('flow.failedCells', { n: failed })}>{t('flow.failedTip')}</InfoTip></p>
+        <p className="text-[11px] text-orange flex items-center gap-1.5">{t(failed === 1 ? 'flow.failedCellsOne' : 'flow.failedCells', { n: failed })}<InfoTip label={t('flow.failedTip')}>{t('flow.failedTip')}</InfoTip></p>
+      )}
+      {serverWarnings.length > 0 && (
+        <Notice id="flow-run-warnings" signature={serverWarnings.join('|')} tone="warn" testId="flow-run-warning">
+          <ul className="flex flex-col gap-1">{serverWarnings.map(w => <li key={w}>{w}</li>)}</ul>
+        </Notice>
       )}
       <div className="flex items-center gap-2">
         <p className="eyebrow flex-1">{t('flow.view.results')}</p>
@@ -112,6 +134,7 @@ export default function FlowResults({ result, stale }: { result: FlowResult; sta
               title={t('flow.showFile', { name: f.name })} aria-label={t('flow.showFile', { name: f.name })} aria-pressed={!off}
               className={clsx('flex items-center gap-1.5 rounded-full border border-border bg-panel px-2 py-0.5 text-[11px] text-fg-soft', off && 'opacity-40')}>
               <b className="text-muted">{st.letter}</b>
+              {anyCal && uncal.has(f.audio_id) && <span className="text-amber-400" title={t('flow.uncalTip')}>{t('flow.uncalShort')}</span>}
               <svg width="14" height="4" aria-hidden="true"><line x1="0" y1="2" x2="14" y2="2" stroke={tc(st.color)} strokeWidth="2.5" strokeDasharray={st.dash === 'dash' ? '4 2' : st.dash === 'dot' ? '1.5 2' : undefined} /></svg>
               <span className="max-w-[140px] truncate">{f.name}</span>
             </button>
@@ -122,10 +145,22 @@ export default function FlowResults({ result, stale }: { result: FlowResult; sta
         <Card title={chartTitle(t, result, chart)} right={<>
           {chart.delta === 'diff' && (
             <button type="button" onClick={() => setDelta(d => !d)} aria-pressed={delta} title={t('flow.deltaTip')} data-testid="flow-delta"
-              className={clsx('rounded-full border px-2.5 py-0.5', delta ? 'border-teal text-fg' : 'border-border text-muted hover:text-fg')}>{t('flow.delta')}</button>
+              className={clsx('rounded-full border px-2.5 py-0.5', delta ? 'border-teal text-fg' : 'border-border text-muted hover:text-fg')}>{showDelta && ref ? `Δ vs ${fileStyle(index[ref.audio_id]).letter}` : t('flow.delta')}</button>
+          )}
+          {showDelta && chart.series.length > 1 && (
+            <select value={ref?.audio_id ?? ''} onChange={e => setRefId(e.target.value)} data-testid="flow-delta-ref"
+              title={t('flow.deltaRefTip')} aria-label={t('flow.deltaRefTip')}
+              className="bg-panel border border-border rounded px-1 py-0.5 text-[11px] text-fg max-w-[160px]">
+              {chart.series.map(s => <option key={s.audio_id} value={s.audio_id}>{t('flow.deltaRef', { file: `${fileStyle(index[s.audio_id]).letter} · ${s.name}` })}</option>)}
+            </select>
           )}
           <button type="button" onClick={download} title={t('flow.csvTip')} aria-label={t('flow.csvTip')} className="text-muted hover:text-fg inline-flex items-center gap-1"><Download size={12} /> {t('flow.csv')}</button>
         </>}>
+          {(chart.mixed || offScale.length > 0) && (
+            <p className="px-3 pb-1 text-[11px] text-amber-400" data-testid="flow-mixed-scale">
+              {offScale.length ? t('flow.deltaOffScale', { files: offScale.join(', ') }) : t('flow.mixedScale', { units: chart.unit })}
+            </p>
+          )}
           <div className="relative h-[320px] sm:h-[380px] px-1 pb-1">
             <Plot data={data} layout={layout} config={PLOT_CONFIG} useResizeHandler style={{ width: '100%', height: '100%' }} />
           </div>
@@ -144,7 +179,8 @@ export default function FlowResults({ result, stale }: { result: FlowResult; sta
               <tbody>
                 {result.files.map((f, i) => (
                   <tr key={f.audio_id} className="border-t border-border">
-                    <td className="py-1 pr-2 whitespace-nowrap"><b style={{ color: tc(fileStyle(i).color) }}>{fileStyle(i).letter}</b> <span className="text-fg-soft">{f.name}</span></td>
+                    <td className="py-1 pr-2 whitespace-nowrap"><b style={{ color: tc(fileStyle(i).color) }}>{fileStyle(i).letter}</b> <span className="text-fg-soft">{f.name}</span>
+                      {anyCal && uncal.has(f.audio_id) && <span className="ml-1 text-amber-400" title={t('flow.uncalTip')}>{t('flow.uncalShort')}</span>}</td>
                     {cols.columns.map(c => {
                       const v = cols.values[f.audio_id]?.[c.key]
                       return <td key={c.key} className="text-right tabular-nums px-2 text-fg">{v == null ? '—' : Math.abs(v) >= 100 ? v.toFixed(1) : v.toFixed(2)}</td>

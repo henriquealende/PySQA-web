@@ -9,6 +9,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 
 ## [Unreleased]
 
+### Fixed
+- **Batch flow, NVH review wave 1** (#180, #181, #182, #185, #190, part of #193): a spectrum, order cut or 1/3 octave after a
+  weighting block is labelled dB(A)/dB(C) (dBFS(A) uncalibrated) instead of dB SPL; each file keeps its own unit and calibration
+  (marked *uncal.* in the legend, table, Excel column *Calibrated* and report) and no Δ is drawn between files on different scales;
+  the reference file of the Δ can be chosen; flow columns in the metrics table keep the value's name; metric statistics carry the
+  metric's symbol (LAF5, K5, R5...; LAeq for the levels; *Stationary N* for the ISO 532-1 global); branch names reach the charts,
+  columns, Excel and report; the tachometer RPM is checked against the block's expected range (and 20 000 rpm), with a suggested
+  pulses-per-revolution value, and analysing the tachometer channel is reported; a whole-record Hann/Hamming/Blackman window before an
+  analysis warns; the filter block says zero phase, −6 dB at fc; results scroll into view after a run; the canvas shows two lines of a
+  block's settings and the tachometer channel as "2 (R)"; the metrics table shows 80.1 dB and 1200 rpm instead of three decimals.
+
 ### Added
 - **Batch flow: no weighting before a metric** (#174): the example flow no longer puts an A-weighting before the loudness (a
   psychoacoustic model has its own outer/middle-ear filter, so the weighting counted the ear twice): 10 Hz high-pass in the trunk,
