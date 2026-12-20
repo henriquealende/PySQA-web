@@ -1,0 +1,176 @@
+"""Batch processing flow (#174/#175): POST /api/flow/run, a chain of blocks and one analysis per request.
+
+Run from the backend folder:  python ../dev-tests/test_flow.py      (no server: TestClient, temporary session folder)
+
+Every expected value is a definition of the synthetic signal: two equal tones (100 Hz and 1 kHz) for the weighting and the
+filter, a run-up with a tachometer for the order cuts (order 2 at RMS 0.125 = -15.05 dBFS, 0 dBFS = full-scale sine).
+The flow must give the same numbers as the processing endpoints + the views/metrics of Post-Processing, keep the
+session's file list unchanged (no derived files), and refuse bad blocks with a 400 that names the block.
+`--measure` prints the peak memory of the chain (the COST of "flow_steps"). It must end with `FAILS: []`.
+"""
+import io
+import os
+import sys
+import tempfile
+import tracemalloc
+import warnings
+
+warnings.filterwarnings("ignore")
+os.environ["PYSQA_TMP_DIR"] = tempfile.mkdtemp(prefix="pysqa_flow_")
+sys.path.insert(0, os.getcwd())
+
+import numpy as np
+import soundfile as sf
+from fastapi.testclient import TestClient
+
+import main
+from services import flow_service
+from utils import limits
+from utils.lang import set_lang
+set_lang("en")
+
+fails = []
+
+
+def check(name, ok, detail=""):
+    print(("PASS " if ok else "FAIL ") + name + ("" if ok else f"  -> {detail}"))
+    if not ok:
+        fails.append(name)
+
+
+FS = 48000
+client = TestClient(main.app, raise_server_exceptions=False)
+SESS = "f1" + "0" * 30
+
+
+def upload(name, data):
+    buf = io.BytesIO()
+    sf.write(buf, data.astype(np.float32), FS, subtype="FLOAT", format="WAV")
+    r = client.post("/api/audio/upload", data={"session_id": SESS}, files={"files": (name, buf.getvalue(), "audio/wav")})
+    assert r.status_code == 200, r.text
+    return r.json()[0]["audio_id"]
+
+
+def run(aid, steps, analysis, **kw):
+    return client.post("/api/flow/run", json={"session_id": SESS, "audio_id": aid, "steps": steps, "analysis": analysis, **kw},
+                       headers={"Accept-Language": "en"})
+
+
+def at(curve, x):
+    xs = np.array(curve["x"], float)
+    return curve["y"][int(np.argmin(np.abs(xs - x)))]
+
+
+# ── Signals
+t = np.arange(int(FS * 4.0)) / FS
+tones = 0.2 * np.sin(2 * np.pi * 100 * t) + 0.2 * np.sin(2 * np.pi * 1000 * t)
+T, R0, R1 = 6.0, 600.0, 3600.0
+tr = np.arange(int(FS * T)) / FS
+rev = R0 / 60 * tr + (R1 - R0) / 60 * tr ** 2 / (2 * T)
+runup = 0.25 * np.sqrt(2) * np.sin(2 * np.pi * rev) + 0.125 * np.sqrt(2) * np.sin(2 * np.pi * 2 * rev)
+tacho = np.where(np.mod(rev, 1.0) < 0.5, 0.5, -0.5)
+a_tones = upload("tones.wav", tones)
+a_run = upload("runup.wav", np.stack([runup, tacho], axis=1))
+n_files = len(client.get(f"/api/audio/list/{SESS}").json())
+
+# ── Catalogue
+b = client.get("/api/flow/blocks").json()
+check("GET /api/flow/blocks lists the blocks and analyses",
+      set(b["steps"]) >= {"weighting", "filter", "window", "trim", "gain"} and set(b["analyses"]) >= {"spectrum", "octave", "orders", "metric"}, b)
+
+# ── Spectrum: A-weighting lowers 100 Hz by 19.1 dB relative to 1 kHz (IEC 61672-1)
+z = run(a_tones, [], {"type": "spectrum", "params": {"df": 1}}).json()
+a = run(a_tones, [{"type": "weighting", "params": {"curve": "A"}}], {"type": "spectrum", "params": {"df": 1}}).json()
+check("spectrum: one curve with x in Hz and the peak level as a scalar", len(z["curves"]) == 1 and z["curves"][0]["x_scale"] == "log"
+      and any(s["key"] == "peak_db" for s in z["scalars"]), z.get("curves", z)[:1] if "curves" in z else z)
+dz = at(z["curves"][0], 1000) - at(z["curves"][0], 100)
+da = at(a["curves"][0], 1000) - at(a["curves"][0], 100)
+check("weighting A: 100 Hz drops 19.1 dB against 1 kHz (± 0.2)", abs((da - dz) - 19.1) < 0.2, (dz, da))
+check("the chain is described", a["steps"] == ["A-weighting"], a["steps"])
+
+# ── 1/3 octave: a 4th-order high-pass at 500 Hz removes the 100 Hz band (Butterworth: 4 x 12 dB/oct, > 40 dB two octaves down)
+o0 = run(a_tones, [], {"type": "octave", "params": {"weighting": "Z"}}).json()
+o1 = run(a_tones, [{"type": "filter", "params": {"kind": "highpass", "f1": 500, "order": 4}}], {"type": "octave", "params": {"weighting": "Z"}}).json()
+c0, c1 = o0["curves"][0], o1["curves"][0]
+check("1/3 octave: 31 bands with the total level as a scalar", len(c0["x"]) == 31 and o0["scalars"][0]["key"] == "total_db", len(c0["x"]))
+check("high-pass 500 Hz: the 100 Hz band falls by more than 40 dB", at(c0, 100) - at(c1, 100) > 40, (at(c0, 100), at(c1, 100)))
+check("high-pass 500 Hz: the 1 kHz band stays within 1 dB", abs(at(c0, 1000) - at(c1, 1000)) < 1, (at(c0, 1000), at(c1, 1000)))
+
+# ── Trim, gain and the window
+r = run(a_tones, [{"type": "trim", "params": {"start_s": 0.5, "end_cut_s": 1.0}}], {"type": "spectrum", "params": {"df": 2}}).json()
+check("trim: 4 s minus 0.5 s and 1 s leaves 2.5 s", abs(r["duration_s"] - 2.5) < 1e-3, r.get("duration_s"))
+g0 = run(a_tones, [], {"type": "metric", "params": {"key": "level_laf"}}).json()
+g6 = run(a_tones, [{"type": "gain", "params": {"db": 6}}], {"type": "metric", "params": {"key": "level_laf"}}).json()
+sc = lambda res, k: next(s["value"] for s in res["scalars"] if s["key"] == k)
+check("gain +6 dB raises LAeq by 6.00 dB", abs(sc(g6, "global") - sc(g0, "global") - 6.0) < 0.01, (sc(g0, "global"), sc(g6, "global")))
+check("metric with a time series: a time curve and a distribution curve, N5 and max", [c["key"] for c in g0["curves"]] == ["time", "specific"]
+      and {s["key"] for s in g0["scalars"]} == {"global", "n5", "max"}, [c["key"] for c in g0["curves"]])
+w = run(a_tones, [{"type": "window", "params": {"kind": "tukey", "fade_ms": 100}}], {"type": "metric", "params": {"key": "level_laf"}}).json()
+tc = w["curves"][0]
+check("Tukey fade: the level is low at the start and unchanged in the middle",
+      tc["y"][2] < sc(g0, "global") - 10 and abs(at(tc, 2.0) - at(g0["curves"][0], 2.0)) < 0.05, (tc["y"][2], at(tc, 2.0)))
+
+# ── Same numbers as Post-Processing: weighting A as a derived file, then the loudness metric
+short = upload("short.wav", tones[: 2 * FS])
+d = client.post("/api/processing/weighting", json={"session_id": SESS, "audio_id": short, "curve": "A"}).json()
+ref = client.post(f"/api/audio/{SESS}/{d['audio_id']}/metrics", json={"metric_key": "loudness_zwk"}).json()
+fl = run(short, [{"type": "weighting", "params": {"curve": "A"}}], {"type": "metric", "params": {"key": "loudness_zwk"}}).json()
+check("flow = processing endpoint + metric (loudness ISO 532-1 of the A-weighted file)", abs(sc(fl, "global") - ref["global"]) < 1e-3,
+      (sc(fl, "global"), ref.get("global")))
+check("loudness: the specific loudness curve against Bark is returned", any(c["key"] == "specific" and "Bark" in c["x_label"] for c in fl["curves"]),
+      [c["x_label"] for c in fl["curves"]])
+client.delete(f"/api/audio/{SESS}/{d['audio_id']}")
+client.delete(f"/api/audio/{SESS}/{short}")
+
+# ── Orders: cuts × RPM from the tachometer channel; order 2 has RMS 0.125 = -15.05 dBFS
+od = run(a_run, [], {"type": "orders", "params": {"cuts": "1,2", "rpm_source": "tacho", "max_order": 10}}, channel=0, tacho_channel=1)
+check("orders: 200", od.status_code == 200, od.text[:300])
+if od.status_code == 200:
+    od = od.json()
+    o2 = next(c for c in od["curves"] if c["key"] == "order_2")
+    lv = np.array([v for v in o2["y"] if v is not None])
+    check("order 2 cut: median within 0.5 dB of -15.05 dBFS", abs(np.median(lv) + 15.05) < 0.5, np.median(lv))
+    check("orders: max of each cut and RPM range as scalars", {"order_1_max", "order_2_max", "rpm_min", "rpm_max"} <= {s["key"] for s in od["scalars"]})
+    check("orders: RPM range of the run-up (the first revolutions average upwards)", abs(sc(od, "rpm_min") - R0) < 100 and abs(sc(od, "rpm_max") - R1) < 60, (sc(od, "rpm_min"), sc(od, "rpm_max")))
+    hp = run(a_run, [{"type": "filter", "params": {"kind": "highpass", "f1": 60, "order": 8}}],
+             {"type": "orders", "params": {"cuts": "1,2", "max_order": 10}}, channel=0, tacho_channel=1).json()
+    h1 = np.array([v if v is not None else np.nan for v in next(c for c in hp["curves"] if c["key"] == "order_1")["y"]])
+    rp = np.array(next(c for c in hp["curves"] if c["key"] == "order_1")["x"])
+    low = h1[(rp > 700) & (rp < 1500)]          # order 1 at 12-25 Hz: far below the 60 Hz cut
+    check("a high-pass before the order map lowers order 1 at low RPM but not the tachometer (RPM still found)",
+          np.nanmedian(low) < -40 and abs(sc(hp, "rpm_max") - R1) < 60, (np.nanmedian(low), sc(hp, "rpm_max")))
+
+# ── Refusals
+check("orders without a tachometer channel: 400 naming the Channels block",
+      run(a_run, [], {"type": "orders", "params": {"cuts": "2"}}).status_code == 400)
+e = run(a_tones, [{"type": "filter", "params": {"kind": "bandpass", "f1": 2000, "f2": 1000}}], {"type": "spectrum"})
+check("band-pass with f2 < f1: 400 with a sentence", e.status_code == 400 and "upper" in e.json().get("detail", ""), e.text[:200])
+check("unknown block: 400", run(a_tones, [{"type": "nope"}], {"type": "spectrum"}).status_code == 400)
+check("unknown analysis: 400", run(a_tones, [], {"type": "nope"}).status_code == 400)
+check("unknown metric: 400", run(a_tones, [], {"type": "metric", "params": {"key": "nope"}}).status_code == 400)
+check("removed metric: 410", run(a_tones, [], {"type": "metric", "params": {"key": "fluctuation_strength"}}).status_code == 410)
+check("a trim that leaves nothing: 400", run(a_tones, [{"type": "trim", "params": {"start_s": 3, "end_cut_s": 2}}], {"type": "spectrum"}).status_code == 400)
+check("unknown file: 404", run("nope0000", [], {"type": "spectrum"}).status_code == 404)
+check("too many blocks: 422", run(a_tones, [{"type": "gain", "params": {"db": 0}}] * 13, {"type": "spectrum"}).status_code == 422)
+check("bad channel: 400", run(a_tones, [], {"type": "spectrum"}, channel=3).status_code == 400)
+
+# ── Cache and the session
+x1 = run(a_tones, [{"type": "weighting", "params": {"curve": "C"}}], {"type": "spectrum", "params": {"df": 4}}).json()
+x2 = run(a_tones, [{"type": "weighting", "params": {"curve": "C"}}], {"type": "octave"}).json()
+check("the same chain on the same file comes from the cache the second time", not x1["cached_chain"] and x2["cached_chain"], (x1["cached_chain"], x2["cached_chain"]))
+check("no derived file is left in the session", len(client.get(f"/api/audio/list/{SESS}").json()) == n_files)
+check("flow_steps is in COST and LABELS", "flow_steps" in limits.COST and "flow_steps" in limits.LABELS)
+
+if "--measure" in sys.argv:
+    for sec in (10, 30, 60):
+        x = np.random.default_rng(0).standard_normal(FS * sec)
+        tracemalloc.start()
+        for s in [{"type": "weighting", "params": {"curve": "A"}}, {"type": "filter", "params": {"kind": "bandpass", "f1": 50, "f2": 5000, "order": 4}},
+                  {"type": "window", "params": {"kind": "tukey"}}]:
+            x, _, _ = flow_service.apply_step(x, FS, s, None)
+        peak = tracemalloc.get_traced_memory()[1] / 1048576
+        tracemalloc.stop()
+        print(f"chain of 3 blocks, {sec} s: peak {peak:.1f} MB ({peak / sec:.2f} MB/s)")
+
+print("\nFAILS:", fails)
+sys.exit(1 if fails else 0)
