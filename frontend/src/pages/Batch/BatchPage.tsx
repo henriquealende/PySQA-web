@@ -32,6 +32,10 @@ import { batchEstimate, buildPlan, shortenedSection } from './fitPlan'
 import { AUDIO_EXT_RE } from '../../utils/audioFormats'
 import ReportModal from '../../components/ReportModal'
 import { buildBatchReport } from '../../api/report'
+import { useBatchFlow } from '../../store/useBatchFlow'
+import clsx from 'clsx'
+
+const FlowPanel = lazy(() => import('./flow/FlowPanel'))
 
 const BatchCharts = lazy(() => import('./charts/BatchCharts'))   // Plotly is only loaded when there are results to draw
 
@@ -46,6 +50,8 @@ export default function BatchPage() {
   const files = useMemo(() => analysisFiles(allFiles), [allFiles])       // a calibrator recording is not a file to analyse
   const [examplesOpen, setExamplesOpen] = useState(false)
   const run = useBatchRun()
+  const view = useBatchFlow(s => s.view)
+  const setView = useBatchFlow(s => s.setView)
   const table = useBatchTable()
   const [sort, setSort] = useState<SortState | null>(null)
 
@@ -177,9 +183,16 @@ export default function BatchPage() {
             <Link to="/post-processing" className="text-[11px] text-muted hover:text-teal underline">{t('batch.backToPostProcessing')}</Link>
           </div>
 
+          <div className="flex rounded-lg border border-border bg-dark p-0.5 self-start" role="tablist" aria-label={t('flow.tabs')} data-testid="batch-tabs">
+            {(['table', 'flow'] as const).map(k => (
+              <button key={k} type="button" role="tab" aria-selected={view === k} onClick={() => setView(k)} data-testid={`batch-tab-${k}`}
+                className={clsx('rounded-md px-3 py-1.5 text-xs font-semibold', view === k ? 'bg-panel text-fg' : 'text-muted hover:text-fg')}>{t('flow.tab.' + k)}</button>
+            ))}
+          </div>
+
           {selectedFiles.some(f => f.channels > 1) && <ChannelNotice batch />}
 
-          <Controls busy={run.busy} actions={actions} />
+          {view === 'table' && <Controls busy={run.busy} actions={actions} />}
 
           {(() => {
             // #146: warn before running when the chosen files mix calibrated and uncalibrated ones
@@ -192,6 +205,12 @@ export default function BatchPage() {
             )
           })()}
 
+          {view === 'flow' && (
+            <Suspense fallback={null}>
+              <FlowPanel files={selectedFiles} sectionOf={sectionOf} />
+            </Suspense>
+          )}
+
           {withSection.length > 0 && (
             <p className="text-[11px] text-muted flex items-center gap-1.5">
               <Scissors size={12} className="text-teal shrink-0" aria-hidden="true" />
@@ -201,12 +220,12 @@ export default function BatchPage() {
               </span>
             </p>
           )}
-          {autoAdded.length > 0 && (
+          {view === 'table' && autoAdded.length > 0 && (
             <p className="text-[11px] text-muted">{t('pp.batch.autoAdding')} <span className="text-amber-400">{autoAdded.map(table.keyLabel).join(', ')}</span></p>
           )}
         </div>
 
-        <div className="p-4 flex flex-col gap-3 min-h-[320px] sm:min-h-0">
+        <div className={clsx('p-4 flex flex-col gap-3 min-h-[320px] sm:min-h-0', view === 'flow' && 'hidden')}>
           {run.busy && <BatchProgress progress={run.progress} onCancel={run.cancel} />}
           {run.error && <p className="text-xs text-red-400">{run.error}</p>}
 

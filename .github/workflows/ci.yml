@@ -72,6 +72,7 @@ jobs:
           node ../dev-tests/test_undo.js
           node ../dev-tests/test_modal_ui.js
           node ../dev-tests/test_error_help.js
+          node ../dev-tests/test_batch_flow.js
           node ../dev-tests/test_touch_tips.js
           node ../dev-tests/test_batch_report.js
           node ../dev-tests/test_batch_picker.js

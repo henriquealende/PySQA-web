@@ -1,0 +1,97 @@
+// Batch processing flow (#174-#177): utils/batchFlow.ts (pure) — jobs, requests, validation, results as charts and columns,
+// the delta against A, the file format and the editing helpers. Run: node dev-tests/test_batch_flow.js (after npm ci in frontend/).
+const { loadTs, check, close, done } = require('./ts_load')
+const F = loadTs('utils/batchFlow.ts')
+
+// ── Jobs: an analysis gets the trunk and the processing blocks above it in its branch
+const w = F.newBlock('weighting', { curve: 'A' }), hp = F.newBlock('filter', { kind: 'highpass', f1: 60 })
+const oct = F.newBlock('octave'), ord = F.newBlock('orders', { cuts: '2, 4' }), win = F.newBlock('window'), met = F.newBlock('metric', { key: 'loudness_zwk' })
+const flow = { tacho: 1, trunk: [w], branches: [{ id: 'r1', name: 'Ordens', blocks: [hp, ord, win, met] }, { id: 'r2', name: '', blocks: [oct] }] }
+const jobs = F.flowJobs(flow)
+check('one job per analysis, in order', jobs.map(j => j.analysis.type).join() === 'orders,metric,octave', jobs.map(j => j.analysis.type))
+check('orders get trunk + high-pass', jobs[0].steps.map(s => s.type).join() === 'weighting,filter')
+check('the metric after the window gets trunk + high-pass + window (the order map in between is not a step)', jobs[1].steps.map(s => s.type).join() === 'weighting,filter,window')
+check('a second branch gets only the trunk', jobs[2].steps.map(s => s.type).join() === 'weighting' && jobs[2].branchIndex === 1)
+
+// ── Request body
+const body = F.jobRequest(jobs[0], { channel: 0, tacho: 1, section: [1, 5], fieldType: 'free', precision: 'exact' })
+check('request: steps, analysis, tachometer, section', body.steps.length === 2 && body.analysis.type === 'orders' && body.tacho_channel === 1 && body.t0 === 1 && body.t1 === 5)
+check('request: automatic RPM step is left out', !('rpm_step' in body.analysis.params))
+check('request: cuts stay text', body.analysis.params.cuts === '2, 4')
+const b2 = F.jobRequest(jobs[1], { channel: 2, tacho: 1, section: null, fieldType: 'diffuse', precision: 'fast' })
+check('request: no tachometer for a metric, no section, field type', b2.tacho_channel === null && !('t0' in b2) && b2.field_type === 'diffuse' && b2.channel === 2)
+const snd = F.jobRequest({ ...jobs[0], analysis: { ...ord, params: { ...ord.params, rpm_source: 'sound' } } }, { channel: 0, tacho: 1, section: null, fieldType: 'free', precision: 'exact' })
+check('request: RPM from the sound sends no tachometer', snd.tacho_channel === null)
+const strNum = F.jobRequest({ ...jobs[2], steps: [{ id: 'x', type: 'gain', params: { db: '6' } }] }, { channel: 0, tacho: null, section: null, fieldType: 'free', precision: 'exact' })
+check('request: a number typed as text becomes a number', strNum.steps[0].params.db === 6)
+
+// ── Validation
+check('a valid flow has no errors', F.validateFlow(flow).length === 0, JSON.stringify(F.validateFlow(flow)))
+check('no analysis', F.validateFlow({ tacho: null, trunk: [], branches: [{ id: 'a', name: '', blocks: [w] }] })[0].key === 'flow.err.noAnalysis')
+check('orders from the tachometer with no tachometer channel', F.validateFlow({ ...flow, tacho: null }).some(e => e.key === 'flow.err.noTacho'))
+check('orders without cuts', F.validateFlow({ ...flow, branches: [{ id: 'a', name: '', blocks: [F.newBlock('orders', { cuts: ' , ' })] }] }).some(e => e.key === 'flow.err.noCuts'))
+check('band-pass with f2 <= f1', F.validateFlow({ ...flow, trunk: [F.newBlock('filter', { kind: 'bandpass', f1: 500, f2: 100 })] }).some(e => e.key === 'flow.err.band'))
+check('too many steps', F.validateFlow({ tacho: null, trunk: Array.from({ length: 13 }, () => F.newBlock('gain')), branches: [{ id: 'a', name: '', blocks: [oct] }] }).some(e => e.key === 'flow.err.tooManySteps'))
+
+// ── Estimate: metrics from the server model, quick analyses from a fixed rate, 96 kHz costs twice
+const est = (j, d, fs, m) => F.jobSeconds(j, d, fs, m).s
+check('metric estimate uses the model', close(est(jobs[1], 10, 48000, () => 30), 30 + 3 * 0.02 * 10, 1e-9))
+check('unknown metric time: a guess, flagged', F.jobSeconds(jobs[1], 10, 48000, () => null).known === false)
+check('quick analysis at 96 kHz costs twice the 48 kHz one', close(est(jobs[2], 10, 96000, () => null) - 0.2, 2 * (est(jobs[2], 10, 48000, () => null) - 0.2), 1e-9))
+
+// ── Results: charts and the delta
+const ans = (id, name, y, scal) => ({ ok: true, answer: { audio_id: id, name, analysis: 'octave', duration_s: 1, calibrated: true, steps: [],
+  curves: [{ key: 'octave', label: '1/3 octave', x: [100, 200, 400], y, x_label: 'Hz', y_label: 'L', unit: 'dB', x_scale: 'log', kind: 'bands', delta: 'diff' }],
+  scalars: [{ key: 'total_db', label: 'Total level', value: scal, unit: 'dB' }] } })
+const res = {
+  jobs: [{ id: oct.id, branchIndex: 1, type: 'octave', label: '1/3', steps: ['A'] }],
+  files: [{ audio_id: 'a', name: 'A' }, { audio_id: 'b', name: 'B' }, { audio_id: 'c', name: 'C' }],
+  cells: { [oct.id]: { a: ans('a', 'A', [50, 60, 70], 72), b: ans('b', 'B', [52, null, 71], 73.5), c: { ok: false, error: 'too long' } } },
+  ranAt: 0, flow,
+}
+const charts = F.flowCharts(res)
+check('one chart per curve key, one series per file that answered', charts.length === 1 && charts[0].series.length === 2, charts.length)
+const d = F.deltaSeries(charts[0])
+check('delta: A is 0, B minus A, gaps stay gaps', d[0].y.join() === '0,0,0' && d[1].y[0] === 2 && d[1].y[1] === null && d[1].y[2] === 1, JSON.stringify(d.map(s => s.y)))
+const other = { ...charts[0], series: [charts[0].series[0], { audio_id: 'z', name: 'Z', x: [150, 300], y: [10, 20] }] }
+const di = F.deltaSeries(other)
+check('delta on A\'s axis: interpolated, null outside', di[1].y[0] === null && close(di[1].y[1], 13.3333 - 60, 1e-3) && di[1].y[2] === null, JSON.stringify(di[1].y))
+
+// ── Columns
+const cols = F.flowColumns(res)
+check('a column per job and scalar, labelled by the job', cols.columns.length === 1 && cols.columns[0].label === '1/3 · Total level' && F.isFlowColumn(cols.columns[0].key))
+check('values per file (a failed file has none)', cols.values.a[cols.columns[0].key] === 72 && cols.values.b[cols.columns[0].key] === 73.5 && !cols.values.c)
+
+// ── File format
+const text = F.serializeFlow(flow)
+const back = F.parseFlow(text)
+check('round trip keeps blocks, params, ids and the tachometer', JSON.stringify(back) === JSON.stringify(flow), text.slice(0, 200))
+const thrown = (input) => { try { F.parseFlow(input); return '' } catch (e) { return e.message } }
+check('not JSON', thrown('{nope') === 'flow.err.json')
+check('another format', thrown(JSON.stringify({ format: 'other', version: 1, flow })) === 'flow.err.format')
+check('a newer version', thrown(JSON.stringify({ format: F.BATCH_FLOW_FORMAT, version: 99, flow })) === 'flow.err.newer')
+check('an unknown block', thrown({ tacho: null, trunk: [], branches: [{ id: 'a', blocks: [{ id: 'x', type: 'rm -rf' }] }] }) === 'flow.err.block')
+check('an analysis in the trunk is refused', thrown({ tacho: null, trunk: [{ id: 'x', type: 'octave' }], branches: [{ id: 'a', blocks: [] }] }) === 'flow.err.block')
+const clamp = F.parseFlow({ tacho: '3', trunk: [{ id: '../evil', type: 'gain', params: { db: 900, extra: 'x' } }], branches: [{ id: 'a', blocks: [{ id: 'm', type: 'metric', params: { key: 'nope' } }, { id: 'f', type: 'filter', params: { kind: 'notch', order: '8' } }] }] })
+check('values clamped, unknown params dropped, unsafe ids replaced', clamp.trunk[0].params.db === 60 && !('extra' in clamp.trunk[0].params) && /^[A-Za-z0-9_-]+$/.test(clamp.trunk[0].id) && clamp.tacho === 3)
+check('unknown metric and option fall back to the defaults, a numeric option stays a number', clamp.branches[0].blocks[0].params.key === 'loudness_zwk' && clamp.branches[0].blocks[1].params.kind === 'highpass' && clamp.branches[0].blocks[1].params.order === 8)
+const dup = F.parseFlow({ tacho: null, trunk: [{ id: 'same', type: 'gain' }], branches: [{ id: 'same', blocks: [{ id: 'same', type: 'octave' }] }] })
+check('duplicate ids are made unique', new Set([dup.trunk[0].id, dup.branches[0].id, dup.branches[0].blocks[0].id]).size === 3)
+check('the default flow is valid', F.validateFlow(F.defaultFlow()).length === 0 && F.parseFlow(F.serializeFlow(F.defaultFlow())).branches.length === 1)
+
+// ── Editing
+let f2 = F.insertBlock(flow, { where: 'trunk' }, 1, F.newBlock('gain', { db: 3 }))
+check('insert in the trunk', f2.trunk.length === 2 && f2.trunk[1].type === 'gain')
+check('an analysis cannot go in the trunk', F.insertBlock(flow, { where: 'trunk' }, 0, F.newBlock('octave')).trunk.length === 1)
+f2 = F.moveBlock(f2, f2.trunk[1].id, -1)
+check('move up', f2.trunk[0].type === 'gain')
+f2 = F.updateBlock(f2, hp.id, { f1: 80 })
+check('update keeps the other params', F.findBlock(f2, hp.id).block.params.f1 === 80 && F.findBlock(f2, hp.id).block.params.kind === 'highpass')
+f2 = F.removeBlock(f2, hp.id)
+check('remove', !F.findBlock(f2, hp.id))
+check('chain to an analysis', F.chainTo(flow, met.id).map(b => b.type).join() === 'weighting,filter,window,metric')
+let f3 = F.addBranch(flow, 'x')
+check('add / rename / remove a branch', f3.branches.length === 3 && F.renameBranch(f3, 2, 'y').branches[2].name === 'y' && F.removeBranch(f3, 2).branches.length === 2)
+check('the last branch cannot be removed', F.removeBranch({ ...flow, branches: [flow.branches[0]] }, 0).branches.length === 1)
+check('every block has a definition with defaults for its fields', F.FLOW_BLOCKS.every(b => b.fields.every(f => f.key in b.defaults)))
+done()

@@ -1,0 +1,393 @@
+// Batch processing flow (#174-#177): the chain of blocks the Batch page applies to every file, the jobs it sends to
+// POST /api/flow/run (one per file and analysis), and how the answers become overlaid curves and table columns.
+// Pure: dev-tests/test_batch_flow.js runs it under Node.
+//
+// A flow is a common trunk of processing blocks, then one or more branches; each branch is a list of blocks where
+// processing blocks and analyses can be mixed: an analysis gets the trunk plus the processing blocks above it in its
+// branch. Stage 1 (#175) is a flow with one branch (a serial chain); stage 2 (#176) adds branches and the file format.
+
+export const BATCH_FLOW_FORMAT = 'pysqa-batch-flow'
+export const BATCH_FLOW_VERSION = 1
+export const MAX_FLOW_STEPS = 12          // processing blocks of one chain (backend flow_service.MAX_STEPS)
+export const MAX_FLOW_BRANCHES = 6
+export const MAX_BRANCH_BLOCKS = 16
+
+export type FlowStepType = 'weighting' | 'filter' | 'window' | 'trim' | 'gain'
+export type FlowAnalysisType = 'spectrum' | 'octave' | 'envelope' | 'orders' | 'metric'
+export type FlowBlockType = FlowStepType | FlowAnalysisType
+export type FlowParams = Record<string, string | number | boolean>
+
+export interface FlowBlock { id: string; type: FlowBlockType; params: FlowParams }
+export interface FlowBranch { id: string; name: string; blocks: FlowBlock[] }
+export interface BatchFlow {
+  tacho: number | null                    // the tachometer channel of the files (from 0), for the order map
+  trunk: FlowBlock[]                      // processing blocks only
+  branches: FlowBranch[]
+}
+
+export type FlowGroup = 'condition' | 'dsp' | 'orders' | 'analysis' | 'metric'
+
+/** A field of a block's settings. `options`: a choice; otherwise a number (min/max) or free text. */
+export interface FlowField { key: string; kind: 'number' | 'select' | 'text' | 'metric' | 'bool'; min?: number; max?: number; step?: number; unit?: string; options?: string[] }
+export interface FlowBlockDef { type: FlowBlockType; group: FlowGroup; analysis: boolean; defaults: FlowParams; fields: FlowField[]; icon: string }
+
+export const FLOW_METRICS = [
+  'loudness_zwk', 'loudness_ecma', 'sharpness_din', 'sharpness_aures', 'sharpness_bismarck', 'sharpness_fastl',
+  'roughness_dw', 'roughness_ecma', 'fluctuation_ecma', 'tonality_ecma', 'tonality_aures', 'tonal_audibility',
+  'ipm', 'tnr_ecma', 'pr_ecma', 'sii_ansi', 'level_laf', 'level_las', 'modulation_spectrum',
+] as const
+
+export const FLOW_BLOCKS: FlowBlockDef[] = [
+  { type: 'trim', group: 'condition', analysis: false, icon: '✂', defaults: { start_s: 0, end_cut_s: 0 },
+    fields: [{ key: 'start_s', kind: 'number', min: 0, max: 3600, step: 0.1, unit: 's' }, { key: 'end_cut_s', kind: 'number', min: 0, max: 3600, step: 0.1, unit: 's' }] },
+  { type: 'gain', group: 'condition', analysis: false, icon: '±', defaults: { db: 0 },
+    fields: [{ key: 'db', kind: 'number', min: -60, max: 60, step: 0.5, unit: 'dB' }] },
+  { type: 'weighting', group: 'dsp', analysis: false, icon: 'A', defaults: { curve: 'A' },
+    fields: [{ key: 'curve', kind: 'select', options: ['A', 'C', 'Z'] }] },
+  { type: 'filter', group: 'dsp', analysis: false, icon: '∿', defaults: { kind: 'highpass', f1: 20, f2: 5000, order: 4 },
+    fields: [{ key: 'kind', kind: 'select', options: ['highpass', 'lowpass', 'bandpass', 'bandstop'] },
+      { key: 'f1', kind: 'number', min: 1, max: 96000, step: 1, unit: 'Hz' }, { key: 'f2', kind: 'number', min: 1, max: 96000, step: 1, unit: 'Hz' },
+      { key: 'order', kind: 'select', options: ['2', '4', '6', '8'] }] },
+  { type: 'window', group: 'dsp', analysis: false, icon: '◠', defaults: { kind: 'tukey', fade_ms: 50 },
+    fields: [{ key: 'kind', kind: 'select', options: ['tukey', 'hann', 'hamming', 'blackman'] }, { key: 'fade_ms', kind: 'number', min: 0, max: 10000, step: 5, unit: 'ms' }] },
+  { type: 'orders', group: 'orders', analysis: true, icon: '◎',
+    defaults: { cuts: '1, 2', rpm_source: 'tacho', ppr: 1, ref_order: 1, rpm_min: 500, rpm_max: 6000, max_order: 20, order_resolution: 0.125, rpm_step: 0 },
+    fields: [{ key: 'cuts', kind: 'text' }, { key: 'rpm_source', kind: 'select', options: ['tacho', 'sound'] }, { key: 'ppr', kind: 'number', min: 1, max: 10000, step: 1 },
+      { key: 'ref_order', kind: 'number', min: 0.01, max: 200, step: 0.5 }, { key: 'rpm_min', kind: 'number', min: 1, max: 200000, step: 50, unit: 'rpm' },
+      { key: 'rpm_max', kind: 'number', min: 1, max: 200000, step: 50, unit: 'rpm' }, { key: 'max_order', kind: 'number', min: 1, max: 200, step: 1 },
+      { key: 'order_resolution', kind: 'select', options: ['1', '0.5', '0.25', '0.125', '0.0625'] },
+      { key: 'rpm_step', kind: 'number', min: 0, max: 5000, step: 10, unit: 'rpm' }] },
+  { type: 'spectrum', group: 'analysis', analysis: true, icon: '▁▃', defaults: { df: 2, window: 'hann' },
+    fields: [{ key: 'df', kind: 'number', min: 0.05, max: 1000, step: 0.5, unit: 'Hz' }, { key: 'window', kind: 'select', options: ['hann', 'hamming', 'blackman', 'flattop', 'rect'] }] },
+  { type: 'octave', group: 'analysis', analysis: true, icon: '▥', defaults: { weighting: 'Z' },
+    fields: [{ key: 'weighting', kind: 'select', options: ['Z', 'A', 'C'] }] },
+  { type: 'envelope', group: 'analysis', analysis: true, icon: '⌇', defaults: { lpf_hz: 50 },
+    fields: [{ key: 'lpf_hz', kind: 'number', min: 0.5, max: 2000, step: 1, unit: 'Hz' }] },
+  { type: 'metric', group: 'metric', analysis: true, icon: 'Ψ', defaults: { key: 'loudness_zwk' },
+    fields: [{ key: 'key', kind: 'metric' }] },
+]
+
+export const blockDef = (type: string): FlowBlockDef | undefined => FLOW_BLOCKS.find(b => b.type === type)
+export const isAnalysis = (b: FlowBlock): boolean => !!blockDef(b.type)?.analysis
+
+let seq = 0
+/** A new id: unique in this tab, short, safe in a JSON key. */
+export function newBlockId(prefix = 'b'): string {
+  seq += 1
+  return `${prefix}${Date.now().toString(36).slice(-4)}${seq.toString(36)}${Math.floor(Math.random() * 36 ** 2).toString(36)}`
+}
+
+export function newBlock(type: FlowBlockType, params: FlowParams = {}): FlowBlock {
+  const def = blockDef(type)
+  return { id: newBlockId(), type, params: { ...(def?.defaults ?? {}), ...params } }
+}
+
+/** The flow a new user sees: A-weighting, then the 1/3 octave and the loudness, on one branch. */
+export function defaultFlow(): BatchFlow {
+  return { tacho: null, trunk: [newBlock('weighting', { curve: 'A' })],
+    branches: [{ id: newBlockId('r'), name: '', blocks: [newBlock('octave', { weighting: 'Z' }), newBlock('metric', { key: 'loudness_zwk' })] }] }
+}
+
+// ── Jobs ─────────────────────────────────────────────────────────────────────
+
+export interface FlowJob {
+  id: string                      // the analysis block's id
+  branchId: string
+  branchIndex: number
+  analysis: FlowBlock
+  steps: FlowBlock[]              // trunk + the processing blocks above it in its branch
+}
+
+/** One job per analysis block, in the order they appear. */
+export function flowJobs(flow: BatchFlow): FlowJob[] {
+  const out: FlowJob[] = []
+  flow.branches.forEach((br, bi) => {
+    const local: FlowBlock[] = []
+    for (const b of br.blocks) {
+      if (isAnalysis(b)) out.push({ id: b.id, branchId: br.id, branchIndex: bi, analysis: b, steps: [...flow.trunk.filter(x => !isAnalysis(x)), ...local] })
+      else local.push(b)
+    }
+  })
+  return out
+}
+
+/** The request body of a job for one file (without session and file). */
+export function jobRequest(job: FlowJob, opts: { channel: number; tacho: number | null; section: [number, number] | null; fieldType: string; precision: string }) {
+  const toNum = (v: unknown) => (typeof v === 'string' && v.trim() !== '' && !Number.isNaN(Number(v)) ? Number(v) : v)
+  const params = (b: FlowBlock): FlowParams => {
+    const p: FlowParams = {}
+    for (const [k, v] of Object.entries(b.params)) p[k] = k === 'cuts' || k === 'key' || k === 'kind' || k === 'curve' || k === 'window' || k === 'weighting' || k === 'rpm_source' ? v : (toNum(v) as any)
+    if (b.type === 'orders' && !Number(p.rpm_step)) delete p.rpm_step
+    return p
+  }
+  const usesTacho = job.analysis.type === 'orders' && (job.analysis.params.rpm_source ?? 'tacho') === 'tacho'
+  return {
+    steps: job.steps.map(s => ({ type: s.type, params: params(s) })),
+    analysis: { type: job.analysis.type, params: params(job.analysis) },
+    channel: opts.channel,
+    tacho_channel: usesTacho ? opts.tacho : null,
+    ...(opts.section ? { t0: opts.section[0], t1: opts.section[1] } : {}),
+    field_type: opts.fieldType, precision: opts.precision,
+  }
+}
+
+/** What would stop the flow from running, as text keys with values (`flow.err.*`). Empty: it can run. */
+export function validateFlow(flow: BatchFlow): { key: string; vars?: Record<string, string | number> }[] {
+  const errs: { key: string; vars?: Record<string, string | number> }[] = []
+  const jobs = flowJobs(flow)
+  if (!jobs.length) errs.push({ key: 'flow.err.noAnalysis' })
+  for (const j of jobs) {
+    if (j.steps.length > MAX_FLOW_STEPS) errs.push({ key: 'flow.err.tooManySteps', vars: { n: MAX_FLOW_STEPS } })
+    if (j.analysis.type === 'orders' && (j.analysis.params.rpm_source ?? 'tacho') === 'tacho' && flow.tacho == null) errs.push({ key: 'flow.err.noTacho' })
+    if (j.analysis.type === 'orders' && !String(j.analysis.params.cuts ?? '').split(/[,;]/).some(s => s.trim() && Number.isFinite(Number(s)))) errs.push({ key: 'flow.err.noCuts' })
+    for (const s of j.steps) {
+      if (s.type === 'filter' && (s.params.kind === 'bandpass' || s.params.kind === 'bandstop') && Number(s.params.f2) <= Number(s.params.f1))
+        errs.push({ key: 'flow.err.band' })
+    }
+  }
+  return errs.filter((e, i) => errs.findIndex(x => x.key === e.key) === i)
+}
+
+// ── Estimate ─────────────────────────────────────────────────────────────────
+
+/** Seconds per second of 48 kHz audio of the quick analyses (Render, 1 CPU; rough, with a margin) and of each processing block. */
+const QUICK_RATE: Record<string, number> = { spectrum: 0.03, octave: 0.08, envelope: 0.05, orders: 0.25, step: 0.02 }
+
+/** Expected seconds of a job on a file: the server's model or its record for a metric, a fixed rate for the rest. */
+export function jobSeconds(job: FlowJob, durationS: number, fs: number, metricSeconds: (metric: string, d: number, fs: number) => number | null): { s: number; known: boolean } {
+  const factor = Math.max(fs, 48000) / 48000
+  let s = job.steps.length * QUICK_RATE.step * durationS * factor
+  if (job.analysis.type === 'metric') {
+    const m = metricSeconds(String(job.analysis.params.key), durationS, fs)
+    if (m == null) return { s: s + 2.5 * durationS * factor, known: false }
+    return { s: s + m, known: true }
+  }
+  return { s: s + (QUICK_RATE[job.analysis.type] ?? 0.1) * durationS * factor + 0.2, known: true }
+}
+
+// ── Results ──────────────────────────────────────────────────────────────────
+
+export interface FlowCurve { key: string; label: string; x: (number | null)[]; y: (number | null)[]; x_label: string; y_label: string; unit: string; x_scale: 'linear' | 'log'; kind: 'line' | 'bands' | 'stem'; delta: 'diff' | 'none' }
+export interface FlowScalar { key: string; label: string; value: number | null; unit: string }
+export interface FlowAnswer { audio_id: string; name: string; analysis: string; duration_s: number; calibrated: boolean; steps: string[]; cached_chain?: boolean; curves: FlowCurve[]; scalars: FlowScalar[]; info?: Record<string, unknown>; elapsed_s?: number }
+export type FlowCell = { ok: true; answer: FlowAnswer } | { ok: false; error: string }
+export interface FlowResult {
+  jobs: { id: string; branchIndex: number; type: string; label: string; steps: string[] }[]
+  files: { audio_id: string; name: string }[]
+  cells: Record<string, Record<string, FlowCell>>   // job id → audio id → answer
+  ranAt: number
+  flow: BatchFlow                                   // the flow as it ran (the editor may change afterwards)
+}
+
+/** One chart of the results: a curve key of one job, one series per file that has it. */
+export interface FlowChart { id: string; jobId: string; curveKey: string; title: string; x_label: string; y_label: string; unit: string; x_scale: 'linear' | 'log'; kind: FlowCurve['kind']; delta: FlowCurve['delta'];
+  series: { audio_id: string; name: string; x: (number | null)[]; y: (number | null)[] }[] }
+
+export function flowCharts(res: FlowResult): FlowChart[] {
+  const out: FlowChart[] = []
+  for (const job of res.jobs) {
+    const keys: string[] = []
+    const first: Record<string, FlowCurve> = {}
+    for (const f of res.files) {
+      const c = res.cells[job.id]?.[f.audio_id]
+      if (!c?.ok) continue
+      for (const cv of c.answer.curves) if (!keys.includes(cv.key)) { keys.push(cv.key); first[cv.key] = cv }
+    }
+    for (const k of keys) {
+      const cv = first[k]
+      const series = res.files.flatMap(f => {
+        const c = res.cells[job.id]?.[f.audio_id]
+        const curve = c?.ok ? c.answer.curves.find(x => x.key === k) : undefined
+        return curve ? [{ audio_id: f.audio_id, name: f.name, x: curve.x, y: curve.y }] : []
+      })
+      out.push({ id: `${job.id}:${k}`, jobId: job.id, curveKey: k, title: cv.label, x_label: cv.x_label, y_label: cv.y_label, unit: cv.unit,
+        x_scale: cv.x_scale, kind: cv.kind, delta: cv.delta, series })
+    }
+  }
+  return out
+}
+
+/** Linear interpolation of (xs, ys) at xq; outside the range or next to a gap: null. */
+function interp(xs: (number | null)[], ys: (number | null)[], xq: number): number | null {
+  let lo = -1
+  for (let i = 0; i < xs.length; i++) { const x = xs[i]; if (x == null) continue; if (x <= xq) lo = i; else break }
+  if (lo < 0) return null
+  const x0 = xs[lo]!, y0 = ys[lo]
+  if (x0 === xq) return y0 ?? null
+  const hi = lo + 1
+  if (hi >= xs.length || xs[hi] == null || y0 == null || ys[hi] == null) return null
+  const x1 = xs[hi]!, y1 = ys[hi]!
+  return y0 + (y1 - y0) * (xq - x0) / (x1 - x0)
+}
+
+/** Each series minus the reference series (the first one, or `refId`), on the reference's x axis. The reference becomes 0. */
+export function deltaSeries(chart: FlowChart, refId?: string): FlowChart['series'] {
+  const ref = chart.series.find(s => s.audio_id === refId) ?? chart.series[0]
+  if (!ref) return []
+  return chart.series.map(s => ({
+    ...s, x: ref.x,
+    y: ref.x.map((xq, i) => {
+      const r = ref.y[i]
+      if (xq == null || r == null) return null
+      const v = s === ref ? r : interp(s.x, s.y, xq)
+      return v == null ? null : Math.round((v - r) * 1e4) / 1e4
+    }),
+  }))
+}
+
+// ── Table columns ────────────────────────────────────────────────────────────
+
+export const FLOW_COLUMN_PREFIX = 'flow:'
+export const flowColumnKey = (jobId: string, scalarKey: string) => `${FLOW_COLUMN_PREFIX}${jobId}:${scalarKey}`
+export const isFlowColumn = (k: string) => k.startsWith(FLOW_COLUMN_PREFIX)
+
+export interface FlowColumn { key: string; jobId: string; scalarKey: string; label: string; unit: string }
+
+/** The single values of the run as Batch columns (job order, then the order the server lists them), with the values per file. */
+export function flowColumns(res: FlowResult, scalarLabel: (key: string, label: string) => string = (_k, l) => l): { columns: FlowColumn[]; values: Record<string, Record<string, number | null>> } {
+  const columns: FlowColumn[] = []
+  const values: Record<string, Record<string, number | null>> = {}
+  for (const job of res.jobs) {
+    for (const f of res.files) {
+      const c = res.cells[job.id]?.[f.audio_id]
+      if (!c?.ok) continue
+      for (const s of c.answer.scalars) {
+        const key = flowColumnKey(job.id, s.key)
+        if (!columns.some(x => x.key === key)) columns.push({ key, jobId: job.id, scalarKey: s.key, label: `${job.label} · ${scalarLabel(s.key, s.label)}`, unit: s.unit })
+        ;(values[f.audio_id] ??= {})[key] = s.value
+      }
+    }
+  }
+  return { columns, values }
+}
+
+// ── File format (stage 2) ────────────────────────────────────────────────────
+
+const ID_RE = /^[A-Za-z0-9_-]{1,40}$/
+
+/** The flow as a file: `{format, version, flow}`. */
+export function serializeFlow(flow: BatchFlow): string {
+  return JSON.stringify({ format: BATCH_FLOW_FORMAT, version: BATCH_FLOW_VERSION, flow }, null, 2)
+}
+
+/** Reads a flow written by serializeFlow (or the bare flow object); unknown blocks, bad ids and values out of range are refused or clamped. */
+export function parseFlow(input: unknown): BatchFlow {
+  let obj: any = input
+  if (typeof input === 'string') {
+    try { obj = JSON.parse(input) } catch { throw new Error('flow.err.json') }
+  }
+  if (obj && obj.format !== undefined) {
+    if (obj.format !== BATCH_FLOW_FORMAT) throw new Error('flow.err.format')
+    if (typeof obj.version !== 'number' || obj.version > BATCH_FLOW_VERSION) throw new Error('flow.err.newer')
+    obj = obj.flow
+  }
+  if (!obj || typeof obj !== 'object' || !Array.isArray(obj.branches)) throw new Error('flow.err.format')
+  const seen = new Set<string>()
+  const block = (b: any, trunk: boolean): FlowBlock => {
+    const def = b && typeof b === 'object' ? blockDef(b.type) : undefined
+    if (!def) throw new Error('flow.err.block')
+    if (trunk && def.analysis) throw new Error('flow.err.block')
+    let id = typeof b.id === 'string' && ID_RE.test(b.id) && !seen.has(b.id) ? b.id : newBlockId()
+    while (seen.has(id)) id = newBlockId()
+    seen.add(id)
+    const params: FlowParams = { ...def.defaults }
+    for (const f of def.fields) {
+      const v = b.params?.[f.key]
+      if (v === undefined) continue
+      if (f.kind === 'number') {
+        const n = Number(v)
+        if (Number.isFinite(n)) params[f.key] = Math.min(f.max ?? n, Math.max(f.min ?? n, n))
+      } else if (f.kind === 'select') {
+        if (f.options!.includes(String(v))) params[f.key] = typeof def.defaults[f.key] === 'number' ? Number(v) : String(v)
+      } else if (f.kind === 'metric') {
+        if ((FLOW_METRICS as readonly string[]).includes(String(v))) params[f.key] = String(v)
+      } else if (f.kind === 'bool') params[f.key] = !!v
+      else params[f.key] = String(v).slice(0, 200)
+    }
+    return { id, type: def.type, params }
+  }
+  const trunk = (Array.isArray(obj.trunk) ? obj.trunk : []).slice(0, MAX_FLOW_STEPS).map((b: any) => block(b, true))
+  const branches: FlowBranch[] = obj.branches.slice(0, MAX_FLOW_BRANCHES).map((br: any) => {
+    let id = typeof br?.id === 'string' && ID_RE.test(br.id) && !seen.has(br.id) ? br.id : newBlockId('r')
+    seen.add(id)
+    return { id, name: typeof br?.name === 'string' ? br.name.slice(0, 60) : '',
+      blocks: (Array.isArray(br?.blocks) ? br.blocks : []).slice(0, MAX_BRANCH_BLOCKS).map((b: any) => block(b, false)) }
+  })
+  if (!branches.length) throw new Error('flow.err.format')
+  const tacho = obj.tacho == null ? null : Math.max(0, Math.min(63, Math.floor(Number(obj.tacho)) || 0))
+  return { tacho, trunk, branches }
+}
+
+// ── Editing (pure helpers the editor calls) ──────────────────────────────────
+
+export type FlowPlace = { where: 'trunk' } | { where: 'branch'; branch: number }
+
+export function listAt(flow: BatchFlow, place: FlowPlace): FlowBlock[] {
+  return place.where === 'trunk' ? flow.trunk : flow.branches[place.branch]?.blocks ?? []
+}
+
+function withList(flow: BatchFlow, place: FlowPlace, list: FlowBlock[]): BatchFlow {
+  if (place.where === 'trunk') return { ...flow, trunk: list }
+  return { ...flow, branches: flow.branches.map((b, i) => (i === place.branch ? { ...b, blocks: list } : b)) }
+}
+
+export function insertBlock(flow: BatchFlow, place: FlowPlace, index: number, block: FlowBlock): BatchFlow {
+  if (place.where === 'trunk' && blockDef(block.type)?.analysis) return flow     // analyses go in a branch
+  const list = [...listAt(flow, place)]
+  list.splice(Math.max(0, Math.min(index, list.length)), 0, block)
+  return withList(flow, place, list)
+}
+
+export function removeBlock(flow: BatchFlow, id: string): BatchFlow {
+  return { ...flow, trunk: flow.trunk.filter(b => b.id !== id), branches: flow.branches.map(br => ({ ...br, blocks: br.blocks.filter(b => b.id !== id) })) }
+}
+
+export function updateBlock(flow: BatchFlow, id: string, params: FlowParams): BatchFlow {
+  const up = (b: FlowBlock) => (b.id === id ? { ...b, params: { ...b.params, ...params } } : b)
+  return { ...flow, trunk: flow.trunk.map(up), branches: flow.branches.map(br => ({ ...br, blocks: br.blocks.map(up) })) }
+}
+
+/** Moves a block one place up (-1) or down (+1) inside its list. */
+export function moveBlock(flow: BatchFlow, id: string, dir: -1 | 1): BatchFlow {
+  const move = (list: FlowBlock[]) => {
+    const i = list.findIndex(b => b.id === id)
+    const j = i + dir
+    if (i < 0 || j < 0 || j >= list.length) return list
+    const out = [...list];[out[i], out[j]] = [out[j], out[i]]
+    return out
+  }
+  return { ...flow, trunk: move(flow.trunk), branches: flow.branches.map(br => ({ ...br, blocks: move(br.blocks) })) }
+}
+
+export function findBlock(flow: BatchFlow, id: string): { block: FlowBlock; place: FlowPlace; index: number } | null {
+  const i = flow.trunk.findIndex(b => b.id === id)
+  if (i >= 0) return { block: flow.trunk[i], place: { where: 'trunk' }, index: i }
+  for (let bi = 0; bi < flow.branches.length; bi++) {
+    const k = flow.branches[bi].blocks.findIndex(b => b.id === id)
+    if (k >= 0) return { block: flow.branches[bi].blocks[k], place: { where: 'branch', branch: bi }, index: k }
+  }
+  return null
+}
+
+export function addBranch(flow: BatchFlow, name = ''): BatchFlow {
+  if (flow.branches.length >= MAX_FLOW_BRANCHES) return flow
+  return { ...flow, branches: [...flow.branches, { id: newBlockId('r'), name, blocks: [] }] }
+}
+
+export function removeBranch(flow: BatchFlow, index: number): BatchFlow {
+  if (flow.branches.length <= 1) return flow
+  return { ...flow, branches: flow.branches.filter((_, i) => i !== index) }
+}
+
+export function renameBranch(flow: BatchFlow, index: number, name: string): BatchFlow {
+  return { ...flow, branches: flow.branches.map((b, i) => (i === index ? { ...b, name: name.slice(0, 60) } : b)) }
+}
+
+/** The blocks that reach an analysis, in order (for "Chain so far"). */
+export function chainTo(flow: BatchFlow, id: string): FlowBlock[] {
+  const f = findBlock(flow, id)
+  if (!f) return []
+  if (f.place.where === 'trunk') return flow.trunk.slice(0, f.index + 1)
+  const br = flow.branches[f.place.branch].blocks
+  return [...flow.trunk, ...br.slice(0, f.index + 1).filter(b => !isAnalysis(b) || b.id === id)]
+}
