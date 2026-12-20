@@ -2,8 +2,8 @@ import { ArrowDown, ArrowUp, Trash2, X } from 'lucide-react'
 import { useDialog } from '../../../hooks/useDialog'
 import { useT } from '../../../i18n'
 import { batchTarget, blockDef, branchOnly, chainTo, FLOW_BLOCKS, FLOW_METRICS, isAnalysis, MAX_MASK_CHARS, parseMaskPoints, type BatchFlow, type FlowBlock, type FlowBlockType, type FlowParams } from '../../../utils/batchFlow'
-import { curveOptions } from '../../../utils/flowBatch'
-import { blockName, curveName, GROUP_COLOR, metricName } from './labels'
+import { curveOptions, valueOptions } from '../../../utils/flowBatch'
+import { blockName, curveName, GROUP_COLOR, metricName, scalarText } from './labels'
 
 /** The points of a limit mask: a text box, a CSV file to read into it, and how many points were understood. */
 function MaskField({ id, value, onChange }: { id: string; value: string; onChange: (v: string) => void }) {
@@ -23,6 +23,17 @@ function MaskField({ id, value, onChange }: { id: string; value: string; onChang
       </span>
     </span>
   )
+}
+
+/** The name of a single value before any run: the metric's statistics carry their symbol (N5, LAF5...). */
+function valueLabel(target: FlowBlock | null, key: string): string {
+  if (target?.type !== 'metric') return ''
+  const k = String(target.params.key)
+  const sym: Record<string, string> = { loudness_zwk: 'N', loudness_ecma: 'N', level_laf: 'LAF', level_las: 'LAS', sharpness_din: 'S', roughness_dw: 'R', roughness_ecma: 'R', fluctuation_ecma: 'F', tonality_aures: 'K', tonality_ecma: 'T' }
+  if (key === 'global') return k === 'loudness_zwk' ? 'Stationary N' : k === 'level_laf' || k === 'level_las' ? 'LAeq' : ''
+  if (key === 'n5') return sym[k] ? `${sym[k]}5` : ''
+  if (key === 'max') return sym[k] ? `${sym[k]}max` : ''
+  return ''
 }
 
 /** A bottom sheet on a phone, a centred window from sm up. */
@@ -56,11 +67,14 @@ export function BlockFields({ flow, block, onChange }: { flow: BatchFlow; block:
     if (block.type === 'orders' && f.key === 'ppr') return block.params.rpm_source !== 'sound'
     if (block.type === 'limit') {
       const mode = block.params.limit_mode
-      if (f.key === 'mask') return mode === 'mask'
+      if (f.key === 'mask' || f.key === 'outside_fail') return mode === 'mask'
       if (f.key === 'golden') return mode === 'golden'
       if (f.key === 'ref_group') return mode === 'mean'
-      if (f.key === 'tol_up' || f.key === 'two_sided') return mode !== 'mask'
-      if (f.key === 'tol_down') return mode !== 'mask' && !!block.params.two_sided
+      if (f.key === 'tol_up' || f.key === 'two_sided') return mode === 'mean' || mode === 'golden'
+      if (f.key === 'tol_down') return (mode === 'mean' || mode === 'golden') && !!block.params.two_sided
+      if (f.key === 'on_value' || f.key === 'v_up' || f.key === 'v_lo') return mode === 'value'
+      if (f.key === 'on_curve' || f.key === 'x_min' || f.key === 'x_max') return mode !== 'value'
+      if (f.key === 'need_cal') return mode === 'mask' || mode === 'value'
     }
     if (block.type === 'metric' && f.key !== 'key' && f.key !== 'x_rpm') {
       if (!block.params.x_rpm) return false
@@ -99,6 +113,11 @@ export function BlockFields({ flow, block, onChange }: { flow: BatchFlow; block:
                 <select id={id} value={String(v ?? '')} onChange={e => onChange({ [f.key]: e.target.value })} data-testid="flow-curve-select"
                   className="bg-panel border border-border rounded-lg px-2 py-2 text-sm text-fg">
                   {['', ...curveOptions(target)].map(o => <option key={o} value={o}>{curveName(t, o)}</option>)}
+                </select>
+              ) : f.kind === 'value' ? (
+                <select id={id} value={String(v ?? '')} onChange={e => onChange({ [f.key]: e.target.value })} data-testid="flow-value-select"
+                  className="bg-panel border border-border rounded-lg px-2 py-2 text-sm text-fg">
+                  {['', ...valueOptions(target)].map(o => <option key={o} value={o}>{o ? scalarText(t, o, valueLabel(target, o)) : t('flow.cv.choose')}</option>)}
                 </select>
               ) : f.kind === 'metric' ? (
                 <select id={id} value={String(v)} onChange={e => onChange({ [f.key]: e.target.value })}

@@ -533,7 +533,7 @@ def compute_spectrum(entry: AudioEntry, t0: Optional[float] = None, t1: Optional
         curves.append(line / (ref * ref))
 
     freqs = out_freqs
-    reduced = len(freqs) > _SPECTRUM_MAX_POINTS
+    reduced = len(freqs) > _SPECTRUM_MAX_POINTS and not p.get("full_resolution")   # the Batch flow reduces it itself (#204)
     if reduced:
         red = []
         for c in curves:

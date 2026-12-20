@@ -67,7 +67,10 @@ export function useFlowRun() {
           const body = jobRequest(j, { channel: metricChannel(f.audio_id), tacho: flow.tacho, section: sec ? [sec[0], sec[1]] : null, fieldType, precision })
           let cell: FlowCell
           try {
-            cell = { ok: true, answer: await runFlowJob(sessionId, f.audio_id, body, { signal: c.signal, job: newClientId() }) }
+            const answer = await runFlowJob(sessionId, f.audio_id, body, { signal: c.signal, job: newClientId() })
+            // the first stretch that fits (#183) is said on the cell, so the table, Excel and the report can mark it (#206)
+            if (own !== 'file' && own) answer.fitted = [own[0], own[1]]
+            cell = { ok: true, answer }
           } catch (e) {
             if (isAbort(e)) throw e
             cell = { ok: false, error: messageOf(e) }

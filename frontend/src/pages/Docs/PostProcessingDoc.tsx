@@ -1010,7 +1010,8 @@ export default function PostProcessingDoc() {
             A aba <K>Fluxo de processamento</K> da página Lote aplica a mesma <strong>cadeia de blocos</strong> a todos os arquivos marcados e compara os resultados
             como <strong>curvas</strong>, não só como números. Os blocos de processamento são <K>Recorte</K>, <K>Ganho</K>, <K>Ponderação</K> (A ou C exata da
             IEC 61672-1), <K>Filtro</K> (Butterworth de fase zero: passa-alta, passa-baixa, passa-banda, rejeita-banda) e <K>Janela</K> (Tukey com rampas, Hann, Hamming,
-            Blackman); as análises são <K>Espectro (Welch)</K>, <K>Espectro 1/3 de oitava</K>, <K>Espectro da envoltória</K>, <K>Mapa de ordens</K> (cortes de ordem
+            Blackman); as análises são <K>Espectro (Welch)</K>, <K>Espectro 1/3 de oitava</K>, <K>Espectro da envoltória</K> (profundidade de modulação em %: uma
+            AM com m = 0,9 lê 90 %, qualquer que seja o nível; as linhas abaixo de 1 Hz, vizinhas do DC, ficam de fora), <K>Mapa de ordens</K> (cortes de ordem
             × RPM) e qualquer <K>Métrica</K> do Pós-processamento (valor global, curva no tempo e curva específica, por exemplo N&apos;(z) contra Bark).
           </P>
           <P>
@@ -1053,8 +1054,16 @@ export default function PostProcessingDoc() {
             a faixa de ± um desvio-padrão (dos valores em dB) e a envoltória mín./máx.; com grupos, uma média por grupo. <K>Limite / alvo</K> dá
             aprovado ou reprovado por arquivo contra uma máscara (linhas <code>x; máximo; mínimo</code>, coladas ou lidas de um CSV; com ponto e
             vírgula, a vírgula decimal é aceita), contra a média do lote ou de um grupo ± uma tolerância, ou contra uma unidade de referência
-            (golden) ± uma tolerância; a margem é a menor distância ao limite na faixa x escolhida (negativa: passou) e o pior ponto diz onde.
-            Aprovado, margem e pior ponto viram colunas da tabela do Lote, do Excel e do relatório. Os <K>Grupos pelo nome</K> (ex. <code>base, var</code>)
+            (golden, achada pelo nome exato do arquivo) ± uma tolerância, ou ainda sobre um valor único da análise (LAeq ≤ x, N5 ≤ y, máximo da
+            ordem 2 ≤ z); a margem é a menor distância ao limite na faixa x escolhida (negativa: o limite foi excedido) e o pior ponto diz onde.
+            Contra a média, cada arquivo é comparado com a média dos <em>outros</em>, para uma peça ruim não puxar o próprio limite. Aprovado, margem
+            e pior ponto viram colunas da tabela do Lote, do Excel e do relatório, e uma coluna <K>Veredito</K> junta todos os limites: reprovado se um
+            limite reprovou, aprovado só se todos verificaram o arquivo e aprovaram, senão <em>não avaliado</em>, com o motivo. O veredito nunca dá
+            aprovado por engano: um arquivo cuja análise deu um aviso de configuração (RPM do tacômetro fora da faixa, canal analisado igual ao do
+            tacômetro) fica não avaliado (ou reprovado, se o limite pedir), um limite absoluto (máscara ou valor em dB) num arquivo sem calibração
+            fica não avaliado, e os pontos da curva fora da faixa x da máscara são contados e avisados (ou reprovam, se o limite pedir). A
+            estatística, os limites e a exportação usam a curva na resolução pedida: o gráfico mostra o máximo de cada faixa quando há mais de 2000
+            pontos, para nenhum pico sumir, e diz isso. Os valores calculados num trecho menor que o arquivo (primeiro trecho que cabe) levam *. Os <K>Grupos pelo nome</K> (ex. <code>base, var</code>)
             põem cada arquivo no primeiro grupo cujo texto aparece no nome; a coluna Grupo dos valores corrige à mão. Esses blocos e os grupos são
             calculados no navegador com as curvas que já chegaram: mudá-los não exige rodar de novo. Arquivos em outra unidade ou calibração ficam
             fora da estatística e não são verificados contra uma referência de outra escala.

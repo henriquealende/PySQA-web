@@ -75,12 +75,13 @@ export default function FlowEditor({ files, calibrated, channels }: { files: Aud
             </span>
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-2 text-[11px] text-muted">
+        {/* one column on a phone, so the tachometer select is never cut (#207) */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-[11px] text-muted">
           <span>{t('flow.channel')}: <span className="text-fg-soft">{t('flow.channelFromPP')}</span></span>
           <label className="flex items-center gap-1.5">
             <span className="whitespace-nowrap">{t('flow.tacho')}</span>
             <select value={flow.tacho ?? ''} onChange={e => setFlow({ ...flow, tacho: e.target.value === '' ? null : Number(e.target.value) })}
-              className="bg-panel border border-border rounded px-1 py-0.5 text-fg text-[11px] min-w-0" data-testid="flow-tacho" title={t('flow.tachoTip')}>
+              className="bg-panel border border-border rounded px-1.5 py-0.5 text-fg text-[11px] shrink-0" data-testid="flow-tacho" title={t('flow.tachoTip')}>
               <option value="">{t('flow.tachoNone')}</option>
               {Array.from({ length: Math.max(channels, 2) }, (_, i) => <option key={i} value={i}>{channels === 2 ? `${i + 1} (${['L', 'R'][i]})` : i + 1}</option>)}
             </select>

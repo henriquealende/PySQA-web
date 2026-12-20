@@ -20,6 +20,25 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   envelope, per group) and *Limit / target* (pass/fail per file against a CSV mask, the batch or a group mean ± tolerance, or a golden
   unit ± tolerance, with margin and worst point as Batch columns, in Excel and in the report). Files are grouped by parts of their names,
   corrected by hand in a Group column (saved in the project); Δ can be taken against the batch or a group mean.
+- **Batch flow, second NVH review, wave 5** (#198-#200, #203, #204, #206-#208): one *Verdict* per file over every limit (failed /
+  passed / not evaluated, with the reason) in the table, Excel and report; limits on a single value of an analysis (LAeq ≤ x, N5 ≤ y,
+  order maximum ≤ z). The verdict is fail-safe: a configuration warning (tachometer RPM out of range, now also from the Vold-Kalman
+  block; analysed channel = tachometer) gives *not evaluated* (or *failed*, by choice), never *passed*; an absolute limit on an
+  uncalibrated file is not evaluated; points outside a mask's x range are counted (or fail, by choice). A mean limit compares each
+  file with the mean of the others; the golden unit is found by its exact name (several partial matches: no verdict). Statistics,
+  limits, Excel and CSV read the curve at the resolution asked for (the chart still draws each bucket's maximum and says so); values
+  computed on the first stretch that fits are marked; every limit's definition goes to Excel and the report; CSV headers in the page's
+  language with provenance lines; long sheet names keep their end; HTTP 400 (not 500) on a non-numeric RPM step or order resolution;
+  the empty box of a new canvas branch takes a drop over its whole area; the tachometer select is no longer cut on phones.
+
+### Results that change
+- **Batch flow, envelope spectrum** (#203): it is now the modulation depth in % (flat-top window, the lines below max(1 Hz, 4 lines)
+  left out), with a *Modulation depth* value; before, a level in dB with no reference whose maximum was always the line next to DC
+  (0.2 Hz). An AM tone with m = 0.9 at 70 Hz reads 70 Hz and 90 %.
+- **Batch flow, units** (#207): LAeq, LAF5 and LAFmax of the flow are in dB(A) (calibrated) or dBFS(A), not "dB"; specific curves
+  carry their unit (sone/Bark...).
+- **Batch flow, statistics and limits on long spectra** (#204): computed on the whole curve instead of the bucket maxima, so means,
+  σ and noise floors are 2 to 3.5 dB lower where the drawn curve was reduced; a mean limit no longer includes the file it checks (#199).
 
 ### Fixed
 - **Batch flow, NVH review wave 1** (#180, #181, #182, #185, #190, part of #193): a spectrum, order cut or 1/3 octave after a

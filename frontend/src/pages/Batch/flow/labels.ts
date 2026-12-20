@@ -1,8 +1,8 @@
 import { BATCH_METRICS } from '../config'
 import { FILE_COLORS, FILE_DASH, letterOf } from '../../../utils/compare'
 import { serverLabel } from '../../../i18n/serverLabels'
-import { blockDef, flowCharts, flowColumns, type FlowBlock, type FlowChart, type FlowColumn, type FlowResult } from '../../../utils/batchFlow'
-import { limitColumns, type FlowBatch, type LimitResult, type StatSet } from '../../../utils/flowBatch'
+import { blockDef, flowCharts, flowColumns, parseBound, parseMaskPoints, type FlowBlock, type FlowChart, type FlowColumn, type FlowResult } from '../../../utils/batchFlow'
+import { limitColumns, VERDICT_COLUMN, xUnit, type FlowBatch, type LimitResult, type StatSet } from '../../../utils/flowBatch'
 
 type T = (key: string, vars?: Record<string, string | number>) => string
 
@@ -32,10 +32,24 @@ export function blockSummary(t: T, b: FlowBlock): string {
     case 'envelope': return `${t('flow.f.lpf_hz')} ${p.lpf_hz} Hz`
     case 'metric': return p.x_rpm ? `${t('flow.block.metric')} · × RPM` : t('flow.block.metric')
     case 'stats': return `${opt(t, p.mean)} · ${opt(t, p.band)}${p.by_group ? ` · ${t('flow.f.by_group')}` : ''}`
-    case 'limit': return p.limit_mode === 'mask' ? opt(t, 'mask')
-      : `${p.limit_mode === 'mean' && String(p.ref_group ?? '').trim() ? t('flow.lim.meanOf', { g: String(p.ref_group).trim() }) : opt(t, p.limit_mode)}${p.limit_mode === 'golden' && p.golden ? ` "${p.golden}"` : ''} +${p.tol_up}${p.two_sided ? ` / −${p.tol_down}` : ''}`
+    case 'limit': {
+      if (p.limit_mode === 'mask') return `${opt(t, 'mask')} · ${t('flow.mask.points', { n: parseMaskPoints(String(p.mask ?? '')).length })}`
+      if (p.limit_mode === 'value') return valueRule(t, p)
+      const ref = p.limit_mode === 'mean' && String(p.ref_group ?? '').trim() ? t('flow.lim.meanOf', { g: String(p.ref_group).trim() }) : opt(t, p.limit_mode)
+      return `${ref}${p.limit_mode === 'golden' && p.golden ? ` "${p.golden}"` : ''} ${p.two_sided ? `+${p.tol_up} / −${p.tol_down}` : `+${p.tol_up} (${t('flow.lim.upOnly')})`}`
+    }
   }
   return ''
+}
+
+/** A value limit as a rule: "LAeq ≤ 80", "60 ≤ N5 ≤ 80" (#200). */
+export function valueRule(t: T, p: FlowBlock['params'], label = ''): string {
+  const name = String(p.on_value ?? '') ? scalarText(t, String(p.on_value), label) : t('flow.cv.choose')
+  const up = parseBound(p.v_up), lo = parseBound(p.v_lo)
+  if (up != null && lo != null) return `${lo} ≤ ${name} ≤ ${up}`
+  if (up != null) return `${name} ≤ ${up}`
+  if (lo != null) return `${name} ≥ ${lo}`
+  return name
 }
 
 /** Heavy blocks: the metrics the server measures in tens of seconds per minute of audio, and the order map. */
@@ -49,7 +63,7 @@ export const groupOf = (b: FlowBlock) => blockDef(b.type)?.group ?? 'analysis'
 
 const TEXT: Record<string, string> = {
   'Spectrum': 'flow.c.spectrum', 'Level': 'flow.c.level', 'Frequency (Hz)': 'flow.c.freq', '1/3 octave': 'flow.c.octave', 'Band level': 'flow.c.band',
-  'Envelope spectrum': 'flow.c.envSpec', 'Modulation frequency (Hz)': 'flow.c.modFreq', 'RPM': 'RPM', 'Order level': 'flow.c.orderLevel',
+  'Envelope spectrum': 'flow.c.envSpec', 'Modulation depth': 'flow.c.modDepth', 'Modulation frequency (Hz)': 'flow.c.modFreq', 'RPM': 'RPM', 'Order level': 'flow.c.orderLevel',
   'Overall': 'flow.c.overall', 'Order': 'flow.c.orderAxis', 'Overall level': 'flow.c.overallLevel', 'Time (s)': 'flow.c.time',
 }
 
@@ -110,7 +124,55 @@ export function limitName(t: T, res: FlowResult, l: LimitResult, all: LimitResul
   const job = res.jobs.find(j => j.id === l.jobId)
   const same = all.filter(x => x.jobId === l.jobId)
   const nth = same.length > 1 ? ` ${same.indexOf(l) + 1}` : ''
-  return `${job?.label ?? ''} · ${t('flow.block.limit')}${nth}${l.curveKey ? ` (${curveName(t, l.curveKey)})` : ''}`
+  const what = l.value ? scalarText(t, l.value.key, l.value.label) : l.curveKey ? curveName(t, l.curveKey) : ''
+  return `${job?.label ?? ''} · ${t('flow.block.limit')}${nth}${what ? ` (${what})` : ''}`
+}
+
+const fmt = (v: number) => (Math.abs(v) >= 100 ? v.toFixed(0) : Number(v.toPrecision(4)).toString())
+
+/** The whole definition of a limit for the report and Excel (#207): the rule, its range, the reference and the fail-safe options. */
+export function limitDefinition(t: T, res: FlowResult, l: LimitResult): string {
+  const p = l.block.params
+  const charts = flowCharts(res)
+  const chart = charts.find(c => c.id === l.chartId)
+  const xu = xUnit(chart?.x_label ?? '')
+  const parts: string[] = []
+  if (p.limit_mode === 'value') parts.push(valueRule(t, p, l.value?.label) + (l.value?.unit ? ` ${l.value.unit}` : ''))
+  else if (p.limit_mode === 'mask') {
+    const pts = parseMaskPoints(String(p.mask ?? ''))
+    parts.push(`${t('flow.o.mask')}: ${pts.map(q => `${fmt(q.x)}${xu ? ' ' + xu : ''} → ${q.up ?? '—'}${q.lo != null ? ` / ${q.lo}` : ''}`).join('; ')}${chart?.unit ? ` (${chart.unit})` : ''}`)
+  } else {
+    const ref = p.limit_mode === 'golden' ? t('flow.lim.golden', { file: res.files.find(f => f.audio_id === l.ref)?.name ?? String(p.golden ?? '') })
+      : String(p.ref_group ?? '').trim() ? t('flow.lim.meanOf', { g: String(p.ref_group).trim() }) : t('flow.o.mean')
+    parts.push(`${ref} ${p.two_sided ? `+${p.tol_up} / −${p.tol_down}` : `+${p.tol_up} (${t('flow.lim.upOnly')})`}`)
+    if (p.limit_mode === 'mean') parts.push(t('flow.lim.looNote', { n: l.refN ?? 0 }))
+  }
+  if (p.limit_mode !== 'value' && (Number(p.x_min) > 0 || Number(p.x_max) > 0))
+    parts.push(`${t('flow.lim.range')}: ${Number(p.x_min) > 0 ? fmt(Number(p.x_min)) : '…'} – ${Number(p.x_max) > 0 ? fmt(Number(p.x_max)) : '…'} ${xu}`.trim())
+  if ((p.limit_mode === 'mask' || p.limit_mode === 'value') && p.need_cal !== false) parts.push(t('flow.lim.needCalNote'))
+  if (p.limit_mode === 'mask' && p.outside_fail) parts.push(t('flow.f.outside_fail'))
+  parts.push(t(p.on_warning === 'fail' ? 'flow.lim.warnFail' : 'flow.lim.warnNone'))
+  return parts.join(' · ')
+}
+
+/** Why a file got its verdict: the limits it failed, or those that could not decide (#200). */
+export function verdictWhy(t: T, res: FlowResult, batch: FlowBatch, audioId: string): string {
+  const v = batch.verdicts[audioId]
+  if (!v) return ''
+  const name = (id: string) => { const l = batch.limits.find(x => x.block.id === id); return l ? limitName(t, res, l, batch.limits) : id }
+  if (v.failed.length) return t('flow.verdictFailed', { limits: v.failed.map(name).join('; ') })
+  if (v.open.length) return t('flow.verdictOpen', { limits: v.open.map(name).join('; ') })
+  return ''
+}
+
+/** The cells of a file computed on a shorter stretch than its section (#206): "Loudness: 0–23 s; …", or ''. */
+export function fittedText(res: FlowResult, audioId: string): string {
+  const out: string[] = []
+  for (const j of res.jobs) {
+    const c = res.cells[j.id]?.[audioId]
+    if (c?.ok && c.answer.fitted) out.push(`${j.label}: ${fmt(c.answer.fitted[0])}–${fmt(c.answer.fitted[1])} s`)
+  }
+  return out.join('; ')
 }
 
 /** The label of a statistics set: the batch mean, or the mean of a group. */
@@ -119,10 +181,12 @@ export const setName = (t: T, s: StatSet): string => (s.group ? t('flow.st.meanO
 /** The single values of a run and its limits (pass, margin, worst point) as one list of columns with their values per file. */
 export function tableColumns(t: T, res: FlowResult, batch: FlowBatch) {
   const base = flowColumns(res, (k, l) => scalarText(t, k, l))
-  const lim = limitColumns(res, batch, l => limitName(t, res, l, batch.limits), { pass: t('flow.lim.pass'), margin: t('flow.lim.margin'), worst: t('flow.lim.worst') })
+  const lim = limitColumns(res, batch, l => limitName(t, res, l, batch.limits), { pass: t('flow.lim.pass'), margin: t('flow.lim.margin'), worst: t('flow.lim.worst'), verdict: t('flow.verdict') })
   const values: Record<string, Record<string, number | null>> = {}
   for (const f of res.files) values[f.audio_id] = { ...(base.values[f.audio_id] ?? {}), ...(lim.values[f.audio_id] ?? {}) }
-  return { columns: [...base.columns, ...lim.columns] as (FlowColumn & { pass?: boolean })[], values }
+  // the verdict first (#200), then the values, then each limit's pass, margin and worst point
+  const verdict = lim.columns.filter(c => c.key === VERDICT_COLUMN)
+  return { columns: [...verdict, ...base.columns, ...lim.columns.filter(c => c.key !== VERDICT_COLUMN)] as (FlowColumn & { pass?: boolean })[], values }
 }
 
 /** A pass column's cell: ✓ / ✗ / —. */

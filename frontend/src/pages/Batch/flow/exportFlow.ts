@@ -1,24 +1,32 @@
-import { fileCalibrated, flowCharts, flowColumns, type FlowChart, type FlowResult } from '../../../utils/batchFlow'
+import { fileCalibrated, flowCharts, flowColumns, seriesData, type FlowChart, type FlowResult } from '../../../utils/batchFlow'
 import type { FlowBatch } from '../../../utils/flowBatch'
 import type { ExportMeta } from '../../../api/provenance'
-import { passText, setName, tableColumns } from './labels'
+import { fittedText, limitDefinition, limitName, passText, setName, tableColumns, verdictWhy } from './labels'
 
 const cell = (v: unknown) => (v == null ? '' : String(v))
 const quote = (s: string) => (/[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s)
 
-/** The curves of one chart as CSV (semicolon), x then one column per file; files with another x axis get their own pair of columns. */
-export function flowChartCsv(chart: FlowChart, res: FlowResult, title: string): string {
-  const lines: string[] = [`# PySQA Web · ${title}`, `# ${chart.x_label}; ${chart.y_label}${chart.unit ? ` (${chart.unit})` : ''}`,
-    `# ${res.jobs.find(j => j.id === chart.jobId)?.steps.join(' → ') || '—'}`]
-  const ref = chart.series[0]
-  const same = chart.series.every(s => s.x.length === ref.x.length && s.x.every((x, i) => x === ref.x[i]))
-  if (same) {
-    lines.push([chart.x_label, ...chart.series.map(s => s.name)].map(quote).join(';'))
-    ref.x.forEach((x, i) => lines.push([cell(x), ...chart.series.map(s => cell(s.y[i]))].join(';')))
+type Data = { x: (number | null)[]; y: (number | null)[] }
+const sameAxis = (all: Data[]) => all.every(d => d.x.length === all[0].x.length && d.x.every((x, i) => x === all[0].x[i]))
+
+/** The curves of one chart as CSV (semicolon), x then one column per file; files with another x axis get their own pair of columns.
+ *  The curves at full resolution (#204); headers in the page's language, after the provenance lines `head` and the chain (#207). */
+export function flowChartCsv(chart: FlowChart, res: FlowResult, title: string, opts: { t?: T; labelOf?: (s: string) => string; head?: string[] } = {}): string {
+  const t = opts.t ?? ((k: string) => k)
+  const L = opts.labelOf ?? (s => s)
+  const xName = L(chart.x_label)
+  const lines: string[] = [...(opts.head ?? []), `# ${title}`, `# ${xName}; ${L(chart.y_label)}${chart.unit ? ` (${chart.unit})` : ''}`,
+    `# ${opts.t ? `${t('flow.x.chain')}: ` : ''}${res.jobs.find(j => j.id === chart.jobId)?.steps.join(' → ') || '—'}`]
+  if (opts.t) lines.push(`# ${t('flow.x.calibrated')}: ${chart.series.map(s => `${s.name} ${t(s.calibrated ? 'flow.x.yes' : 'flow.x.no')}`).join(', ')}`)
+  const data = chart.series.map(seriesData)
+  const head = (s: FlowChart['series'][number]) => `${s.name}${s.unit ? ` (${s.unit})` : ''}`
+  if (sameAxis(data)) {
+    lines.push([xName, ...chart.series.map(head)].map(quote).join(';'))
+    data[0].x.forEach((x, i) => lines.push([cell(x), ...data.map(d => cell(d.y[i]))].join(';')))
   } else {
-    lines.push(chart.series.flatMap(s => [`${chart.x_label} · ${s.name}`, s.name]).map(quote).join(';'))
-    const n = Math.max(...chart.series.map(s => s.x.length))
-    for (let i = 0; i < n; i++) lines.push(chart.series.flatMap(s => [cell(s.x[i]), cell(s.y[i])]).join(';'))
+    lines.push(chart.series.flatMap(s => [`${xName} · ${s.name}`, head(s)]).map(quote).join(';'))
+    const n = Math.max(...data.map(d => d.x.length))
+    for (let i = 0; i < n; i++) lines.push(data.flatMap(d => [cell(d.x[i]), cell(d.y[i])]).join(';'))
   }
   return lines.join('\n') + '\n'
 }
@@ -28,9 +36,18 @@ export function flowChartCsv(chart: FlowChart, res: FlowResult, title: string): 
 type T = (key: string, vars?: Record<string, string | number>) => string
 export interface FlowSheet { sheet_name: string; columns: Record<string, (number | string | null)[]>; notes?: string[] }
 
+/** A long name cut to n characters keeping its end ("… · Statistics", the curve), so two sheets of one analysis stay apart (#207). */
+function shorten(s: string, n: number): string {
+  if (s.length <= n) return s
+  const k = s.lastIndexOf(' · ')
+  const tail = k > 0 ? s.slice(k) : ''
+  if (tail && tail.length <= n - 6) return s.slice(0, n - tail.length - 1).trimEnd() + '…' + tail
+  return s.slice(0, n - 1).trimEnd() + '…'
+}
+
 /** A sheet name Excel accepts: no []:*?/\, at most 31 characters, unique in the workbook. */
 export function sheetName(raw: string, used: Set<string>): string {
-  const base = raw.replace(/[[\]:*?/\\]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 31) || 'Sheet'
+  const base = shorten(raw.replace(/[[\]:*?/\\]/g, ' ').replace(/\s+/g, ' ').trim(), 31) || 'Sheet'
   let name = base, n = 2
   while (used.has(name.toLowerCase())) { const sfx = ` (${n++})`; name = base.slice(0, 31 - sfx.length) + sfx }
   used.add(name.toLowerCase())
@@ -64,8 +81,24 @@ export function flowSheets(res: FlowResult, t: T, title: (c: FlowChart) => strin
         const v = cols.values[f.audio_id]?.[c.key] ?? null
         return pass ? (v == null ? null : passText(t, v)) : v
       })
+      // the verdict says why (#200)
+      if (batch && c.key === 'flow:verdict:pass') columns[uniqueKey(t('flow.verdictWhyCol'), columns)] = res.files.map(f => verdictWhy(t, res, batch, f.audio_id) || null)
     }
-    sheets.push({ sheet_name: sheetName(t('flow.x.values'), used), columns })
+    const fitted = res.files.some(f => fittedText(res, f.audio_id))
+    if (fitted) columns[uniqueKey(t('flow.fittedCol'), columns)] = res.files.map(f => fittedText(res, f.audio_id) || null)
+    sheets.push({ sheet_name: sheetName(t('flow.x.values'), used), columns, ...(fitted ? { notes: [t('flow.fittedNote')] } : {}) })
+  }
+  if (batch?.limits.length) {
+    // every limit with its whole definition and its counts (#207)
+    const ls = batch.limits
+    sheets.push({ sheet_name: sheetName(t('flow.lim.title'), used), columns: {
+      [t('flow.lim.col.name')]: ls.map(l => limitName(t, res, l, ls)),
+      [t('flow.lim.col.def')]: ls.map(l => limitDefinition(t, res, l)),
+      [t('flow.lim.col.pass')]: ls.map(l => (l.problem ? null : l.files.filter(f => f.pass === true).length)),
+      [t('flow.lim.col.fail')]: ls.map(l => (l.problem ? null : l.files.filter(f => f.pass === false).length)),
+      [t('flow.lim.col.none')]: ls.map(l => (l.problem ? null : l.files.filter(f => f.pass == null).length)),
+      [t('flow.lim.col.problem')]: ls.map(l => (l.problem ? t('flow.lim.problem.' + l.problem) : null)),
+    } })
   }
   for (const chart of flowCharts(res)) {
     if (!chart.series.length) continue
@@ -76,19 +109,20 @@ export function flowSheets(res: FlowResult, t: T, title: (c: FlowChart) => strin
     const anyCal = chart.series.some(s => s.calibrated)
     const head = (s: FlowChart['series'][number]) => `${s.name}${s.unit ? ` (${s.unit})` : ''}${anyCal && !s.calibrated ? ` [${t('flow.uncalShort')}]` : ''}`
     const columns: FlowSheet['columns'] = {}
-    const ref = chart.series[0]
-    const same = chart.series.every(s => s.x.length === ref.x.length && s.x.every((x, i) => x === ref.x[i]))
-    if (same) {
-      columns[xName] = ref.x
-      for (const s of chart.series) columns[uniqueKey(head(s), columns)] = s.y
+    // the curves at the resolution the analysis gave (#204), not the reduced ones drawn on screen
+    const data = chart.series.map(seriesData)
+    if (sameAxis(data)) {
+      columns[xName] = data[0].x
+      chart.series.forEach((s, i) => { columns[uniqueKey(head(s), columns)] = data[i].y })
     } else {
-      for (const s of chart.series) {
-        columns[uniqueKey(`${xName} · ${s.name}`, columns)] = s.x
-        columns[uniqueKey(head(s), columns)] = s.y
-      }
+      chart.series.forEach((s, i) => {
+        columns[uniqueKey(`${xName} · ${s.name}`, columns)] = data[i].x
+        columns[uniqueKey(head(s), columns)] = data[i].y
+      })
     }
+    const averaged = res.files.some(f => { const c = res.cells[chart.jobId]?.[f.audio_id]; return !!(c?.ok && c.answer.curves.some(cv => cv.key === chart.curveKey && cv.full?.averaged)) })
     sheets.push({ sheet_name: sheetName(title(chart), used), columns,
-      notes: [`${labelOf(chart.y_label)}${unit}`, `${t('flow.x.chain')}: ${job?.steps.join(' → ') || '—'}`] })
+      notes: [title(chart), `${labelOf(chart.y_label)}${unit}`, `${t('flow.x.chain')}: ${job?.steps.join(' → ') || '—'}`, ...(averaged ? [t('flow.reducedAveraged')] : [])] })
     const sets = batch?.stats[chart.id]?.sets ?? []
     if (sets.length) {
       const sc: FlowSheet['columns'] = { [xName]: sets[0].x }

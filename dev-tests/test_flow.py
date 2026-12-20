@@ -233,6 +233,53 @@ check("unknown file: 404", run("nope0000", [], {"type": "spectrum"}).status_code
 check("too many blocks: 422", run(a_tones, [{"type": "gain", "params": {"db": 0}}] * 13, {"type": "spectrum"}).status_code == 422)
 check("bad channel: 400", run(a_tones, [], {"type": "spectrum"}, channel=3).status_code == 400)
 
+# ── Wave 5 (#198, #203, #204, #208)
+am = (1 + 0.9 * np.cos(2 * np.pi * 70 * t)) * 0.2 * np.sin(2 * np.pi * 1000 * t)        # AM tone: m = 0.9 at 70 Hz
+a_am = upload("am.wav", am)
+a_loud = upload("loud.wav", 0.4 * np.sin(2 * np.pi * 1000 * t))                         # a louder tone, no modulation
+ea = run(a_am, [], {"type": "envelope"}).json()
+mod = {s["key"]: s["value"] for s in ea["scalars"]}
+check("#203: the strongest modulation is the 70 Hz AM, not a line next to DC", abs(mod["mod_peak_hz"] - 70) < 0.5, mod)
+check("#203: modulation depth m = 0.9 reads 90 % (flat-top, ±2 %)", abs(mod["mod_depth"] - 90) < 2 and sc_unit(ea, "mod_depth") == "%", mod)
+check("#203: the envelope curve is a depth in % and starts above DC", ea["curves"][0]["unit"] == "%" and ea["curves"][0]["x"][0] >= 1.0,
+      (ea["curves"][0]["unit"], ea["curves"][0]["x"][:2]))
+el = run(a_loud, [], {"type": "envelope"}).json()
+check("#203: a louder steady tone has no modulation (depth < 1 %)", next(s["value"] for s in el["scalars"] if s["key"] == "mod_depth") < 1,
+      el["scalars"])
+noise = np.random.default_rng(3).standard_normal(len(t)) * 0.1
+a_noise = upload("noise.wav", noise)
+n_files += 3                                   # am, loud and noise are uploads, not files left by the flow
+sp = run(a_noise, [], {"type": "spectrum", "params": {"df": 2}}).json()["curves"][0]
+check("#204: a reduced spectrum carries the whole curve for statistics and exports", sp.get("n_points") == 12000
+      and len(sp["full"]["x"]) == 12000 and len(sp["x"]) <= 2000 and "averaged" not in sp["full"], (sp.get("n_points"), len(sp.get("full", {}).get("x", []))))
+fy, dy = np.array(sp["full"]["y"], float), np.array(sp["y"], float)
+hi_f, hi_d = np.array(sp["full"]["x"]) > 5000, np.array(sp["x"]) > 5000
+check("#204: the drawn curve keeps the maxima, the full one the true noise floor (≥ 2 dB lower above 5 kHz)",
+      np.nanmax(dy) == np.nanmax(fy) and np.mean(dy[hi_d]) - np.mean(fy[hi_f]) > 2, (np.mean(dy[hi_d]) - np.mean(fy[hi_f])))
+sp2 = run(a_noise, [], {"type": "spectrum", "params": {"df": 0.25}}).json()["curves"][0]
+check("#204: above 16384 points the full curve is an energy mean per bucket", len(sp2["full"]["x"]) <= flow_service.FULL_CURVE_POINTS
+      and sp2["full"].get("averaged") == "energy" and sp2["n_points"] > flow_service.FULL_CURVE_POINTS, (sp2.get("n_points"), sp2["full"].get("averaged")))
+check("#204: a short curve has no extra copy", "full" not in run(a_tones, [], {"type": "octave"}).json()["curves"][0])
+for bad in ({"type": "orders", "params": {"rpm_step": "abc"}}, {"type": "orders", "params": {"order_resolution": "x"}},
+            {"type": "metric", "params": {"key": "level_laf", "x_rpm": True, "rpm_step": "abc"}}):
+    r = run(a_run, [], bad, channel=0, tacho_channel=1)
+    check(f"#208: {bad['params']} gives 400 with the parameter named, not 500", r.status_code == 400 and ("rpm_step" in r.text or "order_resolution" in r.text),
+          (r.status_code, r.text[:200]))
+check("#208: an empty RPM step is automatic", run(a_run, [], {"type": "orders", "params": {"rpm_step": "", "cuts": "2"}}, channel=0, tacho_channel=1).status_code == 200)
+vkw = run(a_run, [dict(vk, params=dict(vk["params"], rpm_min=100, rpm_max=1500))], {"type": "spectrum"}, channel=0, tacho_channel=1).json()
+check("#198: the Vold-Kalman block reports a tachometer RPM outside its range", any(w.startswith("Vold-Kalman") for w in vkw.get("warnings", [])),
+      vkw.get("warnings"))
+vkw2 = run(a_run, [dict(vk, params=dict(vk["params"], rpm_min=100, rpm_max=1500))], {"type": "octave"}, channel=0, tacho_channel=1).json()
+check("#198: the warning comes back when the chain is read from the cache", vkw2["cached_chain"] and vkw2.get("warnings") == vkw.get("warnings"),
+      (vkw2.get("cached_chain"), vkw2.get("warnings")))
+
+lvl = run(a_tones, [], {"type": "metric", "params": {"key": "level_laf"}}).json()
+check("#207: the sound level meter's values and curves say A and the scale (dBFS(A) uncalibrated)",
+      {s["unit"] for s in lvl["scalars"]} == {"dBFS(A)"} and all(c["unit"] == "dBFS(A)" for c in lvl["curves"]), (lvl["scalars"], [c["unit"] for c in lvl["curves"]]))
+lz = run(a_tones, [], {"type": "metric", "params": {"key": "loudness_zwk"}}).json()
+check("#207: the specific loudness curve has its unit", any(c["key"] == "specific" and c["unit"] == "sone/Bark" for c in lz["curves"]),
+      [(c["key"], c["unit"]) for c in lz["curves"]])
+
 # ── Cache and the session
 x1 = run(a_tones, [{"type": "weighting", "params": {"curve": "C"}}], {"type": "spectrum", "params": {"df": 4}}).json()
 x2 = run(a_tones, [{"type": "weighting", "params": {"curve": "C"}}], {"type": "octave"}).json()

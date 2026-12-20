@@ -268,6 +268,14 @@ in a branch (`batchTarget` = the nearest analysis above; `branchOnly`), are skip
 `chartStats` on the chart's main scale, `deltaToCurve`, `evalLimit` (mask from `parseMaskPoints`, mean ± tol, golden ± tol), `limitColumns`
 = `flow:<block>:pass|margin|worst`); the editor's flow is used, so `runSignature` keeps a result current while only those change.
 Drawn by `flow/statFigure.ts` (screen and report), verdicts in `FlowLimits.tsx`, columns through `tableColumns` in `labels.ts`.
+**Verdict** (wave 5, #198-#208): `fileVerdicts` joins every limit (failed if one failed, passed only if all checked and passed, else
+not evaluated); limit mode `value` (`evalValueLimit`, `on_value` + `v_up`/`v_lo` text bounds, `valueOptions`); fail-safe `settle`: a job's
+answer `warnings` (all configuration warnings: RPM out of range, also from the VK block through `process(notes)`; analysed channel = tacho)
+give not evaluated (`on_warning: fail` = failed), `need_cal` leaves absolute limits on uncalibrated files open, `uncovered` / `outside_fail`
+for points outside a mask; a mean limit leaves the file out (`refN`); golden by exact name (`findGolden`, else `ambiguousGolden`). Curves
+above `MAX_CURVE_POINTS` carry `full` (up to `FULL_CURVE_POINTS`, bucket energy means beyond) read through `seriesData` by statistics,
+limits, Excel and CSV; the drawing keeps bucket maxima. The envelope block is a modulation depth in % (`envelope_depth`). `answer.fitted`
+(set by `useFlowRun`) marks cells on the first stretch that fits.
 **No weighting before a metric**: `flowWarnings` (advice, the flow still runs) flags a weighting block before any metric (they model the ear or
 weight themselves) or before a weighted 1/3 octave; the example flow (`defaultFlow`) never does it.
 

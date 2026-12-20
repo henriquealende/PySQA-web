@@ -205,7 +205,13 @@ export default function FlowCanvas({ files, calibrated, channels }: { files: Aud
               <span className="flex gap-1 mt-1">{isAnalysis(n.block) && <Chip tone="ok">{t('flow.analysis')}</Chip>}{isBatchBlock(n.block) && <Chip tone="accent">{t('flow.batchChip')}</Chip>}{isHeavy(n.block) && <Chip tone="warn">{t('flow.heavy')}</Chip>}</span>
             </button>
           ) : (
-            <div key={`empty${i}`} className="absolute rounded-xl border border-dashed border-field text-[11px] text-muted grid place-items-center text-center px-2 pointer-events-none"
+            // the empty box of a new branch takes the drop over its whole area, not only the thin slot beside it (#208)
+            <div key={`empty${i}`} data-testid="flow-empty-drop"
+              onDragOver={e => { if (canDrop(dragging, n.place) || !dragging) { e.preventDefault(); setOver(`empty${i}`) } }}
+              onDragLeave={() => setOver(o => (o === `empty${i}` ? null : o))}
+              onDrop={e => { e.preventDefault(); const d = readDrag(e); setOver(null); setDragging(null); if (d) drop(d, n.place, 0) }}
+              className={clsx('absolute rounded-xl border border-dashed text-[11px] text-muted grid place-items-center text-center px-2 transition-colors',
+                over === `empty${i}` && canDrop(dragging, n.place) ? 'border-teal bg-teal/15' : 'border-field')}
               style={{ left: n.x, top: n.y, width: W, height: H }}>{t('flow.dropHere')}</div>
           ))}
 
