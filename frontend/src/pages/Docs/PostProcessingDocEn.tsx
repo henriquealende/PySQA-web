@@ -1035,6 +1035,24 @@ export default function PostProcessingDocEn() {
             Each block uses the same function as Post-Processing: an A-weighting followed by loudness in the flow gives the same value as applying the weighting in
             Processing and calculating the loudness of the new file (checked by <K>dev-tests/test_flow.py</K>).
           </Callout>
+          <P>
+            <strong>Canvas and list.</strong> On a computer the flow is a <strong>canvas</strong>: the palette of blocks on the left, the linked boxes in the middle (the
+            trunk on top, one branch per row below) and the settings of the selected block on the right. Drag a block from the palette into the gap between two boxes
+            (or click it to add it after the selected block), drag a box to move it, to another branch too, and press <K>Delete</K> to remove the selected one. An
+            analysis cannot go in the trunk. The <K>List</K> button brings back the vertical list, which is what a phone shows.
+          </P>
+          <P>
+            <strong>Vold-Kalman.</strong> The <K>Vold-Kalman</K> block (Orders and RPM group) is the order tracking of Post-Processing (joint extraction, 1 or 2 poles,
+            −3 dB bandwidth) as a step of the chain: <K>Keep orders</K> leaves only the orders named, <K>Remove orders</K> takes them out of the signal, and the
+            analyses after it get the result. For example, <K>Vold-Kalman</K> removing order 1 followed by <K>Loudness ZWK</K> shows how much the loudness drops
+            without the imbalance. It is a heavy block: the time grows with the number of orders, and the RPM comes from the tachometer or the sound, as in the order map.
+          </P>
+          <P>
+            <strong>Save and export.</strong> <K>Save flow</K> downloads a <K>.pysqa-fluxo</K> file with the blocks (no results), to open again on another batch
+            or hand to someone else; the flow is also kept in this browser and goes inside the <K>.pysqa</K> project (with its last run, when the project keeps
+            results). <K>Excel</K> writes one sheet per chart (one column per file), a sheet of single values and the metadata sheet with the chain of each analysis;
+            <K> Report</K> makes the HTML or PDF with the chain, the values and every chart. The report of the <K>Metrics table</K> also includes the flow when it has run.
+          </P>
         </Section>
         <Section id="l-limites" title="Pass/fail limits" level={3}>
           <P>

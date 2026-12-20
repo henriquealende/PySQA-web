@@ -1038,6 +1038,25 @@ export default function PostProcessingDoc() {
             Cada bloco usa a mesma função do Pós-processamento: uma ponderação A seguida de loudness no fluxo dá o mesmo valor que aplicar a ponderação em
             Processamento e calcular a loudness do arquivo novo (conferido por <K>dev-tests/test_flow.py</K>).
           </Callout>
+          <P>
+            <strong>Canvas e lista.</strong> No computador o fluxo aparece como um <strong>canvas</strong>: a paleta de blocos à esquerda, as caixas ligadas no meio (o
+            tronco em cima, um ramo por linha embaixo) e os parâmetros do bloco selecionado à direita. Arraste um bloco da paleta para o espaço entre duas caixas
+            (ou clique nele para pôr depois do bloco selecionado), arraste uma caixa para movê-la, inclusive para outro ramo, e use <K>Delete</K> para remover a
+            selecionada. Uma análise não entra no tronco. O botão <K>Lista</K> volta à lista vertical, que é a forma usada no celular.
+          </P>
+          <P>
+            <strong>Vold-Kalman.</strong> O bloco <K>Vold-Kalman</K> (grupo Ordens e RPM) é o rastreamento de ordens do Pós-processamento (extração conjunta, 1 ou 2 polos,
+            largura de banda de −3 dB) como etapa da cadeia: <K>Manter ordens</K> deixa só as ordens indicadas, <K>Remover ordens</K> tira essas ordens do sinal, e as
+            análises seguintes recebem o resultado. Por exemplo, <K>Vold-Kalman</K> removendo a ordem 1 seguido de <K>Loudness ZWK</K> mostra quanto a loudness cai
+            sem o desbalanceamento. É um bloco pesado: o tempo cresce com o número de ordens, e a RPM vem do tacômetro ou do som, como no mapa de ordens.
+          </P>
+          <P>
+            <strong>Salvar e exportar.</strong> <K>Salvar fluxo</K> baixa um arquivo <K>.pysqa-fluxo</K> com os blocos (sem os resultados), para abrir de novo em outro
+            lote ou passar para outra pessoa; o fluxo também é guardado neste navegador e vai dentro do projeto <K>.pysqa</K> (com o último resultado, quando o
+            projeto guarda resultados). <K>Excel</K> grava uma aba por gráfico (uma coluna por arquivo), uma aba com os valores únicos e a aba de metadados com a
+            cadeia de cada análise; <K>Relatório</K> faz o HTML ou PDF com a cadeia, os valores e todos os gráficos. O relatório da <K>Tabela de métricas</K> também
+            inclui o fluxo quando ele foi executado.
+          </P>
         </Section>
         <Section id="l-limites" title="Limites de aprovação" level={3}>
           <P>

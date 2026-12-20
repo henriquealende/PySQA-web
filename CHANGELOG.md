@@ -17,6 +17,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   file through a chain and one analysis in memory (no derived files; a small cache of processed signals), with the same functions as
   Post-Processing (`test_flow.py`: A-weighting −19.1 dB at 100 Hz, order cut levels, flow = processing endpoint + metric).
   Phone layout: the chain as a vertical list with bottom sheets. Approved mock-ups in `mockups/`.
+- **Batch processing flow, stage 2** (#176): a desktop canvas (palette, boxes linked by lines, drag a block into a gap or a box to
+  move it, inspector with the block's settings; *List* keeps the vertical editor), branches edited on the canvas, the flow and its
+  last run saved inside the `.pysqa` project (`parseFlowResult` checks what is read back), a card in the Batch tour.
+- **Batch processing flow, stage 3** (#177): a Vold-Kalman block (keep or remove orders, joint extraction, RPM from the tachometer
+  or the sound) in the chain; *Excel* with one sheet per chart (one column per file), the single values and the chain in the
+  Metadata sheet; *Report* (HTML/PDF) of the flow, also appended to the Batch report.
 
 - **Example measurements in UFF on System Analysis** (#170): the three simulated tests (shaker, shaker with a noisy load cell,
   impact hammer) can also be downloaded as UFF dataset 58 time records, with the node, direction (+Z) and unit of each channel,

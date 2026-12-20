@@ -245,6 +245,14 @@ channel (the tachometer channel only goes through `trim`), with the functions of
 `heavy_slot`; answer = `curves` + `scalars` in one shape; an LRU cache (`_CACHE_MB`) keeps the processed signal per (file, channel,
 section, chain). **A new block**: `STEP_TYPES`/`ANALYSIS_TYPES` + `apply_step`/`_analyse_*` in `flow_service.py`, `FLOW_BLOCKS` in
 `utils/batchFlow.ts`, texts `flow.block.*`, `flow.desc.*`, `flow.f.*`, and a case in both tests.
+Stage 2 (#176): `FlowCanvas.tsx` (lg and up; `FlowEditor.tsx` is the phone list and the *List* choice, localStorage `pysqa.batchFlowLayout`):
+`layout()` places the source and trunk on the top row and one row per branch fed by a bus; drag data `application/x-pysqa-flow`
+(`{type}` from the palette or `{move: id}`); the inspector reuses `BlockFields` of `BlockDialog.tsx`. The project file carries
+`batch.flow` and `batch.flowResult` (read back through `parseFlow` / `parseFlowResult`; absent in older files, `PROJECT_FORMAT` unchanged).
+Stage 3 (#177): step `vk` (`_vold_kalman_step` on `order_service.vold_kalman_data`; `step_needs_tacho` makes the router carry the
+tachometer for it; `needsTacho` in the browser), `exportFlow.ts` (`flowSheets`, `sheetName`, `flowMeta`, CSV), `flowReportBlocks` /
+`buildFlowReport` in `api/report.ts` (also appended by `buildBatchReport` when a flow ran). Shared display helpers (`chartTitle`,
+`fileStyle`) live in `flow/labels.ts`, so the report does not load the lazy result view.
 
 ## Adding a metric (checklist; the six metrics of December 2026 are the model)
 
