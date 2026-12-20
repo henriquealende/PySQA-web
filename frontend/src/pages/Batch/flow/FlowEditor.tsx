@@ -6,7 +6,7 @@ import { useBatchFlow } from '../../../store/useBatchFlow'
 import InfoTip from '../../../components/ui/InfoTip'
 import Chip from '../../../components/ui/Chip'
 import {
-  addBranch, findBlock, insertBlock, isAnalysis, MAX_FLOW_BRANCHES, moveBlock, newBlock, removeBlock, removeBranch, renameBranch, updateBlock,
+  addBranch, findBlock, insertBlock, isAnalysis, isBatchBlock, MAX_FLOW_BRANCHES, moveBlock, newBlock, removeBlock, removeBranch, renameBranch, updateBlock,
   type FlowBlock, type FlowPlace,
 } from '../../../utils/batchFlow'
 import type { AudioFile } from '../../../types'
@@ -20,7 +20,7 @@ function BlockCard({ block, onOpen, status }: { block: FlowBlock; onOpen: () => 
     <button type="button" onClick={onOpen} data-testid={`flow-block-${block.type}`} title={t('flow.edit')} aria-label={`${t('flow.edit')}: ${blockName(t, block)}`}
       className="w-full flex items-start gap-2.5 text-left rounded-xl border border-border bg-surface px-3 py-2.5 hover:border-teal focus-visible:border-teal">
       <span className={clsx('mt-0.5 w-6 h-6 rounded-md grid place-items-center text-[11px] font-bold text-dark shrink-0', GROUP_COLOR[groupOf(block)])} aria-hidden="true">
-        {isAnalysis(block) ? '◆' : '■'}
+        {isAnalysis(block) ? '◆' : isBatchBlock(block) ? 'μ' : '■'}
       </span>
       <span className="flex-1 min-w-0">
         <span className="block text-sm font-semibold text-fg truncate">{blockName(t, block)}</span>

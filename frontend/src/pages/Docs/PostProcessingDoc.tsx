@@ -1048,6 +1048,18 @@ export default function PostProcessingDoc() {
             arquivo inteiro. Rodando o PySQA no seu computador não há limite.
           </P>
           <P>
+            <strong>Lote inteiro: estatística e limites.</strong> Dois blocos trabalham sobre todos os arquivos de uma vez e entram num ramo depois de
+            uma análise. <K>Estatística do lote</K> desenha, ponto a ponto, a média (energética para níveis em dB, aritmética para as outras unidades),
+            a faixa de ± um desvio-padrão (dos valores em dB) e a envoltória mín./máx.; com grupos, uma média por grupo. <K>Limite / alvo</K> dá
+            aprovado ou reprovado por arquivo contra uma máscara (linhas <code>x; máximo; mínimo</code>, coladas ou lidas de um CSV; com ponto e
+            vírgula, a vírgula decimal é aceita), contra a média do lote ou de um grupo ± uma tolerância, ou contra uma unidade de referência
+            (golden) ± uma tolerância; a margem é a menor distância ao limite na faixa x escolhida (negativa: passou) e o pior ponto diz onde.
+            Aprovado, margem e pior ponto viram colunas da tabela do Lote, do Excel e do relatório. Os <K>Grupos pelo nome</K> (ex. <code>base, var</code>)
+            põem cada arquivo no primeiro grupo cujo texto aparece no nome; a coluna Grupo dos valores corrige à mão. Esses blocos e os grupos são
+            calculados no navegador com as curvas que já chegaram: mudá-los não exige rodar de novo. Arquivos em outra unidade ou calibração ficam
+            fora da estatística e não são verificados contra uma referência de outra escala.
+          </P>
+          <P>
             <strong>Unidades e calibração.</strong> Cada arquivo leva a sua unidade: um espectro, um corte de ordem ou um 1/3 de oitava depois de um bloco de
             ponderação sai em dB(A) ou dB(C) (dBFS(A) num arquivo sem calibração), e um arquivo sem calibração fica marcado <K>não cal.</K> na legenda, na tabela, no
             Excel (coluna <K>Calibrado</K>) e no relatório. O Δ só é desenhado entre arquivos na mesma escala: um arquivo sem calibração não tem Δ contra um

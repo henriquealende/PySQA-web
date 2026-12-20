@@ -208,4 +208,73 @@ check('#183: the first stretch that fits keeps room for the trims', fsec[0] === 
 check('#183: no limits table, nothing refused', FF.flowMisfits(null, filesF, jobsF, () => null, 'exact').length === 0)
 check('#183: a section starts where the file\'s section does', FF.fittedSection(mf[0], filesF[0], [5, 40])[0] === 5)
 check('#181: a named branch names its job', L.jobLabel('Sem ordem 24', 'Loudness') === 'Sem ordem 24 · Loudness' && L.jobLabel('  ', 'Loudness') === 'Loudness')
+// ── Batch blocks (#188, #189): statistics of the batch and limits, computed in the browser
+const B = loadTs('utils/flowBatch.ts')
+const octB = F.newBlock('octave'), stB = F.newBlock('stats', { by_group: true, band: 'both' })
+const limB = F.newBlock('limit', { limit_mode: 'mask', mask: '# f; max; min\n100; 75\n1000; 65,5; 40\n4000; 65' })
+const flowB = { tacho: null, trunk: [], groups: 'base, var', branches: [{ id: 'rb', name: '', blocks: [octB, stB, limB] }] }
+check('#188: batch blocks are not jobs nor steps', F.flowJobs(flowB).length === 1 && F.flowJobs(flowB)[0].steps.length === 0)
+check('#188: a batch block works on the analysis above it', F.batchTarget(flowB, limB.id).id === octB.id)
+check('#188: a batch block never goes in the trunk', F.insertBlock(flowB, { where: 'trunk' }, 0, F.newBlock('stats')) === flowB && F.branchOnly('limit') && !F.branchOnly('filter'))
+check('#188: without an analysis above it, the flow does not run', F.validateFlow({ ...flowB, branches: [{ id: 'x', name: '', blocks: [F.newBlock('stats'), F.newBlock('octave')] }] }).some(e => e.key === 'flow.err.batchNoAnalysis'))
+check('#189: an empty mask and a golden without a name are refused',
+  F.validateFlow({ ...flowB, branches: [{ id: 'x', name: '', blocks: [octB, F.newBlock('limit', { mask: 'a;b' })] }] }).some(e => e.key === 'flow.err.noMask')
+  && F.validateFlow({ ...flowB, branches: [{ id: 'x', name: '', blocks: [octB, F.newBlock('limit', { limit_mode: 'golden' })] }] }).some(e => e.key === 'flow.err.noGolden'))
+check('#188: changing batch blocks or groups needs no new run', F.runSignature(flowB) === F.runSignature({ ...flowB, groups: 'x', branches: [{ ...flowB.branches[0], blocks: [octB] }] })
+  && F.runSignature(flowB) !== F.runSignature({ ...flowB, branches: [{ ...flowB.branches[0], blocks: [F.newBlock('spectrum'), stB] }] }))
+const backB = F.parseFlow(F.serializeFlow(flowB))
+check('#188: the file keeps the batch blocks, the mask and the groups', backB.groups === 'base, var' && backB.branches[0].blocks[2].params.mask === limB.params.mask && backB.branches[0].blocks[1].params.band === 'both')
+check('#188: a batch block in the trunk of a file is refused', (() => { try { F.parseFlow({ trunk: [stB], branches: [{ blocks: [] }] }); return false } catch { return true } })())
+const mp = F.parseMaskPoints('x;up;lo\n# note\n1000; 65,5; 40\n100;75\n4000;65;-\n2 3 1')
+check('#189: mask: header and comments skipped, decimal comma with ";", "-" = no lower, spaces, sorted',
+  mp.length === 4 && mp[0].x === 2 && mp[1].x === 100 && mp[2].up === 65.5 && mp[2].lo === 40 && mp[3].lo === null, mp)
+
+const filesB = [{ audio_id: 'b1', name: 'BASE_01.wav' }, { audio_id: 'b2', name: 'base_02.wav' }, { audio_id: 'v1', name: 'var_01.wav' }, { audio_id: 'v2', name: 'var_02.wav' }, { audio_id: 'u', name: 'base_uncal.wav' }]
+const gB = B.fileGroups(filesB, 'base, var', { v2: 'outlier' })
+check('#188: groups by name (case ignored), a manual choice wins', gB.b1 === 'base' && gB.b2 === 'base' && gB.v1 === 'var' && gB.v2 === 'outlier' && gB.u === 'base')
+check('#188: group list in the rule\'s order, then by name', B.groupList(gB, 'var, base').join() === 'var,base,outlier')
+check('#188: energy mean of 60 and 70 dB = 67.40 dB; arithmetic otherwise; sample σ',
+  Math.abs(B.meanOf([60, 70], true) - 67.4036) < 1e-3 && B.meanOf([1, 3], false) === 2 && Math.abs(B.stdOf([60, 70]) - 7.0711) < 1e-3 && B.stdOf([5]) === null)
+const xs = [100, 1000, 4000]
+const ansB = (id, y, cal = true) => ({ ok: true, answer: { audio_id: id, name: id, analysis: 'octave', duration_s: 1, calibrated: cal, steps: [], scalars: [],
+  curves: [{ key: 'octave', label: '1/3 octave', x: xs, y, x_label: 'Frequency (Hz)', y_label: 'Band level', unit: cal ? 'dB SPL' : 'dBFS', x_scale: 'log', kind: 'bands', delta: 'diff' }] } })
+const resB = { jobs: [{ id: octB.id, branchIndex: 0, type: 'octave', label: 'Oct', steps: [] }], files: filesB, ranAt: 0, flow: flowB,
+  cells: { [octB.id]: { b1: ansB('b1', [70, 60, 50]), b2: ansB('b2', [72, 62, 52]), v1: ansB('v1', [74, 66, 60]), v2: ansB('v2', [76, 68, 70]), u: ansB('u', [-20, -30, -40], false) } } }
+const fbB = B.flowBatch(resB, flowB, { v2: 'outlier' })
+const setsB = fbB.stats[`${octB.id}:octave`].sets
+const baseSet = setsB.find(s => s.group === 'base')
+check('#188: one set per group; the uncalibrated file of "base" is left out', setsB.map(s => s.group).join() === 'base,var,outlier' && baseSet.files.join() === 'b1,b2' && baseSet.excluded.join() === 'u')
+check('#188: energy mean, σ, min, max and n of a group', Math.abs(baseSet.mean[0] - B.meanOf([70, 72], true)) < 1e-3 && Math.abs(baseSet.std[0] - Math.SQRT2) < 1e-3 && baseSet.min[1] === 60 && baseSet.max[1] === 62 && baseSet.n[2] === 2)
+const allSet = B.seriesStats(F.flowCharts(resB)[0], 'arith')
+check('#188: without groups, one set over the files of the main scale (arithmetic on request)', allSet.group === '' && allSet.files.length === 4 && allSet.mean[0] === 73 && !allSet.energy)
+check('#188: a stem chart has no statistics', B.seriesStats({ ...F.flowCharts(resB)[0], kind: 'stem' }, 'auto') === null)
+const dm = B.deltaToCurve(F.flowCharts(resB)[0], { x: allSet.x, y: allSet.mean, unit: 'dB SPL', calibrated: true })
+check('#188: Δ against the batch mean; a file on another scale gets none', dm.find(s => s.audio_id === 'b1').y[0] === -3 && dm.find(s => s.audio_id === 'u').y.every(v => v === null))
+const L1 = fbB.limits[0]
+const lf = id => L1.files.find(f => f.audio_id === id)
+check('#189: mask: margin = smallest distance to the limit, with where', lf('b1').pass === true && lf('b1').margin === 5 && lf('b1').x_worst === 100, lf('b1'))
+check('#189: mask: a file over the limit fails, by how much and where', lf('v2').pass === false && lf('v2').margin === -5 && lf('v2').x_worst === 4000 && lf('v1').pass === false && lf('v1').margin === -0.5)
+check('#189: mask: the lower line counts too', lf('u').pass === false && lf('u').x_worst === 1000)
+const chB = F.flowCharts(resB)[0]
+const rng = B.evalLimit(F.newBlock('limit', { limit_mode: 'mask', mask: limB.params.mask, x_min: 2000 }), chB, octB.id, gB, filesB)
+check('#189: only points inside the x range are checked', rng.files.find(f => f.audio_id === 'v1').pass === true && rng.files.find(f => f.audio_id === 'v1').n === 1)
+const meanL = B.evalLimit(F.newBlock('limit', { limit_mode: 'mean', ref_group: 'base', tol_up: 3 }), chB, octB.id, gB, filesB)
+check('#189: mean of a group + tolerance: the base passes, the variants fail; the uncalibrated file is not checked',
+  meanL.files.find(f => f.audio_id === 'b2').pass === true && meanL.files.find(f => f.audio_id === 'v2').pass === false && meanL.files.find(f => f.audio_id === 'u').reason === 'scale', meanL.files)
+const gold = B.evalLimit(F.newBlock('limit', { limit_mode: 'golden', golden: 'base_02', tol_up: 2, two_sided: true, tol_down: 2 }), chB, octB.id, gB, filesB)
+check('#189: golden ± tolerance on both sides', gold.ref === 'b2' && gold.files.find(f => f.audio_id === 'b1').pass === true && gold.files.find(f => f.audio_id === 'b1').margin === 0
+  && gold.files.find(f => f.audio_id === 'v1').pass === false && gold.line.lo[0] === 70)
+check('#189: no golden file, no group: said, nothing checked',
+  B.evalLimit(F.newBlock('limit', { limit_mode: 'golden', golden: 'zzz' }), chB, octB.id, gB, filesB).problem === 'noGolden'
+  && B.evalLimit(F.newBlock('limit', { limit_mode: 'mean', ref_group: 'nope' }), chB, octB.id, gB, filesB).problem === 'noRef')
+const lc = B.limitColumns(resB, fbB, () => 'Oct · Limit', { pass: 'Pass', margin: 'Margin', worst: 'Worst' })
+check('#189: limit columns: pass 1/0, margin in dB, worst point in Hz', lc.columns.length === 3 && lc.values.b1[`flow:${limB.id}:pass`] === 1 && lc.values.v2[`flow:${limB.id}:pass`] === 0
+  && lc.columns[1].unit === 'dB' && lc.columns[2].unit === 'Hz')
+check('#189: the curves an order map gives', B.curveOptions(F.newBlock('orders', { cuts: '2, 4.5' })).join() === 'overall,order_2,order_4.5' && B.curveOptions(F.newBlock('metric', { x_rpm: true })).includes('rpm'))
+const XB = loadTs('pages/Batch/flow/exportFlow.ts')
+const tB = (k, v) => (v ? `${k}:${JSON.stringify(v)}` : k)
+const shB = XB.flowSheets(resB, tB, c => c.title, (k, l) => l, s => s, fbB)
+check('#188/#189: Excel: the values sheet has the group and the verdict; a statistics sheet per chart',
+  shB[0].columns['flow.group'][3] === 'outlier' && Object.values(shB[0].columns).some(col => String(col[0]).includes('flow.lim.ok'))
+  && shB.some(s => s.sheet_name.includes('flow.st.sheet') && Object.keys(s.columns).some(k => k.includes(' σ'))))
 done()

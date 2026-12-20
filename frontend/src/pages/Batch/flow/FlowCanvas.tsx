@@ -6,7 +6,7 @@ import { useBatchFlow } from '../../../store/useBatchFlow'
 import InfoTip from '../../../components/ui/InfoTip'
 import Chip from '../../../components/ui/Chip'
 import {
-  addBranch, findBlock, FLOW_BLOCKS, insertBlock, isAnalysis, listAt, MAX_FLOW_BRANCHES, moveBlock, newBlock, removeBlock, removeBranch, renameBranch,
+  addBranch, branchOnly, findBlock, FLOW_BLOCKS, insertBlock, isAnalysis, isBatchBlock, listAt, MAX_FLOW_BRANCHES, moveBlock, newBlock, removeBlock, removeBranch, renameBranch,
   updateBlock, type BatchFlow, type FlowBlock, type FlowBlockType, type FlowPlace,
 } from '../../../utils/batchFlow'
 import type { AudioFile } from '../../../types'
@@ -61,7 +61,7 @@ function layout(flow: BatchFlow) {
       const x = colX(k + 1)
       slots.push({ place, index: k, x: x - GAP / 2, y })
       nodes.push({ block: b, place, index: k, x, y })
-      if (k > 0) edges.push({ d: curve(prev, y + H / 2, x, y + H / 2), color: b && isAnalysis(b) ? 'analysis' : 'signal' })
+      if (k > 0) edges.push({ d: curve(prev, y + H / 2, x, y + H / 2), color: b && (isAnalysis(b) || isBatchBlock(b)) ? 'analysis' : 'signal' })
       prev = x + W
     }
     if (br.blocks.length) slots.push({ place, index: br.blocks.length, x: prev + GAP / 2, y })
@@ -99,7 +99,7 @@ export default function FlowCanvas({ files, calibrated, channels }: { files: Aud
   const canDrop = (d: Drag | null, place: FlowPlace) => {
     if (!d) return false
     const type = 'type' in d ? d.type : findBlock(flow, d.move)?.block.type
-    return !(place.where === 'trunk' && type && FLOW_BLOCKS.find(b => b.type === type)?.analysis)
+    return !(place.where === 'trunk' && type && branchOnly(type))
   }
   const drop = (d: Drag, place: FlowPlace, index: number) => {
     if (!canDrop(d, place)) return
@@ -121,7 +121,7 @@ export default function FlowCanvas({ files, calibrated, channels }: { files: Aud
   }
   /** Click on a palette item: after the selected box, or at the end of the first branch. */
   const append = (type: FlowBlockType) => {
-    const analysis = !!FLOW_BLOCKS.find(b => b.type === type)?.analysis
+    const analysis = branchOnly(type)
     let place: FlowPlace = { where: 'branch', branch: 0 }
     let index = listAt(flow, place).length
     if (found && !(found.place.where === 'trunk' && analysis)) { place = found.place; index = found.index + 1 }
@@ -130,7 +130,7 @@ export default function FlowCanvas({ files, calibrated, channels }: { files: Aud
     setSel(b.id)
   }
 
-  const groups = ['condition', 'dsp', 'orders', 'analysis', 'metric'] as const
+  const groups = ['condition', 'dsp', 'orders', 'analysis', 'metric', 'batch'] as const
   return (
     <div className="grid grid-cols-[170px_1fr_270px] min-h-[440px] rounded-xl border border-border overflow-hidden bg-surface" data-testid="flow-canvas">
       <aside className="border-r border-border p-2 overflow-y-auto max-h-[560px]" aria-label={t('flow.palette')}>
@@ -202,7 +202,7 @@ export default function FlowCanvas({ files, calibrated, channels }: { files: Aud
                 <span className="truncate">{blockName(t, n.block)}</span>
               </span>
               <span className="block text-[11px] text-muted leading-tight line-clamp-2 mt-0.5">{blockSummary(t, n.block)}</span>
-              <span className="flex gap-1 mt-1">{isAnalysis(n.block) && <Chip tone="ok">{t('flow.analysis')}</Chip>}{isHeavy(n.block) && <Chip tone="warn">{t('flow.heavy')}</Chip>}</span>
+              <span className="flex gap-1 mt-1">{isAnalysis(n.block) && <Chip tone="ok">{t('flow.analysis')}</Chip>}{isBatchBlock(n.block) && <Chip tone="accent">{t('flow.batchChip')}</Chip>}{isHeavy(n.block) && <Chip tone="warn">{t('flow.heavy')}</Chip>}</span>
             </button>
           ) : (
             <div key={`empty${i}`} className="absolute rounded-xl border border-dashed border-field text-[11px] text-muted grid place-items-center text-center px-2 pointer-events-none"

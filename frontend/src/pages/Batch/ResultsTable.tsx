@@ -4,6 +4,7 @@ import { useStore } from '../../store/useStore'
 import { BATCH_STATS, type BatchRow, type BatchStat } from '../../types'
 import NumberInput from '../../components/NumberInput'
 import { useT } from '../../i18n'
+import { passText } from './flow/labels'
 import { judge, type Verdict } from '../../utils/batchLimits'
 import { isModelKey } from '../../utils/batchModels'
 import { ANNOYANCE_DOMAIN, isAnnoyanceColumn, isMetricColumn } from './config'
@@ -12,6 +13,8 @@ import type { Column } from './useBatchTable'
 import { AUDIO_EXT_RE } from '../../utils/audioFormats'
 
 /** Three significant decimals for small values (sone, acum, asper), fewer for levels and speeds: 80.1 dB, 1200 rpm. */
+/** Column width: flow columns carry a two-line name (analysis, then value), so they get more room. */
+const colW = (key: string) => (key.startsWith('flow:') ? 160 : 120)
 const cellNumber = (v: number): string => (Math.abs(v) >= 1000 ? v.toFixed(0) : Math.abs(v) >= 20 ? v.toFixed(1) : v.toFixed(3))
 
 export interface SortState { key: string; dir: 'asc' | 'desc' }
@@ -37,11 +40,11 @@ export default function ResultsTable({ rows, columns, failedKeys, verdicts, sort
 
   return (
     <div className="overflow-auto rounded-xl border border-border bg-surface max-h-[70vh] shrink-0" data-testid="batch-table">
-      <table className="text-[12px] border-collapse" style={{ tableLayout: 'fixed', width: '100%', minWidth: `${rankW + 180 + columns.length * 130 + (limited.length ? 110 : 0)}px` }}>
+      <table className="text-[12px] border-collapse" style={{ tableLayout: 'fixed', width: '100%', minWidth: `${rankW + 180 + columns.reduce((s, c) => s + colW(c.key) + 10, 0) + (limited.length ? 110 : 0)}px` }}>
         <colgroup>
           {showRank && <col style={{ width: `${rankW}px` }} />}
           <col style={{ width: '180px' }} />
-          {columns.map(c => <col key={c.key} style={{ width: '120px' }} />)}
+          {columns.map(c => <col key={c.key} style={{ width: `${colW(c.key)}px` }} />)}
           {limited.length > 0 && <col style={{ width: '110px' }} />}
         </colgroup>
         <thead className="text-[11px]">
@@ -59,9 +62,9 @@ export default function ResultsTable({ rows, columns, failedKeys, verdicts, sort
                 <button onClick={() => onSort(c.key)} aria-label={sortLabel(c.key, c.label)} title={sortLabel(c.key, c.label)}
                   className="inline-flex items-center gap-1 hover:text-fg max-w-full">
                   {c.key.startsWith('flow:') ? (
-                    <span className="flex flex-col items-end min-w-0 leading-tight">
-                      <span className="truncate max-w-[180px] font-normal">{c.label.slice(0, c.label.lastIndexOf(' · '))}</span>
-                      <span className="truncate max-w-[180px]">{c.label.slice(c.label.lastIndexOf(' · ') + 3)}</span>
+                    <span className="flex flex-col items-end w-[124px] leading-tight">
+                      <span className="truncate max-w-full font-normal">{c.label.slice(0, c.label.lastIndexOf(' · '))}</span>
+                      <span className="truncate max-w-full">{c.label.slice(c.label.lastIndexOf(' · ') + 3)}</span>
                     </span>
                   ) : <span className="truncate">{c.label.split(' · ')[0]}</span>}{sortIcon(c.key)}
                 </button>
@@ -103,7 +106,7 @@ export default function ResultsTable({ rows, columns, failedKeys, verdicts, sort
                   )}>
                     {v === 'pass' && <span className="mr-1 text-teal" aria-label={t('pp.batch.pass')}>✓</span>}
                     {v === 'fail' && <span className="mr-1" aria-label={t('pp.batch.fail')}>✗</span>}
-                    {row[c.key] != null ? cellNumber(Number(row[c.key])) : <span className="text-muted/70">—</span>}
+                    {row[c.key] != null ? (/^flow:.+:pass$/.test(c.key) ? passText(t, Number(row[c.key])) : cellNumber(Number(row[c.key]))) : <span className="text-muted/70">—</span>}
                   </td>
                 )
               })}

@@ -1,5 +1,7 @@
 import { fileCalibrated, flowCharts, flowColumns, type FlowChart, type FlowResult } from '../../../utils/batchFlow'
+import type { FlowBatch } from '../../../utils/flowBatch'
 import type { ExportMeta } from '../../../api/provenance'
+import { passText, setName, tableColumns } from './labels'
 
 const cell = (v: unknown) => (v == null ? '' : String(v))
 const quote = (s: string) => (/[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s)
@@ -43,17 +45,25 @@ function uniqueKey(raw: string, cols: Record<string, unknown>): string {
   return k
 }
 
-/** The sheets of a flow result. `title(chart)` names a chart as the screen does; `scalarLabel` names a single value. */
+/** The sheets of a flow result. `title(chart)` names a chart as the screen does; `scalarLabel` names a single value. With `batch`
+ *  (#188, #189) the values sheet also has each file's group and the limits (pass, margin, worst point), and every chart with
+ *  statistics gets a sheet of them (mean, σ, min, max and n per group). */
 export function flowSheets(res: FlowResult, t: T, title: (c: FlowChart) => string, scalarLabel: (key: string, label: string) => string,
-  labelOf: (s: string) => string = s => s): FlowSheet[] {
+  labelOf: (s: string) => string = s => s, batch?: FlowBatch): FlowSheet[] {
   const used = new Set<string>()
   const sheets: FlowSheet[] = []
-  const cols = flowColumns(res, scalarLabel)
-  if (cols.columns.length) {
+  const cols = batch ? tableColumns(t, res, batch) : flowColumns(res, scalarLabel)
+  const hasGroups = !!batch && Object.values(batch.groups).some(Boolean)
+  if (cols.columns.length || hasGroups) {
     const columns: FlowSheet['columns'] = { [t('flow.x.file')]: res.files.map(f => f.name),
       [t('flow.x.calibrated')]: res.files.map(f => t(fileCalibrated(res, f.audio_id) ? 'flow.x.yes' : 'flow.x.no')) }
+    if (hasGroups) columns[t('flow.group')] = res.files.map(f => batch!.groups[f.audio_id] || null)
     for (const c of cols.columns) {
-      columns[uniqueKey(`${c.label}${c.unit ? ` (${c.unit})` : ''}`, columns)] = res.files.map(f => cols.values[f.audio_id]?.[c.key] ?? null)
+      const pass = 'pass' in c && !!c.pass
+      columns[uniqueKey(`${c.label}${c.unit ? ` (${c.unit})` : ''}`, columns)] = res.files.map(f => {
+        const v = cols.values[f.audio_id]?.[c.key] ?? null
+        return pass ? (v == null ? null : passText(t, v)) : v
+      })
     }
     sheets.push({ sheet_name: sheetName(t('flow.x.values'), used), columns })
   }
@@ -79,6 +89,21 @@ export function flowSheets(res: FlowResult, t: T, title: (c: FlowChart) => strin
     }
     sheets.push({ sheet_name: sheetName(title(chart), used), columns,
       notes: [`${labelOf(chart.y_label)}${unit}`, `${t('flow.x.chain')}: ${job?.steps.join(' → ') || '—'}`] })
+    const sets = batch?.stats[chart.id]?.sets ?? []
+    if (sets.length) {
+      const sc: FlowSheet['columns'] = { [xName]: sets[0].x }
+      for (const s of sets) {
+        const name = setName(t, s)
+        const on = (v: (number | null)[]) => sets[0].x.map(x => { const i = s.x.indexOf(x); return i < 0 ? null : v[i] })
+        sc[uniqueKey(`${name}${unit}`, sc)] = on(s.mean)
+        sc[uniqueKey(`${name} σ`, sc)] = on(s.std)
+        sc[uniqueKey(`${name} min`, sc)] = on(s.min)
+        sc[uniqueKey(`${name} max`, sc)] = on(s.max)
+        sc[uniqueKey(`${name} n`, sc)] = on(s.n)
+      }
+      sheets.push({ sheet_name: sheetName(`${title(chart)} · ${t('flow.st.sheet')}`, used), columns: sc,
+        notes: [t(sets[0].energy ? 'flow.st.noteEnergy' : 'flow.st.noteArith'), ...sets.filter(s => s.excluded.length).map(s => t('flow.st.excludedN', { n: s.excluded.length }))] })
+    }
   }
   return sheets
 }

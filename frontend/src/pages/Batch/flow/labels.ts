@@ -1,7 +1,8 @@
 import { BATCH_METRICS } from '../config'
 import { FILE_COLORS, FILE_DASH, letterOf } from '../../../utils/compare'
 import { serverLabel } from '../../../i18n/serverLabels'
-import { blockDef, flowCharts, type FlowBlock, type FlowChart, type FlowResult } from '../../../utils/batchFlow'
+import { blockDef, flowCharts, flowColumns, type FlowBlock, type FlowChart, type FlowColumn, type FlowResult } from '../../../utils/batchFlow'
+import { limitColumns, type FlowBatch, type LimitResult, type StatSet } from '../../../utils/flowBatch'
 
 type T = (key: string, vars?: Record<string, string | number>) => string
 
@@ -30,6 +31,9 @@ export function blockSummary(t: T, b: FlowBlock): string {
     case 'octave': return `${t('flow.f.weighting')} ${p.weighting} · IEC 61260-1`
     case 'envelope': return `${t('flow.f.lpf_hz')} ${p.lpf_hz} Hz`
     case 'metric': return p.x_rpm ? `${t('flow.block.metric')} · × RPM` : t('flow.block.metric')
+    case 'stats': return `${opt(t, p.mean)} · ${opt(t, p.band)}${p.by_group ? ` · ${t('flow.f.by_group')}` : ''}`
+    case 'limit': return p.limit_mode === 'mask' ? opt(t, 'mask')
+      : `${p.limit_mode === 'mean' && String(p.ref_group ?? '').trim() ? t('flow.lim.meanOf', { g: String(p.ref_group).trim() }) : opt(t, p.limit_mode)}${p.limit_mode === 'golden' && p.golden ? ` "${p.golden}"` : ''} +${p.tol_up}${p.two_sided ? ` / −${p.tol_down}` : ''}`
   }
   return ''
 }
@@ -39,7 +43,7 @@ export const isHeavy = (b: FlowBlock): boolean =>
   b.type === 'vk' || (b.type === 'metric' && ['loudness_ecma', 'roughness_ecma', 'tonality_ecma', 'fluctuation_ecma', 'loudness_zwk', 'tonality_aures'].includes(String(b.params.key)))
 
 export const GROUP_COLOR: Record<string, string> = {
-  condition: 'bg-muted', dsp: 'bg-orange', orders: 'bg-amber', analysis: 'bg-teal', metric: 'bg-teal',
+  condition: 'bg-muted', dsp: 'bg-orange', orders: 'bg-amber', analysis: 'bg-teal', metric: 'bg-teal', batch: 'bg-purple-400',
 }
 export const groupOf = (b: FlowBlock) => blockDef(b.type)?.group ?? 'analysis'
 
@@ -47,6 +51,16 @@ const TEXT: Record<string, string> = {
   'Spectrum': 'flow.c.spectrum', 'Level': 'flow.c.level', 'Frequency (Hz)': 'flow.c.freq', '1/3 octave': 'flow.c.octave', 'Band level': 'flow.c.band',
   'Envelope spectrum': 'flow.c.envSpec', 'Modulation frequency (Hz)': 'flow.c.modFreq', 'RPM': 'RPM', 'Order level': 'flow.c.orderLevel',
   'Overall': 'flow.c.overall', 'Order': 'flow.c.orderAxis', 'Overall level': 'flow.c.overallLevel', 'Time (s)': 'flow.c.time',
+}
+
+/** The name of a curve key of the server (the curve a limit checks). */
+export function curveName(t: T, key: string): string {
+  if (!key) return t('flow.cv.first')
+  const m = /^order_(.+)$/.exec(key)
+  if (m) return t('flow.c.order', { o: m[1] })
+  const k: Record<string, string> = { spectrum: 'flow.c.spectrum', octave: 'flow.c.octave', envelope_spectrum: 'flow.c.envSpec', overall: 'flow.c.overall',
+    time: 'flow.cv.time', specific: 'flow.cv.specific', rpm: 'flow.cv.rpm' }
+  return k[key] ? t(k[key]) : key
 }
 
 /** A label the server sent (always English) in the language of the page. */
@@ -90,3 +104,26 @@ export function fileStyle(i: number) {
   const slot = i % FILE_COLORS.length
   return { color: FILE_COLORS[slot], dash: i >= FILE_COLORS.length ? 'dot' : PLOTLY_DASH[FILE_DASH[slot]], letter: letterOf(i) }
 }
+
+/** The name of a limit block in columns and legends: its analysis, the curve when one is chosen, and a number when an analysis has several. */
+export function limitName(t: T, res: FlowResult, l: LimitResult, all: LimitResult[]): string {
+  const job = res.jobs.find(j => j.id === l.jobId)
+  const same = all.filter(x => x.jobId === l.jobId)
+  const nth = same.length > 1 ? ` ${same.indexOf(l) + 1}` : ''
+  return `${job?.label ?? ''} · ${t('flow.block.limit')}${nth}${l.curveKey ? ` (${curveName(t, l.curveKey)})` : ''}`
+}
+
+/** The label of a statistics set: the batch mean, or the mean of a group. */
+export const setName = (t: T, s: StatSet): string => (s.group ? t('flow.st.meanOf', { g: s.group }) : t('flow.st.meanAll'))
+
+/** The single values of a run and its limits (pass, margin, worst point) as one list of columns with their values per file. */
+export function tableColumns(t: T, res: FlowResult, batch: FlowBatch) {
+  const base = flowColumns(res, (k, l) => scalarText(t, k, l))
+  const lim = limitColumns(res, batch, l => limitName(t, res, l, batch.limits), { pass: t('flow.lim.pass'), margin: t('flow.lim.margin'), worst: t('flow.lim.worst') })
+  const values: Record<string, Record<string, number | null>> = {}
+  for (const f of res.files) values[f.audio_id] = { ...(base.values[f.audio_id] ?? {}), ...(lim.values[f.audio_id] ?? {}) }
+  return { columns: [...base.columns, ...lim.columns] as (FlowColumn & { pass?: boolean })[], values }
+}
+
+/** A pass column's cell: ✓ / ✗ / —. */
+export const passText = (t: T, v: number | null | undefined): string => (v == null ? '—' : v ? `✓ ${t('flow.lim.ok')}` : `✗ ${t('flow.lim.fail')}`)

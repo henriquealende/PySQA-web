@@ -59,7 +59,7 @@ export interface ProjectJson {
   files: ProjectFile[]
   results: ProjectResult[]
   /** `flow`: the Batch processing flow (#176) and, with results, its last run. Absent in files before 0.7. */
-  batch: { result: BatchResult | null; jury: unknown | null; flow?: BatchFlow | null; flowResult?: FlowResult | null }
+  batch: { result: BatchResult | null; jury: unknown | null; flow?: BatchFlow | null; flowResult?: FlowResult | null; flowGroups?: Record<string, string> }
 }
 
 export type ProjectErrorCode = 'notZip' | 'notPysqa' | 'newer' | 'damaged'
@@ -218,6 +218,9 @@ export function parseProject(text: string, current: { spectrogram: SpectrogramPa
   let flow: BatchFlow | null = null
   if (b.flow != null) { try { flow = parseFlow(b.flow) } catch { flow = null } }
   const flowResult = b.flowResult != null ? parseFlowResult(b.flowResult, known) : null
+  // the groups chosen by hand in the flow's results (#188): known files only, short text
+  const flowGroups: Record<string, string> = {}
+  if (isObj(b.flowGroups)) for (const [id, g] of Object.entries(b.flowGroups)) if (known.has(id) && typeof g === 'string') flowGroups[id] = g.slice(0, 40)
 
   const analysis = (id: unknown): id is string => typeof id === 'string' && files.some((f) => f.audioId === id && !f.deleted && f.role !== 'calibrator')
   const selected = analysis(raw.selected) ? raw.selected : null
@@ -229,7 +232,7 @@ export function parseProject(text: string, current: { spectrogram: SpectrogramPa
     app_version: typeof raw.app_version === 'string' ? raw.app_version.slice(0, 32) : '',
     name: typeof raw.name === 'string' ? raw.name.slice(0, 120) : '',
     config, selected, compare, files, results,
-    batch: { result: br && br.rows.length ? br : null, jury, flow, flowResult },
+    batch: { result: br && br.rows.length ? br : null, jury, flow, flowResult, flowGroups },
   }
 }
 
