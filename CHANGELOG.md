@@ -15,6 +15,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   also group its time curve by RPM steps (*Also × RPM*, tachometer or sound; energy mean for dB) with the RPM of the maximum; metric
   cells that do not fit the server are found before running and can be computed on the first stretch that fits, and the limit message
   of the flow points to a Trim block instead of the Section bar.
+- **Batch flow, NVH review wave 3** (#188, #189): two blocks that work on the whole batch, after an analysis in a branch and computed
+  in the browser (changing them needs no new run): *Batch statistics* (mean, energy for dB levels, ± standard deviation and min/max
+  envelope, per group) and *Limit / target* (pass/fail per file against a CSV mask, the batch or a group mean ± tolerance, or a golden
+  unit ± tolerance, with margin and worst point as Batch columns, in Excel and in the report). Files are grouped by parts of their names,
+  corrected by hand in a Group column (saved in the project); Δ can be taken against the batch or a group mean.
 
 ### Fixed
 - **Batch flow, NVH review wave 1** (#180, #181, #182, #185, #190, part of #193): a spectrum, order cut or 1/3 octave after a

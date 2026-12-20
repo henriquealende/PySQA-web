@@ -19,8 +19,9 @@ import { useStore } from '../store/useStore'
 import { BATCH_METRICS } from '../pages/Batch/config'
 import type { MetricKey } from '../types'
 import { useBatchFlow } from '../store/useBatchFlow'
-import { fileCalibrated, flowCharts, flowColumns, flowMaps, type FlowResult } from '../utils/batchFlow'
-import { chartTitle, fileStyle, scalarText, serverText } from '../pages/Batch/flow/labels'
+import { fileCalibrated, flowCharts, flowMaps, type FlowResult } from '../utils/batchFlow'
+import { chartTitle, fileStyle, limitName, passText, scalarText, serverText, setName, tableColumns } from '../pages/Batch/flow/labels'
+import { flowBatch } from '../utils/flowBatch'
 import { flowMeta } from '../pages/Batch/flow/exportFlow'
 import { metricChannel } from '../utils/channelState'
 import pdfFontUrl from '../assets/fonts/DejaVuSans-subset.ttf?url'
@@ -273,7 +274,10 @@ export async function flowReportBlocks(res: FlowResult, charts: boolean): Promis
   const tr = (k: string, v?: Record<string, string | number>) => t(k, v)
   const blocks: ReportBlock[] = [{ kind: 'heading', text: t('flow.tab.flow') },
     { kind: 'kv', title: t('flow.x.chain'), rows: res.jobs.map((j) => [j.label, j.steps.join(' → ') || '—'] as [string, string]) }]
-  const cols = flowColumns(res, (k, l) => scalarText(tr, k, l))
+  const fb = useBatchFlow.getState()
+  const batch = flowBatch(res, fb.flow, fb.groupEdits)               // the batch blocks and groups as the screen shows them (#188, #189)
+  const cols = tableColumns(tr, res, batch)
+  const hasGroups = Object.values(batch.groups).some(Boolean)
   const anyCal = res.files.some((f) => fileCalibrated(res, f.audio_id))
   const uncal = (id: string) => anyCal && !fileCalibrated(res, id)
   if (cols.columns.length) {
@@ -281,9 +285,16 @@ export async function flowReportBlocks(res: FlowResult, charts: boolean): Promis
     for (let i = 0; i < cols.columns.length; i += MAX_TABLE_COLS - 1) {
       const part = cols.columns.slice(i, i + MAX_TABLE_COLS - 1)
       blocks.push({ kind: 'table', title: i === 0 ? t('flow.values') : undefined, head: [t('flow.x.file'), ...part.map((c) => `${c.label}${c.unit ? ` (${c.unit})` : ''}`)],
-        rows: res.files.slice(0, MAX_TABLE_ROWS).map((f, fi) => [`${fileStyle(fi).letter} · ${f.name}${uncal(f.audio_id) ? ` (${t('flow.uncalShort')})` : ''}`, ...part.map((c) => cols.values[f.audio_id]?.[c.key] ?? null)]),
-        numeric: [false, ...part.map(() => true)] })
+        rows: res.files.slice(0, MAX_TABLE_ROWS).map((f, fi) => [`${fileStyle(fi).letter} · ${f.name}${uncal(f.audio_id) ? ` (${t('flow.uncalShort')})` : ''}${hasGroups && batch.groups[f.audio_id] ? ` [${batch.groups[f.audio_id]}]` : ''}`,
+          ...part.map((c) => { const v = cols.values[f.audio_id]?.[c.key] ?? null; return c.pass ? passText(tr, v) : v })]),
+        numeric: [false, ...part.map((c) => !c.pass)] })
     }
+  }
+  for (const l of batch.limits) {
+    const fail = l.files.filter((f) => f.pass === false).length
+    blocks.push({ kind: 'kv', title: limitName(tr, res, l, batch.limits), rows: l.problem
+      ? [[t('flow.lim.title'), t('flow.lim.problem.' + l.problem)]]
+      : [[t('flow.lim.ok'), String(l.files.filter((f) => f.pass === true).length)], [t('flow.lim.fail'), String(fail)]] })
   }
   if (charts) {
     const Plotly = (await import('plotly.js-cartesian-dist-min')).default as any
@@ -295,7 +306,14 @@ export async function flowReportBlocks(res: FlowResult, charts: boolean): Promis
         const mark = ch.series.some((o) => o.calibrated) && !s.calibrated ? ` (${t('flow.uncalShort')})` : ''
         return { x: s.x, y: s.y, name: `${st.letter} · ${s.name}${mark}`, type: 'scatter', mode: ch.kind === 'stem' ? 'markers' : 'lines',
           line: { color: st.color, dash: st.dash, width: 1.5, shape: ch.kind === 'bands' ? 'hvh' : 'linear' }, marker: { color: st.color, size: 5 }, connectgaps: ch.kind === 'line' }
-      })
+      }) as any[]
+      const sets = batch.stats[ch.id]?.sets ?? []
+      if (sets.length || batch.limits.some((l) => l.chartId === ch.id)) {
+        const fig = await import('../pages/Batch/flow/statFigure')
+        const gi = (g: string) => Math.max(0, batch.groupNames.indexOf(g))
+        data.push(...fig.statTraces(sets, String(batch.stats[ch.id]?.block.params.band ?? 'std'), (s) => (s.group ? fig.groupColor(gi(s.group)) : fig.BATCH_COLOR), (s) => setName(tr, s), ch.kind === 'bands', ch.unit))
+        for (const l of batch.limits.filter((x) => x.chartId === ch.id)) data.push(...fig.limitTraces(l, limitName(tr, res, l, batch.limits), ch.kind === 'bands', ch.unit))
+      }
       const title = chartTitle(tr, res, ch)
       const layout = { width: CHART_WIDTH, height, autosize: false, margin: { l: 60, r: 16, t: 36, b: 70 }, title: { text: title },
         showlegend: true, legend: { orientation: 'h', y: -0.22 },

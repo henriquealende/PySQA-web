@@ -20,6 +20,9 @@ interface FlowState {
   result: FlowResult | null
   view: BatchView
   toTable: boolean                       // the single values of the flow become columns of the Batch table
+  groupEdits: Record<string, string>     // groups chosen by hand per file (#188; '' = no group), over the rule of the flow; saved in the project
+  setGroupEdit: (audioId: string, group: string | null) => void
+  setGroupEdits: (g: Record<string, string>) => void
   setFlow: (f: BatchFlow) => void
   setResult: (r: FlowResult | null) => void
   setView: (v: BatchView) => void
@@ -31,6 +34,13 @@ export const useBatchFlow = create<FlowState>((set) => ({
   result: null,
   view: 'table',
   toTable: true,
+  groupEdits: {},
+  setGroupEdit: (audioId, group) => set(s => {
+    const g = { ...s.groupEdits }
+    if (group == null) delete g[audioId]; else g[audioId] = group.slice(0, 40)
+    return { groupEdits: g }
+  }),
+  setGroupEdits: (groupEdits) => set({ groupEdits }),
   setFlow: (flow) => {
     try { localStorage.setItem(KEY, JSON.stringify({ format: 'pysqa-batch-flow', version: 1, flow })) } catch { /* full or blocked */ }
     set({ flow })

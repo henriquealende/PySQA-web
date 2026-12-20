@@ -8,7 +8,7 @@ import { toast } from '../../../store/useToast'
 import { useLimits } from '../../../api/limitsApi'
 import { messageOf } from '../../../api/errors'
 import { estimateSeconds } from '../../../utils/fits'
-import { defaultFlow, flowJobs, flowWarnings, jobSeconds, parseFlow, serializeFlow, validateFlow } from '../../../utils/batchFlow'
+import { defaultFlow, flowJobs, flowWarnings, jobSeconds, parseFlow, runSignature, serializeFlow, validateFlow } from '../../../utils/batchFlow'
 import InfoTip from '../../../components/ui/InfoTip'
 import type { AudioFile, Section } from '../../../types'
 import FlowEditor from './FlowEditor'
@@ -58,7 +58,7 @@ export default function FlowPanel({ files, sectionOf }: { files: AudioFile[]; se
     }
     return s
   }, [files, jobs, limits, precision, sectionOf])
-  const stale = !!result && JSON.stringify(result.flow) !== JSON.stringify(flow)
+  const stale = !!result && runSignature(result.flow) !== runSignature(flow)     // batch blocks and groups need no new run
   // long files (#183): metric cells this server would refuse, and the option to compute them on the first stretch that fits
   const [shorten, setShorten] = useState(true)
   const misfits = useMemo(() => flowMisfits(limits, files, jobs, id => { const f = files.find(x => x.audio_id === id); return f ? sectionOf(f) : null }, precision),

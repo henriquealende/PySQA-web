@@ -14,7 +14,9 @@ export const MAX_BRANCH_BLOCKS = 16
 
 export type FlowStepType = 'weighting' | 'filter' | 'window' | 'trim' | 'gain' | 'vk'
 export type FlowAnalysisType = 'spectrum' | 'octave' | 'envelope' | 'orders' | 'metric'
-export type FlowBlockType = FlowStepType | FlowAnalysisType
+/** Blocks that work on the whole batch (#188, #189): after an analysis in a branch, computed in the browser once every file answered. */
+export type FlowBatchType = 'stats' | 'limit'
+export type FlowBlockType = FlowStepType | FlowAnalysisType | FlowBatchType
 export type FlowParams = Record<string, string | number | boolean>
 
 export interface FlowBlock { id: string; type: FlowBlockType; params: FlowParams }
@@ -23,13 +25,15 @@ export interface BatchFlow {
   tacho: number | null                    // the tachometer channel of the files (from 0), for the order map
   trunk: FlowBlock[]                      // processing blocks only
   branches: FlowBranch[]
+  groups?: string                         // groups by name (#188): parts of file names separated by commas ("base, var")
 }
 
-export type FlowGroup = 'condition' | 'dsp' | 'orders' | 'analysis' | 'metric'
+export type FlowGroup = 'condition' | 'dsp' | 'orders' | 'analysis' | 'metric' | 'batch'
 
 /** A field of a block's settings. `options`: a choice; otherwise a number (min/max) or free text. */
-export interface FlowField { key: string; kind: 'number' | 'select' | 'text' | 'metric' | 'bool'; min?: number; max?: number; step?: number; unit?: string; options?: string[] }
-export interface FlowBlockDef { type: FlowBlockType; group: FlowGroup; analysis: boolean; defaults: FlowParams; fields: FlowField[]; icon: string }
+export interface FlowField { key: string; kind: 'number' | 'select' | 'text' | 'metric' | 'bool' | 'mask' | 'curve'; min?: number; max?: number; step?: number; unit?: string; options?: string[] }
+export interface FlowBlockDef { type: FlowBlockType; group: FlowGroup; analysis: boolean; batch?: boolean; defaults: FlowParams; fields: FlowField[]; icon: string }
+export const MAX_MASK_CHARS = 20000
 
 export const FLOW_METRICS = [
   'loudness_zwk', 'loudness_ecma', 'sharpness_din', 'sharpness_aures', 'sharpness_bismarck', 'sharpness_fastl',
@@ -76,10 +80,22 @@ export const FLOW_BLOCKS: FlowBlockDef[] = [
       { key: 'ppr', kind: 'number', min: 1, max: 10000, step: 1 }, { key: 'ref_order', kind: 'number', min: 0.01, max: 200, step: 0.5 },
       { key: 'rpm_min', kind: 'number', min: 1, max: 200000, step: 50, unit: 'rpm' }, { key: 'rpm_max', kind: 'number', min: 1, max: 200000, step: 50, unit: 'rpm' },
       { key: 'rpm_step', kind: 'number', min: 0, max: 5000, step: 10, unit: 'rpm' }] },
+  { type: 'stats', group: 'batch', analysis: false, batch: true, icon: 'μ', defaults: { mean: 'auto', band: 'std', by_group: true, hide_files: false },
+    fields: [{ key: 'mean', kind: 'select', options: ['auto', 'energy', 'arith'] }, { key: 'band', kind: 'select', options: ['std', 'minmax', 'both', 'none'] },
+      { key: 'by_group', kind: 'bool' }, { key: 'hide_files', kind: 'bool' }] },
+  { type: 'limit', group: 'batch', analysis: false, batch: true, icon: '⊤',
+    defaults: { on_curve: '', limit_mode: 'mask', mask: '', golden: '', ref_group: '', tol_up: 3, two_sided: false, tol_down: 3, x_min: 0, x_max: 0 },
+    fields: [{ key: 'on_curve', kind: 'curve' }, { key: 'limit_mode', kind: 'select', options: ['mask', 'mean', 'golden'] }, { key: 'mask', kind: 'mask' },
+      { key: 'golden', kind: 'text' }, { key: 'ref_group', kind: 'text' }, { key: 'tol_up', kind: 'number', min: 0, max: 200, step: 0.5 },
+      { key: 'two_sided', kind: 'bool' }, { key: 'tol_down', kind: 'number', min: 0, max: 200, step: 0.5 },
+      { key: 'x_min', kind: 'number', min: 0, max: 1e6, step: 1 }, { key: 'x_max', kind: 'number', min: 0, max: 1e6, step: 1 }] },
 ]
 
 export const blockDef = (type: string): FlowBlockDef | undefined => FLOW_BLOCKS.find(b => b.type === type)
 export const isAnalysis = (b: FlowBlock): boolean => !!blockDef(b.type)?.analysis
+export const isBatchBlock = (b: Pick<FlowBlock, 'type'>): boolean => !!blockDef(b.type)?.batch
+/** Analyses and batch blocks only go in a branch, never in the common trunk. */
+export const branchOnly = (type: string): boolean => { const d = blockDef(type); return !!(d?.analysis || d?.batch) }
 
 let seq = 0
 /** A new id: unique in this tab, short, safe in a JSON key. */
@@ -118,6 +134,7 @@ export function flowJobs(flow: BatchFlow): FlowJob[] {
   flow.branches.forEach((br, bi) => {
     const local: FlowBlock[] = []
     for (const b of br.blocks) {
+      if (isBatchBlock(b)) continue                      // computed in the browser on the answers (flowBatch.ts)
       if (isAnalysis(b)) out.push({ id: b.id, branchId: br.id, branchIndex: bi, analysis: b, steps: [...flow.trunk.filter(x => !isAnalysis(x)), ...local] })
       else local.push(b)
     }
@@ -183,7 +200,50 @@ export function validateFlow(flow: BatchFlow): { key: string; vars?: Record<stri
         errs.push({ key: 'flow.err.band' })
     }
   }
+  for (const br of flow.branches) for (const b of br.blocks) {
+    if (!isBatchBlock(b)) continue
+    if (!batchTarget(flow, b.id)) errs.push({ key: 'flow.err.batchNoAnalysis' })
+    if (b.type === 'limit' && b.params.limit_mode === 'mask' && !parseMaskPoints(String(b.params.mask ?? '')).length) errs.push({ key: 'flow.err.noMask' })
+    if (b.type === 'limit' && b.params.limit_mode === 'golden' && !String(b.params.golden ?? '').trim()) errs.push({ key: 'flow.err.noGolden' })
+  }
   return errs.filter((e, i) => errs.findIndex(x => x.key === e.key) === i)
+}
+
+/** The analysis a batch block works on: the nearest analysis above it in its branch (null: none). */
+export function batchTarget(flow: BatchFlow, id: string): FlowBlock | null {
+  for (const br of flow.branches) {
+    const k = br.blocks.findIndex(b => b.id === id)
+    if (k < 0) continue
+    for (let i = k - 1; i >= 0; i--) if (isAnalysis(br.blocks[i])) return br.blocks[i]
+    return null
+  }
+  return null
+}
+
+/** What the server computes: the flow without its batch blocks and groups. A result stays current while only those change,
+ *  since they are recomputed in the browser from the answers. */
+export function runSignature(flow: BatchFlow): string {
+  return JSON.stringify({ tacho: flow.tacho, trunk: flow.trunk, branches: flow.branches.map(b => ({ ...b, blocks: b.blocks.filter(x => !isBatchBlock(x)) })) })
+}
+
+/** The points of a limit mask (#189): one line per point, `x; upper; lower` (lower optional, empty or "-" = none). Separators ";" or
+ *  tab (a decimal comma is then read as a point), otherwise "," or spaces. Lines whose x is not a number (headers, "#") are skipped. */
+export interface MaskPoint { x: number; up: number | null; lo: number | null }
+export function parseMaskPoints(text: string): MaskPoint[] {
+  const out: MaskPoint[] = []
+  for (const raw of text.slice(0, MAX_MASK_CHARS).split(/\r?\n/)) {
+    const line = raw.trim()
+    if (!line || line.startsWith('#')) continue
+    const semi = /[;\t]/.test(line)
+    const parts = (semi ? line.split(/\s*[;\t]\s*/).map(s => s.replace(',', '.')) : line.split(/\s*,\s*|\s+/))
+    const num = (s: string | undefined) => { if (s == null || s.trim() === '' || s.trim() === '-') return null; const n = Number(s); return Number.isFinite(n) ? n : null }
+    const x = num(parts[0])
+    if (x == null) continue
+    const up = num(parts[1]), lo = num(parts[2])
+    if (up == null && lo == null) continue
+    out.push({ x, up, lo })
+  }
+  return out.sort((a, b) => a.x - b.x)
 }
 
 // ── Estimate ─────────────────────────────────────────────────────────────────
@@ -348,7 +408,7 @@ export function parseFlow(input: unknown): BatchFlow {
   const block = (b: any, trunk: boolean): FlowBlock => {
     const def = b && typeof b === 'object' ? blockDef(b.type) : undefined
     if (!def) throw new Error('flow.err.block')
-    if (trunk && def.analysis) throw new Error('flow.err.block')
+    if (trunk && (def.analysis || def.batch)) throw new Error('flow.err.block')
     let id = typeof b.id === 'string' && ID_RE.test(b.id) && !seen.has(b.id) ? b.id : newBlockId()
     while (seen.has(id)) id = newBlockId()
     seen.add(id)
@@ -364,7 +424,8 @@ export function parseFlow(input: unknown): BatchFlow {
       } else if (f.kind === 'metric') {
         if ((FLOW_METRICS as readonly string[]).includes(String(v))) params[f.key] = String(v)
       } else if (f.kind === 'bool') params[f.key] = !!v
-      else params[f.key] = String(v).slice(0, 200)
+      else if (f.kind === 'mask') params[f.key] = String(v).slice(0, MAX_MASK_CHARS)
+      else params[f.key] = String(v).slice(0, f.kind === 'curve' ? 80 : 200)
     }
     return { id, type: def.type, params }
   }
@@ -377,7 +438,8 @@ export function parseFlow(input: unknown): BatchFlow {
   })
   if (!branches.length) throw new Error('flow.err.format')
   const tacho = obj.tacho == null ? null : Math.max(0, Math.min(63, Math.floor(Number(obj.tacho)) || 0))
-  return { tacho, trunk, branches }
+  const groups = typeof obj.groups === 'string' ? obj.groups.slice(0, 200) : ''
+  return { tacho, trunk, branches, ...(groups ? { groups } : {}) }
 }
 
 // ── Editing (pure helpers the editor calls) ──────────────────────────────────
@@ -394,7 +456,7 @@ function withList(flow: BatchFlow, place: FlowPlace, list: FlowBlock[]): BatchFl
 }
 
 export function insertBlock(flow: BatchFlow, place: FlowPlace, index: number, block: FlowBlock): BatchFlow {
-  if (place.where === 'trunk' && blockDef(block.type)?.analysis) return flow     // analyses go in a branch
+  if (place.where === 'trunk' && branchOnly(block.type)) return flow     // analyses and batch blocks go in a branch
   const list = [...listAt(flow, place)]
   list.splice(Math.max(0, Math.min(index, list.length)), 0, block)
   return withList(flow, place, list)

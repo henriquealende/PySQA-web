@@ -1045,6 +1045,18 @@ export default function PostProcessingDocEn() {
             whole file. Running PySQA locally removes the limit.
           </P>
           <P>
+            <strong>Whole batch: statistics and limits.</strong> Two blocks work on every file at once and go in a branch after an analysis.
+            <K>Batch statistics</K> draws, point by point, the mean (energy for dB levels, arithmetic for other units), the ± one standard deviation
+            band (of the dB values) and the min/max envelope; with groups, one mean per group. <K>Limit / target</K> gives pass or fail per file
+            against a mask (lines <code>x; upper; lower</code>, pasted or read from a CSV; with semicolons a decimal comma is accepted), against the mean
+            of the batch or of a group ± a tolerance, or against a golden unit ± a tolerance; the margin is the smallest distance to the limit inside
+            the chosen x range (negative: exceeded) and the worst point says where. Pass, margin and worst point become columns of the Batch table,
+            the Excel file and the report. <K>Groups by name</K> (e.g. <code>base, var</code>) put each file in the first group whose text is in its
+            name; the Group column of the values corrects it by hand. These blocks and the groups are computed in the browser from the curves that
+            already arrived: changing them needs no new run. Files on another unit or calibration are left out of the statistics and are not checked
+            against a reference on another scale.
+          </P>
+          <P>
             <strong>Units and calibration.</strong> Each file keeps its own unit: a spectrum, an order cut or a 1/3 octave after a weighting block is in dB(A) or
             dB(C) (dBFS(A) for an uncalibrated file), and an uncalibrated file is marked <K>uncal.</K> in the legend, the table, the Excel file (column
             <K> Calibrated</K>) and the report. The Δ is drawn only between files on one scale: an uncalibrated file has no Δ against a calibrated one. The

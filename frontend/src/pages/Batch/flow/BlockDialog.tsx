@@ -1,8 +1,29 @@
 import { ArrowDown, ArrowUp, Trash2, X } from 'lucide-react'
 import { useDialog } from '../../../hooks/useDialog'
 import { useT } from '../../../i18n'
-import { blockDef, chainTo, FLOW_BLOCKS, FLOW_METRICS, isAnalysis, type BatchFlow, type FlowBlock, type FlowBlockType, type FlowParams } from '../../../utils/batchFlow'
-import { blockName, GROUP_COLOR, metricName } from './labels'
+import { batchTarget, blockDef, branchOnly, chainTo, FLOW_BLOCKS, FLOW_METRICS, isAnalysis, MAX_MASK_CHARS, parseMaskPoints, type BatchFlow, type FlowBlock, type FlowBlockType, type FlowParams } from '../../../utils/batchFlow'
+import { curveOptions } from '../../../utils/flowBatch'
+import { blockName, curveName, GROUP_COLOR, metricName } from './labels'
+
+/** The points of a limit mask: a text box, a CSV file to read into it, and how many points were understood. */
+function MaskField({ id, value, onChange }: { id: string; value: string; onChange: (v: string) => void }) {
+  const t = useT()
+  const n = parseMaskPoints(value).length
+  const read = async (f: File | undefined) => { if (f) onChange((await f.text()).slice(0, MAX_MASK_CHARS)) }
+  return (
+    <span className="flex flex-col gap-1">
+      <textarea id={id} value={value} onChange={e => onChange(e.target.value.slice(0, MAX_MASK_CHARS))} rows={5} spellCheck={false} data-testid="flow-mask"
+        placeholder={t('flow.mask.placeholder')} className="bg-panel border border-border rounded-lg px-2 py-1.5 text-xs text-fg font-mono" />
+      <span className="flex items-center gap-2">
+        <label className="btn btn-secondary cursor-pointer">
+          {t('flow.mask.import')}
+          <input type="file" accept=".csv,.txt,text/csv,text/plain" className="hidden" data-testid="flow-mask-file" onChange={e => { read(e.target.files?.[0]); e.target.value = '' }} />
+        </label>
+        <span className={n ? 'text-muted' : 'text-amber-400'}>{t(n === 1 ? 'flow.mask.pointsOne' : 'flow.mask.points', { n })}</span>
+      </span>
+    </span>
+  )
+}
 
 /** A bottom sheet on a phone, a centred window from sm up. */
 function Sheet({ title, onClose, children, testId }: { title: string; onClose: () => void; children: React.ReactNode; testId?: string }) {
@@ -33,6 +54,14 @@ export function BlockFields({ flow, block, onChange }: { flow: BatchFlow; block:
     if (block.type === 'window' && f.key === 'fade_ms') return block.params.kind === 'tukey'
     if (block.type === 'orders' && ['ref_order', 'rpm_min', 'rpm_max'].includes(f.key)) return block.params.rpm_source === 'sound'
     if (block.type === 'orders' && f.key === 'ppr') return block.params.rpm_source !== 'sound'
+    if (block.type === 'limit') {
+      const mode = block.params.limit_mode
+      if (f.key === 'mask') return mode === 'mask'
+      if (f.key === 'golden') return mode === 'golden'
+      if (f.key === 'ref_group') return mode === 'mean'
+      if (f.key === 'tol_up' || f.key === 'two_sided') return mode !== 'mask'
+      if (f.key === 'tol_down') return mode !== 'mask' && !!block.params.two_sided
+    }
     if (block.type === 'metric' && f.key !== 'key' && f.key !== 'x_rpm') {
       if (!block.params.x_rpm) return false
       if (['ref_order', 'rpm_min', 'rpm_max'].includes(f.key)) return block.params.rpm_source === 'sound' || f.key !== 'ref_order'
@@ -40,9 +69,15 @@ export function BlockFields({ flow, block, onChange }: { flow: BatchFlow; block:
     }
     return true
   })
+  const target = def.batch ? batchTarget(flow, block.id) : null
   return (
     <>
       <p className="text-xs text-muted mb-3">{t('flow.desc.' + block.type)}</p>
+      {def.batch && (
+        <p className={`text-xs mb-3 ${target ? 'text-fg-soft' : 'text-amber-400'}`} data-testid="flow-batch-target">
+          {target ? t('flow.batchOn', { name: blockName(t, target) }) : t('flow.err.batchNoAnalysis')}
+        </p>
+      )}
       <div className="flex flex-col gap-3">
         {shown.map(f => {
           const id = `flow-f-${block.id}-${f.key}`
@@ -58,6 +93,13 @@ export function BlockFields({ flow, block, onChange }: { flow: BatchFlow; block:
               ) : f.kind === 'bool' ? (
                 <input id={id} type="checkbox" checked={!!v} onChange={e => onChange({ [f.key]: e.target.checked })} data-testid={`flow-bool-${f.key}`}
                   className="w-4 h-4 accent-teal" />
+              ) : f.kind === 'mask' ? (
+                <MaskField id={id} value={String(v ?? '')} onChange={s => onChange({ [f.key]: s })} />
+              ) : f.kind === 'curve' ? (
+                <select id={id} value={String(v ?? '')} onChange={e => onChange({ [f.key]: e.target.value })} data-testid="flow-curve-select"
+                  className="bg-panel border border-border rounded-lg px-2 py-2 text-sm text-fg">
+                  {['', ...curveOptions(target)].map(o => <option key={o} value={o}>{curveName(t, o)}</option>)}
+                </select>
               ) : f.kind === 'metric' ? (
                 <select id={id} value={String(v)} onChange={e => onChange({ [f.key]: e.target.value })}
                   className="bg-panel border border-border rounded-lg px-2 py-2 text-sm text-fg" data-testid="flow-metric-select">
@@ -103,7 +145,7 @@ export function BlockDialog({ flow, block, onChange, onMove, onRemove, onClose }
 /** The blocks that can be inserted at a place (analyses only in a branch). */
 export function PaletteDialog({ inTrunk, where, onPick, onClose }: { inTrunk: boolean; where: string; onPick: (type: FlowBlockType) => void; onClose: () => void }) {
   const t = useT()
-  const groups = ['condition', 'dsp', 'orders', 'analysis', 'metric'] as const
+  const groups = ['condition', 'dsp', 'orders', 'analysis', 'metric', 'batch'] as const
   return (
     <Sheet title={t('flow.palette')} onClose={onClose} testId="flow-palette">
       <p className="text-xs text-muted mb-3">{where}</p>
@@ -114,7 +156,7 @@ export function PaletteDialog({ inTrunk, where, onPick, onClose }: { inTrunk: bo
             <p className="eyebrow mb-1.5">{t('flow.group.' + g)}</p>
             <div className="flex flex-col gap-1.5">
               {items.map(b => {
-                const off = inTrunk && b.analysis
+                const off = inTrunk && branchOnly(b.type)
                 return (
                   <button key={b.type} type="button" disabled={off} onClick={() => onPick(b.type)} data-testid={`flow-pick-${b.type}`}
                     className="flex items-center gap-2.5 text-left rounded-lg border border-border bg-panel px-3 py-2 text-sm text-fg hover:border-teal disabled:opacity-40 disabled:hover:border-border">

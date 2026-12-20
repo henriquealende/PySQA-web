@@ -82,7 +82,7 @@ export async function saveProject(opts: SaveOptions): Promise<SaveSummary> {
     app: cfg.app, kind: PROJECT_KIND, format: PROJECT_FORMAT, saved_at: new Date().toISOString(), app_version: v?.version ?? '',
     name: opts.name, config: cfg, selected: s.selectedId, compare: s.compareIds, files, results,
     batch: { result: opts.includeResults ? s.batchResult : null, jury: s.batchJury, flow: useBatchFlow.getState().flow,
-      flowResult: opts.includeResults ? useBatchFlow.getState().result : null },
+      flowResult: opts.includeResults ? useBatchFlow.getState().result : null, flowGroups: useBatchFlow.getState().groupEdits },
   }
   const parts = zipParts([{ name: PROJECT_JSON, data: new TextEncoder().encode(JSON.stringify(json)) }, ...entries])
   const blob = new Blob(parts as BlobPart[], { type: 'application/zip' })
@@ -174,6 +174,7 @@ export async function openProject(read: { project: ProjectJson; entries: Map<str
   if (p.batch.jury) s3.setBatchJury(p.batch.jury as BatchJury)
   const bf = useBatchFlow.getState()
   if (p.batch.flow) bf.setFlow(p.batch.flow)
+  bf.setGroupEdits(p.batch.flowGroups ?? {})
   const fr = p.batch.flowResult
   const frFiles = fr ? fr.files.filter((f) => present.has(f.audio_id)) : []
   bf.setResult(fr && frFiles.length ? { ...fr, files: frFiles } : null)

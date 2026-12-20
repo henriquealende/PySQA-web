@@ -5,8 +5,9 @@ import { defaultBatchStat, type BatchRow, type BatchStat } from '../../types'
 import { judgeRow, hasLimit, type Verdict } from '../../utils/batchLimits'
 import { computeModel, isModelKey, modelKey } from '../../utils/batchModels'
 import { useBatchFlow } from '../../store/useBatchFlow'
-import { flowColumns, isFlowColumn } from '../../utils/batchFlow'
-import { scalarText } from './flow/labels'
+import { isFlowColumn } from '../../utils/batchFlow'
+import { flowBatch } from '../../utils/flowBatch'
+import { tableColumns } from './flow/labels'
 import { JURY_KEY, isJuryKey, juryValue, type BatchJury } from './jury'
 import { ANNOYANCE_MODELS, ANNOYANCE_UNIT, BATCH_METRICS, computeDi, computeMore, computeSIL, computeZWK, isAnnoyanceColumn, isMetricColumn, pickStat } from './config'
 
@@ -28,7 +29,10 @@ export function useBatchTable() {
   // The single values of the processing flow (#175) as columns, when the flow ran and "Values in the table" is on
   const flowResult = useBatchFlow(s => s.result)
   const flowToTable = useBatchFlow(s => s.toTable)
-  const flow = useMemo(() => (flowResult && flowToTable ? flowColumns(flowResult, (k, l) => scalarText(t, k, l)) : null), [flowResult, flowToTable, t])
+  const edFlow = useBatchFlow(s => s.flow)
+  const groupEdits = useBatchFlow(s => s.groupEdits)
+  // with the limits of the flow's batch blocks (#189): pass (1 / 0), margin and worst point per file
+  const flow = useMemo(() => (flowResult && flowToTable ? tableColumns(t, flowResult, flowBatch(flowResult, edFlow, groupEdits)) : null), [flowResult, flowToTable, edFlow, groupEdits, t])
 
   const statOf = (k: string): BatchStat => batchStats[k] ?? defaultBatchStat(k)
 

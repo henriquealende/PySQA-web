@@ -8,7 +8,11 @@ import InfoTip from '../../../components/ui/InfoTip'
 import { BASE_LAYOUT, PLOT_CONFIG } from '../../../components/plot/common'
 import { useT } from '../../../i18n'
 import { useThemeColor } from '../../../hooks/useThemeColor'
-import { deltaSeries, fileCalibrated, flowCharts, flowColumns, sameScale, type FlowResult } from '../../../utils/batchFlow'
+import { deltaSeries, fileCalibrated, flowCharts, sameScale, type FlowResult } from '../../../utils/batchFlow'
+import { deltaToCurve, flowBatch } from '../../../utils/flowBatch'
+import { useBatchFlow } from '../../../store/useBatchFlow'
+import { groupColor, limitTraces, statTraces, BATCH_COLOR } from './statFigure'
+import FlowLimits from './FlowLimits'
 import Notice from '../../../components/Notice'
 import FlowMaps from './FlowMaps'
 import { flowChartCsv, flowMeta, flowSheets } from './exportFlow'
@@ -18,7 +22,7 @@ import { useStore } from '../../../store/useStore'
 import { toast } from '../../../store/useToast'
 import { useBusyWhile } from '../../../store/useBusy'
 import { metricChannel } from '../../../utils/channelState'
-import { chartTitle, fileStyle, scalarText, serverText } from './labels'
+import { chartTitle, fileStyle, limitName, passText, scalarText, serverText, setName, tableColumns } from './labels'
 
 export { fileStyle }
 
@@ -38,21 +42,35 @@ export default function FlowResults({ result, stale }: { result: FlowResult; sta
   const saveXlsx = async () => {
     setSaving(true)
     try {
-      const sheets = flowSheets(result, t, c => chartTitle(t, result, c), (k, l) => scalarText(t, k, l), s => serverText(t, s))
+      const sheets = flowSheets(result, t, c => chartTitle(t, result, c), (k, l) => scalarText(t, k, l), s => serverText(t, s), batch)
       await exportXlsx(useStore.getState().sessionId, result.files.map(f => f.audio_id), sheets, 'pysqa-fluxo.xlsx', flowMeta(result, t, metricChannel))
     } catch (e) { toast.error(messageOf(e)) } finally { setSaving(false) }
   }
   const chart = charts.find(c => c.id === pick) ?? charts[0]
   const index = useMemo(() => Object.fromEntries(result.files.map((f, i) => [f.audio_id, i])), [result])
-  const cols = useMemo(() => flowColumns(result, (k, l) => scalarText(t, k, l)), [result, t])
+  const edFlow = useBatchFlow(s => s.flow)
+  const setFlow = useBatchFlow(s => s.setFlow)
+  const groupEdits = useBatchFlow(s => s.groupEdits)
+  const setGroupEdit = useBatchFlow(s => s.setGroupEdit)
+  // the batch blocks and groups of the editor's flow: recomputed here, no new run (#188, #189)
+  const batch = useMemo(() => flowBatch(result, edFlow, groupEdits), [result, edFlow, groupEdits])
+  const cols = useMemo(() => tableColumns(t, result, batch), [result, batch, t])
+  const st = chart ? batch.stats[chart.id] : undefined
+  const sets = st?.sets ?? []
+  const grouped = sets.some(s => s.group)
+  const gIndex = (g: string) => Math.max(0, batch.groupNames.indexOf(g))
+  const limits = chart ? batch.limits.filter(l => l.chartId === chart.id) : []
+  const failing = new Set(limits.flatMap(l => l.files.filter(f => f.pass === false).map(f => f.audio_id)))
 
   const showDelta = !!chart && delta && chart.delta === 'diff'
+  const meanRef = showDelta && refId?.startsWith('mean:') ? sets.find(s => `mean:${s.group}` === refId) : undefined
   const ref = chart ? (chart.series.find(s => s.audio_id === refId) ?? chart.series[0]) : undefined
-  const series = chart ? (showDelta ? deltaSeries(chart, ref?.audio_id) : chart.series) : []
+  const series = chart ? (showDelta ? (meanRef ? deltaToCurve(chart, { x: meanRef.x, y: meanRef.mean, unit: meanRef.unit, calibrated: meanRef.calibrated }) : deltaSeries(chart, ref?.audio_id)) : chart.series) : []
   const uncal = useMemo(() => new Set(result.files.filter(f => !fileCalibrated(result, f.audio_id)).map(f => f.audio_id)), [result])
   const anyCal = uncal.size < result.files.length
   // files on another scale than the reference get no Δ (#180): another unit, or uncalibrated against calibrated
-  const offScale = showDelta && ref ? chart!.series.filter(s => !sameScale(s, ref)).map(s => fileStyle(index[s.audio_id]).letter) : []
+  const scaleRef = meanRef ?? ref
+  const offScale = showDelta && scaleRef ? chart!.series.filter(s => !sameScale(s, scaleRef)).map(s => fileStyle(index[s.audio_id]).letter) : []
   const serverWarnings = useMemo(() => {
     const out: string[] = []
     for (const j of result.jobs) for (const f of result.files) {
@@ -61,19 +79,28 @@ export default function FlowResults({ result, stale }: { result: FlowResult; sta
     }
     return out
   }, [result])
-  const data = series.filter(s => !hidden.has(s.audio_id)).map(s => {
-    const st = fileStyle(index[s.audio_id])
+  const hideFiles = !!st?.block.params.hide_files && !showDelta
+  const data: any[] = hideFiles ? [] : series.filter(s => !hidden.has(s.audio_id)).map(s => {
+    const fs = fileStyle(index[s.audio_id])
+    // with statistics by group, each file takes its group's colour, thinner, so the means stand out
+    const g = grouped ? batch.groups[s.audio_id] : ''
+    const color = grouped ? (g ? groupColor(gIndex(g)) : BATCH_COLOR) : fs.color
     const bars = chart!.kind === 'bands'
     return {
-      x: s.x, y: s.y, name: `${st.letter} · ${s.name}`, type: 'scatter',
+      x: s.x, y: s.y, name: `${fs.letter} · ${s.name}`, type: 'scatter', opacity: sets.length && !showDelta ? 0.55 : 1,
       mode: chart!.kind === 'stem' ? 'markers' : bars ? 'lines+markers' : 'lines',
-      line: { color: st.color, dash: st.dash, width: 1.6, shape: bars ? 'hvh' : 'linear' },
-      marker: { color: st.color, size: chart!.kind === 'stem' ? 7 : 4 },
+      line: { color, dash: grouped ? 'solid' : fs.dash, width: failing.has(s.audio_id) && !showDelta ? 2.4 : sets.length ? 1.1 : 1.6, shape: bars ? 'hvh' : 'linear' },
+      marker: { color, size: chart!.kind === 'stem' ? 7 : 4 },
       connectgaps: chart!.kind === 'line',          // an RPM step or a frame without data is a gap of the analysis, not of the sound
-      hovertemplate: `${st.letter}: %{y:.2f} ${showDelta && /^dB/.test(s.unit) ? 'dB' : s.unit}${uncal.has(s.audio_id) && anyCal ? ` (${t('flow.uncalShort')})` : ''}<extra></extra>`,
+      hovertemplate: `${fs.letter}: %{y:.2f} ${showDelta && /^dB/.test(s.unit) ? 'dB' : s.unit}${uncal.has(s.audio_id) && anyCal ? ` (${t('flow.uncalShort')})` : ''}<extra></extra>`,
     }
   })
-  const yUnit = chart ? (showDelta && ref ? (/^dB/.test(ref.unit) ? 'dB' : ref.unit) : chart.unit) : ''
+  if (chart && !showDelta) {
+    const unit = chart.unit
+    data.push(...statTraces(sets, String(st?.block.params.band ?? 'std'), s => (s.group ? groupColor(gIndex(s.group)) : BATCH_COLOR), s => setName(t, s), chart.kind === 'bands', unit))
+    for (const l of limits) data.push(...limitTraces(l, limitName(t, result, l, batch.limits), chart.kind === 'bands', unit))
+  }
+  const yUnit = chart ? (showDelta && scaleRef ? (/^dB/.test(scaleRef.unit) ? 'dB' : scaleRef.unit) : chart.unit) : ''
   const yTitle = chart ? `${showDelta ? 'Δ ' : ''}${serverText(t, chart.y_label)}${yUnit ? ` (${yUnit})` : ''}` : ''
   const layout = chart && {
     ...BASE_LAYOUT,
@@ -126,6 +153,15 @@ export default function FlowResults({ result, stale }: { result: FlowResult; sta
           </button>
         ))}
       </div>
+      <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted">
+        <label htmlFor="flow-groups" className="flex items-center gap-1.5">{t('flow.groups')}
+          <input id="flow-groups" value={edFlow.groups ?? ''} placeholder={t('flow.groupsPlaceholder')} data-testid="flow-groups"
+            onChange={e => setFlow({ ...edFlow, groups: e.target.value.slice(0, 200) })}
+            className="w-44 bg-panel border border-border rounded px-2 py-0.5 text-xs text-fg" />
+        </label>
+        <InfoTip label={t('flow.groups')}>{t('flow.groupsTip')}</InfoTip>
+        {batch.groupNames.length > 0 && <span data-testid="flow-group-names">{batch.groupNames.map(g => `${g} (${Object.values(batch.groups).filter(x => x === g).length})`).join(' · ')}</span>}
+      </div>
       <div className="flex flex-wrap gap-1.5">
         {result.files.map((f, i) => {
           const st = fileStyle(i)
@@ -135,6 +171,7 @@ export default function FlowResults({ result, stale }: { result: FlowResult; sta
               title={t('flow.showFile', { name: f.name })} aria-label={t('flow.showFile', { name: f.name })} aria-pressed={!off}
               className={clsx('flex items-center gap-1.5 rounded-full border border-border bg-panel px-2 py-0.5 text-[11px] text-fg-soft', off && 'opacity-40')}>
               <b className="text-muted">{st.letter}</b>
+              {failing.has(f.audio_id) && <span className="text-red-400" title={t('flow.lim.failTip')}>✗</span>}
               {anyCal && uncal.has(f.audio_id) && <span className="text-amber-400" title={t('flow.uncalTip')}>{t('flow.uncalShort')}</span>}
               <svg width="14" height="4" aria-hidden="true"><line x1="0" y1="2" x2="14" y2="2" stroke={tc(st.color)} strokeWidth="2.5" strokeDasharray={st.dash === 'dash' ? '4 2' : st.dash === 'dot' ? '1.5 2' : undefined} /></svg>
               <span className="max-w-[140px] truncate">{f.name}</span>
@@ -146,17 +183,23 @@ export default function FlowResults({ result, stale }: { result: FlowResult; sta
         <Card title={chartTitle(t, result, chart)} right={<>
           {chart.delta === 'diff' && (
             <button type="button" onClick={() => setDelta(d => !d)} aria-pressed={delta} title={t('flow.deltaTip')} data-testid="flow-delta"
-              className={clsx('rounded-full border px-2.5 py-0.5', delta ? 'border-teal text-fg' : 'border-border text-muted hover:text-fg')}>{showDelta && ref ? `Δ vs ${fileStyle(index[ref.audio_id]).letter}` : t('flow.delta')}</button>
+              className={clsx('rounded-full border px-2.5 py-0.5', delta ? 'border-teal text-fg' : 'border-border text-muted hover:text-fg')}>{showDelta && meanRef ? `Δ vs ${setName(t, meanRef)}` : showDelta && ref ? `Δ vs ${fileStyle(index[ref.audio_id]).letter}` : t('flow.delta')}</button>
           )}
           {showDelta && chart.series.length > 1 && (
-            <select value={ref?.audio_id ?? ''} onChange={e => setRefId(e.target.value)} data-testid="flow-delta-ref"
+            <select value={meanRef ? `mean:${meanRef.group}` : ref?.audio_id ?? ''} onChange={e => setRefId(e.target.value)} data-testid="flow-delta-ref"
               title={t('flow.deltaRefTip')} aria-label={t('flow.deltaRefTip')}
               className="bg-panel border border-border rounded px-1 py-0.5 text-[11px] text-fg max-w-[160px]">
+              {sets.map(s => <option key={`mean:${s.group}`} value={`mean:${s.group}`}>{t('flow.deltaRef', { file: setName(t, s) })}</option>)}
               {chart.series.map(s => <option key={s.audio_id} value={s.audio_id}>{t('flow.deltaRef', { file: `${fileStyle(index[s.audio_id]).letter} · ${s.name}` })}</option>)}
             </select>
           )}
           <button type="button" onClick={download} title={t('flow.csvTip')} aria-label={t('flow.csvTip')} className="text-muted hover:text-fg inline-flex items-center gap-1"><Download size={12} /> {t('flow.csv')}</button>
         </>}>
+          {sets.some(s => s.excluded.length) && (
+            <p className="px-3 pb-1 text-[11px] text-amber-400" data-testid="flow-stat-excluded">
+              {t('flow.st.excluded', { files: [...new Set(sets.flatMap(s => s.excluded))].map(id => fileStyle(index[id]).letter).join(', ') })}
+            </p>
+          )}
           {(chart.mixed || offScale.length > 0) && (
             <p className="px-3 pb-1 text-[11px] text-amber-400" data-testid="flow-mixed-scale">
               {offScale.length ? t('flow.deltaOffScale', { files: offScale.join(', ') }) : t('flow.mixedScale', { units: chart.unit })}
@@ -167,14 +210,16 @@ export default function FlowResults({ result, stale }: { result: FlowResult; sta
           </div>
         </Card>
       )}
+      <FlowLimits result={result} batch={batch} />
       <FlowMaps result={result} />
-      {cols.columns.length > 0 && (
+      {(cols.columns.length > 0 || batch.groupNames.length > 0 || !!edFlow.groups) && (
         <Card title={t('flow.values')}>
           <div className="overflow-x-auto px-3 pb-3">
             <table className="w-full text-xs" data-testid="flow-values">
               <thead>
                 <tr className="text-muted">
                   <th className="text-left font-normal py-1 pr-2" />
+                  <th className="text-left font-normal py-1 px-2">{t('flow.group')}</th>
                   {cols.columns.map(c => <th key={c.key} className="text-right font-normal py-1 px-2 whitespace-nowrap">{c.label}{c.unit ? ` (${c.unit})` : ''}</th>)}
                 </tr>
               </thead>
@@ -183,14 +228,24 @@ export default function FlowResults({ result, stale }: { result: FlowResult; sta
                   <tr key={f.audio_id} className="border-t border-border">
                     <td className="py-1 pr-2 whitespace-nowrap"><b style={{ color: tc(fileStyle(i).color) }}>{fileStyle(i).letter}</b> <span className="text-fg-soft">{f.name}</span>
                       {anyCal && uncal.has(f.audio_id) && <span className="ml-1 text-amber-400" title={t('flow.uncalTip')}>{t('flow.uncalShort')}</span>}</td>
+                    <td className="px-2">
+                      <input value={batch.groups[f.audio_id] ?? ''} list="flow-group-list" aria-label={t('flow.groupOf', { name: f.name })} title={t('flow.groupEditTip')}
+                        onChange={e => setGroupEdit(f.audio_id, e.target.value)} data-testid="flow-group-input"
+                        className="w-24 bg-panel border border-border rounded px-1.5 py-0.5 text-xs text-fg" />
+                      {Object.prototype.hasOwnProperty.call(groupEdits, f.audio_id) && (
+                        <button type="button" onClick={() => setGroupEdit(f.audio_id, null)} title={t('flow.groupReset')} aria-label={t('flow.groupReset')} className="ml-1 text-muted hover:text-fg">↺</button>
+                      )}
+                    </td>
                     {cols.columns.map(c => {
                       const v = cols.values[f.audio_id]?.[c.key]
+                      if (c.pass) return <td key={c.key} className={clsx('text-right px-2 whitespace-nowrap font-semibold', v == null ? 'text-muted' : v ? 'text-teal' : 'text-red-400')}>{passText(t, v)}</td>
                       return <td key={c.key} className="text-right tabular-nums px-2 text-fg">{v == null ? '—' : Math.abs(v) >= 100 ? v.toFixed(1) : v.toFixed(2)}</td>
                     })}
                   </tr>
                 ))}
               </tbody>
             </table>
+            <datalist id="flow-group-list">{batch.groupNames.map(g => <option key={g} value={g} />)}</datalist>
           </div>
         </Card>
       )}

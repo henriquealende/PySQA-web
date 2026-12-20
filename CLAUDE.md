@@ -262,6 +262,12 @@ Wave 2 (#183, #186, #187): `_analyse_orders` adds `maps` (`_map`: z[y][rpm], at 
 cell) and `info.cut_orders`; `flowMaps` (one colour range per job and map key), `FlowMaps.tsx` + `mapFigure.ts` (shared with the report);
 metric block `x_rpm` (+ rpm_source, ppr, ref_order, rpm_min/max, rpm_step) → `_metric_by_rpm` adds a curve `rpm` and `rpm_of_max`;
 `flowFit.ts` (`flowMisfits`, `fittedSection`, trims counted) and `sectionFor` in `useFlowRun`; `flow_limit_text` rewrites the limits' hint.
+**Batch blocks** (wave 3, #188, #189): block types `stats` and `limit` (group `batch`, `batch: true` in `FLOW_BLOCKS`) sit after an analysis
+in a branch (`batchTarget` = the nearest analysis above; `branchOnly`), are skipped by `flowJobs` and computed in the browser by
+`utils/flowBatch.ts` (pure: `fileGroups` from `flow.groups` + store `groupEdits` (project `batch.flowGroups`), `seriesStats` /
+`chartStats` on the chart's main scale, `deltaToCurve`, `evalLimit` (mask from `parseMaskPoints`, mean ± tol, golden ± tol), `limitColumns`
+= `flow:<block>:pass|margin|worst`); the editor's flow is used, so `runSignature` keeps a result current while only those change.
+Drawn by `flow/statFigure.ts` (screen and report), verdicts in `FlowLimits.tsx`, columns through `tableColumns` in `labels.ts`.
 **No weighting before a metric**: `flowWarnings` (advice, the flow still runs) flags a weighting block before any metric (they model the ear or
 weight themselves) or before a weighted 1/3 octave; the example flow (`defaultFlow`) never does it.
 
