@@ -15,6 +15,7 @@ import json
 import threading
 import time
 from collections import OrderedDict
+from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import numpy as np
@@ -28,7 +29,7 @@ from utils.series_stats import pick_statistic
 MAX_STEPS = 12
 MAX_CURVE_POINTS = 2000
 
-STEP_TYPES = ("weighting", "filter", "window", "trim", "gain")
+STEP_TYPES = ("weighting", "filter", "window", "trim", "gain", "vk")
 ANALYSIS_TYPES = ("spectrum", "octave", "orders", "metric", "envelope")
 METRIC_KEYS = ("loudness_zwk", "loudness_ecma", "sharpness_din", "sharpness_aures", "sharpness_bismarck", "sharpness_fastl",
                "roughness_dw", "roughness_ecma", "fluctuation_ecma", "tonality_ecma", "tonality_aures", "tonal_audibility",
@@ -136,7 +137,42 @@ def apply_step(x: np.ndarray, sr: int, step: Dict[str, Any], tacho: Optional[np.
     if kind == "gain":
         g = _num(p, "db", 0.0, -60.0, 60.0, ("Ganho", "Gain"))
         return x * 10 ** (g / 20), tacho, f"{g:+g} dB"
+    if kind == "vk":
+        y, d = _vold_kalman_step(x, sr, p, tacho)
+        return y, tacho, d
     raise FlowError(msg(f"Bloco desconhecido: {kind!r}.", f"Unknown block: {kind!r}."))
+
+
+def step_needs_tacho(step: Dict[str, Any]) -> bool:
+    """A Vold-Kalman block with the RPM from a tachometer needs that channel carried through the chain."""
+    return step.get("type") == "vk" and (step.get("params") or {}).get("rpm_source", "tacho") == "tacho"
+
+
+def _vold_kalman_step(x: np.ndarray, sr: int, p: Dict[str, Any], tacho: Optional[np.ndarray]) -> Tuple[np.ndarray, str]:
+    """Keep only the named orders of x, or take them out (#177): the extraction of Post-Processing (joint, Vold-Kalman 2nd
+    generation) on the processed channel, with the RPM from the tachometer carried with it or from the sound."""
+    from services.order_service import OrderError, vold_kalman_data
+    what = ("Vold-Kalman", "Vold-Kalman")
+    src = "tacho" if p.get("rpm_source", "tacho") == "tacho" else "sound"
+    if src == "tacho" and tacho is None:
+        raise FlowError(msg("Vold-Kalman: escolha o canal do tacômetro na fonte, ou tire a RPM do som.",
+                            "Vold-Kalman: choose the tachometer channel in the source, or take the RPM from the sound."))
+    mode = "remove" if p.get("mode") == "remove" else "extract"
+    q = {"channel": 0, "rpm_source": src, "tacho_channel": 1 if src == "tacho" else None, "mode": mode,
+         "ppr": int(_num(p, "ppr", 1, 1, 10000, what)), "ref_order": _num(p, "ref_order", 1.0, 0.01, 200, what),
+         "rpm_min": _num(p, "rpm_min", 500, 1, 200000, what), "rpm_max": _num(p, "rpm_max", 6000, 1, 200000, what),
+         "vk_orders": str(p.get("orders", "1"))[:200], "vk_bandwidth": _num(p, "bandwidth", 5.0, 0.1, 200, what),
+         "vk_poles": int(_num(p, "poles", 2, 1, 2, what)), "vk_joint": True}
+    data = x if src == "sound" else np.stack([x, tacho], axis=1)
+    e = AudioEntry(audio_id="flow-vk", name="flow", sample_rate=sr, channels=1 if data.ndim == 1 else 2,
+                   duration_s=len(x) / sr, data=data, raw_path=Path(""))
+    try:
+        new, tag = vold_kalman_data(e, q)
+    except OrderError as exc:
+        raise FlowError(str(exc)) from None
+    y = np.asarray(new if new.ndim == 1 else new[:, 0], dtype=np.float64)
+    orders = tag.strip("[]").split("_")[-1]
+    return y, (f"VK −{orders}" if mode == "remove" else f"VK {orders}")
 
 
 def _transient(entry: AudioEntry, x: np.ndarray, tacho: Optional[np.ndarray]) -> AudioEntry:
@@ -347,7 +383,7 @@ def run(entry: AudioEntry, steps: List[Dict[str, Any]], analysis: Dict[str, Any]
         raise FlowError(msg(f"Análise desconhecida: {kind!r}. Atualize a página.", f"Unknown analysis: {kind!r}. Reload the page."))
     p = analysis.get("params") or {}
     started = time.monotonic()
-    need_tacho = kind == "orders" and p.get("rpm_source", "tacho") == "tacho"
+    need_tacho = (kind == "orders" and p.get("rpm_source", "tacho") == "tacho") or any(step_needs_tacho(s) for s in steps)
     sec_dur = (svc._section(entry, t0, t1, as_float64=False).entry.duration_s)
     if kind == "metric":
         svc.check_metric_not_removed(str(p.get("key", "")))

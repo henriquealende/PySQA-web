@@ -12,7 +12,7 @@ export const MAX_FLOW_STEPS = 12          // processing blocks of one chain (bac
 export const MAX_FLOW_BRANCHES = 6
 export const MAX_BRANCH_BLOCKS = 16
 
-export type FlowStepType = 'weighting' | 'filter' | 'window' | 'trim' | 'gain'
+export type FlowStepType = 'weighting' | 'filter' | 'window' | 'trim' | 'gain' | 'vk'
 export type FlowAnalysisType = 'spectrum' | 'octave' | 'envelope' | 'orders' | 'metric'
 export type FlowBlockType = FlowStepType | FlowAnalysisType
 export type FlowParams = Record<string, string | number | boolean>
@@ -57,6 +57,13 @@ export const FLOW_BLOCKS: FlowBlockDef[] = [
       { key: 'rpm_max', kind: 'number', min: 1, max: 200000, step: 50, unit: 'rpm' }, { key: 'max_order', kind: 'number', min: 1, max: 200, step: 1 },
       { key: 'order_resolution', kind: 'select', options: ['1', '0.5', '0.25', '0.125', '0.0625'] },
       { key: 'rpm_step', kind: 'number', min: 0, max: 5000, step: 10, unit: 'rpm' }] },
+  { type: 'vk', group: 'orders', analysis: false, icon: '≋',
+    defaults: { mode: 'extract', orders: '1, 2', bandwidth: 5, poles: 2, rpm_source: 'tacho', ppr: 1, ref_order: 1, rpm_min: 500, rpm_max: 6000 },
+    fields: [{ key: 'mode', kind: 'select', options: ['extract', 'remove'] }, { key: 'orders', kind: 'text' },
+      { key: 'bandwidth', kind: 'number', min: 0.1, max: 200, step: 0.5, unit: 'Hz' }, { key: 'poles', kind: 'select', options: ['1', '2'] },
+      { key: 'rpm_source', kind: 'select', options: ['tacho', 'sound'] }, { key: 'ppr', kind: 'number', min: 1, max: 10000, step: 1 },
+      { key: 'ref_order', kind: 'number', min: 0.01, max: 200, step: 0.5 }, { key: 'rpm_min', kind: 'number', min: 1, max: 200000, step: 50, unit: 'rpm' },
+      { key: 'rpm_max', kind: 'number', min: 1, max: 200000, step: 50, unit: 'rpm' }] },
   { type: 'spectrum', group: 'analysis', analysis: true, icon: '▁▃', defaults: { df: 2, window: 'hann' },
     fields: [{ key: 'df', kind: 'number', min: 0.05, max: 1000, step: 0.5, unit: 'Hz' }, { key: 'window', kind: 'select', options: ['hann', 'hamming', 'blackman', 'flattop', 'rect'] }] },
   { type: 'octave', group: 'analysis', analysis: true, icon: '▥', defaults: { weighting: 'Z' },
@@ -116,11 +123,11 @@ export function jobRequest(job: FlowJob, opts: { channel: number; tacho: number 
   const toNum = (v: unknown) => (typeof v === 'string' && v.trim() !== '' && !Number.isNaN(Number(v)) ? Number(v) : v)
   const params = (b: FlowBlock): FlowParams => {
     const p: FlowParams = {}
-    for (const [k, v] of Object.entries(b.params)) p[k] = k === 'cuts' || k === 'key' || k === 'kind' || k === 'curve' || k === 'window' || k === 'weighting' || k === 'rpm_source' ? v : (toNum(v) as any)
+    for (const [k, v] of Object.entries(b.params)) p[k] = k === 'cuts' || k === 'key' || k === 'kind' || k === 'curve' || k === 'window' || k === 'weighting' || k === 'rpm_source' || k === 'mode' || k === 'orders' ? v : (toNum(v) as any)
     if (b.type === 'orders' && !Number(p.rpm_step)) delete p.rpm_step
     return p
   }
-  const usesTacho = job.analysis.type === 'orders' && (job.analysis.params.rpm_source ?? 'tacho') === 'tacho'
+  const usesTacho = needsTacho(job.analysis) || job.steps.some(needsTacho)
   return {
     steps: job.steps.map(s => ({ type: s.type, params: params(s) })),
     analysis: { type: job.analysis.type, params: params(job.analysis) },
@@ -131,6 +138,10 @@ export function jobRequest(job: FlowJob, opts: { channel: number; tacho: number 
   }
 }
 
+/** A block that reads the RPM from the tachometer channel: the order map or a Vold-Kalman block with rpm_source tacho. */
+export const needsTacho = (b: FlowBlock): boolean => (b.type === 'orders' || b.type === 'vk') && (b.params.rpm_source ?? 'tacho') === 'tacho'
+const hasNumber = (v: unknown) => String(v ?? '').split(/[,;]/).some(s => s.trim() && Number.isFinite(Number(s)))
+
 /** What would stop the flow from running, as text keys with values (`flow.err.*`). Empty: it can run. */
 export function validateFlow(flow: BatchFlow): { key: string; vars?: Record<string, string | number> }[] {
   const errs: { key: string; vars?: Record<string, string | number> }[] = []
@@ -138,9 +149,10 @@ export function validateFlow(flow: BatchFlow): { key: string; vars?: Record<stri
   if (!jobs.length) errs.push({ key: 'flow.err.noAnalysis' })
   for (const j of jobs) {
     if (j.steps.length > MAX_FLOW_STEPS) errs.push({ key: 'flow.err.tooManySteps', vars: { n: MAX_FLOW_STEPS } })
-    if (j.analysis.type === 'orders' && (j.analysis.params.rpm_source ?? 'tacho') === 'tacho' && flow.tacho == null) errs.push({ key: 'flow.err.noTacho' })
-    if (j.analysis.type === 'orders' && !String(j.analysis.params.cuts ?? '').split(/[,;]/).some(s => s.trim() && Number.isFinite(Number(s)))) errs.push({ key: 'flow.err.noCuts' })
+    if ((needsTacho(j.analysis) || j.steps.some(needsTacho)) && flow.tacho == null) errs.push({ key: 'flow.err.noTacho' })
+    if (j.analysis.type === 'orders' && !hasNumber(j.analysis.params.cuts)) errs.push({ key: 'flow.err.noCuts' })
     for (const s of j.steps) {
+      if (s.type === 'vk' && !hasNumber(s.params.orders)) errs.push({ key: 'flow.err.noVkOrders' })
       if (s.type === 'filter' && (s.params.kind === 'bandpass' || s.params.kind === 'bandstop') && Number(s.params.f2) <= Number(s.params.f1))
         errs.push({ key: 'flow.err.band' })
     }
@@ -151,12 +163,16 @@ export function validateFlow(flow: BatchFlow): { key: string; vars?: Record<stri
 // ── Estimate ─────────────────────────────────────────────────────────────────
 
 /** Seconds per second of 48 kHz audio of the quick analyses (Render, 1 CPU; rough, with a margin) and of each processing block. */
-const QUICK_RATE: Record<string, number> = { spectrum: 0.03, octave: 0.08, envelope: 0.05, orders: 0.25, step: 0.02 }
+const QUICK_RATE: Record<string, number> = { spectrum: 0.03, octave: 0.08, envelope: 0.05, orders: 0.25, step: 0.02, vk: 0.12 }
 
 /** Expected seconds of a job on a file: the server's model or its record for a metric, a fixed rate for the rest. */
 export function jobSeconds(job: FlowJob, durationS: number, fs: number, metricSeconds: (metric: string, d: number, fs: number) => number | null): { s: number; known: boolean } {
   const factor = Math.max(fs, 48000) / 48000
   let s = job.steps.length * QUICK_RATE.step * durationS * factor
+  for (const v of job.steps.filter(x => x.type === 'vk')) {
+    const n = String(v.params.orders ?? '').split(/[,;]/).filter(x => x.trim() && Number.isFinite(Number(x))).length
+    s += QUICK_RATE.vk * durationS * factor * Math.max(1, n) * (n > 1 ? 4 : 1)     // a joint extraction usually settles in a few sweeps
+  }
   if (job.analysis.type === 'metric') {
     const m = metricSeconds(String(job.analysis.params.key), durationS, fs)
     if (m == null) return { s: s + 2.5 * durationS * factor, known: false }

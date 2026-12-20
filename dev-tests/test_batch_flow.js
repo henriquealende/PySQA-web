@@ -109,6 +109,17 @@ check('saved result: non-numeric scalars become null', cell.answer.scalars[0].va
 check('saved result: garbage refused', F.parseFlowResult({ jobs: 3 }, new Set()) === null && F.parseFlowResult({ ...saved, flow: { format: 'x' } }, new Set(['aaaaaaaa01'])) === null)
 check('saved result: charts drawn from it', F.flowCharts(fr).length === 1)
 
+// Vold-Kalman block (#177)
+const vkb = F.newBlock('vk', { orders: '2', mode: 'remove' })
+const vkFlow = { tacho: 1, trunk: [vkb], branches: [{ id: 'r1', name: '', blocks: [F.newBlock('metric', { key: 'level_laf' })] }] }
+const vkReq = F.jobRequest(F.flowJobs(vkFlow)[0], { channel: 0, tacho: 1, section: null, fieldType: 'free', precision: 'exact' })
+check('VK in the trunk: the tachometer goes with a metric job, orders stay text', vkReq.tacho_channel === 1 && vkReq.steps[0].params.orders === '2' && vkReq.steps[0].params.mode === 'remove' && vkReq.steps[0].params.bandwidth === 5)
+check('VK from the sound: no tachometer sent', F.jobRequest(F.flowJobs({ ...vkFlow, trunk: [F.newBlock('vk', { rpm_source: 'sound' })] })[0], { channel: 0, tacho: 1, section: null, fieldType: 'free', precision: 'exact' }).tacho_channel === null)
+check('VK needs a tachometer channel and an order', F.validateFlow({ ...vkFlow, tacho: null }).some(e => e.key === 'flow.err.noTacho')
+  && F.validateFlow({ ...vkFlow, trunk: [F.newBlock('vk', { orders: ' ' })] }).some(e => e.key === 'flow.err.noVkOrders'))
+check('VK makes the estimate grow with the orders', F.jobSeconds(F.flowJobs({ ...vkFlow, trunk: [F.newBlock('vk', { orders: '1,2,3' })] })[0], 10, 48000, () => 1).s > F.jobSeconds(F.flowJobs(vkFlow)[0], 10, 48000, () => 1).s)
+check('VK survives a save and open', F.parseFlow(F.serializeFlow(vkFlow)).trunk[0].type === 'vk')
+
 // Excel of a run (#177)
 const X = loadTs('pages/Batch/flow/exportFlow.ts')
 const used = new Set()

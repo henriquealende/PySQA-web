@@ -147,7 +147,7 @@ export default {
 
   'flow.err.noAnalysis': 'Put at least one analysis in a branch.',
   'flow.err.tooManySteps': 'At most {n} processing blocks before an analysis.',
-  'flow.err.noTacho': 'The order map uses the tachometer: choose the tachometer channel in Batch files, or set the RPM source to "From the sound".',
+  'flow.err.noTacho': 'The order map or Vold-Kalman uses the tachometer: choose the tachometer channel in Batch files, or set the RPM source to "From the sound".',
   'flow.err.noCuts': 'Order map: write at least one order in the cuts (for example 1, 2).',
   'flow.err.band': 'Band-pass or band-stop filter: the upper frequency must be above the lower one.',
   'flow.err.json': 'The file is not a PySQA flow (invalid JSON).',
@@ -171,5 +171,10 @@ export default {
   'flow.layoutCanvas': 'Canvas', 'flow.layoutList': 'List', 'flow.layoutTip': 'Canvas of linked boxes, or the vertical list of the phone',
 
   'flow.x.file': 'File', 'flow.x.values': 'Values', 'flow.x.chain': 'Chain',
+  'flow.block.vk': 'Vold-Kalman',
+  'flow.desc.vk': 'Vold-Kalman order tracking (joint extraction, the same as Post-Processing): keeps only the orders named, or the signal without them, for the analyses after it.',
+  'flow.f.mode': 'Mode', 'flow.f.orders': 'Orders', 'flow.f.bandwidth': 'Bandwidth (−3 dB)', 'flow.f.poles': 'Poles',
+  'flow.o.extract': 'Keep orders', 'flow.o.remove': 'Remove orders',
+  'flow.err.noVkOrders': 'Name at least one order in the Vold-Kalman block (for example 1, 2).',
   'busy.flow': 'Running the batch flow',
 } as Record<string, string>

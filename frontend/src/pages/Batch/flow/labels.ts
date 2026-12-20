@@ -24,6 +24,7 @@ export function blockSummary(t: T, b: FlowBlock): string {
     case 'filter': return `${opt(t, p.kind)} · ${p.kind === 'bandpass' || p.kind === 'bandstop' ? `${p.f1}–${p.f2}` : p.f1} Hz · ${t('flow.f.order')} ${p.order}`
     case 'window': return p.kind === 'tukey' ? `${opt(t, 'tukey')} · ${p.fade_ms} ms` : opt(t, p.kind)
     case 'orders': return `${t('flow.f.cuts')}: ${p.cuts} · ${opt(t, p.rpm_source)}`
+    case 'vk': return `${opt(t, p.mode)} ${p.orders} · ${p.bandwidth} Hz`
     case 'spectrum': return `Δf ${p.df} Hz · ${opt(t, p.window)}`
     case 'octave': return `${t('flow.f.weighting')} ${p.weighting} · IEC 61260-1`
     case 'envelope': return `${t('flow.f.lpf_hz')} ${p.lpf_hz} Hz`
@@ -34,7 +35,7 @@ export function blockSummary(t: T, b: FlowBlock): string {
 
 /** Heavy blocks: the metrics the server measures in tens of seconds per minute of audio, and the order map. */
 export const isHeavy = (b: FlowBlock): boolean =>
-  (b.type === 'metric' && ['loudness_ecma', 'roughness_ecma', 'tonality_ecma', 'fluctuation_ecma', 'loudness_zwk', 'tonality_aures'].includes(String(b.params.key)))
+  b.type === 'vk' || (b.type === 'metric' && ['loudness_ecma', 'roughness_ecma', 'tonality_ecma', 'fluctuation_ecma', 'loudness_zwk', 'tonality_aures'].includes(String(b.params.key)))
 
 export const GROUP_COLOR: Record<string, string> = {
   condition: 'bg-muted', dsp: 'bg-orange', orders: 'bg-amber', analysis: 'bg-teal', metric: 'bg-teal',

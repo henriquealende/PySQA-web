@@ -147,7 +147,7 @@ export default {
 
   'flow.err.noAnalysis': 'Coloque ao menos uma análise num ramo.',
   'flow.err.tooManySteps': 'No máximo {n} blocos de processamento antes de uma análise.',
-  'flow.err.noTacho': 'O mapa de ordens usa o tacômetro: escolha o canal do tacômetro em Arquivos do lote, ou mude a origem da RPM para "Do som".',
+  'flow.err.noTacho': 'O mapa de ordens ou o Vold-Kalman usa o tacômetro: escolha o canal do tacômetro em Arquivos do lote, ou mude a origem da RPM para "Do som".',
   'flow.err.noCuts': 'Mapa de ordens: escreva ao menos uma ordem nos cortes (por exemplo 1, 2).',
   'flow.err.band': 'Filtro passa-banda ou rejeita-banda: a frequência superior precisa ser maior que a inferior.',
   'flow.err.json': 'O arquivo não é um fluxo do PySQA (JSON inválido).',
@@ -171,5 +171,10 @@ export default {
   'flow.layoutCanvas': 'Canvas', 'flow.layoutList': 'Lista', 'flow.layoutTip': 'Canvas com caixas ligadas, ou a lista vertical do celular',
 
   'flow.x.file': 'Arquivo', 'flow.x.values': 'Valores', 'flow.x.chain': 'Cadeia',
+  'flow.block.vk': 'Vold-Kalman',
+  'flow.desc.vk': 'Rastreamento de ordens Vold-Kalman (extração conjunta, o mesmo do Pós-processamento): mantém só as ordens indicadas, ou o sinal sem elas, para as análises seguintes.',
+  'flow.f.mode': 'Modo', 'flow.f.orders': 'Ordens', 'flow.f.bandwidth': 'Largura de banda (−3 dB)', 'flow.f.poles': 'Polos',
+  'flow.o.extract': 'Manter ordens', 'flow.o.remove': 'Remover ordens',
+  'flow.err.noVkOrders': 'Indique ao menos uma ordem no bloco Vold-Kalman (por exemplo 1, 2).',
   'busy.flow': 'Executando o fluxo do lote',
 } as Record<string, string>

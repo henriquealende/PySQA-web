@@ -140,6 +140,24 @@ if od.status_code == 200:
     check("a high-pass before the order map lowers order 1 at low RPM but not the tachometer (RPM still found)",
           np.nanmedian(low) < -40 and abs(sc(hp, "rpm_max") - R1) < 60, (np.nanmedian(low), sc(hp, "rpm_max")))
 
+# ── Vold-Kalman block (#177): take order 1 out, keep order 2, then the order map of what is left
+vk = {"type": "vk", "params": {"mode": "remove", "orders": "1", "bandwidth": 5, "poles": 2, "rpm_source": "tacho"}}
+vr = run(a_run, [vk], {"type": "orders", "params": {"cuts": "1,2", "max_order": 10}}, channel=0, tacho_channel=1)
+check("Vold-Kalman remove: 200", vr.status_code == 200, vr.text[:300])
+if vr.status_code == 200:
+    vr = vr.json()
+    cut = lambda r, k: np.array([v if v is not None else np.nan for v in next(c for c in r["curves"] if c["key"] == k)["y"]])
+    mid = slice(len(cut(vr, "order_1")) // 5, -len(cut(vr, "order_1")) // 5)      # the ends of the run-up are the filter's own transients
+    check("Vold-Kalman remove order 1: order 1 falls by more than 25 dB, order 2 stays within 0.5 dB of -15.05 dBFS",
+          np.nanmedian(cut(vr, "order_1")[mid]) < -9.03 - 25 and abs(np.nanmedian(cut(vr, "order_2")[mid]) + 15.05) < 0.5,
+          (np.nanmedian(cut(vr, "order_1")[mid]), np.nanmedian(cut(vr, "order_2")[mid])))
+    check("the chain names the Vold-Kalman block", vr["steps"] == ["VK −1"], vr["steps"])
+    keep = dict(vk, params=dict(vk["params"], mode="extract", orders="2"))
+    vk2 = run(a_run, [keep], {"type": "metric", "params": {"key": "level_laf"}}, channel=0, tacho_channel=1)
+    check("Vold-Kalman keep order 2 before a metric: LAeq of the order alone (tacho needed by the block, not the analysis)",
+          vk2.status_code == 200 and vk2.json()["steps"] == ["VK 2"], vk2.text[:200])
+check("Vold-Kalman without a tachometer channel: 400", run(a_run, [vk], {"type": "spectrum"}).status_code == 400)
+
 # ── Refusals
 check("orders without a tachometer channel: 400 naming the Channels block",
       run(a_run, [], {"type": "orders", "params": {"cuts": "2"}}).status_code == 400)
