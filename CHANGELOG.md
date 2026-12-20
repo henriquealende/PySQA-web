@@ -10,6 +10,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **Batch flow: no weighting before a metric** (#174): the example flow no longer puts an A-weighting before the loudness (a
+  psychoacoustic model has its own outer/middle-ear filter, so the weighting counted the ear twice): 10 Hz high-pass in the trunk,
+  A-weighted 1/3 octave in one branch, loudness of the unweighted signal in the other. A notice (`flowWarnings`) warns when a
+  weighting comes before a metric or a weighted 1/3 octave; the Documentation explains when to weight (PT/EN).
 - **Batch processing flow** (#174, stage 1 #175): a *Processing flow* tab on the Batch page chains blocks for every ticked file:
   a common trunk of processing blocks (trim, gain, A/C weighting, zero-phase Butterworth filters, windows) and branches of
   further blocks and analyses (narrow-band and 1/3-octave spectra, envelope spectrum, order cuts × RPM, any metric). The curves of

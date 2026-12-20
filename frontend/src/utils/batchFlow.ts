@@ -89,10 +89,13 @@ export function newBlock(type: FlowBlockType, params: FlowParams = {}): FlowBloc
   return { id: newBlockId(), type, params: { ...(def?.defaults ?? {}), ...params } }
 }
 
-/** The flow a new user sees: A-weighting, then the 1/3 octave and the loudness, on one branch. */
+/** The flow a new user sees: a 10 Hz high-pass (DC and infrasound out, the 25 Hz band of ISO 532-1 untouched) in the trunk;
+ *  branch 1 the A-weighted 1/3 octave (weighting inside the analysis), branch 2 the loudness of the unweighted signal:
+ *  a psychoacoustic model has its own ear filter, so it never gets a weighting before it. */
 export function defaultFlow(): BatchFlow {
-  return { tacho: null, trunk: [newBlock('weighting', { curve: 'A' })],
-    branches: [{ id: newBlockId('r'), name: '', blocks: [newBlock('octave', { weighting: 'Z' }), newBlock('metric', { key: 'loudness_zwk' })] }] }
+  return { tacho: null, trunk: [newBlock('filter', { kind: 'highpass', f1: 10, order: 4 })],
+    branches: [{ id: newBlockId('r'), name: '', blocks: [newBlock('octave', { weighting: 'A' })] },
+      { id: newBlockId('r'), name: '', blocks: [newBlock('metric', { key: 'loudness_zwk' })] }] }
 }
 
 // ── Jobs ─────────────────────────────────────────────────────────────────────
@@ -136,6 +139,22 @@ export function jobRequest(job: FlowJob, opts: { channel: number; tacho: number 
     ...(opts.section ? { t0: opts.section[0], t1: opts.section[1] } : {}),
     field_type: opts.fieldType, precision: opts.precision,
   }
+}
+
+/** Advice, not errors (the flow still runs): a frequency weighting before an analysis that already weights or models the ear.
+ *  Every metric does: the psychoacoustic ones filter by the outer and middle ear (ISO 532-1, ECMA-418-2, DIN 45692 ...), the sound
+ *  level meter applies A itself, TNR/PR, SII and tonal audibility read the unweighted spectrum. A weighted 1/3 octave after a
+ *  weighting block weights twice. Keys `flow.warn.*`, one per analysis. */
+export function flowWarnings(flow: BatchFlow): { key: string; jobId: string; vars: Record<string, string | number> }[] {
+  const out: { key: string; jobId: string; vars: Record<string, string | number> }[] = []
+  for (const j of flowJobs(flow)) {
+    const w = j.steps.find(s => s.type === 'weighting' && s.params.curve !== 'Z')
+    if (!w) continue
+    const curve = String(w.params.curve)
+    if (j.analysis.type === 'metric') out.push({ key: 'flow.warn.weightMetric', jobId: j.id, vars: { curve, metric: String(j.analysis.params.key) } })
+    else if (j.analysis.type === 'octave' && j.analysis.params.weighting !== 'Z') out.push({ key: 'flow.warn.weightTwice', jobId: j.id, vars: { curve, inner: String(j.analysis.params.weighting) } })
+  }
+  return out
 }
 
 /** A block that reads the RPM from the tachometer channel: the order map or a Vold-Kalman block with rpm_source tacho. */

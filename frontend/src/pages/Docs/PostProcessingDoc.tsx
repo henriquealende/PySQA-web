@@ -1015,8 +1015,8 @@ export default function PostProcessingDoc() {
           </P>
           <P>
             O fluxo tem um <strong>tronco comum</strong> (blocos que valem para tudo) e um ou mais <strong>ramos</strong>. Dentro de um ramo, cada análise recebe o tronco e
-            os blocos de processamento que estão acima dela: por exemplo, tronco <K>Ponderação A</K>; ramo 1 <K>Passa-alta 20 Hz</K> → <K>Mapa de ordens</K>; ramo 2
-            <K> Espectro 1/3 de oitava</K> → <K>Loudness ZWK</K>. Toque em <K>+</K> entre dois blocos para inserir um, e no bloco para configurá-lo, subir, descer ou
+            os blocos de processamento que estão acima dela: por exemplo, tronco <K>Passa-alta 10 Hz</K>; ramo 1 <K>Ponderação A</K> → <K>Mapa de ordens</K>; ramo 2
+            <K> Loudness ZWK</K> (sem ponderação). Toque em <K>+</K> entre dois blocos para inserir um, e no bloco para configurá-lo, subir, descer ou
             remover. O canal analisado é o da métrica de cada arquivo (Pós-processamento &gt; Canais); para o mapa de ordens com tacômetro, escolha o
             <K> Canal do tacômetro</K> em <K>Arquivos do lote</K>: esse canal não passa pelos filtros (só pelo recorte), então a RPM continua certa depois de uma ponderação.
           </P>
@@ -1035,8 +1035,16 @@ export default function PostProcessingDoc() {
             métricas, comparados com limites e exportados.
           </P>
           <Callout kind="tip" title="Mesmos números do Pós-processamento">
-            Cada bloco usa a mesma função do Pós-processamento: uma ponderação A seguida de loudness no fluxo dá o mesmo valor que aplicar a ponderação em
-            Processamento e calcular a loudness do arquivo novo (conferido por <K>dev-tests/test_flow.py</K>).
+            Cada bloco usa a mesma função do Pós-processamento: uma cadeia no fluxo dá o mesmo valor que aplicar os mesmos blocos em Processamento e calcular
+            a análise no arquivo novo (conferido por <K>dev-tests/test_flow.py</K>).
+          </Callout>
+          <Callout kind="warn" title="Quando ponderar">
+            Não ponha <K>Ponderação</K> antes de uma <K>Métrica</K>. Os modelos psicoacústicos (loudness ISO 532-1 e ECMA-418-2, agudeza, flutuação rápida, flutuação
+            lenta, tonalidade) já incluem o filtro do ouvido externo e médio e esperam o sinal sem ponderação, em Pa; o NPS (LAF, LAS) aplica a ponderação A por
+            conta própria; TNR, PR, SII e audibilidade tonal leem o espectro sem ponderação. Ponderar antes aplica a correção duas vezes: num ruído com graves, a
+            loudness sai bem menor do que a real. A ponderação serve para os espectros e o mapa de ordens em dB(A); no <K>Espectro 1/3 de oitava</K>, use a
+            ponderação do próprio bloco. O fluxo avisa quando uma ponderação vem antes de uma métrica ou de um espectro já ponderado. Para tirar DC e
+            infrassom sem mexer nas bandas da loudness, use um passa-alta baixo (10 Hz), como no fluxo de exemplo.
           </Callout>
           <P>
             <strong>Canvas e lista.</strong> No computador o fluxo aparece como um <strong>canvas</strong>: a paleta de blocos à esquerda, as caixas ligadas no meio (o
