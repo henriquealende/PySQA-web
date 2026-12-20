@@ -69,6 +69,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   the standard's value to within 1.7 % of it (4.1 % above it for the hammer). A recording with no silent ends gives the same numbers.
 
 ### Fixed
+- **UFF reading checked with files from real software** (#172): the test files of pyuff (B&K LAN-XI, ASCII and binary variants,
+  a file with a wrong byte count, Latin-1 units, a PSD) now run in `test_uff_files.py`, downloaded at test time and never
+  committed. They showed four faults, now fixed: units such as m/s² written in Latin-1 read as "m/s�"; a PSD (function type 9),
+  a cross spectrum or a coherence was read as an FRF and could enter the modal analysis (they are now left out and named);
+  an FRF whose lines were out of order had its frequencies sorted without its values; and nothing said which sets of a file were
+  left out (the upload now names them).
 - **UFF time records keep their exact sample rate** (#170): the UFF header stores the time step with six significant digits, so
   a 1024 Hz record read as 1024.0005 Hz and a 65 536 Hz one as 65 535.7 Hz. A rate within that precision of a whole number is now
   read as that number.
