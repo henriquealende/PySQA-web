@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PySQA Web · Lote em fluxo (celular)</title>
+<style>
+  :root{--dark:#0f1923;--surface:#151f2b;--panel:#1c2a38;--border:#2b3c50;--field:#55728d;
+    --teal:#50b89e;--orange:#ed693b;--amber:#ffa94d;--muted:#8ab4c9;--fg:#e2e8f0;--soft:#cbd5e1}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--dark);color:var(--fg);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  button{font:inherit;color:inherit;cursor:pointer}
+  .top{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--border)}
+  .bar{display:flex;align-items:center;gap:10px;padding:10px 14px}
+  .bar h1{font-size:16px;margin:0}
+  .bar .crumb{color:var(--muted);font-size:13px}
+  .proto{margin-left:auto;font-size:11px;font-weight:700;color:var(--dark);background:var(--amber);border-radius:6px;padding:2px 7px}
+  .files{display:flex;gap:6px;overflow-x:auto;padding:0 14px 10px;scrollbar-width:none}
+  .files::-webkit-scrollbar{display:none}
+  .fc{flex:none;display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--border);border-radius:999px;padding:4px 10px;font-size:12px}
+  .fc i{width:12px;height:3px;border-radius:2px}
+  .fc b{color:var(--muted);font-size:11px}
+  .fc.off{opacity:.4}
+  .seg{display:flex;margin:0 14px 10px;background:var(--dark);border:1px solid var(--border);border-radius:10px;padding:3px}
+  .seg button{flex:1;border:0;background:none;padding:8px;border-radius:8px;color:var(--muted);font-weight:600}
+  .seg button.on{background:var(--panel);color:var(--fg)}
+
+  .view{padding:14px 14px 110px}
+  .eyebrow{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+  .card{position:relative;display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px}
+  .card:active{border-color:var(--teal)}
+  .card .dot{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:15px;font-weight:700;color:var(--dark)}
+  .card .tx{flex:1;min-width:0}
+  .card .tt{font-weight:600}
+  .card .ps{color:var(--muted);font-size:12px;margin-top:2px}
+  .card .ch{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
+  .card .go{color:var(--muted);font-size:18px;align-self:center}
+  .card .prog{position:absolute;left:12px;right:12px;bottom:0;height:3px;border-radius:3px;overflow:hidden}
+  .card .prog div{height:100%;width:0;background:var(--teal);transition:width .2s}
+  .chip{display:inline-flex;border-radius:999px;padding:1px 8px;font-size:11px;border:1px solid var(--border);color:var(--muted)}
+  .chip.ok{color:var(--teal);border-color:rgba(80,184,158,.45)}
+  .chip.warn{color:var(--amber);border-color:rgba(255,169,77,.45)}
+  .link{display:flex;justify-content:center;height:34px;position:relative}
+  .link::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--border)}
+  .link button{position:relative;align-self:center;width:28px;height:28px;border-radius:50%;background:var(--dark);border:1.5px dashed var(--field);color:var(--muted);font-size:17px;line-height:1}
+  .branches{display:flex;gap:6px;overflow-x:auto;margin:4px 0 12px;scrollbar-width:none}
+  .branches::-webkit-scrollbar{display:none}
+  .branches button{flex:none;border:1px solid var(--border);background:var(--panel);border-radius:999px;padding:7px 12px;color:var(--muted);font-size:13px}
+  .branches button.on{color:var(--fg);border-color:var(--teal);background:rgba(80,184,158,.12)}
+  .split{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px;margin:2px 0 8px}
+  .split::before,.split::after{content:"";flex:1;height:1px;background:var(--border)}
+
+  .dock{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;align-items:center;gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--border)}
+  .dock .est{flex:1;font-size:12px;color:var(--muted)}
+  .dock .est b{color:var(--fg);font-size:15px}
+  .primary{background:var(--teal);color:var(--dark);border:0;border-radius:10px;padding:11px 18px;font-weight:700}
+
+  .sheetBg{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9;opacity:0;pointer-events:none;transition:opacity .2s}
+  .sheetBg.on{opacity:1;pointer-events:auto}
+  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:10;max-height:82vh;overflow:auto;background:var(--surface);border-top:1px solid var(--border);border-radius:18px 18px 0 0;padding:8px 16px calc(18px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .25s}
+  .sheet.on{transform:none}
+  .grab{width:40px;height:4px;border-radius:4px;background:var(--field);margin:4px auto 12px}
+  .sheet h3{margin:0 0 4px;font-size:17px}
+  .sheet .desc{color:var(--muted);margin:0 0 12px;font-size:13px}
+  .field{margin-bottom:10px}
+  .field label{display:block;color:var(--muted);font-size:12px;margin-bottom:4px}
+  .field input,.field select{width:100%;background:var(--panel);border:1px solid var(--border);border-radius:9px;color:var(--fg);padding:10px;font:inherit;font-size:16px}
+  .row{display:flex;gap:8px;margin-top:12px}
+  .row button{flex:1;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:10px}
+  .row button.del{color:var(--orange)}
+  .pgroup{margin-bottom:12px}
+  .pitem{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:6px}
+  .pitem i{width:10px;height:10px;border-radius:3px;flex:none}
+  .pitem small{margin-left:auto;color:var(--muted)}
+  .note{border:1px solid rgba(255,169,77,.4);background:rgba(255,169,77,.07);border-radius:10px;padding:9px 11px;color:var(--soft);font-size:13px;margin-top:6px}
+
+  .ptabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;scrollbar-width:none}
+  .ptabs::-webkit-scrollbar{display:none}
+  .ptabs button{flex:none;background:var(--panel);border:1px solid var(--border);border-radius:999px;padding:7px 12px;font-size:13px;color:var(--muted)}
+  .ptabs button.on{color:var(--fg);border-color:var(--teal)}
+  .plotCard{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:10px 6px 4px}
+  .plotHd{display:flex;align-items:center;justify-content:space-between;padding:0 6px 6px}
+  .plotHd b{font-size:13px}
+  .tog{background:var(--panel);border:1px solid var(--border);border-radius:999px;padding:4px 10px;font-size:12px;color:var(--muted)}
+  .tog.on{color:var(--fg);border-color:var(--teal)}
+  #plot{width:100%;height:300px;display:block}
+  .hint{color:var(--muted);font-size:12px;margin:8px 4px 0}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+  th,td{padding:7px 6px;border-bottom:1px solid var(--border);text-align:right}
+  th{color:var(--muted);font-weight:500;font-size:12px}
+  td:first-child,th:first-child{text-align:left}
+  .cells{display:flex;gap:3px;justify-content:flex-end}
+  .cell{width:14px;height:10px;border-radius:3px;background:var(--border)}
+  .cell.run{background:var(--amber);animation:p .6s infinite alternate}.cell.done{background:var(--teal)}
+  @keyframes p{from{opacity:.4}to{opacity:1}}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="bar"><h1>Lote</h1><span class="crumb">› Fluxo</span><span class="proto">PROTÓTIPO</span></div>
+  <div class="files" id="files"></div>
+  <div class="seg"><button class="on" data-v="flow">Fluxo</button><button data-v="res">Resultados</button><button data-v="prog">Andamento</button></div>
+</div>
+
+<div class="view" id="vflow"></div>
+<div class="view" id="vres" hidden></div>
+<div class="view" id="vprog" hidden></div>
+
+<div class="dock"><div class="est" id="est"></div><button class="primary" id="run">▶ Executar</button></div>
+
+<div class="sheetBg" id="bg"></div>
+<div class="sheet" id="sheet"></div>
+
+<script>
+const COLORS=['#50b89e','#ed693b','#d453d4','#f0e442','#a97ea9','#8f9bff'],DASH=['','','','','6 4','6 4'],LET='ABCDEF';
+const FILES=['Motor_runup_01','Motor_runup_02','Motor_runup_03','Motor_runup_04','Motor_runup_05','Motor_runup_06'];
+const CAT={cond:['Condicionamento','#8ab4c9'],dsp:['Filtrar · ponderar · janelar','#ed693b'],ord:['Ordens e RPM','#ffa94d'],ana:['Análises (curvas)','#8f9bff'],met:['Métricas','#d453d4'],out:['Saídas','#50b89e']};
+const T={
+  channel:{c:'cond',ic:'⇄',l:'Canais',p:{Análise:'1 (Mic)',Tacômetro:'3'},cost:.1,d:'Canal analisado e canal de tacômetro de cada arquivo.'},
+  section:{c:'cond',ic:'✂',l:'Seção / recorte',p:{Início:'0,5 s',Fim:'fim − 0,5 s'},cost:.1,d:'Mesmo recorte para todos (tempos fixos, relativos ao fim ou por faixa de RPM).'},
+  weight:{c:'dsp',ic:'A',l:'Ponderação',p:{Curva:'A (IEC 61672-1)'},cost:.3,d:'Ponderação A, C ou Z em cada arquivo.'},
+  hpf:{c:'dsp',ic:'∕',l:'Filtro passa-alta',p:{Corte:'20 Hz',Ordem:'4 · Butterworth'},cost:.3,d:'Filtro IIR de fase zero em todos os arquivos.'},
+  bpf:{c:'dsp',ic:'⌒',l:'Filtro passa-banda',p:{Banda:'100–5000 Hz',Ordem:'4'},cost:.3,d:'Passa-banda IIR.'},
+  window:{c:'dsp',ic:'◠',l:'Janela',p:{Tipo:'Tukey (fade 50 ms)'},cost:.1,d:'Janela temporal: Hann, Tukey, exponencial…'},
+  vk:{c:'ord',ic:'≋',l:'Extrair ordens (Vold-Kalman)',p:{Ordens:'2, 4',Banda:'2 Hz'},cost:9,d:'Separa ou remove ordens. Bloco mais pesado: roda na fila, um arquivo por vez.'},
+  orders:{c:'ana',ic:'◎',l:'Mapa de ordens',p:{RPM:'tacômetro',Cortes:'2ª, 4ª',Passo:'50 rpm'},cost:3.5,plot:'ord',d:'RPM × ordem; cada corte vira uma curva nível × RPM por arquivo.'},
+  third:{c:'ana',ic:'▥',l:'Espectro 1/3 de oitava',p:{Faixa:'20 Hz – 20 kHz'},cost:.6,plot:'third',d:'IEC 61260, uma curva por arquivo.'},
+  spec:{c:'ana',ic:'∿',l:'Espectro (Welch)',p:{Janela:'Hann',Δf:'1 Hz'},cost:.4,plot:'third',d:'Banda estreita.'},
+  loud:{c:'met',ic:'N',l:'Loudness ISO 532-1',p:{Campo:'livre',Estatística:'N5'},cost:2,plot:'nz',d:"Global, N(t) e N'(z), comparáveis entre arquivos."},
+  sharp:{c:'met',ic:'S',l:'Agudeza DIN 45692',p:{Campo:'livre'},cost:2.2,plot:'nz',d:'Agudeza (sharpness) global e no tempo.'},
+  rough:{c:'met',ic:'R',l:'Flutuação rápida ECMA',p:{Estatística:'R90'},cost:6,plot:'nz',d:'Flutuação rápida (roughness) ECMA-418-2; ~60 s de áudio cabem no site.'},
+  overlay:{c:'out',ic:'≡',l:'Sobreposição de curvas',p:{Referência:'A',Delta:'desligado'},d:'Curvas de todos os arquivos num gráfico, com Δ vs A.'},
+  table:{c:'out',ic:'▦',l:'Tabela + correlação',p:{Colunas:'automático'},d:'Valores únicos na tabela do Lote: ranking, correlação, júri.'},
+  xlsx:{c:'out',ic:'⇩',l:'Exportar XLSX',p:{Formato:'XLSX + metadados'},d:'Uma aba por curva, uma coluna por arquivo.'},
+};
+let id=0;const mk=t=>({id:++id,t,p:{...T[t].p}});
+const trunk=[mk('channel'),mk('weight')];
+const branches=[{name:'Ordens',blocks:[mk('hpf'),mk('orders'),mk('overlay')]},{name:'1/3 de oitava',blocks:[mk('third'),mk('overlay')]},{name:'Loudness',blocks:[mk('loud'),mk('table')]}];
+let br=0,view='flow',plot='ord',delta=false,hidden=new Set(),prog={},running=false;
+const $=s=>document.querySelector(s);
+
+function files(){$('#files').innerHTML=FILES.map((f,i)=>`<button class="fc ${hidden.has(i)?'off':''}" data-i="${i}" title="Mostrar/ocultar ${f}" aria-label="Mostrar/ocultar ${f}"><b>${LET[i]}</b><i style="background:${COLORS[i]}"></i>${f.replace('Motor_runup_','#')}</button>`).join('');
+  document.querySelectorAll('.fc').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;hidden.has(i)?hidden.delete(i):hidden.add(i);files();if(view==='res')res()})}
+
+function card(b,src){const t=T[b.t],[,col]=CAT[t.c];const ps=Object.entries(b.p).map(([k,v])=>`${k}: ${v}`).join(' · ');
+  const chip=t.cost?`<span class="chip">~${t.cost<1?'<1':Math.round(t.cost)} s/arq.</span>${t.cost>5?'<span class="chip warn">pesado</span>':'<span class="chip ok">cabe</span>'}`:'';
+  const pr=prog[b.id]||0;
+  return`<button class="card" data-id="${b.id}" data-src="${src}"><span class="dot" style="background:${col}">${t.ic}</span><span class="tx"><div class="tt">${t.l}</div><div class="ps">${ps}</div><div class="ch">${chip}</div></span><span class="go">›</span><span class="prog"><div style="width:${pr*100}%"></div></span></button>`}
+const link=(src,pos)=>`<div class="link"><button data-add="${src}:${pos}" title="Inserir bloco aqui" aria-label="Inserir bloco aqui">+</button></div>`;
+
+function flow(){const v=$('#vflow');let h='<p class="eyebrow">Tronco comum · todos os arquivos</p>';
+  h+=`<div class="card" style="cursor:default"><span class="dot" style="background:#50b89e">▤</span><span class="tx"><div class="tt">Arquivos do lote</div><div class="ps">6 arquivos · 100 mV/Pa · 1 V</div></span></div>`;
+  trunk.forEach((b,i)=>{h+=link('t',i)+card(b,'t')});h+=link('t',trunk.length);
+  h+=`<div class="split">divide em ${branches.length} ramos</div><div class="branches">${branches.map((b,i)=>`<button class="${i===br?'on':''}" data-br="${i}">${i+1} · ${b.name}</button>`).join('')}<button data-br="new">+ ramo</button></div>`;
+  const B=branches[br];B.blocks.forEach((b,i)=>{h+=(i?link('b',i):'')+card(b,'b')});h+=link('b',B.blocks.length);
+  h+=`<p class="hint">Toque num bloco para configurar. O <b>+</b> insere um bloco entre dois. Cada ramo recebe a saída do tronco.</p>`;
+  v.innerHTML=h;
+  v.querySelectorAll('.card[data-id]').forEach(c=>c.onclick=()=>edit(+c.dataset.id,c.dataset.src));
+  v.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>palette(b.dataset.add));
+  v.querySelectorAll('[data-br]').forEach(b=>b.onclick=()=>{if(b.dataset.br==='new'){branches.push({name:'Novo ramo',blocks:[]});br=branches.length-1}else br=+b.dataset.br;flow()});
+  est()}
+function listOf(src){return src==='t'?trunk:branches[br].blocks}
+
+function open(html){$('#sheet').innerHTML='<div class="grab"></div>'+html;$('#sheet').classList.add('on');$('#bg').classList.add('on')}
+function close(){$('#sheet').classList.remove('on');$('#bg').classList.remove('on')}
+$('#bg').onclick=close;
+
+function edit(bid,src){const L=listOf(src),i=L.findIndex(b=>b.id===bid),b=L[i],t=T[b.t];
+  const chain=[...trunk.map(x=>T[x.t].l),...(src==='b'?branches[br].blocks.slice(0,i+1):[]).map(x=>T[x.t].l)];
+  open(`<p class="eyebrow" style="color:${CAT[t.c][1]}">${CAT[t.c][0]}</p><h3>${t.l}</h3><p class="desc">${t.d}</p>
+   ${Object.entries(b.p).map(([k,v])=>`<div class="field"><label>${k}</label><input data-k="${k}" value="${v}"></div>`).join('')}
+   <div class="field"><label>Aplicar a</label><select><option>Todos os arquivos (6)</option><option>Somente A, B, C</option><option>Por padrão no nome…</option></select></div>
+   <div class="note"><b>Cadeia:</b> Arquivos → ${src==='t'?trunk.slice(0,i+1).map(x=>T[x.t].l).join(' → '):chain.join(' → ')}</div>
+   <div class="row"><button data-m="-1">↑ Subir</button><button data-m="1">↓ Descer</button><button class="del" data-m="x">Remover</button></div>
+   <div class="row"><button class="primary" id="ok">Pronto</button></div>`);
+  $('#sheet').querySelectorAll('input[data-k]').forEach(n=>n.oninput=()=>b.p[n.dataset.k]=n.value);
+  $('#sheet').querySelectorAll('[data-m]').forEach(m=>m.onclick=()=>{const k=m.dataset.m;
+    if(k==='x')L.splice(i,1);else{const j=i+ +k;if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]]}close();flow()});
+  $('#ok').onclick=()=>{close();flow()}}
+
+function palette(where){const[src,pos]=where.split(':');
+  open(`<h3>Inserir bloco</h3><p class="desc">${src==='t'?'No tronco comum (vale para todos os ramos)':'No ramo “'+branches[br].name+'”'}</p>`+
+   Object.entries(CAT).map(([k,[lab,col]])=>`<div class="pgroup"><p class="eyebrow">${lab}</p>${Object.entries(T).filter(([,t])=>t.c===k).map(([tk,t])=>
+     `<button class="pitem" data-t="${tk}"><i style="background:${col}"></i>${t.l}${t.cost?`<small>${t.cost<1?'<1':Math.round(t.cost)} s</small>`:''}</button>`).join('')}</div>`).join(''));
+  $('#sheet').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{listOf(src).splice(+pos,0,mk(b.dataset.t));close();flow()})}
+
+function allBlocks(){const s=[...trunk];branches.forEach(b=>s.push(...b.blocks));return s.filter(b=>T[b.t].cost)}
+function est(){const per=allBlocks().reduce((s,b)=>s+T[b.t].cost,0);$('#est').innerHTML=`Estimativa <b>${Math.round(per*6)} s</b><br>${per.toFixed(1)} s × 6 arquivos · memória ok`}
+
+// results
+const PL={ord:['Corte 2ª ordem × RPM','RPM','dB(A)'],third:['1/3 de oitava','Hz','dB(A)'],nz:["Loudness específica N'(z)",'Bark','sone/Bark']};
+function rnd(s){const x=Math.sin(s*999)*1e4;return x-Math.floor(x)}
+function ser(k,i){const p=[];
+  if(k==='ord')for(let r=800;r<=4000;r+=50){const f=r/30;p.push([r,48+12*Math.log10(r/800)+9*Math.exp(-((f-(70+i*4))**2)/60)+6*Math.exp(-((f-120)**2)/30)+i*1.1+(rnd(r+i*7)-.5)*1.6])}
+  else if(k==='third')[20,25,31.5,40,50,63,80,100,125,160,200,250,315,400,500,630,800,1000,1250,1600,2000,2500,3150,4000,5000,6300,8000,10000,12500,16000,20000].forEach((f,j)=>p.push([f,62-5.4*Math.abs(Math.log2(f/250))+(f>800?-3*Math.log2(f/800):0)+(f===160?8:0)+(f===2000?4+i*1.5:0)+i*.8+(rnd(j+i*13)-.5)*2]));
+  else for(let z=.1;z<=24;z+=.2)p.push([z,(1.2+.15*i)*Math.exp(-((z-6)**2)/10)+(.5+.12*i)*Math.exp(-((z-15-i*.2)**2)/6)+.05]);
+  return p}
+function res(){const v=$('#vres');
+  v.innerHTML=`<div class="ptabs">${Object.entries(PL).map(([k,[l]])=>`<button class="${k===plot?'on':''}" data-p="${k}">${l}</button>`).join('')}</div>
+   <div class="plotCard"><div class="plotHd"><b>${PL[plot][0]}</b><button class="tog ${delta?'on':''}" id="dl" title="Diferença em relação ao arquivo A" aria-label="Delta em relação ao A">Δ vs A</button></div><svg id="plot"></svg></div>
+   <p class="hint">Toque num arquivo lá em cima para mostrar ou ocultar a curva.</p>
+   <p class="eyebrow" style="margin-top:16px">Valores únicos · vão para a tabela do Lote</p>
+   <table><tr><th>Arquivo</th><th>Máx 2ª ord.</th><th>N5</th><th>LAeq</th></tr>${FILES.map((f,i)=>`<tr><td><b style="color:${COLORS[i]}">${LET[i]}</b> ${f.replace('Motor_runup_','#')}</td><td>${(66.2+i*.9).toFixed(1)} dB</td><td>${(14.1+i*.7).toFixed(1)} sone</td><td>${(71.4+i*.6).toFixed(1)} dB</td></tr>`).join('')}</table>`;
+  v.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{plot=b.dataset.p;res()});$('#dl').onclick=()=>{delta=!delta;res()};draw()}
+function draw(){const svg=$('#plot'),W=svg.clientWidth||360,H=300,m={l:38,r:18,t:24,b:30};
+  let S=FILES.map((_,i)=>ser(plot,i));if(delta)S=S.map(s=>s.map((p,k)=>[p[0],p[1]-S[0][k][1]]));
+  const vis=S.map((s,i)=>[s,i]).filter(([,i])=>!hidden.has(i));const lg=plot==='third',xs=S[0].map(p=>p[0]),x0=Math.min(...xs),x1=Math.max(...xs);
+  const ys=vis.flatMap(([s])=>s.map(p=>p[1]));let y0=Math.min(...ys,0*1+Infinity),y1=Math.max(...ys);if(!ys.length){y0=0;y1=1}const pd=(y1-y0)*.08||1;y0-=pd;y1+=pd;
+  const X=v=>m.l+(lg?Math.log10(v/x0)/Math.log10(x1/x0):(v-x0)/(x1-x0))*(W-m.l-m.r),Y=v=>m.t+(1-(v-y0)/(y1-y0))*(H-m.t-m.b);
+  let g='';for(let k=0;k<=4;k++){const v=y0+(y1-y0)*k/4;g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#2b3c50"/><text x="${m.l-5}" y="${Y(v)+4}" fill="#8ab4c9" font-size="11" text-anchor="end">${v.toFixed(plot==='nz'&&!delta?1:0)}</text>`}
+  const xt=lg?[63,250,1000,4000,16000]:plot==='ord'?[1000,2000,3000,4000]:[0,6,12,18,24];
+  xt.forEach(v=>g+=`<text x="${X(v)}" y="${H-m.b+15}" fill="#8ab4c9" font-size="11" text-anchor="middle">${lg&&v>=1000?v/1000+'k':v}</text>`);
+  g+=`<text x="${W-m.r}" y="${H-3}" fill="#8ab4c9" font-size="11" text-anchor="end">${PL[plot][1]}</text><text x="${m.l}" y="13" fill="#8ab4c9" font-size="11">${delta?'Δ ':''}${PL[plot][2]}</text>`;
+  vis.forEach(([s,i])=>g+=`<path d="${s.map((p,k)=>(k?'L':'M')+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join('')}" fill="none" stroke="${COLORS[i]}" stroke-width="1.8" stroke-dasharray="${DASH[i]}"/>`);
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=g}
+
+function progView(){const B=allBlocks();$('#vprog').innerHTML=`<p class="eyebrow">Arquivo × bloco (${B.length} blocos)</p><table><tr><th>Arquivo</th><th>Blocos</th></tr>${FILES.map((f,i)=>`<tr><td><b style="color:${COLORS[i]}">${LET[i]}</b> ${f.replace('Motor_runup_','#')}</td><td><div class="cells">${B.map(b=>`<span class="cell ${prog[b.id+'_'+i]||''}"></span>`).join('')}</div></td></tr>`).join('')}</table>
+  <p class="hint">Um arquivo por vez na fila de cálculo do servidor. Blocos já calculados ficam em cache: mudar o último bloco não refaz os anteriores.</p>`}
+
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{view=b.dataset.v;document.querySelectorAll('.seg button').forEach(x=>x.classList.toggle('on',x===b));
+  ['flow','res','prog'].forEach(k=>$('#v'+k).hidden=k!==view);if(view==='res')res();if(view==='prog')progView();window.scrollTo(0,0)});
+$('#run').onclick=async()=>{if(running)return;running=true;prog={};$('#run').textContent='Executando…';document.querySelector('.seg [data-v=prog]').click();
+  const B=allBlocks();for(let i=0;i<6;i++){for(const b of B){prog[b.id+'_'+i]='run';progView();await new Promise(r=>setTimeout(r,50+T[b.t].cost*20));prog[b.id+'_'+i]='done';prog[b.id]=(i+1)/6}progView()}
+  running=false;$('#run').textContent='▶ Executar';document.querySelector('.seg [data-v=res]').click()};
+window.addEventListener('resize',()=>view==='res'&&draw());
+files();flow();
+</script>
+</body>
+</html>

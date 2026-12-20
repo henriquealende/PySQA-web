@@ -15,6 +15,7 @@
  */
 import { crc32 } from './xlsxLite'
 import { parseConfig, ConfigError, CONFIG_APP, type AnalysisConfig } from './analysisConfig'
+import { parseFlow, parseFlowResult, type BatchFlow, type FlowResult } from './batchFlow'
 import type { BatchResult, EnvelopeParams, SpectrogramParams, SpectrumParams } from '../types'
 
 export const PROJECT_FORMAT = 1
@@ -57,7 +58,8 @@ export interface ProjectJson {
   compare: string[]
   files: ProjectFile[]
   results: ProjectResult[]
-  batch: { result: BatchResult | null; jury: unknown | null }
+  /** `flow`: the Batch processing flow (#176) and, with results, its last run. Absent in files before 0.7. */
+  batch: { result: BatchResult | null; jury: unknown | null; flow?: BatchFlow | null; flowResult?: FlowResult | null }
 }
 
 export type ProjectErrorCode = 'notZip' | 'notPysqa' | 'newer' | 'damaged'
@@ -213,6 +215,9 @@ export function parseProject(text: string, current: { spectrogram: SpectrogramPa
         skipped: Array.isArray(b.result.skipped) ? b.result.skipped.filter(isObj) : [] } as BatchResult
     : null
   const jury = isObj(b.jury) && isObj(b.jury.map) ? b.jury : null
+  let flow: BatchFlow | null = null
+  if (b.flow != null) { try { flow = parseFlow(b.flow) } catch { flow = null } }
+  const flowResult = b.flowResult != null ? parseFlowResult(b.flowResult, known) : null
 
   const analysis = (id: unknown): id is string => typeof id === 'string' && files.some((f) => f.audioId === id && !f.deleted && f.role !== 'calibrator')
   const selected = analysis(raw.selected) ? raw.selected : null
@@ -224,7 +229,7 @@ export function parseProject(text: string, current: { spectrogram: SpectrogramPa
     app_version: typeof raw.app_version === 'string' ? raw.app_version.slice(0, 32) : '',
     name: typeof raw.name === 'string' ? raw.name.slice(0, 120) : '',
     config, selected, compare, files, results,
-    batch: { result: br && br.rows.length ? br : null, jury },
+    batch: { result: br && br.rows.length ? br : null, jury, flow, flowResult },
   }
 }
 

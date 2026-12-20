@@ -18,6 +18,11 @@ import { barFigure, correlationBlocks, formulaBlocks, limitBlocks, rankingBlocks
 import { useStore } from '../store/useStore'
 import { BATCH_METRICS } from '../pages/Batch/config'
 import type { MetricKey } from '../types'
+import { useBatchFlow } from '../store/useBatchFlow'
+import { flowCharts, flowColumns, type FlowResult } from '../utils/batchFlow'
+import { chartTitle, fileStyle, scalarText, serverText } from '../pages/Batch/flow/labels'
+import { flowMeta } from '../pages/Batch/flow/exportFlow'
+import { metricChannel } from '../utils/channelState'
 import pdfFontUrl from '../assets/fonts/DejaVuSans-subset.ttf?url'
 import pdfFontBoldUrl from '../assets/fonts/DejaVuSans-Bold-subset.ttf?url'
 
@@ -254,11 +259,62 @@ export async function buildBatchReport(c: ExportContext, root: Element | null, o
   const shortOf = (k: MetricKey) => BATCH_METRICS.find((m) => m.key === k)?.short ?? k
   blocks.push(...formulaBlocks(c.columns, c.annoyance, useStore.getState().batchModels, shortOf, (s) => t('pp.batch.stat.' + s), c.locale, tr))
   blocks.push(...skippedBlocks(c.skipped ?? [], c.keyLabel, tr))
+  const flow = useBatchFlow.getState().result
+  if (flow) blocks.push(...await flowReportBlocks(flow, opts.charts))
   if (opts.provenance) {
     const md = await fetchMetadata(c.sessionId, c.rows.map((r) => r.audio_id), batchMeta(c, !!correlationSheet(c.rows, c.columns)))
     blocks.push(...provenanceBlock(md.rows))
   }
   return docFrame(opts, t('rep.batchSubtitle', { n: c.rows.length }), blocks)
+}
+
+/** The processing flow of the Batch (#177): the chain of each analysis, the single values and every chart, drawn for paper. */
+export async function flowReportBlocks(res: FlowResult, charts: boolean): Promise<ReportBlock[]> {
+  const tr = (k: string, v?: Record<string, string | number>) => t(k, v)
+  const blocks: ReportBlock[] = [{ kind: 'heading', text: t('flow.tab.flow') },
+    { kind: 'kv', title: t('flow.x.chain'), rows: res.jobs.map((j) => [j.label, j.steps.join(' → ') || '—'] as [string, string]) }]
+  const cols = flowColumns(res, (k, l) => scalarText(tr, k, l))
+  if (cols.columns.length) {
+    // one table per group of columns, so a wide set of values still fits the page
+    for (let i = 0; i < cols.columns.length; i += MAX_TABLE_COLS - 1) {
+      const part = cols.columns.slice(i, i + MAX_TABLE_COLS - 1)
+      blocks.push({ kind: 'table', title: i === 0 ? t('flow.values') : undefined, head: [t('flow.x.file'), ...part.map((c) => `${c.label}${c.unit ? ` (${c.unit})` : ''}`)],
+        rows: res.files.slice(0, MAX_TABLE_ROWS).map((f, fi) => [`${fileStyle(fi).letter} · ${f.name}`, ...part.map((c) => cols.values[f.audio_id]?.[c.key] ?? null)]),
+        numeric: [false, ...part.map(() => true)] })
+    }
+  }
+  if (charts) {
+    const Plotly = (await import('plotly.js-cartesian-dist-min')).default as any
+    const height = 360
+    for (const ch of flowCharts(res)) {
+      const index = Object.fromEntries(res.files.map((f, i) => [f.audio_id, i]))
+      const data = ch.series.map((s) => {
+        const st = fileStyle(index[s.audio_id])
+        return { x: s.x, y: s.y, name: `${st.letter} · ${s.name}`, type: 'scatter', mode: ch.kind === 'stem' ? 'markers' : 'lines',
+          line: { color: st.color, dash: st.dash, width: 1.5, shape: ch.kind === 'bands' ? 'hvh' : 'linear' }, marker: { color: st.color, size: 5 }, connectgaps: ch.kind === 'line' }
+      })
+      const title = chartTitle(tr, res, ch)
+      const layout = { width: CHART_WIDTH, height, autosize: false, margin: { l: 60, r: 16, t: 36, b: 70 }, title: { text: title },
+        showlegend: true, legend: { orientation: 'h', y: -0.22 },
+        xaxis: { title: { text: serverText(tr, ch.x_label) }, type: ch.x_scale === 'log' ? 'log' : 'linear' },
+        yaxis: { title: { text: `${serverText(tr, ch.y_label)}${ch.unit ? ` (${ch.unit})` : ''}` } } }
+      try {
+        const src: string = await Plotly.toImage(lightFigure(data, layout), { format: 'png', width: CHART_WIDTH, height, scale: 2 })
+        blocks.push({ kind: 'image', src, alt: title, width: CHART_WIDTH, height })
+      } catch { /* left out */ }
+    }
+  }
+  return blocks
+}
+
+/** The report of the processing flow alone (the button of the Flow tab). */
+export async function buildFlowReport(res: FlowResult, opts: ReportOptions): Promise<ReportDoc> {
+  const blocks = await flowReportBlocks(res, opts.charts)
+  if (opts.provenance) {
+    const md = await fetchMetadata(useStore.getState().sessionId, res.files.map((f) => f.audio_id), flowMeta(res, t, metricChannel))
+    blocks.push(...provenanceBlock(md.rows))
+  }
+  return docFrame(opts, t('rep.batchSubtitle', { n: res.files.length }), blocks)
 }
 
 // ─── Output ──────────────────────────────────────────────────────────────────────────────────────────────────────

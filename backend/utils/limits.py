@@ -174,6 +174,7 @@ COST: Dict[str, Tuple[float, float]] = {
                                                # a new file is checked per channel-second (+254 MB for 60 s x 2 channels)
                                                # (3.3 MB/s, with a margin; 0.75 s for 60 s)
     "envelope":             (3.0,   3.5),
+    "flow_steps":           (5.0,   2.0),      # Batch flow chain (#175): float64 channel + one working copy per block, away from Render 1.5 MB/s for 3 blocks at 10-60 s (dev-tests/test_flow.py --measure), with a margin
     "ipm":                  (5.0,   0.4),      # on Render: +5 MB flat from 5 to 120 s; 0.4 MB/s is the 48 kHz copy made for a 44.1 kHz file (computed, not measured)
     "sharpness_din":        (5.0,   1.2),      # stationary loudness only; on Render 100 s raised the peak by ~105 MB (it was 51, the time-varying cost)
     "roughness_dw":         (5.0,   0.8),      # on Render: +11 MB at 30 s, +44 at 60 s, +88 at 120 s, +175 at 240 s
@@ -221,6 +222,7 @@ LABELS: Dict[str, Tuple[str, str]] = {
     "spectrum": ("O espectro", "The spectrum"), "spectrogram": ("O espectrograma", "The spectrogram"),
     "octave": ("A análise em 1/3 de oitava", "The 1/3-octave analysis"),
     "orders": ("A análise de ordens", "The order analysis"),
+    "flow_steps": ("A cadeia de processamento do lote", "The batch processing chain"),
     "vold_kalman": ("O filtro Vold-Kalman", "The Vold-Kalman filter"),
     "envelope": ("O envelope", "The envelope"), "ipm": ("IPM", "IPM"),
     "sharpness_din": ("Sharpness DIN 45692", "Sharpness DIN 45692"),

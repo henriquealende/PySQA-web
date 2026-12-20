@@ -4,10 +4,13 @@ import { useT } from '../../i18n'
 import { defaultBatchStat, type BatchRow, type BatchStat } from '../../types'
 import { judgeRow, hasLimit, type Verdict } from '../../utils/batchLimits'
 import { computeModel, isModelKey, modelKey } from '../../utils/batchModels'
+import { useBatchFlow } from '../../store/useBatchFlow'
+import { flowColumns, isFlowColumn } from '../../utils/batchFlow'
+import { scalarText } from './flow/labels'
 import { JURY_KEY, isJuryKey, juryValue, type BatchJury } from './jury'
 import { ANNOYANCE_MODELS, ANNOYANCE_UNIT, BATCH_METRICS, computeDi, computeMore, computeSIL, computeZWK, isAnnoyanceColumn, isMetricColumn, pickStat } from './config'
 
-export type ColumnKind = 'metric' | 'annoyance' | 'model' | 'jury'
+export type ColumnKind = 'metric' | 'annoyance' | 'model' | 'jury' | 'flow'
 export interface Column { key: string; label: string; short: string; unit: string; kind: ColumnKind }
 
 /** Unit of the jury column: what the number is. */
@@ -21,14 +24,27 @@ export const juryUnit = (j: BatchJury | null): string =>
  */
 export function useBatchTable() {
   const t = useT()
-  const { batchResult, batchStats, batchAnnoyance: annoyance, batchModels: models, batchLimits: limits, files, batchJury: jury } = useStore()
+  const { batchResult, batchStats, batchAnnoyance: annoyance, batchModels: models, batchLimits: limits, files, batchJury: jury, calibrations } = useStore()
+  // The single values of the processing flow (#175) as columns, when the flow ran and "Values in the table" is on
+  const flowResult = useBatchFlow(s => s.result)
+  const flowToTable = useBatchFlow(s => s.toTable)
+  const flow = useMemo(() => (flowResult && flowToTable ? flowColumns(flowResult, (k, l) => scalarText(t, k, l)) : null), [flowResult, flowToTable, t])
 
   const statOf = (k: string): BatchStat => batchStats[k] ?? defaultBatchStat(k)
 
   // A file removed after the run leaves the table
   const present = useMemo(() => new Set(files.map(f => f.audio_id)), [files])
   const keys = batchResult?.keys ?? []
-  const baseRows = useMemo(() => (batchResult ? batchResult.rows.filter(r => present.has(r.audio_id)) : null), [batchResult, present])
+  const baseRows = useMemo(() => {
+    if (batchResult) return batchResult.rows.filter(r => present.has(r.audio_id))
+    if (!flow || !flowResult) return null
+    // only the flow ran: one row per file of the flow
+    return flowResult.files.filter(f => present.has(f.audio_id)).map((f): BatchRow => {
+      const file = files.find(x => x.audio_id === f.audio_id)
+      return { audio_id: f.audio_id, name: file?.name ?? f.name, section: null, calSens: calibrations[f.audio_id] ?? null, uncalibrated: !calibrations[f.audio_id] }
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [batchResult, present, flow, flowResult])
 
   const rows: BatchRow[] | null = useMemo(() => baseRows ? baseRows.map(row => {
     const r: BatchRow = { ...row }
@@ -39,9 +55,10 @@ export function useBatchTable() {
     if (annoyance.includes('di')) r['annoyance_di'] = computeDi(row)
     models.filter(m => m.on).forEach(m => { r[modelKey(m.id)] = computeModel(m, row) })
     if (jury) r[JURY_KEY] = juryValue(jury, row.audio_id)
+    if (flow) flow.columns.forEach(c => { r[c.key] = flow.values[row.audio_id]?.[c.key] ?? null })
     return r
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }) : null, [baseRows, keys, batchStats, annoyance, models, jury])
+  }) : null, [baseRows, keys, batchStats, annoyance, models, jury, flow])
 
   const displayKeys = useMemo(() => [
     ...keys,
@@ -51,16 +68,19 @@ export function useBatchTable() {
     ...(annoyance.includes('di') ? ['annoyance_di'] : []),
     ...models.filter(m => m.on).map(m => modelKey(m.id)),
     ...(jury ? [JURY_KEY] : []),
-  ], [keys, annoyance, models, jury])
+    ...(flow ? flow.columns.map(c => c.key) : []),
+  ], [keys, annoyance, models, jury, flow])
 
+  const flowCol = (k: string) => (isFlowColumn(k) ? flow?.columns.find(c => c.key === k) : undefined)
   const keyLabel = (k: string) => {
+    if (isFlowColumn(k)) return flowCol(k)?.label ?? k
     if (isJuryKey(k)) return t('bj.column')
     if (isModelKey(k)) return models.find(m => modelKey(m.id) === k)?.name || t('pp.batch.modelUnnamed')
     const ann = ANNOYANCE_MODELS.find(m => `annoyance_${m.key}` === k)
     if (ann) return t(ann.fullKey)
     return BATCH_METRICS.find(m => m.key === k)?.label ?? k
   }
-  const unitOf = (k: string) => isJuryKey(k) ? juryUnit(jury) : isModelKey(k) ? (models.find(m => modelKey(m.id) === k)?.unit ?? '') : isAnnoyanceColumn(k) ? ANNOYANCE_UNIT : (BATCH_METRICS.find(m => m.key === k)?.unit ?? '')
+  const unitOf = (k: string) => isFlowColumn(k) ? (flowCol(k)?.unit ?? '') : isJuryKey(k) ? juryUnit(jury) : isModelKey(k) ? (models.find(m => modelKey(m.id) === k)?.unit ?? '') : isAnnoyanceColumn(k) ? ANNOYANCE_UNIT : (BATCH_METRICS.find(m => m.key === k)?.unit ?? '')
   // The statistic is part of the name of the column when it is not the global value ("Loudness ZWK · N5")
   const statTag = (k: string) => (isMetricColumn(k) && statOf(k) !== 'global' && rows?.some(r => r.raw?.[k]?.[statOf(k)] != null) ? ` · ${t('pp.batch.stat.' + statOf(k))}` : '')
   const colHeader = (k: string) => {
@@ -69,6 +89,7 @@ export function useBatchTable() {
     return unit ? `${label}\n(${unit})` : label
   }
   const shortOf = (k: string) => {
+    if (isFlowColumn(k)) return keyLabel(k)
     if (isJuryKey(k)) return t('bj.short')
     if (isModelKey(k)) return keyLabel(k)
     const ann = ANNOYANCE_MODELS.find(m => `annoyance_${m.key}` === k)
@@ -77,7 +98,7 @@ export function useBatchTable() {
   }
   const columns: Column[] = displayKeys.map(k => ({
     key: k, label: keyLabel(k) + statTag(k), short: shortOf(k), unit: unitOf(k),
-    kind: isJuryKey(k) ? 'jury' : isModelKey(k) ? 'model' : isAnnoyanceColumn(k) ? 'annoyance' : 'metric',
+    kind: isFlowColumn(k) ? 'flow' : isJuryKey(k) ? 'jury' : isModelKey(k) ? 'model' : isAnnoyanceColumn(k) ? 'annoyance' : 'metric',
   }))
 
   const limited = displayKeys.filter(k => hasLimit(limits[k]))

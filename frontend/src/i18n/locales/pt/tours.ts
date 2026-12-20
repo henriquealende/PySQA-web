@@ -34,6 +34,8 @@ export default {
   'tour.batch.run.body': 'Antes de calcular, a página diz o que não cabe no servidor e quanto tempo deve levar. Depois é só apertar Calcular.',
   'tour.batch.read.title': 'Leia os resultados',
   'tour.batch.read.body': 'Ordene, marque limites de aprovado e reprovado, veja gráficos e correlações, junte as notas de um teste de júri e exporte em XLSX ou relatório.',
+  'tour.batch.flow.title': 'Fluxo de processamento',
+  'tour.batch.flow.body': 'Na aba Fluxo, monte uma cadeia de blocos (ponderar, filtrar, janelar) e análises (espectros, ordens, métricas) e compare as curvas de todos os arquivos sobrepostas.',
 
   'tour.system.intro.title': 'Análise de sistemas',
   'tour.system.intro.body': 'Estima a função de resposta em frequência (FRF) entre uma excitação e uma ou mais respostas, por exemplo num ensaio com martelo de impacto.',
