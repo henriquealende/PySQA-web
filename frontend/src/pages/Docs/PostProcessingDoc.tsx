@@ -1005,6 +1005,40 @@ export default function PostProcessingDoc() {
             ajustado em refrigeradores, o modelo vale para sons parecidos com os do teste e dentro da faixa de valores medida; uma correlação alta não diz qual métrica causa o incômodo.
           </Callout>
         </Section>
+        <Section id="l-fluxo" title="Fluxo de processamento" level={3}>
+          <P>
+            A aba <K>Fluxo de processamento</K> da página Lote aplica a mesma <strong>cadeia de blocos</strong> a todos os arquivos marcados e compara os resultados
+            como <strong>curvas</strong>, não só como números. Os blocos de processamento são <K>Recorte</K>, <K>Ganho</K>, <K>Ponderação</K> (A ou C exata da
+            IEC 61672-1), <K>Filtro</K> (Butterworth de fase zero: passa-alta, passa-baixa, passa-banda, rejeita-banda) e <K>Janela</K> (Tukey com rampas, Hann, Hamming,
+            Blackman); as análises são <K>Espectro (Welch)</K>, <K>Espectro 1/3 de oitava</K>, <K>Espectro da envoltória</K>, <K>Mapa de ordens</K> (cortes de ordem
+            × RPM) e qualquer <K>Métrica</K> do Pós-processamento (valor global, curva no tempo e curva específica, por exemplo N&apos;(z) contra Bark).
+          </P>
+          <P>
+            O fluxo tem um <strong>tronco comum</strong> (blocos que valem para tudo) e um ou mais <strong>ramos</strong>. Dentro de um ramo, cada análise recebe o tronco e
+            os blocos de processamento que estão acima dela: por exemplo, tronco <K>Ponderação A</K>; ramo 1 <K>Passa-alta 20 Hz</K> → <K>Mapa de ordens</K>; ramo 2
+            <K> Espectro 1/3 de oitava</K> → <K>Loudness ZWK</K>. Toque em <K>+</K> entre dois blocos para inserir um, e no bloco para configurá-lo, subir, descer ou
+            remover. O canal analisado é o da métrica de cada arquivo (Pós-processamento &gt; Canais); para o mapa de ordens com tacômetro, escolha o
+            <K> Canal do tacômetro</K> em <K>Arquivos do lote</K>: esse canal não passa pelos filtros (só pelo recorte), então a RPM continua certa depois de uma ponderação.
+          </P>
+          <P>
+            <K>Executar fluxo</K> calcula arquivo por arquivo, uma análise de cada vez (a estimativa de tempo aparece ao lado do botão; <K>Cancelar</K> para no próximo
+            cálculo e mantém o que já terminou). Nada é gravado na lista de arquivos: os sinais processados existem só durante o cálculo, e a mesma cadeia num mesmo
+            arquivo é processada uma vez e reaproveitada pelas análises seguintes. O andamento mostra uma grade arquivo × análise; uma célula vermelha diz por que
+            aquele cálculo não foi feito (arquivo curto demais para a métrica, falta de tacômetro, limite do servidor...).
+          </P>
+          <P>
+            Em <K>Resultados</K>, escolha a curva: as de todos os arquivos aparecem sobrepostas, com as mesmas letras e cores da comparação do Pós-processamento.
+            <K> Δ vs A</K> desenha a diferença de cada arquivo em relação ao primeiro, no eixo do primeiro (interpolação linear; fora da faixa comum, sem valor);
+            com níveis em dB a diferença é em dB. Os arquivos podem ser ocultados um a um, e <K>CSV</K> baixa a curva mostrada com uma coluna por arquivo e a cadeia no
+            cabeçalho. Os <strong>valores únicos</strong> de cada análise (nível total, pico, máximo de cada corte de ordem e a RPM dele, global, N5 e máximo de uma métrica)
+            aparecem numa tabela e, com <K>Valores na tabela</K> marcado, viram colunas da <K>Tabela de métricas</K>, onde podem ser ordenados, correlacionados com as
+            métricas, comparados com limites e exportados.
+          </P>
+          <Callout kind="tip" title="Mesmos números do Pós-processamento">
+            Cada bloco usa a mesma função do Pós-processamento: uma ponderação A seguida de loudness no fluxo dá o mesmo valor que aplicar a ponderação em
+            Processamento e calcular a loudness do arquivo novo (conferido por <K>dev-tests/test_flow.py</K>).
+          </Callout>
+        </Section>
         <Section id="l-limites" title="Limites de aprovação" level={3}>
           <P>
             Sob o nome de cada coluna da tabela há dois campos, <K>mín</K> e <K>máx</K>. Digite um limite em uma das métricas (ou nas colunas de incômodo) e cada arquivo

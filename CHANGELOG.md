@@ -10,6 +10,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **Batch processing flow** (#174, stage 1 #175): a *Processing flow* tab on the Batch page chains blocks for every ticked file:
+  a common trunk of processing blocks (trim, gain, A/C weighting, zero-phase Butterworth filters, windows) and branches of
+  further blocks and analyses (narrow-band and 1/3-octave spectra, envelope spectrum, order cuts × RPM, any metric). The curves of
+  every file are overlaid (Δ vs A, CSV) and the single values become columns of the metrics table. `POST /api/flow/run` runs one
+  file through a chain and one analysis in memory (no derived files; a small cache of processed signals), with the same functions as
+  Post-Processing (`test_flow.py`: A-weighting −19.1 dB at 100 Hz, order cut levels, flow = processing endpoint + metric).
+  Phone layout: the chain as a vertical list with bottom sheets. Approved mock-ups in `mockups/`.
+
 - **Example measurements in UFF on System Analysis** (#170): the three simulated tests (shaker, shaker with a noisy load cell,
   impact hammer) can also be downloaded as UFF dataset 58 time records, with the node, direction (+Z) and unit of each channel,
   and a fourth example, *Exported FRFs (UFF)*, holds the H1 accelerances of the shaker test as dataset 58 FRFs with response and

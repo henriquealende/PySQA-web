@@ -1002,6 +1002,40 @@ export default function PostProcessingDocEn() {
             fitted on refrigerators, the model holds for sounds like those of the test and within the range measured; a high correlation does not say which metric causes the annoyance.
           </Callout>
         </Section>
+        <Section id="l-fluxo" title="Processing flow" level={3}>
+          <P>
+            The <K>Processing flow</K> tab of the Batch page applies the same <strong>chain of blocks</strong> to every ticked file and compares the results
+            as <strong>curves</strong>, not only as numbers. The processing blocks are <K>Trim</K>, <K>Gain</K>, <K>Weighting</K> (exact IEC 61672-1 A or C),
+            <K> Filter</K> (zero-phase Butterworth: high-pass, low-pass, band-pass, band-stop) and <K>Window</K> (Tukey with ramps, Hann, Hamming, Blackman); the
+            analyses are <K>Spectrum (Welch)</K>, <K>1/3-octave spectrum</K>, <K>Envelope spectrum</K>, <K>Order map</K> (order cuts × RPM) and any
+            <K> Metric</K> of Post-Processing (global value, time curve and specific curve, for example N&apos;(z) against Bark).
+          </P>
+          <P>
+            The flow has a <strong>common trunk</strong> (blocks that apply to everything) and one or more <strong>branches</strong>. Inside a branch, each analysis gets the
+            trunk and the processing blocks above it: for example, trunk <K>A-weighting</K>; branch 1 <K>High-pass 20 Hz</K> → <K>Order map</K>; branch 2
+            <K> 1/3-octave spectrum</K> → <K>Loudness ZWK</K>. Tap <K>+</K> between two blocks to insert one, and a block to set it up, move it or remove it. The analysed
+            channel is each file&apos;s metric channel (Post-Processing &gt; Channels); for the order map with a tachometer, choose the <K>Tachometer channel</K> in
+            <K> Batch files</K>: that channel does not go through the filters (only through the trim), so the RPM stays right after a weighting.
+          </P>
+          <P>
+            <K>Run flow</K> calculates file by file, one analysis at a time (the time estimate is shown next to the button; <K>Cancel</K> stops at the next calculation and
+            keeps what has finished). Nothing is written to the file list: the processed signals exist only during the calculation, and the same chain on the same file is
+            processed once and reused by the next analyses. The progress shows a file × analysis grid; a red cell says why that calculation was not done (file too short
+            for the metric, no tachometer, a server limit...).
+          </P>
+          <P>
+            In <K>Results</K>, pick the curve: those of every file are overlaid, with the same letters and colours as the comparison of Post-Processing.
+            <K> Δ vs A</K> draws the difference of each file from the first one, on the axis of the first (linear interpolation; outside the common range, no value);
+            with levels in dB the difference is in dB. Files can be hidden one by one, and <K>CSV</K> downloads the curve shown with one column per file and the chain in the
+            header. The <strong>single values</strong> of each analysis (total level, peak, maximum of each order cut and its RPM, global, N5 and maximum of a metric) are
+            listed in a table and, with <K>Values in the table</K> ticked, become columns of the <K>Metrics table</K>, where they can be sorted, correlated with the metrics,
+            compared with limits and exported.
+          </P>
+          <Callout kind="tip" title="The same numbers as Post-Processing">
+            Each block uses the same function as Post-Processing: an A-weighting followed by loudness in the flow gives the same value as applying the weighting in
+            Processing and calculating the loudness of the new file (checked by <K>dev-tests/test_flow.py</K>).
+          </Callout>
+        </Section>
         <Section id="l-limites" title="Pass/fail limits" level={3}>
           <P>
             Under each column name there are two fields, <K>min</K> and <K>max</K>. Type a limit on one of the metrics (or on the annoyance columns) and each file

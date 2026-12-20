@@ -233,6 +233,19 @@ resampled on A's time axis and specific curves on the Bark axis (no delta for st
   `ZWK = N·[1 + √(wS² + wFR²)]`, the Zwicker–Fastl psychoacoustic annoyance with `wS = (S−1.75)·0.25·log10(N+10)` for S > 1.75 and
   `wFR = 2.18/N^0.4 · (0.4·F + 0.6·R)` with F = the **global value of `fluctuation_ecma`** (90th percentile, ECMA-418-2 clause 9; it needs ≥ 1 s of audio and is slower, so for a shorter file or section the ZWK cell stays empty and the panel says why); it uses N5 of the loudness (from the N(t) curve), whatever statistic the loudness column shows. Each Batch column can show the global value, N5, N10 or the maximum (default: global; N5 for `loudness_zwk`; ISO 532-1 recommends N5 for time-varying sounds). **SIL always uses the global values** (`row.raw.<metric>.global`: stationary N, S, R, IPM), whatever the columns show (confirmed by the author: the thesis regression was fitted on stationary loudness N, sharpness DIN, roughness D&W global and IPM); the result header of `loudness_zwk` shows stationary N, N5 and Nmax, with the method (stationary / time-varying N5, default time-varying) in the store and the saved configuration. User-defined weighted models (`ModelEditor.tsx`, `utils/batchModels.ts`) also become columns.
 
+## Batch processing flow (#174)
+
+Batch > *Processing flow* (`pages/Batch/flow/`, store `store/useBatchFlow.ts` with the flow in localStorage `pysqa.batchFlow`, texts `flow.*` in
+`locales/*/batchflow.ts`). Pure part `utils/batchFlow.ts` (`dev-tests/test_batch_flow.js`): a flow = `tacho` + `trunk` (processing blocks) +
+`branches` (blocks; an analysis gets the trunk and the processing blocks above it in its branch: `flowJobs`), `jobRequest`, `validateFlow`,
+`jobSeconds`, `flowCharts` / `deltaSeries` (overlay, Δ on A's axis), `flowColumns` (single values as Batch columns `flow:<job>:<scalar>`,
+kind `flow` in `useBatchTable`), `serializeFlow` / `parseFlow` (`.pysqa-fluxo`, format `pysqa-batch-flow`). Backend: `POST /api/flow/run`
+(`routers/flow.py`, `services/flow_service.py`; `dev-tests/test_flow.py`) runs one file, a chain and one analysis in memory on the analysed
+channel (the tachometer channel only goes through `trim`), with the functions of the views/metrics on a transient `AudioEntry`, inside
+`heavy_slot`; answer = `curves` + `scalars` in one shape; an LRU cache (`_CACHE_MB`) keeps the processed signal per (file, channel,
+section, chain). **A new block**: `STEP_TYPES`/`ANALYSIS_TYPES` + `apply_step`/`_analyse_*` in `flow_service.py`, `FLOW_BLOCKS` in
+`utils/batchFlow.ts`, texts `flow.block.*`, `flow.desc.*`, `flow.f.*`, and a case in both tests.
+
 ## Adding a metric (checklist; the six metrics of December 2026 are the model)
 
 1. **Compute.** A pure function in `backend/psychoacoustics/` returning the result dictionary: `global`, `unit`, `x_axis`, `x_label`, `y_axis`, `y_label`,

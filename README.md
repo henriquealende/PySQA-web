@@ -105,6 +105,8 @@ Two options matter for these numbers: **Field type** (*Free-field* or *Diffuse*)
 
 **Batch** (its own page, `/batch`; files, calibrations and sections are shared with Post-Processing). Tick the files, choose the columns with **Add column** (metrics by group, annoyance indices and your own models, with a search and ready-made sets such as classic psychoacoustics N, S, R, F), press **Compute**, and get one table you can sort (with a rank column), give pass/fail limits and export to Excel (XLSX) or to a report (HTML / PDF: the table, pass/fail summary per limit, ranking, a bar chart per column, the correlation table with p and 95 % CI, the jury regression, the formulas of the computed columns and the calculations that were skipped). Under the table, the **Charts** area has a bar chart per column (limits coloured), a metric × metric scatter plot with a least-squares line (equation, R², Pearson r, Spearman ρ) and a Pearson/Spearman correlation matrix (with a warning below 5 files); the XLSX then also has a *Correlation* sheet.
 
+**Batch > Processing flow** chains processing blocks and analyses for every ticked file, the way node-based acquisition suites do: a common trunk (trim, gain, A/C weighting, zero-phase Butterworth filters, Tukey/Hann windows) and branches with their own blocks and analyses (narrow-band and 1/3-octave spectra, envelope spectrum, order cuts × RPM from a tachometer or the sound, any metric with its time and specific curves). The curves of every file are overlaid with Δ against the first, downloadable as CSV, and the single values (total level, peak, maximum of each order cut, global/N5/max of a metric) become Batch columns. Nothing is written to the file list; the server runs one file at a time, and the same chain on a file is processed once (`POST /api/flow/run`).
+
 ![Batch table](docs/img/post-batch.png)
 
 Other things you can do here: play a file, compare it with up to seven others (every view overlays them in fixed colours; *Δ vs A* shows the difference to the reference; the A/B player and keys A, B, 1-8 switch between them without stopping), analyse only a section, export the processed sound as WAV or the data as XLSX / CSV, or make a report (HTML, or PDF through the browser's print dialog) with the results, the charts on white, the provenance and your logo.
@@ -496,6 +498,7 @@ PySQA web/
 | "Not calibrated" warning on metric values, in the Batch table and in the XLSX | Done |
 | Field type selector (free / diffuse) | Done |
 | Batch analysis, on a page of its own (`/batch`) | Done |
+| Batch processing flow: chain of blocks (weighting, filters, window, trim, gain) and analyses (spectra, 1/3 octave, envelope, order cuts × RPM, metrics) for every file, overlaid curves with Δ vs A, single values as Batch columns | Done (#175) |
 | What fits is said before computing: `GET /api/limits/table` / `estimate`, notice with "select the first X s" in the metric view, hint under the selector, cells that will not fit and estimated time in Batch | Done |
 | Batch charts: bars per column (pass/fail), scatter metric × metric with linear fit and R², Pearson / Spearman correlation matrix (p-values, Fisher 95 % interval for r, non-significant cells faded), sortable table with rank; `Correlation` sheet in the XLSX | Done |
 | Annoyance indices (SIL, Zwicker-Fastl, More 2010, Di et al. 2016) | Done |
