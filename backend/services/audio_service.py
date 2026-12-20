@@ -670,6 +670,10 @@ def _compute_octave_bands(entry: AudioEntry, weighting: str = "Z",
 
     # IEC 61260-1 class 1 filter bank (base 10, 6th-order Butterworth, forward only, multirate): see processing/octave_bank.py
     levels_db = octave_bank.band_levels_db(mono, sr, calibrated)
+    if not calibrated:
+        # dBFS as in the spectrum, the spectrogram and the order analysis (#213): a full-scale sine reads 0 dBFS, so the RMS level
+        # re full scale gains 20·lg √2 = 3.01 dB and one tone reads the same dBFS in every view
+        levels_db = [None if v is None else round(v + DBFS_SINE_DB, 2) for v in levels_db]
 
     return {
         "centres_hz": octave_bank.NOMINAL_CENTRES_HZ,              # nominal labels (ISO 266)
@@ -678,6 +682,7 @@ def _compute_octave_bands(entry: AudioEntry, weighting: str = "Z",
         "weighting": weighting.upper(),
         "calibrated": calibrated,
         "method": "IEC 61260-1:2014, class 1, base 10",
+        "dbfs": "sine",                                            # uncalibrated: 0 dBFS = a full-scale sine (#213)
         "section": sec.span,
     }
 
@@ -689,6 +694,9 @@ def compute_octave_bands(entry: AudioEntry, weighting: str = "Z",
 
 
 # ── Envelope ──────────────────────────────────────────────────────────────────
+
+DBFS_SINE_DB = 20.0 * float(np.log10(np.sqrt(2.0)))       # 3.0103 dB: RMS re full scale → dBFS of a full-scale sine
+
 
 def _compute_envelope(
     entry: AudioEntry,

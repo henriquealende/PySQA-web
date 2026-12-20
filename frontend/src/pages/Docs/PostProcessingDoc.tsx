@@ -171,8 +171,9 @@ export default function PostProcessingDoc() {
           </P>
         </Section>
         <P>
-          Em dBFS, o <strong>espectro</strong> usa o valor de pico (0 dBFS é um tom de amplitude máxima) e as <strong>bandas de 1/3 de
-          oitava</strong> usam o valor eficaz (um tom de amplitude máxima mede −3 dBFS). Em dB SPL, as duas telas usam o valor eficaz.
+          Em dBFS, todas as vistas usam a mesma referência: 0 dBFS é um tom senoidal de amplitude máxima. Assim um tom lê o mesmo número no
+          <strong> espectro</strong>, nas <strong>bandas de 1/3 de oitava</strong>, no espectrograma e no mapa de ordens (o valor eficaz em relação
+          ao fundo de escala mais 3,01 dB). Em dB SPL, todas usam o valor eficaz em relação a 20 µPa.
         </P>
       </Section>
 
@@ -357,7 +358,7 @@ export default function PostProcessingDoc() {
           <P>A RPM pode vir de duas fontes, escolhidas na engrenagem:</P>
           <UL>
             <li><strong>Tacômetro:</strong> um canal do próprio arquivo com pulsos (sensor óptico, magnético, encoder). As bordas de subida são detectadas com histerese (dois níveis, a meio caminho entre os estados baixo e alto do sinal), o instante de cada uma é interpolado entre amostras, e a RPM = 60/(Δt · pulsos por rotação) sai uma vez por rotação. Um pulso perdido ou extra (intervalo que foge mais de 20 % da mediana dos vizinhos) é ignorado e contado no resumo.</li>
-            <li><strong>Pelo som:</strong> sem tacômetro, a RPM é a crista de uma ordem que você indica (por exemplo a ordem 2 de um motor de 4 cilindros a 4 tempos) dentro de uma faixa de RPM. A crista é seguida quadro a quadro pelo caminho de maior nível com penalidade para saltos, como nos métodos sem tacômetro baseados no espectrograma <Cite ids={['peeters2019']} />. A ordem escolhida deve ser a mais forte da faixa: se outra ordem for mais forte, a RPM sai multiplicada pela razão entre elas. O aviso <em>Crista fraca</em> aparece quando a crista mal se destaca do ruído, <em>Saltos na RPM</em> quando a RPM se afasta da tendência mais de 10 % entre dois quadros (a crista trocou de ordem) e <em>RPM no limite da faixa</em> quando ela fica presa num extremo da faixa (ordem errada ou faixa que não contém a rotação); confira sempre o gráfico RPM × tempo. Ao lado desses avisos há o botão <K>Ajustar a RPM</K>, que abre as configurações. Se outro canal do arquivo for um trem de pulsos (um tacômetro), o resumo oferece <K>Usar tacômetro (canal X)</K>: com ele a RPM sai exata. Cada quadro dura algumas décimas de segundo, então numa mudança muito brusca de rotação (milhares de rpm por segundo) a crista erra nas quinas: nesses casos prefira o tacômetro.</li>
+            <li><strong>Pelo som:</strong> sem tacômetro, a RPM é a crista de uma ordem que você indica (por exemplo a ordem 2 de um motor de 4 cilindros a 4 tempos) dentro de uma faixa de RPM. A crista é seguida quadro a quadro pelo caminho de maior nível com penalidade para saltos, como nos métodos sem tacômetro baseados no espectrograma <Cite ids={['peeters2019']} />. A ordem escolhida deve ser a mais forte da faixa: se outra ordem for mais forte, a RPM sai multiplicada pela razão entre elas. O aviso <em>Crista fraca</em> aparece quando a crista mal se destaca do ruído, <em>Saltos na RPM</em> quando a RPM se afasta da tendência mais de 10 % entre dois quadros (a crista trocou de ordem) e <em>RPM no limite da faixa</em> quando ela fica presa num extremo da faixa (ordem errada ou faixa que não contém a rotação), e <em>Linha forte em 1/2 da crista</em> quando há uma linha quase tão forte quanto a crista na metade (ou num terço) da frequência dela (a ordem indicada pode ser um múltiplo da real, e a RPM sairia 2 ou 3 vezes alta); confira sempre o gráfico RPM × tempo. Ao lado desses avisos há o botão <K>Ajustar a RPM</K>, que abre as configurações. Se outro canal do arquivo for um trem de pulsos (um tacômetro), o resumo oferece <K>Usar tacômetro (canal X)</K>: com ele a RPM sai exata. Cada quadro dura algumas décimas de segundo, então numa mudança muito brusca de rotação (milhares de rpm por segundo) a crista erra nas quinas: nesses casos prefira o tacômetro.</li>
           </UL>
           <P>
             Os níveis estão em dB SPL com o arquivo calibrado (dBFS sem calibração), como no espectrograma. A análise usa o canal das
@@ -1011,7 +1012,8 @@ export default function PostProcessingDoc() {
             como <strong>curvas</strong>, não só como números. Os blocos de processamento são <K>Recorte</K>, <K>Ganho</K>, <K>Ponderação</K> (A ou C exata da
             IEC 61672-1), <K>Filtro</K> (Butterworth de fase zero: passa-alta, passa-baixa, passa-banda, rejeita-banda) e <K>Janela</K> (Tukey com rampas, Hann, Hamming,
             Blackman); as análises são <K>Espectro (Welch)</K>, <K>Espectro 1/3 de oitava</K>, <K>Espectro da envoltória</K> (profundidade de modulação em %: uma
-            AM com m = 0,9 lê 90 %, qualquer que seja o nível; as linhas abaixo de 1 Hz, vizinhas do DC, ficam de fora), <K>Mapa de ordens</K> (cortes de ordem
+            AM com m = 0,9 lê 90 %, qualquer que seja o nível; as linhas abaixo de 1 Hz, vizinhas do DC, ficam de fora; <K>Modulação até</K> limita a
+            busca, 500 Hz por padrão), <K>Mapa de ordens</K> (cortes de ordem
             × RPM) e qualquer <K>Métrica</K> do Pós-processamento (valor global, curva no tempo e curva específica, por exemplo N&apos;(z) contra Bark).
           </P>
           <P>
@@ -1053,15 +1055,21 @@ export default function PostProcessingDoc() {
             uma análise. <K>Estatística do lote</K> desenha, ponto a ponto, a média (energética para níveis em dB, aritmética para as outras unidades),
             a faixa de ± um desvio-padrão (dos valores em dB) e a envoltória mín./máx.; com grupos, uma média por grupo. <K>Limite / alvo</K> dá
             aprovado ou reprovado por arquivo contra uma máscara (linhas <code>x; máximo; mínimo</code>, coladas ou lidas de um CSV; com ponto e
-            vírgula, a vírgula decimal é aceita), contra a média do lote ou de um grupo ± uma tolerância, ou contra uma unidade de referência
+            vírgula, a vírgula decimal é aceita), contra a referência do lote ou de um grupo ± uma tolerância, ou contra uma unidade de referência
             (golden, achada pelo nome exato do arquivo) ± uma tolerância, ou ainda sobre um valor único da análise (LAeq ≤ x, N5 ≤ y, máximo da
             ordem 2 ≤ z); a margem é a menor distância ao limite na faixa x escolhida (negativa: o limite foi excedido) e o pior ponto diz onde.
-            Contra a média, cada arquivo é comparado com a média dos <em>outros</em>, para uma peça ruim não puxar o próprio limite. Aprovado, margem
+            Contra o lote, a referência é por padrão a <strong>mediana</strong> ponto a ponto (ou a média aritmética ou energética, à escolha), com os
+            valores a mais de 3 MAD da mediana deixados de fora: algumas peças ruins no lote não deslocam a referência, nem fazem uma peça ruim passar ou
+            uma boa reprovar. Cada arquivo é comparado com a referência dos <em>outros</em>, para uma peça ruim não puxar o próprio limite, e um arquivo
+            com aviso de configuração não entra na referência nem na estatística do lote. O <K>Grupo de referência</K> (ex. <code>ok</code>) limita a
+            referência às peças desse grupo. A unidade golden não conta entre os aprovados do próprio limite. Aprovado, margem
             e pior ponto viram colunas da tabela do Lote, do Excel e do relatório, e uma coluna <K>Veredito</K> junta todos os limites: reprovado se um
             limite reprovou, aprovado só se todos verificaram o arquivo e aprovaram, senão <em>não avaliado</em>, com o motivo. O veredito nunca dá
             aprovado por engano: um arquivo cuja análise deu um aviso de configuração (RPM do tacômetro fora da faixa, canal analisado igual ao do
             tacômetro) fica não avaliado (ou reprovado, se o limite pedir), um limite absoluto (máscara ou valor em dB) num arquivo sem calibração
-            fica não avaliado, e os pontos da curva fora da faixa x da máscara são contados e avisados (ou reprovam, se o limite pedir). A
+            fica não avaliado, um arquivo não avaliado não mostra margem nem pior ponto (a margem bruta fica só na dica), a RPM tirada do som é
+            conferida (crista fraca, presa no limite da faixa, saltos, ou uma linha forte na metade da frequência: aviso de configuração), e os pontos
+            da curva fora da faixa x da máscara são contados e avisados (ou reprovam, se o limite pedir). A
             estatística, os limites e a exportação usam a curva na resolução pedida: o gráfico mostra o máximo de cada faixa quando há mais de 2000
             pontos, para nenhum pico sumir, e diz isso. Os valores calculados num trecho menor que o arquivo (primeiro trecho que cabe) levam *. Os <K>Grupos pelo nome</K> (ex. <code>base, var</code>)
             põem cada arquivo no primeiro grupo cujo texto aparece no nome; a coluna Grupo dos valores corrige à mão. Esses blocos e os grupos são

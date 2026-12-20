@@ -61,13 +61,11 @@ def _rpm_curve(entry: AudioEntry, e: AudioEntry, x: np.ndarray, p: Dict[str, Any
             lo, hi = float(p.get("rpm_min", 500.0)), float(p.get("rpm_max", 6000.0))
             r = oa.rpm_from_sound(x, sr, o_ref, lo, hi)
             t_rpm, rpm = r["t"], r["rpm"]
-            # the ridge stuck at an end of the range: probably the wrong order, or a range that does not hold the RPM
-            at_edge = float(np.mean((rpm <= lo * 1.01) | (rpm >= hi * 0.99)))
-            # a change of slope worth 10 % of the speed between two frames (second difference): a real shaft does not do that,
-            # the ridge switched to another order (it may glide from one order to the other over a few frames)
-            jumps = int(np.sum(np.abs(np.diff(rpm, 2)) > 0.1 * rpm[1:-1])) if rpm.size > 2 else 0
+            # the ridge stuck at an end of the range (probably the wrong order, or a range that does not hold the RPM), changes of
+            # slope a shaft cannot make (the ridge switched order) and lines under the ridge (the reference may be a multiple): #205
             info.update(ref_order=o_ref, rpm_min=lo, rpm_max=hi,
-                        strength_db=round(float(np.median(r["strength"])), 1), at_edge=round(at_edge, 3), jumps=jumps)
+                        strength_db=round(float(np.median(r["strength"])), 1), at_edge=round(r["at_edge"], 3), jumps=r["jumps"],
+                        sub={str(m): round(v, 3) for m, v in r["sub"].items()})
             # a channel that is a pulse train: the RPM would be exact from it (#144)
             for k in range(n_orig):
                 if k != ch and oa.looks_like_tacho(_mono(e.data, k), sr):
@@ -321,7 +319,7 @@ def compute_vold_kalman(entry: AudioEntry, p: Dict[str, Any], t0: Optional[float
     }
 
 
-def _vk_parts(entry: AudioEntry, p: Dict[str, Any], extra_copies: float = 0.0):
+def _vk_parts(entry: AudioEntry, p: Dict[str, Any], extra_copies: float = 0.0, info_out: Optional[Dict[str, Any]] = None):
     """The whole of `entry` split by Vold-Kalman: (orders, data as (n, channels), tachometer channel or None, parts) where
     parts[k] is order k in every channel, shape (n, channels), float32 (zero in the tachometer channel). `extra_copies`
     is the memory the caller keeps besides (in file lengths per order) for the budget check."""
@@ -335,6 +333,8 @@ def _vk_parts(entry: AudioEntry, p: Dict[str, Any], extra_copies: float = 0.0):
                         sr, audio_ram_mb(), can_select=False, time_kind="")
     x = _mono(entry.data, ch if entry.data.ndim > 1 else 0)
     t_rpm, rpm, info = _rpm_curve(entry, entry, x, p, ch, sr)
+    if info_out is not None:                                   # the RPM and its plausibility, for the caller's warnings (#205)
+        info_out.update(info, rpm_lo=float(np.min(rpm)), rpm_hi=float(np.max(rpm)))
     high = _above_nyquist(orders, rpm, bw, sr)
     if high:
         raise OrderError(msg(f"A ordem {high[0]:g} passa da metade da taxa de amostragem nesta RPM.",
@@ -377,7 +377,7 @@ def _keep(p: Dict[str, Any], orders: List[float]) -> List[int]:
     return idx
 
 
-def vold_kalman_data(entry: AudioEntry, p: Dict[str, Any]) -> tuple[np.ndarray, str]:
+def vold_kalman_data(entry: AudioEntry, p: Dict[str, Any], info_out: Optional[Dict[str, Any]] = None) -> tuple[np.ndarray, str]:
     """A new file from the whole of `entry`: only the named orders (`mode` extract; `vk_keep` picks some of them, the
     others still extracted with them so a joint extraction gives the same parts) or the file without them (remove),
     every channel but the tachometer one (kept as it is, so the new file can be analysed again). Data in the file's own units."""
@@ -386,7 +386,7 @@ def vold_kalman_data(entry: AudioEntry, p: Dict[str, Any]) -> tuple[np.ndarray, 
         raise OrderError(msg("Modo inválido (extrair ou remover).", "Invalid mode (extract or remove)."))
     orders, _, _ = _vk_settings(p)
     keep = _keep(p, orders) if mode == "extract" else list(range(len(orders)))
-    orders, data, tch, parts = _vk_parts(entry, p)
+    orders, data, tch, parts = _vk_parts(entry, p, info_out=info_out)
     part = parts[keep].sum(axis=0, dtype=np.float32)
     new = part if mode == "extract" else (data.astype(np.float32) - part)
     if tch is not None:

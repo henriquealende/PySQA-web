@@ -221,10 +221,14 @@ def _vold_kalman_step(x: np.ndarray, sr: int, p: Dict[str, Any], tacho: Optional
     data = x if src == "sound" else np.stack([x, tacho], axis=1)
     e = AudioEntry(audio_id="flow-vk", name="flow", sample_rate=sr, channels=1 if data.ndim == 1 else 2,
                    duration_s=len(x) / sr, data=data, raw_path=Path(""))
+    info: Dict[str, Any] = {}
     try:
-        new, tag = vold_kalman_data(e, q)
+        new, tag = vold_kalman_data(e, q, info_out=info)
     except OrderError as exc:
         raise FlowError(str(exc)) from None
+    if src == "sound" and notes is not None:                   # the ridge's plausibility, as in the order map (#205)
+        for w in sound_rpm_warnings(info, info.get("rpm_lo"), info.get("rpm_hi")):
+            notes.append("Vold-Kalman: " + w)
     y = np.asarray(new if new.ndim == 1 else new[:, 0], dtype=np.float64)
     if src == "tacho" and notes is not None:
         # The same check as the order map (#182, #198): a wrong pulses-per-revolution keeps the wrong orders
@@ -439,19 +443,24 @@ def envelope_depth(x: np.ndarray, sr: int, f_max: float = ENV_MAX_HZ) -> Tuple[n
 
 
 def _analyse_envelope(e: AudioEntry, p: Dict[str, Any]):
-    lpf = _num(p, "lpf_hz", 50.0, 0.5, 2000.0, ("Envoltória", "Envelope"))
+    # #214: the old "envelope low-pass" did nothing; the field is now the highest modulation frequency searched and drawn
+    top = _num(p, "mod_max_hz", ENV_MAX_HZ, 2.0, 2000.0, ("Envoltória", "Envelope"))
     limits.check_budget("envelope", e.duration_s, e.sample_rate, audio_ram_mb())
     x = np.asarray(e.data if e.data.ndim == 1 else e.data[:, 0], dtype=np.float64)
     if len(x) < int(0.5 * e.sample_rate):
         raise FlowError(msg("Espectro da envoltória: o trecho precisa de pelo menos 0,5 s.",
                             "Envelope spectrum: the stretch needs at least 0.5 s."))
-    f, d, f_lo = envelope_depth(x, e.sample_rate)
+    top = min(top, e.sample_rate / 2.0)
+    f, d, f_lo = envelope_depth(x, e.sample_rate, top)
+    if f.size == 0:
+        raise FlowError(msg(f"Espectro da envoltória: nada entre {f_lo:.1f} e {top:g} Hz. Aumente \u201cModulação até\u201d ou use um trecho mais longo.",
+                            f"Envelope spectrum: nothing between {f_lo:.1f} and {top:g} Hz. Raise \u201cModulation up to\u201d or use a longer stretch."))
     ok = f.size > 0 and np.any(np.isfinite(d))
     k = int(np.nanargmax(d)) if ok else 0
     return ([_curve("envelope_spectrum", "Modulation depth", f, d, "Modulation frequency (Hz)", "Modulation depth", "%", "log", log_reduce=True)],
             [_scalar("mod_peak_hz", "Strongest modulation", f[k] if ok else None, "Hz"),
              _scalar("mod_depth", "Modulation depth", d[k] if ok else None, "%")],
-            {"lpf_hz": lpf, "f_min_hz": round(f_lo, 3)})
+            {"mod_max_hz": top, "f_min_hz": round(f_lo, 3)})
 
 
 def _analyse_orders(e: AudioEntry, p: Dict[str, Any], has_tacho: bool):
@@ -497,6 +506,8 @@ def _analyse_orders(e: AudioEntry, p: Dict[str, Any], has_tacho: bool):
              "maps": maps, "cut_orders": [c["order"] for c in out["cuts"]]}
     if src == "tacho":
         extra["warnings"] = rpm_warnings(rmin, rmax, q["rpm_min"], q["rpm_max"], q["ppr"])
+    else:
+        extra["warnings"] = sound_rpm_warnings(out.get("rpm_info") or {}, rmin, rmax)
     return curves, scalars, extra
 
 
@@ -571,7 +582,12 @@ def _metric_by_rpm(res: Dict[str, Any], e: AudioEntry, tacho: Optional[np.ndarra
     if np.any(np.isfinite(mean)):
         j = int(np.nanargmax(mean))
         scalars = [_scalar("rpm_of_max", "RPM at max", centres[j], "rpm")]
-    warnings = rpm_warnings(float(np.min(rpm)), float(np.max(rpm)), lo, hi, ppr) if src == "tacho" else []
+    if src == "tacho":
+        warnings = rpm_warnings(float(np.min(rpm)), float(np.max(rpm)), lo, hi, ppr)
+    else:
+        info = {"ref_order": _num(p, "ref_order", 1.0, 0.01, 200, what), "rpm_min": lo, "rpm_max": hi, "at_edge": r.get("at_edge"),
+                "jumps": r.get("jumps"), "sub": r.get("sub"), "strength_db": float(np.median(r["strength"]))}
+        warnings = sound_rpm_warnings(info, float(np.min(rpm)), float(np.max(rpm)))
     return curve, scalars, warnings
 
 
@@ -599,6 +615,45 @@ def rpm_warnings(rmin: Optional[float], rmax: Optional[float], lo: float, hi: fl
                 f"Confira os pulsos por rotação ({ppr}) e o canal do tacômetro.{hint_pt}",
                 f"Tachometer RPM from {rmin:.0f} to {rmax:.0f} rpm, outside the range the block expects ({lo:.0f} to {hi:.0f} rpm). "
                 f"Check the pulses per revolution ({ppr}) and the tachometer channel.{hint_en}")]
+
+
+def sound_rpm_warnings(info: Dict[str, Any], rmin: Optional[float], rmax: Optional[float]) -> List[str]:
+    """The RPM taken from the sound (the ridge of a reference order) is not to be trusted (#205): the ridge sits on an end of the
+    range, is weak, switches order, or has a line at 1/2 or 1/3 of its frequency nearly as strong (the reference may be a
+    multiple of the real order, so the RPM reads 2 or 3 times too high). The thresholds are those of the order view's chips.
+    As every configuration warning, it leaves the verdict "not evaluated" (#198)."""
+    o = float(info.get("ref_order") or 1.0)
+    lo, hi = float(info.get("rpm_min") or 0), float(info.get("rpm_max") or 0)
+    out: List[str] = []
+    edge = float(info.get("at_edge") or 0)
+    if edge > 0.1:
+        out.append(msg(f"RPM tirada do som: a crista da ordem {o:g} encosta no limite da faixa ({lo:.0f} a {hi:.0f} rpm) em {edge * 100:.0f} % do tempo. "
+                       "A ordem de referência ou a faixa de RPM devem estar erradas; use um tacômetro se houver.",
+                       f"RPM from the sound: the ridge of order {o:g} sits on an end of the range ({lo:.0f} to {hi:.0f} rpm) {edge * 100:.0f} % of the time. "
+                       "The reference order or the RPM range must be wrong; use a tachometer if there is one."))
+    s = info.get("strength_db")
+    if s is not None and float(s) < 6.0:
+        out.append(msg(f"RPM tirada do som: a crista da ordem {o:g} está só {float(s):.1f} dB acima do fundo; a RPM não é confiável. "
+                       "Escolha uma ordem mais forte como referência ou use um tacômetro.",
+                       f"RPM from the sound: the ridge of order {o:g} is only {float(s):.1f} dB above the floor; the RPM cannot be trusted. "
+                       "Choose a stronger order as the reference or use a tachometer."))
+    j = int(info.get("jumps") or 0)
+    if j > 0:
+        out.append(msg(f"RPM tirada do som: a crista mudou de ordem {j} vez(es) (saltos de RPM que um eixo não faz). Estreite a faixa de RPM "
+                       "ou use um tacômetro.",
+                       f"RPM from the sound: the ridge switched order {j} time(s) (RPM jumps a shaft cannot make). Narrow the RPM range "
+                       "or use a tachometer."))
+    for m, share in sorted((info.get("sub") or {}).items(), key=lambda kv: int(kv[0])):
+        m = int(m)
+        if float(share) >= 0.5:
+            hint_pt = f" Se for, a RPM real fica entre {rmin / m:.0f} e {rmax / m:.0f} rpm." if rmin and rmax else ""
+            hint_en = f" If so, the real RPM is {rmin / m:.0f} to {rmax / m:.0f} rpm." if rmin and rmax else ""
+            out.append(msg(f"RPM tirada do som: há uma linha forte em 1/{m} da frequência da crista em {float(share) * 100:.0f} % do tempo; "
+                           f"a ordem {o:g} informada pode ser a ordem {o * m:g} de fato (a ordem de referência deve ser a da linha mais baixa).{hint_pt}",
+                           f"RPM from the sound: there is a strong line at 1/{m} of the ridge frequency {float(share) * 100:.0f} % of the time; "
+                           f"the order {o:g} given may really be order {o * m:g} (the reference order should be the lowest line's).{hint_en}"))
+            break
+    return out
 
 
 # The symbol of each metric's percentile statistics (#181): N5 is a loudness, a level's 5 % exceedance is L5.

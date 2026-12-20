@@ -67,6 +67,8 @@ export default {
   'ord.sum.jumps': 'Jumps in the RPM',
   'ord.sum.jumpsHelp': 'The RPM left its trend by more than 10 % between two frames, which a real shaft does not do: the ridge probably moved to another order. Name the strongest order of the sound (the brightest line of the RPM × order map) or narrow the RPM range.',
   'ord.sum.edge': 'RPM at the edge of the range',
+  'ord.sum.sub': 'Strong line at 1/{m} of the ridge',
+  'ord.sum.subHelp': 'There is a line nearly as strong as the ridge at 1/{m} of its frequency: the order {o} given may really be order {o}×{m}, and the RPM would read {m} times too high. Use the lowest line\'s order as the reference, or a tachometer.',
   'ord.sum.edgeHelp': 'The ridge stuck to an end of the RPM range: the chosen order may not be the strongest (the RPM then comes out multiplied by the ratio between the orders) or the range does not hold the speed. Check the RPM × time chart and adjust the order or the range.',
   'ord.sum.useTacho': 'Use the tachometer (channel {ch})',
   'ord.sum.useTachoHelp': 'Channel {ch} looks like a pulse train: with it the RPM is exact and does not depend on the strongest order of the sound.',

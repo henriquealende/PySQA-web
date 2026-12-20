@@ -171,8 +171,9 @@ export default function PostProcessingDocEn() {
           </P>
         </Section>
         <P>
-          In dBFS, the <strong>spectrum</strong> uses the peak value (0 dBFS is a maximum-amplitude tone) and the <strong>1/3-octave
-          bands</strong> use the RMS value (a maximum-amplitude tone reads −3 dBFS). In dB SPL, both views use the RMS value.
+          In dBFS, every view uses the same reference: 0 dBFS is a maximum-amplitude sine. So a tone reads the same number in the
+          <strong> spectrum</strong>, the <strong>1/3-octave bands</strong>, the spectrogram and the order map (the RMS value re full scale plus
+          3.01 dB). In dB SPL, all of them use the RMS value re 20 µPa.
         </P>
       </Section>
 
@@ -355,7 +356,7 @@ export default function PostProcessingDocEn() {
           <P>The RPM can come from two sources, chosen under the gear:</P>
           <UL>
             <li><strong>Tachometer:</strong> a channel of the same file with pulses (optical or magnetic sensor, encoder). Rising edges are found with hysteresis (two levels, halfway between the low and high states of the signal), the time of each is interpolated between samples, and RPM = 60/(Δt · pulses per revolution) comes once per revolution. A missed or extra pulse (an interval more than 20 % away from the median of its neighbours) is ignored and counted in the summary.</li>
-            <li><strong>From the sound:</strong> with no tachometer, the RPM is the ridge of an order you name (for example order 2 of a four-stroke four-cylinder engine) within an RPM range. The ridge is followed frame by frame along the path of highest level with a penalty for jumps, as in the spectrogram-based tacholess methods <Cite ids={['peeters2019']} />. The chosen order must be the strongest in the range: if another order is stronger, the RPM comes out multiplied by the ratio between them. The <em>Weak ridge</em> warning appears when the ridge barely stands out of the noise, <em>Jumps in the RPM</em> when the RPM leaves its trend by more than 10 % between two frames (the ridge switched orders) and <em>RPM at the edge of the range</em> when it sticks to an end of the range (the wrong order, or a range that does not hold the speed); always check the RPM × time chart. Beside these warnings the <K>Adjust the RPM</K> button opens the settings. If another channel of the file is a pulse train (a tachometer), the summary offers <K>Use the tachometer (channel X)</K>: with it the RPM is exact. Each frame lasts a few tenths of a second, so in a very abrupt change of speed (thousands of rpm per second) the ridge misses the corners: prefer the tachometer there.</li>
+            <li><strong>From the sound:</strong> with no tachometer, the RPM is the ridge of an order you name (for example order 2 of a four-stroke four-cylinder engine) within an RPM range. The ridge is followed frame by frame along the path of highest level with a penalty for jumps, as in the spectrogram-based tacholess methods <Cite ids={['peeters2019']} />. The chosen order must be the strongest in the range: if another order is stronger, the RPM comes out multiplied by the ratio between them. The <em>Weak ridge</em> warning appears when the ridge barely stands out of the noise, <em>Jumps in the RPM</em> when the RPM leaves its trend by more than 10 % between two frames (the ridge switched orders) and <em>RPM at the edge of the range</em> when it sticks to an end of the range (the wrong order, or a range that does not hold the speed), and <em>Strong line at 1/2 of the ridge</em> when a line nearly as strong as the ridge sits at half (or a third) of its frequency (the order given may be a multiple of the real one, and the RPM would read 2 or 3 times too high); always check the RPM × time chart. Beside these warnings the <K>Adjust the RPM</K> button opens the settings. If another channel of the file is a pulse train (a tachometer), the summary offers <K>Use the tachometer (channel X)</K>: with it the RPM is exact. Each frame lasts a few tenths of a second, so in a very abrupt change of speed (thousands of rpm per second) the ridge misses the corners: prefer the tachometer there.</li>
           </UL>
           <P>
             Levels are in dB SPL with a calibrated file (dBFS without calibration), as in the spectrogram. The analysis uses the metric
@@ -1008,7 +1009,7 @@ export default function PostProcessingDocEn() {
             as <strong>curves</strong>, not only as numbers. The processing blocks are <K>Trim</K>, <K>Gain</K>, <K>Weighting</K> (exact IEC 61672-1 A or C),
             <K> Filter</K> (zero-phase Butterworth: high-pass, low-pass, band-pass, band-stop) and <K>Window</K> (Tukey with ramps, Hann, Hamming, Blackman); the
             analyses are <K>Spectrum (Welch)</K>, <K>1/3-octave spectrum</K>, <K>Envelope spectrum</K> (modulation depth in %: an AM with m = 0.9
-            reads 90 % whatever its level; the lines below 1 Hz, next to DC, are left out), <K>Order map</K> (order cuts × RPM) and any
+            reads 90 % whatever its level; the lines below 1 Hz, next to DC, are left out; <K>Modulation up to</K> bounds the search, 500 Hz by default), <K>Order map</K> (order cuts × RPM) and any
             <K> Metric</K> of Post-Processing (global value, time curve and specific curve, for example N&apos;(z) against Bark).
           </P>
           <P>
@@ -1049,15 +1050,21 @@ export default function PostProcessingDocEn() {
             <strong>Whole batch: statistics and limits.</strong> Two blocks work on every file at once and go in a branch after an analysis.
             <K>Batch statistics</K> draws, point by point, the mean (energy for dB levels, arithmetic for other units), the ± one standard deviation
             band (of the dB values) and the min/max envelope; with groups, one mean per group. <K>Limit / target</K> gives pass or fail per file
-            against a mask (lines <code>x; upper; lower</code>, pasted or read from a CSV; with semicolons a decimal comma is accepted), against the mean
-            of the batch or of a group ± a tolerance, or against a golden unit ± a tolerance; the margin is the smallest distance to the limit inside
+            against a mask (lines <code>x; upper; lower</code>, pasted or read from a CSV; with semicolons a decimal comma is accepted), against the
+            batch reference or a group's ± a tolerance, or against a golden unit ± a tolerance; the margin is the smallest distance to the limit inside
             the chosen x range (negative: the limit was exceeded) and the worst point says where; the golden unit is found by the exact file name,
             and a limit can also be on a single value of the analysis (LAeq ≤ x, N5 ≤ y, order 2 maximum ≤ z). Against the mean, each file is
-            compared with the mean of the <em>others</em>, so a bad part does not pull its own limit. Pass, margin and worst point become columns of the
+            compared with the reference of the <em>others</em>, so a bad part does not pull its own limit. The batch reference is the point-by-point
+            <strong>median</strong> by default (or the arithmetic or energy mean, as chosen), with the values more than 3 MAD from the median left out: a
+            few bad parts in the batch neither move the reference nor make a bad part pass or a good one fail. A file with a configuration warning is
+            in neither the reference nor the batch statistics. The <K>Reference group</K> (e.g. <code>ok</code>) restricts the reference to that
+            group's parts. The golden unit is not counted among its own limit's passes. Pass, margin and worst point become columns of the
             Batch table, the Excel file and the report, and a <K>Verdict</K> column joins every limit: failed if a limit failed, passed only when every
             limit checked the file and passed, otherwise <em>not evaluated</em>, with the reason. The verdict never passes by mistake: a file whose
             analysis gave a configuration warning (tachometer RPM out of range, analysed channel = tachometer) is not evaluated (or failed, if the limit
-            says so), an absolute limit (mask or value in dB) on an uncalibrated file is not evaluated, and the points of a curve outside the mask's x
+            says so), an absolute limit (mask or value in dB) on an uncalibrated file is not evaluated, a file not evaluated shows no margin nor worst
+            point (the raw margin is only in the tip), the RPM taken from the sound is checked (a weak ridge, one stuck at an end of the range, jumps,
+            or a strong line at half its frequency: a configuration warning), and the points of a curve outside the mask's x
             range are counted and reported (or fail, if the limit says so). The statistics, limits and exports use the curve at the resolution asked
             for: the chart shows the maximum of each bucket above 2000 points, so no peak disappears, and says so. Values computed on a shorter
             stretch than the file (first stretch that fits) carry a *. <K>Groups by name</K> (e.g. <code>base, var</code>) put each file in the first group whose text is in its

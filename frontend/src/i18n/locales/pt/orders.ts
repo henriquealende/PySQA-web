@@ -67,6 +67,8 @@ export default {
   'ord.sum.jumps': 'Saltos na RPM',
   'ord.sum.jumpsHelp': 'A RPM se afastou da tendência mais de 10 % entre dois quadros, o que um eixo real não faz: a crista provavelmente passou para outra ordem. Indique a ordem mais forte do som (no mapa RPM × ordem é a linha mais clara) ou estreite a faixa de RPM.',
   'ord.sum.edge': 'RPM no limite da faixa',
+  'ord.sum.sub': 'Linha forte em 1/{m} da crista',
+  'ord.sum.subHelp': 'Há uma linha quase tão forte quanto a crista em 1/{m} da frequência dela: a ordem {o} informada pode ser a ordem {o}×{m} de fato, e a RPM sairia {m} vezes alta. Use como referência a ordem da linha mais baixa, ou um tacômetro.',
   'ord.sum.edgeHelp': 'A crista ficou presa num extremo da faixa de RPM: a ordem escolhida pode não ser a mais forte (a RPM sai multiplicada pela razão entre as ordens) ou a faixa não contém a rotação. Confira o gráfico RPM × tempo e ajuste a ordem ou a faixa.',
   'ord.sum.useTacho': 'Usar tacômetro (canal {ch})',
   'ord.sum.useTachoHelp': 'O canal {ch} parece um trem de pulsos: com ele a RPM sai exata, sem depender da ordem mais forte do som.',

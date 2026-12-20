@@ -257,6 +257,8 @@ function Summary({ data, onOpenSettings, onUseTacho }: { data: OrderData; onOpen
       {i.source === 'sound' && (i.strength_db ?? 99) < 6 && <Chip tone="warn" title={t('ord.sum.weakHelp')}>{t('ord.sum.weak')}</Chip>}
       {i.source === 'sound' && (i.jumps ?? 0) > 0 && <Chip tone="warn" title={t('ord.sum.jumpsHelp')} testId="ord-jumps">{t('ord.sum.jumps')}</Chip>}
       {i.source === 'sound' && (i.at_edge ?? 0) > 0.1 && <Chip tone="warn" title={t('ord.sum.edgeHelp')} testId="ord-edge">{t('ord.sum.edge')}</Chip>}
+      {i.source === 'sound' && subRatio(i.sub) > 0 && <Chip tone="warn" title={t('ord.sum.subHelp', { m: subRatio(i.sub), o: i.ref_order ?? 1 })} testId="ord-sub">
+        {t('ord.sum.sub', { m: subRatio(i.sub) })}</Chip>}
       {data.max_order_raised && <Chip tone="warn" title={t('ord.sum.raisedHelp')} testId="ord-raised">
         {t('ord.sum.raised', { from: data.max_order_raised[0], to: data.max_order_raised[1] })}</Chip>}
       {/* #144: the fix next to the warning, not only behind the gear */}
@@ -264,12 +266,16 @@ function Summary({ data, onOpenSettings, onUseTacho }: { data: OrderData; onOpen
         <button className="btn btn-primary btn-sm h-6 py-0" title={t('ord.sum.useTachoHelp', { ch: i.tacho_suggest_name ?? String(i.tacho_suggest) })} data-testid="ord-use-tacho"
           onClick={() => onUseTacho(i.tacho_suggest!)}>{t('ord.sum.useTacho', { ch: i.tacho_suggest_name ?? String(i.tacho_suggest) })}</button>
       )}
-      {i.source === 'sound' && i.tacho_suggest == null && ((i.jumps ?? 0) > 0 || (i.at_edge ?? 0) > 0.1) && (
+      {i.source === 'sound' && i.tacho_suggest == null && ((i.jumps ?? 0) > 0 || (i.at_edge ?? 0) > 0.1 || subRatio(i.sub) > 0) && (
         <button className="btn btn-secondary btn-sm h-6 py-0" data-testid="ord-fix-rpm" onClick={onOpenSettings}>{t('ord.sum.fixRpm')}</button>
       )}
     </div>
   )
 }
+
+/** The smallest m with a line at 1/m of the ridge in half the frames or more (#205; the same rule as the flow's warning), or 0. */
+const subRatio = (sub?: Record<string, number>): number =>
+  Object.entries(sub ?? {}).filter(([, v]) => v >= 0.5).map(([m]) => Number(m)).sort((a, b) => a - b)[0] ?? 0
 
 export function OrderChartPlot({ data, chart, cmap }: { data: OrderData; chart: OrderChart; cmap: string }) {
   const t = useT()

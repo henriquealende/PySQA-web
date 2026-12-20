@@ -276,6 +276,12 @@ for points outside a mask; a mean limit leaves the file out (`refN`); golden by 
 above `MAX_CURVE_POINTS` carry `full` (up to `FULL_CURVE_POINTS`, bucket energy means beyond) read through `seriesData` by statistics,
 limits, Excel and CSV; the drawing keeps bucket maxima. The envelope block is a modulation depth in % (`envelope_depth`). `answer.fitted`
 (set by `useFlowRun`) marks cells on the first stretch that fits.
+**Robust reference** (wave 6, #212-#215, #205): a mean limit's reference is `ref_stat` (median by default, arith, energy) with
+`ref_reject` (3 scaled MADs, `refValue`), leave-one-out on columns computed once (`refColumns`/`refCurveOf`); warned files are out of
+references (`refWarned`) and of `chartStats` (`StatSet.warned`); `settle` blanks margin/worst for not-evaluated files (`raw_margin`), the
+golden is `reason: 'golden'`, a warned golden is `problem: 'goldenWarn'`. RPM from sound: `rpm_from_sound` returns `at_edge`, `jumps`,
+`sub` (`ridge_plausibility`), turned into warnings by `flow_service.sound_rpm_warnings` (orders, metric × RPM, VK via `info_out`).
+Uncalibrated 1/3-octave levels are dBFS of a full-scale sine (`DBFS_SINE_DB`) everywhere. Envelope block: `mod_max_hz` (was `lpf_hz`).
 **No weighting before a metric**: `flowWarnings` (advice, the flow still runs) flags a weighting block before any metric (they model the ear or
 weight themselves) or before a weighted 1/3 octave; the example flow (`defaultFlow`) never does it.
 

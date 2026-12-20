@@ -52,6 +52,30 @@ export function stdOf(v: number[]): number | null {
   return Math.sqrt(v.reduce((s, x) => s + (x - m) ** 2, 0) / (v.length - 1))
 }
 
+export function medianOf(v: number[]): number | null {
+  if (!v.length) return null
+  const s = [...v].sort((a, b) => a - b), h = s.length >> 1
+  return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2
+}
+
+/** The statistic of a limit's reference (#212): the median (default: robust to a few bad units in the batch), the arithmetic mean of
+ *  the values (in dB for levels) or the energy mean (levels only; anything else falls back to the arithmetic mean). With `reject`,
+ *  values farther than 3 scaled MADs (1.4826·median |x − median|, the standard deviation of a normal sample) from the median are left
+ *  out first, when there are 3 values or more. */
+export type RefStat = 'median' | 'arith' | 'energy'
+export const MAD_K = 3
+export function refValue(v: number[], stat: RefStat | string, reject: boolean, unit: string): number | null {
+  if (!v.length) return null
+  let use = v
+  if (reject && v.length >= 3) {
+    const med = medianOf(v)!
+    const lim = Math.max(MAD_K * 1.4826 * medianOf(v.map(x => Math.abs(x - med)))!, 1e-9)
+    use = v.filter(x => Math.abs(x - med) <= lim)
+  }
+  if (stat === 'arith' || stat === 'energy') return meanOf(use, stat === 'energy' && /^dB/.test(unit))
+  return medianOf(use)
+}
+
 /** Linear interpolation of (xs, ys) at xq (in log10 x when `log`); null outside the range or next to a gap. */
 export function interpAt(xs: (number | null)[], ys: (number | null)[], xq: number, log = false): number | null {
   let lo = -1
@@ -90,16 +114,18 @@ export interface StatSet {
   group: string                  // '' = every file of the chart
   files: string[]                // audio ids used
   excluded: string[]             // audio ids left out: another unit or calibration state than the chart's scale
+  warned?: string[]              // audio ids left out because their analysis warned about its configuration (#212)
   x: number[]; mean: (number | null)[]; std: (number | null)[]; min: (number | null)[]; max: (number | null)[]; n: number[]
   energy: boolean; unit: string; calibrated: boolean
 }
 
 /** The statistics of one chart over `ids` (all its series when absent), on the x axis of the series with the most points. */
-export function seriesStats(chart: FlowChart, mean: MeanKind | string, ids?: string[], group = ''): StatSet | null {
+export function seriesStats(chart: FlowChart, mean: MeanKind | string, ids?: string[], group = '', warned: Set<string> = new Set()): StatSet | null {
   if (chart.kind === 'stem') return null                     // components at their own frequencies: nothing to average point by point
   const scale = chartScale(chart)
   if (!scale) return null
-  const pool = chart.series.filter(s => !ids || ids.includes(s.audio_id))
+  const asked = chart.series.filter(s => !ids || ids.includes(s.audio_id))
+  const pool = asked.filter(s => !warned.has(s.audio_id))
   const used = pool.filter(s => sameScale(s, scale))
   if (!used.length) return null
   const count = (s: FlowSeries) => seriesData(s).y.filter(v => v != null).length
@@ -109,7 +135,8 @@ export function seriesStats(chart: FlowChart, mean: MeanKind | string, ids?: str
   const cols = used.map(s => onAxis(s, xs, log))
   const energy = energyFor(mean, scale.unit)
   const out: StatSet = { group, files: used.map(s => s.audio_id), excluded: pool.filter(s => !sameScale(s, scale)).map(s => s.audio_id),
-    x: xs, mean: [], std: [], min: [], max: [], n: [], energy, unit: scale.unit, calibrated: scale.calibrated }
+    x: xs, mean: [], std: [], min: [], max: [], n: [], energy, unit: scale.unit, calibrated: scale.calibrated,
+    warned: asked.filter(s => warned.has(s.audio_id)).map(s => s.audio_id) }
   xs.forEach((_, i) => {
     const v = cols.map(c => c[i]).filter((x): x is number => x != null)
     out.n.push(v.length)
@@ -121,14 +148,15 @@ export function seriesStats(chart: FlowChart, mean: MeanKind | string, ids?: str
   return out
 }
 
-/** The statistics a stats block asks for on a chart: one set per group when it groups and groups exist, else one for all. */
-export function chartStats(chart: FlowChart, block: FlowBlock, groups: Record<string, string>, rule?: string): StatSet[] {
+/** The statistics a stats block asks for on a chart: one set per group when it groups and groups exist, else one for all. Files
+ *  whose analysis warned about its configuration are left out (#212). */
+export function chartStats(chart: FlowChart, block: FlowBlock, groups: Record<string, string>, rule?: string, warned: Set<string> = new Set()): StatSet[] {
   const names = block.params.by_group ? groupList(Object.fromEntries(chart.series.map(s => [s.audio_id, groups[s.audio_id] ?? '']))
     , rule) : []
-  if (!names.length) { const s = seriesStats(chart, String(block.params.mean)); return s ? [s] : [] }
+  if (!names.length) { const s = seriesStats(chart, String(block.params.mean), undefined, '', warned); return s ? [s] : [] }
   const out: StatSet[] = []
   for (const g of names) {
-    const s = seriesStats(chart, String(block.params.mean), chart.series.filter(x => groups[x.audio_id] === g).map(x => x.audio_id), g)
+    const s = seriesStats(chart, String(block.params.mean), chart.series.filter(x => groups[x.audio_id] === g).map(x => x.audio_id), g, warned)
     if (s) out.push(s)
   }
   return out
@@ -152,17 +180,22 @@ export function deltaToCurve(chart: FlowChart, ref: { x: number[]; y: (number | 
 /** Why a file has no pass/fail (or failed without exceeding): another scale than the reference, no checked point, no reference left
  *  (the mean without the file itself), a configuration warning of its analysis (#198), not calibrated for an absolute limit,
  *  no answer for the analysis, points outside the mask with "outside = fail". */
-export type LimitReason = 'scale' | 'none' | 'ref' | 'warn' | 'uncal' | 'nofile' | 'outside'
+export type LimitReason = 'scale' | 'none' | 'ref' | 'warn' | 'uncal' | 'nofile' | 'outside' | 'golden'
+/** `margin` and `x_worst` are given only when the comparison decided (#215): a file not evaluated has none in the table, the sheet
+ *  or the report (`raw_margin` keeps what the comparison gave, for the tip). The golden unit is the reference, not a checked file. */
 export interface LimitFile { audio_id: string; pass: boolean | null; margin: number | null; x_worst: number | null; n: number; reason?: LimitReason
+  raw_margin?: number | null
   uncovered?: number                       // points of the curve (inside x min/max) outside the mask's x range: not checked
   value?: number | null }                  // a value limit: the file's value
-export type LimitProblem = 'noChart' | 'noMask' | 'noGolden' | 'noRef' | 'ambiguousGolden' | 'noValue'
+export type LimitProblem = 'noChart' | 'noMask' | 'noGolden' | 'noRef' | 'ambiguousGolden' | 'noValue' | 'goldenWarn'
 export interface LimitResult {
   block: FlowBlock; jobId: string; chartId: string | null; curveKey: string
   line: { x: number[]; up: (number | null)[]; lo: (number | null)[] } | null
   files: LimitFile[]
   ref: string | null                       // golden: its audio id; mean: the group ('' = every file)
   refN?: number                            // mean: files in the reference (each file is compared with the mean of the others, #199)
+  refStat?: RefStat                        // mean: the statistic of the reference (#212)
+  refWarned?: string[]                     // mean: files left out of the reference because their analysis warned (#212)
   matches?: string[]                       // golden: the names that matched when more than one did
   value?: { key: string; label: string; unit: string; up: number | null; lo: number | null }   // a value limit (#200)
   problem?: LimitProblem
@@ -194,9 +227,30 @@ export function findGolden(files: { audio_id: string; name: string }[], text: st
  *  never "passed" (not evaluated, or failed with on_warning = fail); an absolute limit on an uncalibrated file is not evaluated. */
 function settle(f: LimitFile, p: FlowBlock['params'], s: { calibrated: boolean; unit: string }, warned: Set<string>, absolute: boolean): LimitFile {
   if (f.reason === 'scale' || f.reason === 'nofile') return f
-  if (absolute && p.need_cal !== false && !s.calibrated && !CAL_FREE.test(s.unit.trim())) return { ...f, pass: null, reason: 'uncal' }
-  if (warned.has(f.audio_id)) return { ...f, pass: p.on_warning === 'fail' ? false : null, reason: 'warn' }
+  // #215: a file the limit could not decide on shows no margin nor worst point (a filter "margin < 0" would count it as failed)
+  const blank = (g: LimitFile): LimitFile => ({ ...g, margin: null, x_worst: null, raw_margin: f.margin })
+  if (absolute && p.need_cal !== false && !s.calibrated && !CAL_FREE.test(s.unit.trim())) return blank({ ...f, pass: null, reason: 'uncal' })
+  if (warned.has(f.audio_id)) return blank({ ...f, pass: p.on_warning === 'fail' ? false : null, reason: 'warn' })
   return f
+}
+
+/** The reference of a "mean" limit (#212): the values of the reference files on one x axis (the one with the most points), and the
+ *  reference curve with one file left out (#199) or none. */
+function refColumns(chart: FlowChart, ids: string[]): { xs: number[]; cols: Map<string, (number | null)[]>; scale: Pick<FlowSeries, 'unit' | 'calibrated'> } | null {
+  if (chart.kind === 'stem') return null
+  const scale = chartScale(chart)
+  if (!scale) return null
+  const used = chart.series.filter(s => ids.includes(s.audio_id) && sameScale(s, scale))
+  if (!used.length) return null
+  const count = (s: FlowSeries) => seriesData(s).y.filter(v => v != null).length
+  const base = used.reduce((a, b) => (count(b) > count(a) ? b : a))
+  const xs = seriesData(base).x.filter((x): x is number => x != null && Number.isFinite(x))
+  const log = chart.x_scale === 'log'
+  return { xs, cols: new Map(used.map(s => [s.audio_id, onAxis(s, xs, log)])), scale }
+}
+function refCurveOf(r: NonNullable<ReturnType<typeof refColumns>>, stat: RefStat | string, reject: boolean, leave?: string): (number | null)[] {
+  const cols = [...r.cols.entries()].filter(([id]) => id !== leave).map(([, c]) => c)
+  return r.xs.map((_, i) => r4(refValue(cols.map(c => c[i]).filter((v): v is number => v != null), stat, reject, r.scale.unit)))
 }
 
 /** Checks every file of a chart against a limit block. Margin = the smallest distance to the limit over the checked points, in
@@ -231,6 +285,8 @@ export function evalLimit(block: FlowBlock, chart: FlowChart | null, jobId: stri
     if (g.matches.length) return { ...res, problem: 'ambiguousGolden', matches: g.matches }
     const s = g.id ? chart.series.find(x => x.audio_id === g.id) : undefined
     if (!s) return { ...res, problem: 'noGolden' }
+    // a golden unit whose own analysis warned is no reference: nothing is decided against it (#212)
+    if (warned.has(s.audio_id)) return { ...res, ref: s.audio_id, problem: 'goldenWarn' }
     const d = seriesData(s)
     const refX = d.x.filter((x): x is number => x != null)
     res.line = band(refX, onAxis(s, refX, log))
@@ -238,16 +294,19 @@ export function evalLimit(block: FlowBlock, chart: FlowChart | null, jobId: stri
     lineFor = () => res.line
   } else {
     const grp = String(p.ref_group ?? '').trim()
-    const ids = grp ? chart.series.filter(s => (groups[s.audio_id] ?? '').toLowerCase() === grp.toLowerCase()).map(s => s.audio_id) : chart.series.map(s => s.audio_id)
-    const st = ids.length ? seriesStats(chart, 'auto', ids) : null
-    if (!st) return { ...res, problem: 'noRef' }
-    res.line = band(st.x, st.mean); scale = st; res.ref = grp; res.refN = st.files.length
-    // leave one out (#199): a file of the reference is compared with the mean of the others, so it does not pull its own limit
+    const inGroup = grp ? chart.series.filter(s => (groups[s.audio_id] ?? '').toLowerCase() === grp.toLowerCase()) : chart.series
+    // #212: a file whose analysis warned (wrong pulses, implausible RPM...) is no reference for the others
+    const ids = inGroup.filter(s => !warned.has(s.audio_id)).map(s => s.audio_id)
+    const stat = (['median', 'arith', 'energy'].includes(String(p.ref_stat)) ? String(p.ref_stat) : 'median') as RefStat
+    const reject = p.ref_reject !== false
+    const rc = ids.length ? refColumns(chart, ids) : null
+    if (!rc) return { ...res, problem: 'noRef' }
+    res.line = band(rc.xs, refCurveOf(rc, stat, reject)); scale = rc.scale; res.ref = grp; res.refN = rc.cols.size; res.refStat = stat
+    res.refWarned = inGroup.filter(s => warned.has(s.audio_id)).map(s => s.audio_id)
+    // leave one out (#199): a file of the reference is compared with the reference of the others, so it does not pull its own limit
     lineFor = s => {
-      if (!st.files.includes(s.audio_id)) return res.line
-      const others = st.files.filter(id => id !== s.audio_id)
-      const o = others.length ? seriesStats(chart, 'auto', others) : null
-      return o ? band(o.x, o.mean) : null
+      if (!rc.cols.has(s.audio_id)) return res.line
+      return rc.cols.size > 1 ? band(rc.xs, refCurveOf(rc, stat, reject, s.audio_id)) : null
     }
   }
   for (const s of chart.series) {
@@ -276,7 +335,10 @@ export function evalLimit(block: FlowBlock, chart: FlowChart | null, jobId: stri
         }
       }
     }
-    res.files.push(settle(f, p, s, warned, p.limit_mode === 'mask'))
+    let done = settle(f, p, s, warned, p.limit_mode === 'mask')
+    // #215: the golden unit is the reference, compared with itself it would always pass: not counted
+    if (p.limit_mode === 'golden' && s.audio_id === res.ref && done.reason !== 'scale') done = { ...done, pass: null, margin: null, x_worst: null, raw_margin: null, reason: 'golden' }
+    res.files.push(done)
   }
   return res
 }
@@ -354,7 +416,8 @@ export function flowBatch(res: FlowResult, flow: BatchFlow, edits: Record<string
   const out: FlowBatch = { groups, groupNames: groupList(groups, flow.groups), stats: {}, limits: [], verdicts: {} }
   for (const { block, jobId } of batchBlocks(flow, res)) {
     if (block.type === 'stats') {
-      for (const c of charts.filter(x => x.jobId === jobId)) if (!out.stats[c.id]) out.stats[c.id] = { block, sets: chartStats(c, block, groups, flow.groups) }
+      const warned = warnedFiles(res, jobId)
+      for (const c of charts.filter(x => x.jobId === jobId)) if (!out.stats[c.id]) out.stats[c.id] = { block, sets: chartStats(c, block, groups, flow.groups, warned) }
     } else if (block.type === 'limit') {
       const warned = warnedFiles(res, jobId)
       out.limits.push(block.params.limit_mode === 'value' ? evalValueLimit(block, res, jobId, warned)

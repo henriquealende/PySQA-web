@@ -266,6 +266,7 @@ export interface OrderData {
   rpm_curve: { t: number[]; rpm: number[] }
   rpm_info: { source: 'tacho' | 'sound'; tacho_channel?: number; tacho_channel_name?: string; ppr?: number; n_pulses?: number; n_dropped?: number
               ref_order?: number; rpm_min?: number; rpm_max?: number; strength_db?: number; at_edge?: number; jumps?: number
+              sub?: Record<string, number>   // share of frames with a line at 1/m of the ridge as strong as it (#205)
               tacho_suggest?: number; tacho_suggest_name?: string }
   rpm_axis: number[]
   rpm_step: number
