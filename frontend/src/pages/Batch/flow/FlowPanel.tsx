@@ -17,6 +17,7 @@ import FlowProgress from './FlowProgress'
 import { useFlowRun } from './useFlowRun'
 import { blockName, metricName } from './labels'
 import Notice from '../../../components/Notice'
+import { fittedSection, flowMisfits } from './flowFit'
 
 const FlowResults = lazy(() => import('./FlowResults'))     // Plotly only when there is something to draw
 
@@ -58,11 +59,19 @@ export default function FlowPanel({ files, sectionOf }: { files: AudioFile[]; se
     return s
   }, [files, jobs, limits, precision, sectionOf])
   const stale = !!result && JSON.stringify(result.flow) !== JSON.stringify(flow)
+  // long files (#183): metric cells this server would refuse, and the option to compute them on the first stretch that fits
+  const [shorten, setShorten] = useState(true)
+  const misfits = useMemo(() => flowMisfits(limits, files, jobs, id => { const f = files.find(x => x.audio_id === id); return f ? sectionOf(f) : null }, precision),
+    [limits, files, jobs, sectionOf, precision])
 
   const run = async () => {
     setTab(window.matchMedia?.('(max-width: 1023px)').matches ? 'progress' : tab)
     try {
-      await runner.run(files, sectionOf)
+      const sectionFor = shorten && misfits.length ? (f: AudioFile, jobId: string) => {
+        const cell = misfits.find(m => m.audio_id === f.audio_id && m.jobId === jobId)
+        return cell ? fittedSection(cell, f, sectionOf(f)) : 'file' as const
+      } : undefined
+      await runner.run(files, sectionOf, sectionFor, t('flow.fit.none'))
       if (window.matchMedia?.('(max-width: 1023px)').matches) setTab('results')
       else setTimeout(() => resultsRef.current?.scrollIntoView({ behavior: document.documentElement.dataset.motion === 'reduce' ? 'auto' : 'smooth', block: 'start' }), 150)
     } catch (e) { toast.error(messageOf(e)) }
@@ -122,6 +131,15 @@ export default function FlowPanel({ files, sectionOf }: { files: AudioFile[]; se
         </button>
       </div>
       {files.length === 0 && <p className="text-[11px] text-amber-400">{t('flow.noFiles')}</p>}
+      {misfits.length > 0 && (
+        <Notice id="flow-fit" signature={misfits.map(m => `${m.audio_id}:${m.jobId}`).join()} tone="warn" testId="flow-fit">
+          <p>{t(misfits.length === 1 ? 'flow.fit.oneCell' : 'flow.fit.cells', { n: misfits.length, example: `${metricName(misfits[0].metric)} · ${files.find(f => f.audio_id === misfits[0].audio_id)?.name ?? ''}`, s: Math.round(misfits[0].workS), fits: Math.floor((misfits[0].fitsS ?? 0) * 0.95) })}</p>
+          <label className="mt-1 flex items-center gap-1.5">
+            <input type="checkbox" checked={shorten} onChange={e => setShorten(e.target.checked)} className="accent-teal" data-testid="flow-fit-shorten" />
+            {t('flow.fit.shorten')}
+          </label>
+        </Notice>
+      )}
       {errors.map(e => <p key={e.key} className="text-[11px] text-amber-400" data-testid="flow-error">{t(e.key, e.vars)}</p>)}
       {warnings.length > 0 && (
         <Notice id="flow-weighting" signature={warnings.map(w => `${w.key}:${w.jobId}:${w.vars.curve ?? w.vars.window}`).join()} tone="warn" testId="flow-warning">

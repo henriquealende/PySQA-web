@@ -57,7 +57,9 @@ def run(body: FlowRunRequest, request: Request):
         return flow_service.run(entry, [s.model_dump() for s in body.steps], body.analysis.model_dump(),
                                 channel=body.channel, tacho_channel=body.tacho_channel, t0=body.t0, t1=body.t1,
                                 field_type=body.field_type, precision=body.precision, cancelled=gone, job=job)
-    except (limits.ResourceLimitError, limits.ServerBusyError, limits.RequestCancelled, svc.SectionError, svc.ChannelError):
+    except limits.ResourceLimitError as e:
+        raise limits.ResourceLimitError(flow_service.flow_limit_text(str(e))) from None
+    except (limits.ServerBusyError, limits.RequestCancelled, svc.SectionError, svc.ChannelError):
         raise
     except svc.MetricRemovedError as e:
         raise HTTPException(410, str(e))

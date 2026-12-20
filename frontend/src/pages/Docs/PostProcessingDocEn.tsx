@@ -1033,6 +1033,18 @@ export default function PostProcessingDocEn() {
             compared with limits and exported. The name you give a branch appears in the titles, the columns, the Excel file and the report.
           </P>
           <P>
+            <strong>Run-ups.</strong> The <K>Order map</K> block also returns the <strong>maps of each file</strong>: order × RPM and RPM × frequency
+            (Campbell, with the cut orders drawn as lines f = order × RPM / 60), in the <K>Maps per file</K> card, with one colour range for the whole batch
+            (from the loudest level down to 80 dB below it); the report has one map per file. In the <K>Metric</K> block, <K>Also × RPM</K> groups the
+            metric's curve over time by RPM steps (from the tachometer or the sound), energy mean for dB and plain mean for other units, and gives the RPM
+            of the maximum: loudness, sharpness or tonality × RPM, as in Post-Processing.
+          </P>
+          <P>
+            <strong>Long files.</strong> Before computing, the flow checks which metrics do not fit this server with the whole file (minus the chain's trims)
+            and offers <K>Compute those on the first stretch that fits</K>: only those cells use the stretch from the start; the rest of the flow uses the
+            whole file. Running PySQA locally removes the limit.
+          </P>
+          <P>
             <strong>Units and calibration.</strong> Each file keeps its own unit: a spectrum, an order cut or a 1/3 octave after a weighting block is in dB(A) or
             dB(C) (dBFS(A) for an uncalibrated file), and an uncalibrated file is marked <K>uncal.</K> in the legend, the table, the Excel file (column
             <K> Calibrated</K>) and the report. The Δ is drawn only between files on one scale: an uncalibrated file has no Δ against a calibrated one. The

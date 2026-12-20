@@ -70,8 +70,12 @@ export const FLOW_BLOCKS: FlowBlockDef[] = [
     fields: [{ key: 'weighting', kind: 'select', options: ['Z', 'A', 'C'] }] },
   { type: 'envelope', group: 'analysis', analysis: true, icon: '⌇', defaults: { lpf_hz: 50 },
     fields: [{ key: 'lpf_hz', kind: 'number', min: 0.5, max: 2000, step: 1, unit: 'Hz' }] },
-  { type: 'metric', group: 'metric', analysis: true, icon: 'Ψ', defaults: { key: 'loudness_zwk' },
-    fields: [{ key: 'key', kind: 'metric' }] },
+  { type: 'metric', group: 'metric', analysis: true, icon: 'Ψ',
+    defaults: { key: 'loudness_zwk', x_rpm: false, rpm_source: 'tacho', ppr: 1, ref_order: 1, rpm_min: 500, rpm_max: 6000, rpm_step: 0 },
+    fields: [{ key: 'key', kind: 'metric' }, { key: 'x_rpm', kind: 'bool' }, { key: 'rpm_source', kind: 'select', options: ['tacho', 'sound'] },
+      { key: 'ppr', kind: 'number', min: 1, max: 10000, step: 1 }, { key: 'ref_order', kind: 'number', min: 0.01, max: 200, step: 0.5 },
+      { key: 'rpm_min', kind: 'number', min: 1, max: 200000, step: 50, unit: 'rpm' }, { key: 'rpm_max', kind: 'number', min: 1, max: 200000, step: 50, unit: 'rpm' },
+      { key: 'rpm_step', kind: 'number', min: 0, max: 5000, step: 10, unit: 'rpm' }] },
 ]
 
 export const blockDef = (type: string): FlowBlockDef | undefined => FLOW_BLOCKS.find(b => b.type === type)
@@ -127,7 +131,8 @@ export function jobRequest(job: FlowJob, opts: { channel: number; tacho: number 
   const params = (b: FlowBlock): FlowParams => {
     const p: FlowParams = {}
     for (const [k, v] of Object.entries(b.params)) p[k] = k === 'cuts' || k === 'key' || k === 'kind' || k === 'curve' || k === 'window' || k === 'weighting' || k === 'rpm_source' || k === 'mode' || k === 'orders' ? v : (toNum(v) as any)
-    if (b.type === 'orders' && !Number(p.rpm_step)) delete p.rpm_step
+    if ((b.type === 'orders' || b.type === 'metric') && !Number(p.rpm_step)) delete p.rpm_step
+    if (b.type === 'metric' && !p.x_rpm) for (const k of ['x_rpm', 'rpm_source', 'ppr', 'ref_order', 'rpm_min', 'rpm_max', 'rpm_step']) delete p[k]
     return p
   }
   const usesTacho = needsTacho(job.analysis) || job.steps.some(needsTacho)
@@ -160,7 +165,7 @@ export function flowWarnings(flow: BatchFlow): { key: string; jobId: string; var
 }
 
 /** A block that reads the RPM from the tachometer channel: the order map or a Vold-Kalman block with rpm_source tacho. */
-export const needsTacho = (b: FlowBlock): boolean => (b.type === 'orders' || b.type === 'vk') && (b.params.rpm_source ?? 'tacho') === 'tacho'
+export const needsTacho = (b: FlowBlock): boolean => (b.type === 'orders' || b.type === 'vk' || (b.type === 'metric' && !!b.params.x_rpm)) && (b.params.rpm_source ?? 'tacho') === 'tacho'
 const hasNumber = (v: unknown) => String(v ?? '').split(/[,;]/).some(s => s.trim() && Number.isFinite(Number(s)))
 
 /** What would stop the flow from running, as text keys with values (`flow.err.*`). Empty: it can run. */
@@ -206,7 +211,9 @@ export function jobSeconds(job: FlowJob, durationS: number, fs: number, metricSe
 
 export interface FlowCurve { key: string; label: string; x: (number | null)[]; y: (number | null)[]; x_label: string; y_label: string; unit: string; x_scale: 'linear' | 'log'; kind: 'line' | 'bands' | 'stem'; delta: 'diff' | 'none' }
 export interface FlowScalar { key: string; label: string; value: number | null; unit: string }
-export interface FlowAnswer { audio_id: string; name: string; analysis: string; duration_s: number; calibrated: boolean; steps: string[]; cached_chain?: boolean; curves: FlowCurve[]; scalars: FlowScalar[]; info?: Record<string, unknown>; elapsed_s?: number; warnings?: string[] }
+export interface FlowAnswer { audio_id: string; name: string; analysis: string; duration_s: number; calibrated: boolean; steps: string[]; cached_chain?: boolean; curves: FlowCurve[]; scalars: FlowScalar[]; info?: Record<string, unknown>; elapsed_s?: number; warnings?: string[]; maps?: FlowMap[] }
+/** A 2D map of one file (#187): z[y][x], x the RPM steps, y the orders or the frequencies; null where nothing was measured. */
+export interface FlowMap { key: string; label: string; x: number[]; y: number[]; z: (number | null)[][]; x_label: string; y_label: string; unit: string }
 export type FlowCell = { ok: true; answer: FlowAnswer } | { ok: false; error: string }
 export interface FlowResult {
   jobs: { id: string; branchIndex: number; type: string; label: string; steps: string[] }[]
@@ -462,6 +469,38 @@ function cleanCurve(c: any): FlowCurve | null {
     x_scale: c.x_scale === 'log' ? 'log' : 'linear', kind: c.kind === 'bands' || c.kind === 'stem' ? c.kind : 'line', delta: c.delta === 'none' ? 'none' : 'diff' }
 }
 
+function cleanMap(m: any): FlowMap | null {
+  if (!m || typeof m !== 'object' || !Array.isArray(m.x) || !Array.isArray(m.y) || !Array.isArray(m.z)) return null
+  const x = m.x.slice(0, 2000).map(numOrNull), y = m.y.slice(0, 1000).map(numOrNull)
+  if (!x.length || !y.length || x.includes(null) || y.includes(null) || m.z.length !== y.length) return null
+  const z = m.z.map((row: unknown) => (Array.isArray(row) && row.length === x.length ? row.map(numOrNull) : null))
+  if (z.includes(null)) return null
+  return { key: str(m.key, 40), label: str(m.label), x: x as number[], y: y as number[], z, x_label: str(m.x_label), y_label: str(m.y_label), unit: str(m.unit, 20) }
+}
+
+/** The maps of a run (#187): for each job and map key, the map of every file that has one, with one colour range for all
+ *  (the loudest cell of the batch down to `dyn` dB below it), so the files can be compared by eye. */
+export interface FlowMapSet { id: string; jobId: string; key: string; label: string; unit: string; zmax: number; zmin: number; files: { audio_id: string; name: string; map: FlowMap; cuts: number[] }[] }
+export function flowMaps(res: FlowResult, dyn = 80): FlowMapSet[] {
+  const out: FlowMapSet[] = []
+  for (const job of res.jobs) {
+    const byKey: Record<string, FlowMapSet> = {}
+    for (const f of res.files) {
+      const c = res.cells[job.id]?.[f.audio_id]
+      if (!c?.ok) continue
+      const cuts = Array.isArray(c.answer.info?.cut_orders) ? (c.answer.info!.cut_orders as unknown[]).map(Number).filter(Number.isFinite) : []
+      for (const m of c.answer.maps ?? []) {
+        const set = byKey[m.key] ??= { id: `${job.id}:${m.key}`, jobId: job.id, key: m.key, label: m.label, unit: m.unit, zmax: -Infinity, zmin: 0, files: [] }
+        set.files.push({ audio_id: f.audio_id, name: f.name, map: m, cuts })
+        for (const row of m.z) for (const v of row) if (v != null && v > set.zmax) set.zmax = v
+        if (m.unit !== set.unit) set.unit = joinUnits([...set.unit.split(' / '), m.unit])
+      }
+    }
+    for (const s of Object.values(byKey)) { s.zmin = s.zmax - dyn; out.push(s) }
+  }
+  return out
+}
+
 /** The flow result of a project file, or null. `known`: the audio ids of the project; cells of other files are dropped. */
 export function parseFlowResult(input: unknown, known: Set<string>): FlowResult | null {
   const r = input as any
@@ -490,6 +529,7 @@ export function parseFlowResult(input: unknown, known: Set<string>): FlowResult 
         scalars: (Array.isArray(a.scalars) ? a.scalars.slice(0, 64) : []).filter((x: any) => x && typeof x.key === 'string')
           .map((x: any) => ({ key: str(x.key, 80), label: str(x.label), value: numOrNull(x.value), unit: str(x.unit, 20) })),
         warnings: Array.isArray(a.warnings) ? a.warnings.slice(0, 8).map((x: unknown) => str(x, 400)).filter(Boolean) : [],
+        maps: (Array.isArray(a.maps) ? a.maps.slice(0, 4) : []).map(cleanMap).filter((m: FlowMap | null): m is FlowMap => !!m),
       } }
     }
   }

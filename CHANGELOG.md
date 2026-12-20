@@ -9,6 +9,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 
 ## [Unreleased]
 
+### Added
+- **Batch flow, NVH review wave 2** (#183, #186, #187): the order map block returns each file's order × RPM and RPM × frequency
+  (Campbell, cut orders as lines) maps, shown per file with one colour range for the batch and added to the report; a metric block can
+  also group its time curve by RPM steps (*Also × RPM*, tachometer or sound; energy mean for dB) with the RPM of the maximum; metric
+  cells that do not fit the server are found before running and can be computed on the first stretch that fits, and the limit message
+  of the flow points to a Trim block instead of the Section bar.
+
 ### Fixed
 - **Batch flow, NVH review wave 1** (#180, #181, #182, #185, #190, part of #193): a spectrum, order cut or 1/3 octave after a
   weighting block is labelled dB(A)/dB(C) (dBFS(A) uncalibrated) instead of dB SPL; each file keeps its own unit and calibration

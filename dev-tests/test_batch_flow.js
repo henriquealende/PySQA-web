@@ -175,5 +175,37 @@ const L = loadTs('pages/Batch/flow/labels.ts')
 check('#181: metric statistics keep their symbol; ISO 532-1 global is the stationary N',
   L.scalarText(tt, 'n5', 'LAF5') === 'LAF5' && L.scalarText(tt, 'max', 'Kmax') === 'Kmax' && L.scalarText(tt, 'max', 'Max') === 'flow.s.max'
   && L.scalarText(tt, 'global', 'Stationary N') === 'flow.s.stationaryN' && L.scalarText(tt, 'global', 'LAeq') === 'LAeq' && L.scalarText(tt, 'global', 'Global') === 'flow.s.global')
+// ── Wave 2 (#183, #186, #187)
+const mx2 = F.newBlock('metric', { key: 'loudness_zwk', x_rpm: true })
+check('#186: a metric × RPM from the tachometer needs it; a plain metric does not',
+  F.needsTacho(mx2) && !F.needsTacho(F.newBlock('metric', { key: 'loudness_zwk' })) && !F.needsTacho(F.newBlock('metric', { key: 'loudness_zwk', x_rpm: true, rpm_source: 'sound' })))
+const fl2 = { ...F.defaultFlow(), tacho: 1, branches: [{ id: 'r1', name: '', blocks: [mx2] }] }
+const rq = F.jobRequest(F.flowJobs(fl2)[0], { channel: 0, tacho: 1, section: null, fieldType: 'free', precision: 'exact' })
+const rq0 = F.jobRequest(F.flowJobs({ ...fl2, branches: [{ id: 'r1', name: '', blocks: [F.newBlock('metric', { key: 'loudness_zwk' })] }] })[0], { channel: 0, tacho: 1, section: null, fieldType: 'free', precision: 'exact' })
+check('#186: the request carries the tachometer and the RPM settings only when × RPM is on',
+  rq.tacho_channel === 1 && rq.analysis.params.x_rpm === true && rq.analysis.params.ppr === 1 && !('rpm_step' in rq.analysis.params)
+  && rq0.tacho_channel === null && !('x_rpm' in rq0.analysis.params) && !('ppr' in rq0.analysis.params))
+check('#186: × RPM survives a saved flow', F.parseFlow(F.serializeFlow(fl2)).branches[0].blocks[0].params.x_rpm === true)
+const mapOf = (z) => ({ key: 'order_map', label: 'Order map', x: [1000, 2000], y: [1, 2, 3], z, x_label: 'RPM', y_label: 'Order', unit: 'dB SPL' })
+const resM = { jobs: [{ id: 'j', branchIndex: 0, type: 'orders', label: 'Ordens', steps: [] }], files: [{ audio_id: 'a', name: 'A' }, { audio_id: 'b', name: 'B' }],
+  cells: { j: { a: { ok: true, answer: { audio_id: 'a', name: 'A', calibrated: true, curves: [], scalars: [], info: { cut_orders: [2] }, maps: [mapOf([[50, 60], [70, null], [40, 45]])] } },
+    b: { ok: true, answer: { audio_id: 'b', name: 'B', calibrated: true, curves: [], scalars: [], maps: [mapOf([[80, 81], [20, 30], [10, 11]])] } } } }, ranAt: 1, flow }
+const ms = F.flowMaps(resM)
+check('#187: one map set per job and key, every file, one colour range for the batch',
+  ms.length === 1 && ms[0].files.length === 2 && ms[0].zmax === 81 && ms[0].zmin === 1 && ms[0].files[0].cuts.join() === '2')
+const savedM = F.parseFlowResult(JSON.parse(JSON.stringify(resM)), new Set(['a', 'b']))
+check('#187: maps survive a saved project; a map whose rows do not match its axes is dropped',
+  savedM.cells.j.a.answer.maps[0].z[1][1] === null
+  && F.parseFlowResult({ ...resM, cells: { j: { a: { ok: true, answer: { ...resM.cells.j.a.answer, maps: [mapOf([[1, 2]])] } } } } }, new Set(['a'])).cells.j.a.answer.maps.length === 0)
+const FF = loadTs('pages/Batch/flow/flowFit.ts')
+const table = { metrics: { loudness_zwk: { fits_s_48k: 30, bound: 'time' } } }
+const jobsF = F.flowJobs({ ...F.defaultFlow(), trunk: [F.newBlock('trim', { start_s: 2, end_cut_s: 1 })], branches: [{ id: 'r', name: '', blocks: [F.newBlock('metric', { key: 'loudness_zwk' })] }, { id: 's', name: '', blocks: [F.newBlock('spectrum')] }] })
+const filesF = [{ audio_id: 'long', duration_s: 40, sample_rate: 48000 }, { audio_id: 'short', duration_s: 20, sample_rate: 48000 }]
+const mf = FF.flowMisfits(table, filesF, jobsF, () => null, 'exact')
+check('#183: only the metric cell of the long file does not fit (trims counted)', mf.length === 1 && mf[0].audio_id === 'long' && mf[0].workS === 37 && mf[0].trimS === 3)
+const fsec = FF.fittedSection(mf[0], filesF[0], null)
+check('#183: the first stretch that fits keeps room for the trims', fsec[0] === 0 && Math.abs(fsec[1] - (28.5 + 3)) < 1e-9, fsec)
+check('#183: no limits table, nothing refused', FF.flowMisfits(null, filesF, jobsF, () => null, 'exact').length === 0)
+check('#183: a section starts where the file\'s section does', FF.fittedSection(mf[0], filesF[0], [5, 40])[0] === 5)
 check('#181: a named branch names its job', L.jobLabel('Sem ordem 24', 'Loudness') === 'Sem ordem 24 · Loudness' && L.jobLabel('  ', 'Loudness') === 'Loudness')
 done()

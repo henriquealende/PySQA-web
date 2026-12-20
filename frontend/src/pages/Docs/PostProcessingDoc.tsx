@@ -1036,6 +1036,18 @@ export default function PostProcessingDoc() {
             limites e exportados. O nome que você der a um ramo aparece nos títulos, nas colunas, no Excel e no relatório.
           </P>
           <P>
+            <strong>Run-ups.</strong> O bloco <K>Mapa de ordens</K> também devolve os <strong>mapas de cada arquivo</strong>: ordem × RPM e RPM × frequência
+            (Campbell, com as ordens cortadas desenhadas como linhas f = ordem × RPM / 60), no cartão <K>Mapas por arquivo</K>, com a mesma escala de cores
+            para o lote todo (do nível mais alto até 80 dB abaixo); o relatório traz um mapa por arquivo. No bloco <K>Métrica</K>, <K>Também × RPM</K>
+            agrupa a curva no tempo da métrica por passos de RPM (do tacômetro ou do som), com média energética para dB e média simples para as outras
+            unidades, e dá a RPM do máximo: loudness, agudeza ou tonalidade × RPM, como no Pós-processamento.
+          </P>
+          <P>
+            <strong>Arquivos longos.</strong> Antes de calcular, o fluxo confere quais métricas não cabem neste servidor com o arquivo inteiro (descontados os
+            recortes da cadeia) e oferece <K>Calcular esses no primeiro trecho que cabe</K>: só essas células usam o trecho do início; o resto do fluxo usa o
+            arquivo inteiro. Rodando o PySQA no seu computador não há limite.
+          </P>
+          <P>
             <strong>Unidades e calibração.</strong> Cada arquivo leva a sua unidade: um espectro, um corte de ordem ou um 1/3 de oitava depois de um bloco de
             ponderação sai em dB(A) ou dB(C) (dBFS(A) num arquivo sem calibração), e um arquivo sem calibração fica marcado <K>não cal.</K> na legenda, na tabela, no
             Excel (coluna <K>Calibrado</K>) e no relatório. O Δ só é desenhado entre arquivos na mesma escala: um arquivo sem calibração não tem Δ contra um

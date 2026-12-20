@@ -10,6 +10,7 @@ import { useT } from '../../../i18n'
 import { useThemeColor } from '../../../hooks/useThemeColor'
 import { deltaSeries, fileCalibrated, flowCharts, flowColumns, sameScale, type FlowResult } from '../../../utils/batchFlow'
 import Notice from '../../../components/Notice'
+import FlowMaps from './FlowMaps'
 import { flowChartCsv, flowMeta, flowSheets } from './exportFlow'
 import { exportXlsx } from '../../../api/exportApi'
 import { messageOf } from '../../../api/errors'
@@ -166,6 +167,7 @@ export default function FlowResults({ result, stale }: { result: FlowResult; sta
           </div>
         </Card>
       )}
+      <FlowMaps result={result} />
       {cols.columns.length > 0 && (
         <Card title={t('flow.values')}>
           <div className="overflow-x-auto px-3 pb-3">
