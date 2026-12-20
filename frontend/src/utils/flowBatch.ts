@@ -3,7 +3,7 @@
 // Computed in the browser from the answers of /api/flow/run, so changing a batch block or the groups needs no new run.
 // Pure: dev-tests/test_batch_flow.js runs it under Node.
 import {
-  batchTarget, flowCharts, isBatchBlock, parseBound, parseMaskPoints, sameScale, seriesData, warnedFiles,
+  batchTarget, flowCharts, isBatchBlock, type FlowAnswer, parseBound, parseMaskPoints, sameScale, seriesData, warnedFiles,
   type BatchFlow, type FlowBlock, type FlowChart, type FlowColumn, type FlowResult, type FlowSeries,
 } from './batchFlow'
 
@@ -35,7 +35,7 @@ export function groupList(groups: Record<string, string>, rule?: string): string
 
 // ── Statistics ───────────────────────────────────────────────────────────────
 
-export type MeanKind = 'auto' | 'energy' | 'arith'
+export type MeanKind = 'auto' | 'energy' | 'arith' | 'median'
 /** dB levels are averaged as energy (10·lg of the mean of 10^(L/10)) in 'auto'; anything else arithmetically. */
 export const energyFor = (kind: MeanKind | string, unit: string): boolean => kind === 'energy' || (kind !== 'arith' && /^dB/.test(unit))
 
@@ -56,6 +56,21 @@ export function medianOf(v: number[]): number | null {
   if (!v.length) return null
   const s = [...v].sort((a, b) => a - b), h = s.length >> 1
   return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2
+}
+
+/** The q-quantile (0..1) with linear interpolation between order statistics (numpy's default). */
+export function percentileOf(v: number[], q: number): number | null {
+  if (!v.length) return null
+  const s = [...v].sort((a, b) => a - b)
+  const pos = (s.length - 1) * q, lo = Math.floor(pos), hi = Math.ceil(pos)
+  return s[lo] + (s[hi] - s[lo]) * (pos - lo)
+}
+
+/** The robust spread of values (#201): 1.4826 · median |x − median| (the standard deviation of a normal sample); null under 3 values. */
+export function madSigma(v: number[]): number | null {
+  if (v.length < 3) return null
+  const med = medianOf(v)!
+  return 1.4826 * medianOf(v.map(x => Math.abs(x - med)))!
 }
 
 /** The statistic of a limit's reference (#212): the median (default: robust to a few bad units in the batch), the arithmetic mean of
@@ -116,7 +131,9 @@ export interface StatSet {
   excluded: string[]             // audio ids left out: another unit or calibration state than the chart's scale
   warned?: string[]              // audio ids left out because their analysis warned about its configuration (#212)
   x: number[]; mean: (number | null)[]; std: (number | null)[]; min: (number | null)[]; max: (number | null)[]; n: number[]
+  p10: (number | null)[]; p90: (number | null)[]   // the 10th and 90th percentiles (#223)
   energy: boolean; unit: string; calibrated: boolean
+  median?: boolean                                 // `mean` holds the median (#223: the default, a few loud parts do not pull it)
 }
 
 /** The statistics of one chart over `ids` (all its series when absent), on the x axis of the series with the most points. */
@@ -133,14 +150,17 @@ export function seriesStats(chart: FlowChart, mean: MeanKind | string, ids?: str
   const xs = seriesData(base).x.filter((x): x is number => x != null && Number.isFinite(x))
   const log = chart.x_scale === 'log'
   const cols = used.map(s => onAxis(s, xs, log))
-  const energy = energyFor(mean, scale.unit)
+  const median = mean === 'median'
+  const energy = !median && energyFor(mean, scale.unit)
   const out: StatSet = { group, files: used.map(s => s.audio_id), excluded: pool.filter(s => !sameScale(s, scale)).map(s => s.audio_id),
-    x: xs, mean: [], std: [], min: [], max: [], n: [], energy, unit: scale.unit, calibrated: scale.calibrated,
-    warned: asked.filter(s => warned.has(s.audio_id)).map(s => s.audio_id) }
+    x: xs, mean: [], std: [], min: [], max: [], n: [], p10: [], p90: [], energy, unit: scale.unit, calibrated: scale.calibrated,
+    warned: asked.filter(s => warned.has(s.audio_id)).map(s => s.audio_id), ...(median ? { median } : {}) }
   xs.forEach((_, i) => {
     const v = cols.map(c => c[i]).filter((x): x is number => x != null)
     out.n.push(v.length)
-    out.mean.push(r4(meanOf(v, energy)))
+    out.mean.push(r4(median ? medianOf(v) : meanOf(v, energy)))
+    out.p10.push(r4(percentileOf(v, 0.1)))
+    out.p90.push(r4(percentileOf(v, 0.9)))
     out.std.push(r4(stdOf(v)))
     out.min.push(v.length ? Math.min(...v) : null)
     out.max.push(v.length ? Math.max(...v) : null)
@@ -180,14 +200,15 @@ export function deltaToCurve(chart: FlowChart, ref: { x: number[]; y: (number | 
 /** Why a file has no pass/fail (or failed without exceeding): another scale than the reference, no checked point, no reference left
  *  (the mean without the file itself), a configuration warning of its analysis (#198), not calibrated for an absolute limit,
  *  no answer for the analysis, points outside the mask with "outside = fail". */
-export type LimitReason = 'scale' | 'none' | 'ref' | 'warn' | 'uncal' | 'nofile' | 'outside' | 'golden'
+export type LimitReason = 'scale' | 'none' | 'ref' | 'warn' | 'uncal' | 'nofile' | 'outside' | 'golden' | 'cover'
 /** `margin` and `x_worst` are given only when the comparison decided (#215): a file not evaluated has none in the table, the sheet
  *  or the report (`raw_margin` keeps what the comparison gave, for the tip). The golden unit is the reference, not a checked file. */
 export interface LimitFile { audio_id: string; pass: boolean | null; margin: number | null; x_worst: number | null; n: number; reason?: LimitReason
   raw_margin?: number | null
   uncovered?: number                       // points of the curve (inside x min/max) outside the mask's x range: not checked
+  cover?: number                           // % of the limit's x range the file's curve covers (#220)
   value?: number | null }                  // a value limit: the file's value
-export type LimitProblem = 'noChart' | 'noMask' | 'noGolden' | 'noRef' | 'ambiguousGolden' | 'noValue' | 'goldenWarn'
+export type LimitProblem = 'noChart' | 'noMask' | 'noGolden' | 'noRef' | 'ambiguousGolden' | 'noValue' | 'goldenWarn' | 'smallRef'
 export interface LimitResult {
   block: FlowBlock; jobId: string; chartId: string | null; curveKey: string
   line: { x: number[]; up: (number | null)[]; lo: (number | null)[] } | null
@@ -197,7 +218,9 @@ export interface LimitResult {
   refStat?: RefStat                        // mean: the statistic of the reference (#212)
   refWarned?: string[]                     // mean: files left out of the reference because their analysis warned (#212)
   matches?: string[]                       // golden: the names that matched when more than one did
-  value?: { key: string; label: string; unit: string; up: number | null; lo: number | null }   // a value limit (#200)
+  value?: { key: string; label: string; unit: string; up: number | null; lo: number | null    // a value limit (#200)
+    rel?: 'median' | 'golden'; base?: number | null }                                       // bounds as offsets from the batch median or the golden (#201)
+  minRef?: number                          // the fewest reference files the limit accepts (#223)
   problem?: LimitProblem
 }
 
@@ -248,9 +271,30 @@ function refColumns(chart: FlowChart, ids: string[]): { xs: number[]; cols: Map<
   const log = chart.x_scale === 'log'
   return { xs, cols: new Map(used.map(s => [s.audio_id, onAxis(s, xs, log)])), scale }
 }
-function refCurveOf(r: NonNullable<ReturnType<typeof refColumns>>, stat: RefStat | string, reject: boolean, leave?: string): (number | null)[] {
+function refCurveOf(r: NonNullable<ReturnType<typeof refColumns>>, stat: RefStat | string, reject: boolean, leave?: string): { y: (number | null)[]; spread: (number | null)[] } {
   const cols = [...r.cols.entries()].filter(([id]) => id !== leave).map(([, c]) => c)
-  return r.xs.map((_, i) => r4(refValue(cols.map(c => c[i]).filter((v): v is number => v != null), stat, reject, r.scale.unit)))
+  const y: (number | null)[] = [], spread: (number | null)[] = []
+  r.xs.forEach((_, i) => {
+    const v = cols.map(c => c[i]).filter((x): x is number => x != null)
+    y.push(r4(refValue(v, stat, reject, r.scale.unit)))
+    spread.push(madSigma(v))
+  })
+  return { y, spread }
+}
+
+/** Limit coverage (#220): the share (%) of [x0, x1] where the curve has a value, on 200 points (log-spaced on a log axis). A run-up
+ *  that stopped early, or an order cut with holes, covers only part of the range: its margin there says nothing about the rest. */
+export const COVER_POINTS = 200
+export function coverage(xs: (number | null)[], ys: (number | null)[], x0: number, x1: number, log: boolean): number {
+  if (!(x1 > x0)) return 100
+  const lg = log && x0 > 0
+  let hit = 0
+  for (let i = 0; i < COVER_POINTS; i++) {
+    const f = i / (COVER_POINTS - 1)
+    const xq = lg ? 10 ** (Math.log10(x0) + f * (Math.log10(x1) - Math.log10(x0))) : x0 + f * (x1 - x0)
+    if (interpAt(xs, ys, xq, lg) != null) hit += 1
+  }
+  return Math.round(hit / COVER_POINTS * 1000) / 10
 }
 
 /** Checks every file of a chart against a limit block. Margin = the smallest distance to the limit over the checked points, in
@@ -265,11 +309,16 @@ export function evalLimit(block: FlowBlock, chart: FlowChart | null, jobId: stri
   const xMin = Number(p.x_min) > 0 ? Number(p.x_min) : -Infinity
   const xMax = Number(p.x_max) > 0 ? Number(p.x_max) : Infinity
   const up = Number(p.tol_up) || 0, dn = Number(p.tol_down) || 0
-  const band = (refX: number[], refY: (number | null)[]) => {
-    const ups = refY.map(v => (v == null ? null : r4(v + up)))
-    const los = refY.map(v => (v == null || !p.two_sided ? null : r4(v - dn)))
+  // #201: a tolerance of k robust standard deviations of the reference files at each point, never under tol_min
+  const sigma = p.limit_mode === 'mean' && p.tol_kind === 'sigma'
+  const kS = Number(p.k_sigma) > 0 ? Number(p.k_sigma) : 3, tolMin = Math.max(0, Number(p.tol_min) || 0)
+  const band = (refX: number[], refY: (number | null)[], spread?: (number | null)[]) => {
+    const tol = (i: number, fixed: number) => (sigma ? (spread?.[i] == null ? null : Math.max(kS * spread[i]!, tolMin)) : fixed)
+    const ups = refY.map((v, i) => { const d = tol(i, up); return v == null || d == null ? null : r4(v + d) })
+    const los = refY.map((v, i) => { const d = tol(i, dn); return v == null || d == null || !p.two_sided ? null : r4(v - d) })
     return { x: refX, up: ups, lo: los }
   }
+  const minCover = Number.isFinite(Number(p.min_cover)) && p.min_cover !== '' && p.min_cover != null ? Math.min(100, Math.max(0, Number(p.min_cover))) : 95
   // the limit line each file is checked against (the mean without the file itself differs from file to file)
   let lineFor: (s: FlowSeries) => { x: number[]; up: (number | null)[]; lo: (number | null)[] } | null
   let scale: Pick<FlowSeries, 'unit' | 'calibrated'> | null = null
@@ -301,12 +350,18 @@ export function evalLimit(block: FlowBlock, chart: FlowChart | null, jobId: stri
     const reject = p.ref_reject !== false
     const rc = ids.length ? refColumns(chart, ids) : null
     if (!rc) return { ...res, problem: 'noRef' }
-    res.line = band(rc.xs, refCurveOf(rc, stat, reject)); scale = rc.scale; res.ref = grp; res.refN = rc.cols.size; res.refStat = stat
+    const all = refCurveOf(rc, stat, reject)
+    res.line = band(rc.xs, all.y, all.spread); scale = rc.scale; res.ref = grp; res.refN = rc.cols.size; res.refStat = stat
     res.refWarned = inGroup.filter(s => warned.has(s.audio_id)).map(s => s.audio_id)
+    // #223: a reference of a handful of files is no reference (one odd unit moves it, and k·σ needs a spread)
+    res.minRef = p.min_ref == null || p.min_ref === '' ? 5 : Math.max(2, Number(p.min_ref) || 2)
+    if (rc.cols.size < res.minRef) return { ...res, problem: 'smallRef' }
     // leave one out (#199): a file of the reference is compared with the reference of the others, so it does not pull its own limit
     lineFor = s => {
       if (!rc.cols.has(s.audio_id)) return res.line
-      return rc.cols.size > 1 ? band(rc.xs, refCurveOf(rc, stat, reject, s.audio_id)) : null
+      if (rc.cols.size <= 1) return null
+      const o = refCurveOf(rc, stat, reject, s.audio_id)
+      return band(rc.xs, o.y, o.spread)
     }
   }
   for (const s of chart.series) {
@@ -329,6 +384,13 @@ export function evalLimit(block: FlowBlock, chart: FlowChart | null, jobId: stri
           if (m < margin) { margin = m; worst = x }
         })
         f = n ? { audio_id: s.audio_id, pass: margin >= 0, margin: r4(margin), x_worst: worst, n } : { audio_id: s.audio_id, pass: null, margin: null, x_worst: null, n: 0, reason: 'none' }
+        // #220: the part of the limit's range the curve covers; under min_cover a pass says nothing (an exceedance stays a failure)
+        if (n && chart.kind !== 'stem') {
+          const lx = (maskRange ?? [line.x[0], line.x[line.x.length - 1]]) as [number, number]
+          const x0 = Math.max(lx[0], xMin), x1 = Math.min(lx[1], xMax)
+          f.cover = coverage(d.x, d.y, x0, x1, log)
+          if (f.pass === true && f.cover < minCover) f = { ...f, pass: null, reason: 'cover', margin: null, x_worst: null, raw_margin: f.margin }
+        }
         if (maskRange) {
           f.uncovered = uncovered
           if (uncovered > 0 && p.outside_fail && f.pass !== false) f = { ...f, pass: false, reason: 'outside' }
@@ -350,19 +412,80 @@ export function evalValueLimit(block: FlowBlock, res: FlowResult, jobId: string,
   const upB = parseBound(p.v_up), loB = parseBound(p.v_lo)
   const out: LimitResult = { block, jobId, chartId: null, curveKey: '', line: null, files: [], ref: null }
   if (!key || (upB == null && loB == null)) return { ...out, problem: 'noValue' }
+  const rel = p.v_ref === 'median' || p.v_ref === 'golden' ? p.v_ref : null
   let label = '', unit = ''
-  for (const f of res.files) {
+  const vals = res.files.map(f => {
     const c = res.cells[jobId]?.[f.audio_id]
-    if (!c?.ok) { out.files.push({ audio_id: f.audio_id, pass: null, margin: null, x_worst: null, n: 0, reason: 'nofile' }); continue }
+    if (!c?.ok) return { id: f.audio_id, name: f.name, ok: false, v: null as number | null, cal: false, unit: '' }
     const sc = c.answer.scalars.find(s => s.key === key)
     if (sc) { label ||= sc.label; unit ||= sc.unit }
     const v = sc?.value
-    if (v == null || !Number.isFinite(v)) { out.files.push({ audio_id: f.audio_id, pass: null, margin: null, x_worst: null, n: 0, reason: 'none', value: null }); continue }
-    const margin = r4(Math.min(upB == null ? Infinity : upB - v, loB == null ? Infinity : v - loB))
-    out.files.push(settle({ audio_id: f.audio_id, pass: margin! >= 0, margin, x_worst: null, n: 1, value: v }, p,
-      { calibrated: c.answer.calibrated, unit: sc?.unit ?? '' }, warned, true))
+    return { id: f.audio_id, name: f.name, ok: true, v: v == null || !Number.isFinite(v) ? null : v, cal: c.answer.calibrated, unit: sc?.unit ?? '' }
+  })
+  out.value = { key, label, unit, up: upB, lo: loB, ...(rel ? { rel } : {}) }
+  // #201: bounds relative to the batch (median of the other files) or to the golden unit; the files on the other calibration state are not compared
+  let baseFor: (id: string) => number | null = () => 0
+  let calRef: boolean | null = null
+  if (rel === 'median') {
+    const pool0 = vals.filter(x => x.v != null && !warned.has(x.id))
+    calRef = pool0.filter(x => x.cal).length * 2 >= pool0.length
+    const pool = pool0.filter(x => x.cal === calRef)
+    out.refN = pool.length; out.refStat = 'median'; out.ref = ''
+    out.refWarned = vals.filter(x => x.v != null && warned.has(x.id)).map(x => x.id)
+    out.minRef = p.min_ref == null || p.min_ref === '' ? 5 : Math.max(2, Number(p.min_ref) || 2)
+    out.value.base = r4(medianOf(pool.map(x => x.v!)))
+    if (pool.length < out.minRef) return { ...out, problem: 'smallRef' }
+    baseFor = id => medianOf(pool.filter(x => x.id !== id).map(x => x.v!))
+  } else if (rel === 'golden') {
+    const g = findGolden(vals.filter(x => x.ok).map(x => ({ audio_id: x.id, name: x.name })), String(p.golden ?? ''))
+    if (g.matches.length) return { ...out, problem: 'ambiguousGolden', matches: g.matches }
+    const gv = vals.find(x => x.id === g.id)
+    if (!gv || gv.v == null) return { ...out, problem: 'noGolden' }
+    out.ref = gv.id
+    if (warned.has(gv.id)) return { ...out, problem: 'goldenWarn' }
+    calRef = gv.cal; out.value.base = gv.v
+    baseFor = () => gv.v
   }
-  out.value = { key, label, unit, up: upB, lo: loB }
+  for (const x of vals) {
+    if (!x.ok) { out.files.push({ audio_id: x.id, pass: null, margin: null, x_worst: null, n: 0, reason: 'nofile' }); continue }
+    if (x.v == null) { out.files.push({ audio_id: x.id, pass: null, margin: null, x_worst: null, n: 0, reason: 'none', value: null }); continue }
+    if (rel === 'golden' && x.id === out.ref) { out.files.push({ audio_id: x.id, pass: null, margin: null, x_worst: null, n: 0, reason: 'golden', value: x.v }); continue }
+    if (calRef != null && x.cal !== calRef) { out.files.push({ audio_id: x.id, pass: null, margin: null, x_worst: null, n: 0, reason: 'scale', value: x.v }); continue }
+    const b = baseFor(x.id)
+    if (b == null) { out.files.push({ audio_id: x.id, pass: null, margin: null, x_worst: null, n: 0, reason: 'ref', value: x.v }); continue }
+    const margin = r4(Math.min(upB == null ? Infinity : b + upB - x.v, loB == null ? Infinity : x.v - (b + loB)))
+    out.files.push(settle({ audio_id: x.id, pass: margin! >= 0, margin, x_worst: null, n: 1, value: x.v }, p,
+      { calibrated: x.cal, unit: x.unit }, warned, !rel))
+  }
+  return out
+}
+
+// ── Plausibility across the batch (#221) ─────────────────────────────────────
+
+/** A file of a batch that does not look like the others: a channel 30 dB or more under the median RMS of its group (a dead or
+ *  unplugged microphone), or a tachometer RPM (maximum or minimum of the run) more than 20 % off the median of its group (an aborted
+ *  run, a wrong number of pulses per revolution). Checked when the group has 3 files or more; such a file is "not evaluated". */
+export type FlagKind = 'dead' | 'rpm_max' | 'rpm_min'
+export interface BatchFlag { kind: FlagKind; value: number; median: number }
+export const DEAD_DB = 30, RPM_DEV = 0.2, PLAUSIBLE_MIN = 3
+
+export function batchFlags(res: FlowResult, jobId: string, groups: Record<string, string> = {}): Record<string, BatchFlag[]> {
+  const out: Record<string, BatchFlag[]> = {}
+  const cells = res.files.map(f => ({ id: f.audio_id, c: res.cells[jobId]?.[f.audio_id] }))
+    .filter((x): x is { id: string; c: { ok: true; answer: FlowAnswer } } => !!x.c?.ok)
+  const check = (pick: (a: FlowAnswer) => number | null | undefined, odd: (v: number, med: number) => boolean, kind: FlagKind) => {
+    const all = cells.map(x => ({ id: x.id, g: groups[x.id] ?? '', v: pick(x.c.answer) })).filter((x): x is { id: string; g: string; v: number } => x.v != null && Number.isFinite(x.v))
+    for (const x of all) {
+      const same = all.filter(o => o.g === x.g)
+      const pool = same.length >= PLAUSIBLE_MIN ? same : all
+      if (pool.length < PLAUSIBLE_MIN) continue
+      const med = medianOf(pool.map(o => o.v))!
+      if (odd(x.v, med)) (out[x.id] ??= []).push({ kind, value: x.v, median: r4(med)! })
+    }
+  }
+  check(a => a.signal?.rms_dbfs, (v, m) => v < m - DEAD_DB, 'dead')
+  for (const k of ['rpm_max', 'rpm_min'] as const)
+    check(a => a.scalars.find(s => s.key === k)?.value, (v, m) => m > 0 && Math.abs(v / m - 1) > RPM_DEV, k)
   return out
 }
 
@@ -407,19 +530,23 @@ export interface FlowBatch {
   stats: Record<string, { block: FlowBlock; sets: StatSet[] }>       // chart id → the stats of the (first) stats block on its job
   limits: LimitResult[]
   verdicts: Record<string, FileVerdict>                               // audio id → its verdict over every limit (empty: no limit)
+  flags: Record<string, Record<string, BatchFlag[]>>                  // job id → audio id → what looks wrong against the batch (#221)
 }
 
 /** The batch blocks of `flow` (the editor's flow: they need no new run) applied to a result. */
 export function flowBatch(res: FlowResult, flow: BatchFlow, edits: Record<string, string> = {}): FlowBatch {
   const groups = fileGroups(res.files, flow.groups, edits)
   const charts = flowCharts(res)
-  const out: FlowBatch = { groups, groupNames: groupList(groups, flow.groups), stats: {}, limits: [], verdicts: {} }
+  const out: FlowBatch = { groups, groupNames: groupList(groups, flow.groups), stats: {}, limits: [], verdicts: {}, flags: {} }
+  for (const j of res.jobs) { const f = batchFlags(res, j.id, groups); if (Object.keys(f).length) out.flags[j.id] = f }
+  // a file the server warned about, or that does not look like the rest of the batch (#221), is no reference and gets no verdict
+  const warnedOf = (jobId: string) => new Set([...warnedFiles(res, jobId), ...Object.keys(out.flags[jobId] ?? {})])
   for (const { block, jobId } of batchBlocks(flow, res)) {
     if (block.type === 'stats') {
-      const warned = warnedFiles(res, jobId)
+      const warned = warnedOf(jobId)
       for (const c of charts.filter(x => x.jobId === jobId)) if (!out.stats[c.id]) out.stats[c.id] = { block, sets: chartStats(c, block, groups, flow.groups, warned) }
     } else if (block.type === 'limit') {
-      const warned = warnedFiles(res, jobId)
+      const warned = warnedOf(jobId)
       out.limits.push(block.params.limit_mode === 'value' ? evalValueLimit(block, res, jobId, warned)
         : evalLimit(block, limitChart(charts, jobId, String(block.params.on_curve ?? '')), jobId, groups, res.files, warned))
     }

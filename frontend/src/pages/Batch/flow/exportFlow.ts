@@ -1,7 +1,7 @@
-import { fileCalibrated, flowCharts, flowColumns, seriesData, type FlowChart, type FlowResult } from '../../../utils/batchFlow'
+import { fileCalibrated, flowCharts, flowColumns, seriesData, type FlowBlock, type FlowChart, type FlowResult } from '../../../utils/batchFlow'
 import type { FlowBatch } from '../../../utils/flowBatch'
 import type { ExportMeta } from '../../../api/provenance'
-import { fittedText, limitDefinition, limitName, passText, setName, tableColumns, verdictWhy } from './labels'
+import { blockName, fileNotes, fileWarnings, fittedText, limitDefinition, limitName, passText, setName, tableColumns, verdictWhy } from './labels'
 
 const cell = (v: unknown) => (v == null ? '' : String(v))
 const quote = (s: string) => (/[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s)
@@ -86,6 +86,11 @@ export function flowSheets(res: FlowResult, t: T, title: (c: FlowChart) => strin
     }
     const fitted = res.files.some(f => fittedText(res, f.audio_id))
     if (fitted) columns[uniqueKey(t('flow.fittedCol'), columns)] = res.files.map(f => fittedText(res, f.audio_id) || null)
+    // #216: the warnings and notes of each file, so the workbook says why a file was not evaluated
+    const warns = res.files.map(f => fileWarnings(t, res, batch, f.audio_id).join(' | '))
+    if (warns.some(Boolean)) columns[uniqueKey(t('flow.x.warnings'), columns)] = warns.map(w => w || null)
+    const notes = res.files.map(f => fileNotes(res, f.audio_id).join(' | '))
+    if (notes.some(Boolean)) columns[uniqueKey(t('flow.x.notes'), columns)] = notes.map(w => w || null)
     sheets.push({ sheet_name: sheetName(t('flow.x.values'), used), columns, ...(fitted ? { notes: [t('flow.fittedNote')] } : {}) })
   }
   if (batch?.limits.length) {
@@ -131,16 +136,41 @@ export function flowSheets(res: FlowResult, t: T, title: (c: FlowChart) => strin
         const on = (v: (number | null)[]) => sets[0].x.map(x => { const i = s.x.indexOf(x); return i < 0 ? null : v[i] })
         sc[uniqueKey(`${name}${unit}`, sc)] = on(s.mean)
         sc[uniqueKey(`${name} σ`, sc)] = on(s.std)
+        if (s.p10) { sc[uniqueKey(`${name} P10`, sc)] = on(s.p10); sc[uniqueKey(`${name} P90`, sc)] = on(s.p90) }
         sc[uniqueKey(`${name} min`, sc)] = on(s.min)
         sc[uniqueKey(`${name} max`, sc)] = on(s.max)
         sc[uniqueKey(`${name} n`, sc)] = on(s.n)
       }
       sheets.push({ sheet_name: sheetName(`${title(chart)} · ${t('flow.st.sheet')}`, used), columns: sc,
-        notes: [t(sets[0].energy ? 'flow.st.noteEnergy' : 'flow.st.noteArith'), ...sets.filter(s => s.excluded.length).map(s => t('flow.st.excludedN', { n: s.excluded.length })),
+        notes: [t(sets[0].median ? 'flow.st.noteMedian' : sets[0].energy ? 'flow.st.noteEnergy' : 'flow.st.noteArith'), ...sets.filter(s => s.excluded.length).map(s => t('flow.st.excludedN', { n: s.excluded.length })),
           ...sets.filter(s => s.warned?.length).map(s => t('flow.st.warnedN', { n: s.warned!.length }))] })
     }
   }
+  sheets.push(flowParamsSheet(res, t, batch, used))
   return sheets
+}
+
+/** Every block of the flow with all its parameters (#216), so a workbook alone says how its numbers were made. Processing and
+ *  analysis blocks as they ran; batch blocks (statistics, limits) as they were applied to this result. */
+export function flowParamsRows(res: FlowResult, t: T, batch?: FlowBatch): [string, string, string][] {
+  const applied = new Map<string, FlowBlock>()
+  for (const l of batch?.limits ?? []) applied.set(l.block.id, l.block)
+  for (const s of Object.values(batch?.stats ?? {})) applied.set(s.block.id, s.block)
+  const label = (k: string) => { const v = t('flow.f.' + k); return v === 'flow.f.' + k ? k : v }
+  const params = (b: FlowBlock) => Object.entries((applied.get(b.id) ?? b).params)
+    .filter(([, v]) => v !== '' && v != null).map(([k, v]) => `${label(k)}: ${typeof v === 'boolean' ? t(v ? 'flow.x.yes' : 'flow.x.no') : String(v).replace(/\n/g, ' / ')}`).join('; ')
+  const rows: [string, string, string][] = []
+  const f = res.flow
+  const src = [f.tacho != null ? `${t('flow.tacho')}: ${f.tacho + 1}` : '', f.groups ? `${t('flow.groups')}: ${f.groups}` : ''].filter(Boolean).join('; ')
+  rows.push([t('flow.x.source'), '—', src || '—'])
+  for (const b of f.trunk) rows.push([t('flow.x.trunk'), blockName(t, b), params(b)])
+  f.branches.forEach((br, i) => { for (const b of br.blocks) rows.push([br.name?.trim() || t('flow.branch', { n: i + 1 }), blockName(t, b), params(b)]) })
+  return rows
+}
+function flowParamsSheet(res: FlowResult, t: T, batch: FlowBatch | undefined, used: Set<string>): FlowSheet {
+  const rows = flowParamsRows(res, t, batch)
+  return { sheet_name: sheetName(t('flow.x.flowSheet'), used), columns: {
+    [t('flow.x.where')]: rows.map(r => r[0]), [t('flow.x.block')]: rows.map(r => r[1]), [t('flow.x.params')]: rows.map(r => r[2]) } }
 }
 
 /** What the server writes in the Metadata sheet: the chain of each analysis and the channel of each file. */

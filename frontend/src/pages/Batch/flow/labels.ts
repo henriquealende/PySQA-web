@@ -2,7 +2,7 @@ import { BATCH_METRICS } from '../config'
 import { FILE_COLORS, FILE_DASH, letterOf } from '../../../utils/compare'
 import { serverLabel } from '../../../i18n/serverLabels'
 import { blockDef, flowCharts, flowColumns, parseBound, parseMaskPoints, type FlowBlock, type FlowChart, type FlowColumn, type FlowResult } from '../../../utils/batchFlow'
-import { limitColumns, VERDICT_COLUMN, xUnit, type FlowBatch, type LimitResult, type StatSet } from '../../../utils/flowBatch'
+import { limitColumns, VERDICT_COLUMN, xUnit, type BatchFlag, type FlowBatch, type LimitResult, type StatSet } from '../../../utils/flowBatch'
 
 type T = (key: string, vars?: Record<string, string | number>) => string
 
@@ -36,7 +36,7 @@ export function blockSummary(t: T, b: FlowBlock): string {
       if (p.limit_mode === 'mask') return `${opt(t, 'mask')} · ${t('flow.mask.points', { n: parseMaskPoints(String(p.mask ?? '')).length })}`
       if (p.limit_mode === 'value') return valueRule(t, p)
       const ref = p.limit_mode === 'mean' ? refText(t, p) : opt(t, p.limit_mode)
-      return `${ref}${p.limit_mode === 'golden' && p.golden ? ` "${p.golden}"` : ''} ${p.two_sided ? `+${p.tol_up} / −${p.tol_down}` : `+${p.tol_up} (${t('flow.lim.upOnly')})`}`
+      return `${ref}${p.limit_mode === 'golden' && p.golden ? ` "${p.golden}"` : ''} ${tolText(t, p)}`
     }
   }
   return ''
@@ -49,10 +49,21 @@ export function refText(t: T, p: FlowBlock['params']): string {
   return g ? t('flow.lim.ref.' + stat + 'Of', { g }) : t('flow.lim.ref.' + stat)
 }
 
-/** A value limit as a rule: "LAeq ≤ 80", "60 ≤ N5 ≤ 80" (#200). */
+/** The tolerance of a mean or golden limit: "+3 / −3", "+3 (só acima)", "± 3σ (mín. 0,5)" (#201). */
+export function tolText(t: T, p: FlowBlock['params']): string {
+  if (p.limit_mode === 'mean' && p.tol_kind === 'sigma')
+    return `${p.two_sided ? '±' : '+'} ${p.k_sigma}σ (${t('flow.lim.tolMin', { v: Number(p.tol_min) || 0 })})${p.two_sided ? '' : ` (${t('flow.lim.upOnly')})`}`
+  return p.two_sided ? `+${p.tol_up} / −${p.tol_down}` : `+${p.tol_up} (${t('flow.lim.upOnly')})`
+}
+
+const offset = (v: number) => (v >= 0 ? `+ ${v}` : `− ${-v}`)
+/** A value limit as a rule: "LAeq ≤ 80", "60 ≤ N5 ≤ 80" (#200); relative to the batch or the golden (#201): "N5 ≤ mediana + 2". */
 export function valueRule(t: T, p: FlowBlock['params'], label = ''): string {
   const name = String(p.on_value ?? '') ? scalarText(t, String(p.on_value), label) : t('flow.cv.choose')
-  const up = parseBound(p.v_up), lo = parseBound(p.v_lo)
+  const up0 = parseBound(p.v_up), lo0 = parseBound(p.v_lo)
+  const rel = p.v_ref === 'median' || p.v_ref === 'golden' ? t('flow.lim.vref.' + p.v_ref) : ''
+  const up = up0 == null ? null : rel ? `${rel} ${offset(up0)}` : String(up0)
+  const lo = lo0 == null ? null : rel ? `${rel} ${offset(lo0)}` : String(lo0)
   if (up != null && lo != null) return `${lo} ≤ ${name} ≤ ${up}`
   if (up != null) return `${name} ≤ ${up}`
   if (lo != null) return `${name} ≥ ${lo}`
@@ -151,9 +162,15 @@ export function limitDefinition(t: T, res: FlowResult, l: LimitResult): string {
   } else {
     const ref = p.limit_mode === 'golden' ? t('flow.lim.golden', { file: res.files.find(f => f.audio_id === l.ref)?.name ?? String(p.golden ?? '') })
       : refText(t, p)
-    parts.push(`${ref} ${p.two_sided ? `+${p.tol_up} / −${p.tol_down}` : `+${p.tol_up} (${t('flow.lim.upOnly')})`}`)
+    parts.push(`${ref} ${tolText(t, p)}`)
     if (p.limit_mode === 'mean') parts.push(refNote(t, l))
   }
+  if (p.limit_mode === 'value' && l.value?.rel) {
+    if (l.value.rel === 'golden') parts.push(t('flow.lim.golden', { file: res.files.find(f => f.audio_id === l.ref)?.name ?? String(p.golden ?? '') }))
+    else parts.push(refNote(t, l))
+    if (l.value.base != null) parts.push(t('flow.lim.vbase', { v: fmt(l.value.base), unit: l.value.unit }))
+  }
+  if (p.limit_mode !== 'value') parts.push(t('flow.lim.coverNote', { n: Number(p.min_cover ?? 95) }))
   if (p.limit_mode !== 'value' && (Number(p.x_min) > 0 || Number(p.x_max) > 0))
     parts.push(`${t('flow.lim.range')}: ${Number(p.x_min) > 0 ? fmt(Number(p.x_min)) : '…'} – ${Number(p.x_max) > 0 ? fmt(Number(p.x_max)) : '…'} ${xu}`.trim())
   if ((p.limit_mode === 'mask' || p.limit_mode === 'value') && p.need_cal !== false) parts.push(t('flow.lim.needCalNote'))
@@ -166,7 +183,8 @@ export function limitDefinition(t: T, res: FlowResult, l: LimitResult): string {
 export function refNote(t: T, l: LimitResult): string {
   const p = l.block.params
   const parts = [t('flow.lim.looNote', { n: l.refN ?? 0 })]
-  if (p.ref_reject !== false) parts.push(t('flow.lim.rejectNote'))
+  if (p.ref_reject !== false && p.limit_mode === 'mean') parts.push(t('flow.lim.rejectNote'))
+  if (l.minRef) parts.push(t('flow.lim.minRefNote', { n: l.minRef }))
   if (l.refWarned?.length) parts.push(t('flow.lim.refWarned', { n: l.refWarned.length }))
   return parts.join(' ')
 }
@@ -177,8 +195,42 @@ export function verdictWhy(t: T, res: FlowResult, batch: FlowBatch, audioId: str
   if (!v) return ''
   const name = (id: string) => { const l = batch.limits.find(x => x.block.id === id); return l ? limitName(t, res, l, batch.limits) : id }
   if (v.failed.length) return t('flow.verdictFailed', { limits: v.failed.map(name).join('; ') })
-  if (v.open.length) return t('flow.verdictOpen', { limits: v.open.map(name).join('; ') })
+  if (v.open.length) {
+    // #216: say which warning left the file open, not only "a configuration warning"
+    const warned = v.open.some(id => batch.limits.find(x => x.block.id === id)?.files.find(f => f.audio_id === audioId)?.reason === 'warn')
+    const w = warned ? fileWarnings(t, res, batch, audioId) : []
+    return t('flow.verdictOpen', { limits: v.open.map(name).join('; ') }) + (w.length ? ` (${w.join('; ')})` : '')
+  }
   return ''
+}
+
+const num1 = (v: number) => (Math.abs(v) >= 100 ? v.toFixed(0) : Number(v.toPrecision(3)).toString())
+/** A batch plausibility flag in words (#221). */
+export function flagText(t: T, f: BatchFlag): string {
+  if (f.kind === 'dead') return t('flow.flag.dead', { v: num1(f.value), m: num1(f.median) })
+  return t('flow.flag.' + f.kind, { v: num1(f.value), m: num1(f.median) })
+}
+
+/** Every warning of a file: the server's (configuration, clipping, RPM) and the batch's (#221), with the analysis when the run has several. */
+export function fileWarnings(t: T, res: FlowResult, batch: FlowBatch | undefined, audioId: string): string[] {
+  const out: string[] = []
+  const many = res.jobs.length > 1
+  for (const j of res.jobs) {
+    const c = res.cells[j.id]?.[audioId]
+    const own = [...(c?.ok ? c.answer.warnings ?? [] : []), ...(batch?.flags[j.id]?.[audioId] ?? []).map(f => flagText(t, f))]
+    for (const w of own) { const line = many ? `${j.label}: ${w}` : w; if (!out.includes(line)) out.push(line) }
+  }
+  return out
+}
+
+/** The notes of a file (#222: information that does not block a verdict). */
+export function fileNotes(res: FlowResult, audioId: string): string[] {
+  const out: string[] = []
+  for (const j of res.jobs) {
+    const c = res.cells[j.id]?.[audioId]
+    for (const n of c?.ok ? c.answer.notes ?? [] : []) { const line = res.jobs.length > 1 ? `${j.label}: ${n}` : n; if (!out.includes(line)) out.push(line) }
+  }
+  return out
 }
 
 /** The cells of a file computed on a shorter stretch than its section (#206): "Loudness: 0–23 s; …", or ''. */
@@ -192,7 +244,8 @@ export function fittedText(res: FlowResult, audioId: string): string {
 }
 
 /** The label of a statistics set: the batch mean, or the mean of a group. */
-export const setName = (t: T, s: StatSet): string => (s.group ? t('flow.st.meanOf', { g: s.group }) : t('flow.st.meanAll'))
+export const setName = (t: T, s: StatSet): string => (s.median ? (s.group ? t('flow.st.medianOf', { g: s.group }) : t('flow.st.medianAll'))
+  : s.group ? t('flow.st.meanOf', { g: s.group }) : t('flow.st.meanAll'))
 
 /** The single values of a run and its limits (pass, margin, worst point) as one list of columns with their values per file. */
 export function tableColumns(t: T, res: FlowResult, batch: FlowBatch) {

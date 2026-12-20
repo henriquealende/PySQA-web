@@ -140,7 +140,7 @@ const run = { jobs: [{ id: 'o1', branchIndex: 0, type: 'octave', label: 'Oitava'
   cells: { o1: { f1: okAns('f1', [60, 61]), f2: okAns('f2', [70, 71]) } }, ranAt: 1, flow }
 const tt = (k) => k
 const sh = X.flowSheets(run, tt, c => 'Oitava', (k, l) => l)
-check('Excel: a values sheet and one sheet per chart', sh.length === 2 && sh[0].sheet_name === 'flow.x.values' && sh[1].sheet_name === 'Oitava')
+check('Excel: a values sheet and one sheet per chart', sh.length === 3 && sh[0].sheet_name === 'flow.x.values' && sh[1].sheet_name === 'Oitava' && sh[2].sheet_name === 'flow.x.flowSheet')
 check('Excel: one column per file, same names kept apart', Object.keys(sh[1].columns).length === 3 && sh[1].columns['x.wav (dB)'][1] === 61 && sh[1].columns['x.wav (dB) (2)'][0] === 70)
 check('Excel: single values per file, after the calibration column', Object.values(sh[0].columns)[2].join() === '60,70' && Object.keys(sh[0].columns)[1] === 'flow.x.calibrated')
 const run2 = { ...run, cells: { o1: { f1: okAns('f1', [60, 61]), f2: okAns('f2', [70, 71, 72], [100, 200, 400]) } } }
@@ -210,7 +210,7 @@ check('#183: a section starts where the file\'s section does', FF.fittedSection(
 check('#181: a named branch names its job', L.jobLabel('Sem ordem 24', 'Loudness') === 'Sem ordem 24 · Loudness' && L.jobLabel('  ', 'Loudness') === 'Loudness')
 // ── Batch blocks (#188, #189): statistics of the batch and limits, computed in the browser
 const B = loadTs('utils/flowBatch.ts')
-const octB = F.newBlock('octave'), stB = F.newBlock('stats', { by_group: true, band: 'both' })
+const octB = F.newBlock('octave'), stB = F.newBlock('stats', { by_group: true, band: 'both', mean: 'auto' })
 const limB = F.newBlock('limit', { limit_mode: 'mask', mask: '# f; max; min\n100; 75\n1000; 65,5; 40\n4000; 65' })
 const flowB = { tacho: null, trunk: [], groups: 'base, var', branches: [{ id: 'rb', name: '', blocks: [octB, stB, limB] }] }
 check('#188: batch blocks are not jobs nor steps', F.flowJobs(flowB).length === 1 && F.flowJobs(flowB)[0].steps.length === 0)
@@ -260,7 +260,7 @@ check('#189: mask: the lower line counts too (calibration not required)', noCal.
 const chB = F.flowCharts(resB)[0]
 const rng = B.evalLimit(F.newBlock('limit', { limit_mode: 'mask', mask: limB.params.mask, x_min: 2000 }), chB, octB.id, gB, filesB)
 check('#189: only points inside the x range are checked', rng.files.find(f => f.audio_id === 'v1').pass === true && rng.files.find(f => f.audio_id === 'v1').n === 1)
-const meanL = B.evalLimit(F.newBlock('limit', { limit_mode: 'mean', ref_group: 'base', tol_up: 3 }), chB, octB.id, gB, filesB)
+const meanL = B.evalLimit(F.newBlock('limit', { limit_mode: 'mean', min_ref: 2, ref_group: 'base', tol_up: 3 }), chB, octB.id, gB, filesB)
 check('#189: mean of a group + tolerance: the base passes, the variants fail; the uncalibrated file is not checked',
   meanL.files.find(f => f.audio_id === 'b2').pass === true && meanL.files.find(f => f.audio_id === 'v2').pass === false && meanL.files.find(f => f.audio_id === 'u').reason === 'scale', meanL.files)
 const gold = B.evalLimit(F.newBlock('limit', { limit_mode: 'golden', golden: 'base_02', tol_up: 2, two_sided: true, tol_down: 2 }), chB, octB.id, gB, filesB)
@@ -268,7 +268,7 @@ check('#189: golden ± tolerance on both sides', gold.ref === 'b2' && gold.files
   && gold.files.find(f => f.audio_id === 'v1').pass === false && gold.line.lo[0] === 70)
 check('#189: no golden file, no group: said, nothing checked',
   B.evalLimit(F.newBlock('limit', { limit_mode: 'golden', golden: 'zzz' }), chB, octB.id, gB, filesB).problem === 'noGolden'
-  && B.evalLimit(F.newBlock('limit', { limit_mode: 'mean', ref_group: 'nope' }), chB, octB.id, gB, filesB).problem === 'noRef')
+  && B.evalLimit(F.newBlock('limit', { limit_mode: 'mean', min_ref: 2, ref_group: 'nope' }), chB, octB.id, gB, filesB).problem === 'noRef')
 const lc = B.limitColumns(resB, fbB, () => 'Oct · Limit', { pass: 'Pass', margin: 'Margin', worst: 'Worst', verdict: 'Verdict' })
 check('#189/#200: limit columns: the verdict first, then pass 1/0, margin in dB, worst point in Hz', lc.columns.length === 4 && lc.columns[0].key === B.VERDICT_COLUMN
   && lc.values.b1[`flow:${limB.id}:pass`] === 1 && lc.values.v2[`flow:${limB.id}:pass`] === 0 && lc.values.u[B.VERDICT_COLUMN] === null
@@ -299,7 +299,7 @@ check('#198: "outside the mask = fail"', narrowF.files.find(f => f.audio_id === 
 const filesO = [{ audio_id: 'o1', name: 'p1' }, { audio_id: 'o2', name: 'p2' }, { audio_id: 'o3', name: 'p3' }]
 const ansO = (id, v) => ({ ok: true, answer: { ...ansB(id, [v, v, v]).answer } })
 const resO = { jobs: resB.jobs, files: filesO, ranAt: 0, flow: flowB, cells: { [octB.id]: { o1: ansO('o1', 70), o2: ansO('o2', 70), o3: ansO('o3', 76) } } }
-const meanO = B.evalLimit(F.newBlock('limit', { limit_mode: 'mean', tol_up: 4 }), F.flowCharts(resO)[0], octB.id, {}, filesO)
+const meanO = B.evalLimit(F.newBlock('limit', { limit_mode: 'mean', min_ref: 2, tol_up: 4 }), F.flowCharts(resO)[0], octB.id, {}, filesO)
 check('#199: an outlier does not pull its own limit up (mean of the others: 70 + 4 < 76)', meanO.files.find(f => f.audio_id === 'o3').pass === false
   && meanO.files.find(f => f.audio_id === 'o3').margin === -2 && meanO.refN === 3, meanO.files)
 check('#199: the two good parts still pass (mean of 70 and 76 dB + 4)', meanO.files.find(f => f.audio_id === 'o1').pass === true)
@@ -370,9 +370,9 @@ const resC = (vals, ids) => ({ jobs: resB.jobs, files: ids, ranAt: 0, flow: flow
   cells: { [octB.id]: Object.fromEntries(ids.map((f, i) => [f.audio_id, ansO(f.audio_id, vals[i])])) } })
 const rc = resC([...goodV, ...badV], filesC)
 const chC = F.flowCharts(rc)[0]
-const oldWay = B.evalLimit(F.newBlock('limit', { limit_mode: 'mean', ref_stat: 'energy', ref_reject: false, tol_up: 3 }), chC, octB.id, {}, filesC)
+const oldWay = B.evalLimit(F.newBlock('limit', { limit_mode: 'mean', min_ref: 2, ref_stat: 'energy', ref_reject: false, tol_up: 3 }), chC, octB.id, {}, filesC)
 check('#212: the energy mean of a contaminated batch lets a bad part pass (the case of the evaluation)', oldWay.files.find(f => f.audio_id === 'x0').pass === true)
-const robust = B.evalLimit(F.newBlock('limit', { limit_mode: 'mean', tol_up: 3 }), chC, octB.id, {}, filesC)
+const robust = B.evalLimit(F.newBlock('limit', { limit_mode: 'mean', min_ref: 2, tol_up: 3 }), chC, octB.id, {}, filesC)
 check('#212: the median (default) fails every bad part and passes every good one', robust.refStat === 'median'
   && badV.every((_, i) => robust.files.find(f => f.audio_id === `x${i}`).pass === false)
   && goodV.every((_, i) => robust.files.find(f => f.audio_id === `g${i}`).pass === true), robust.files.map(f => [f.audio_id, f.margin]))
@@ -381,7 +381,7 @@ const good13 = [70, 70.3, 69.8, 70.1, 69.9, 70.4, 69.6, 70.2, 70, 70.1, 69.9, 70
 const files15 = [...good13.map((_, i) => ({ audio_id: `g${i}`, name: `good_${i}` })), { audio_id: 'x0', name: 'bad_0' }, { audio_id: 'x1', name: 'bad_1' }]
 const r15 = resC([...good13, 82, 83], files15)
 for (const stat of ['median', 'arith', 'energy']) {
-  const l15 = B.evalLimit(F.newBlock('limit', { limit_mode: 'mean', ref_stat: stat, tol_up: 3, two_sided: true, tol_down: 3 }), F.flowCharts(r15)[0], octB.id, {}, files15)
+  const l15 = B.evalLimit(F.newBlock('limit', { limit_mode: 'mean', min_ref: 2, ref_stat: stat, tol_up: 3, two_sided: true, tol_down: 3 }), F.flowCharts(r15)[0], octB.id, {}, files15)
   check(`#212: 2 bad parts in 15 (± 3 dB, ${stat} with the 3-MAD rule): every good part passes, both bad ones fail`,
     good13.every((_, i) => l15.files.find(f => f.audio_id === `g${i}`).pass === true) && ['x0', 'x1'].every(id => l15.files.find(f => f.audio_id === id).pass === false),
     l15.files.map(f => [f.audio_id, f.margin]))
@@ -389,11 +389,11 @@ for (const stat of ['median', 'arith', 'energy']) {
 // a file whose analysis warned is no reference (and not in the statistics)
 const rcW = { ...rc, cells: { [octB.id]: { ...rc.cells[octB.id], x0: { ok: true, answer: { ...rc.cells[octB.id].x0.answer, warnings: ['pulses'] } } } } }
 const wSet = F.warnedFiles(rcW, octB.id)
-const lW = B.evalLimit(F.newBlock('limit', { limit_mode: 'mean', tol_up: 3 }), F.flowCharts(rcW)[0], octB.id, {}, filesC, wSet)
+const lW = B.evalLimit(F.newBlock('limit', { limit_mode: 'mean', min_ref: 2, tol_up: 3 }), F.flowCharts(rcW)[0], octB.id, {}, filesC, wSet)
 check('#212: a warned file is left out of the reference, and said', lW.refN === 12 && lW.refWarned.join() === 'x0')
 const stW = B.chartStats(F.flowCharts(rcW)[0], F.newBlock('stats', { by_group: false }), {}, '', wSet)
 check('#212: and out of the batch statistics', stW[0].files.length === 12 && stW[0].warned.join() === 'x0')
-check('#212: the explicit group of the reference', B.evalLimit(F.newBlock('limit', { limit_mode: 'mean', ref_group: 'good', tol_up: 3 }), chC, octB.id,
+check('#212: the explicit group of the reference', B.evalLimit(F.newBlock('limit', { limit_mode: 'mean', min_ref: 2, ref_group: 'good', tol_up: 3 }), chC, octB.id,
   Object.fromEntries(filesC.map(f => [f.audio_id, f.name.startsWith('good') ? 'good' : 'bad'])), filesC).refN === 8)
 // #215
 const xw = lW.files.find(f => f.audio_id === 'x0')
@@ -406,8 +406,99 @@ check('#215: the golden unit is not counted among its own passes', gSelf.pass ==
 check('#212: a golden unit whose analysis warned decides nothing', B.evalLimit(F.newBlock('limit', { limit_mode: 'golden', golden: 'bad_0', tol_up: 3 }), F.flowCharts(rcW)[0], octB.id, {}, filesC, wSet).problem === 'goldenWarn')
 const lcW = B.limitColumns(rcW, { ...B.flowBatch(rcW, flowB), limits: [lW], verdicts: B.fileVerdicts([lW], filesC) }, () => 'L', { pass: 'P', margin: 'M', worst: 'W', verdict: 'V' })
 check('#215: the margin column is empty for a file not evaluated', lcW.values.x0[`flow:${lW.block.id}:margin`] === null && lcW.values.x1[`flow:${lW.block.id}:margin`] < 0)
-check('#212: the summary and the definition name the reference', L.blockSummary(tB, F.newBlock('limit', { limit_mode: 'mean', ref_group: 'ok', tol_up: 3 })).startsWith('flow.lim.ref.medianOf')
+check('#212: the summary and the definition name the reference', L.blockSummary(tB, F.newBlock('limit', { limit_mode: 'mean', min_ref: 2, ref_group: 'ok', tol_up: 3 })).startsWith('flow.lim.ref.medianOf')
   && L.limitDefinition(tB, rcW, lW).includes('flow.lim.rejectNote') && L.limitDefinition(tB, rcW, lW).includes('flow.lim.refWarned'))
 check('#212: old flows get the median and the 3-MAD rule', (() => { const p = F.parseFlow(JSON.parse(JSON.stringify({ ...F.defaultFlow(), branches: [{ id: 'r', name: '', blocks: [{ id: 'l', type: 'limit', params: { limit_mode: 'mean' } }] }] }))).branches[0].blocks[0].params; return p.ref_stat === 'median' && p.ref_reject === true })())
 check('#214: the envelope block asks how far to look for modulation, not for an unused low-pass', F.newBlock('envelope').params.mod_max_hz === 500 && !('lpf_hz' in F.newBlock('envelope').params))
+// ── Wave 7 (#201, #216, #220, #221, #223)
+// #220: a run-up that stopped early covers only part of the reference's RPM range: its pass says nothing about the rest
+const rpmX = Array.from({ length: 41 }, (_, i) => 1000 + i * 100)
+const ansR = (id, y) => ({ ok: true, answer: { audio_id: id, name: id, analysis: 'orders', duration_s: 1, calibrated: true, steps: [], scalars: [],
+  curves: [{ key: 'order_2', label: 'Order 2', x: rpmX, y, x_label: 'RPM', y_label: 'Order level', unit: 'dB SPL', x_scale: 'linear', kind: 'line', delta: 'diff' }] } })
+const filesR = Array.from({ length: 7 }, (_, i) => ({ audio_id: `r${i}`, name: `run_${i}` }))
+const yFull = i => rpmX.map(x => 60 + x / 1000 + i * 0.1)
+const cellsR = Object.fromEntries(filesR.map((f, i) => [f.audio_id, ansR(f.audio_id, i === 6 ? rpmX.map((x, k) => (k < 15 ? 60 + x / 1000 : null)) : yFull(i))]))
+const resR = { jobs: [{ id: octB.id, branchIndex: 0, type: 'orders', label: 'Ord', steps: [] }], files: filesR, ranAt: 0, flow: flowB, cells: { [octB.id]: cellsR } }
+const chR = F.flowCharts(resR)[0]
+const covL = B.evalLimit(F.newBlock('limit', { limit_mode: 'mean', tol_up: 3, two_sided: true, tol_down: 3 }), chR, octB.id, {}, filesR)
+const ab = covL.files.find(f => f.audio_id === 'r6')
+check('#220: an aborted run-up (35 % of the range) is not evaluated, with its coverage', ab.pass === null && ab.reason === 'cover' && ab.cover < 40 && ab.margin === null, ab)
+check('#220: complete runs cover 100 % and pass', covL.files.filter(f => f.audio_id !== 'r6').every(f => f.pass === true && f.cover === 100), covL.files)
+check('#220: min_cover 0 restores the old behaviour', B.evalLimit(F.newBlock('limit', { limit_mode: 'mean', tol_up: 3, min_cover: 0 }), chR, octB.id, {}, filesR).files.find(f => f.audio_id === 'r6').pass === true)
+const holes = { ...cellsR, r5: ansR('r5', yFull(5).map((v, k) => (k % 3 === 1 ? null : v))) }
+const covH = B.evalLimit(F.newBlock('limit', { limit_mode: 'mean', tol_up: 3 }), F.flowCharts({ ...resR, cells: { [octB.id]: holes } })[0], octB.id, {}, filesR)
+check('#220: a curve full of holes is not evaluated either', covH.files.find(f => f.audio_id === 'r5').reason === 'cover', covH.files.find(f => f.audio_id === 'r5'))
+check('#220: coverage on a log axis', B.coverage([100, 1000], [1, 1], 100, 10000, true) === 50 && B.coverage([0, 1], [1, 1], 0, 1, false) === 100)
+const failEarly = { ...cellsR, r6: ansR('r6', rpmX.map((x, k) => (k < 15 ? 70 + x / 1000 : null))) }
+check('#220: an exceedance on the part that was measured still fails', B.evalLimit(F.newBlock('limit', { limit_mode: 'mean', tol_up: 3 }), F.flowCharts({ ...resR, cells: { [octB.id]: failEarly } })[0], octB.id, {}, filesR).files.find(f => f.audio_id === 'r6').pass === false)
+
+// #223: a reference needs at least min_ref files (default 5)
+const small = B.evalLimit(F.newBlock('limit', { limit_mode: 'mean', ref_group: 'base', tol_up: 3 }), chB, octB.id, gB, filesB)
+check('#223: a reference of 2 files gives no verdict by default', small.problem === 'smallRef' && small.refN === 2 && small.minRef === 5)
+check('#223: old flows get min_ref 5', (() => { const p7 = F.parseFlow(JSON.parse(JSON.stringify({ ...F.defaultFlow(), branches: [{ id: 'r', name: '', blocks: [{ id: 'l', type: 'limit', params: { limit_mode: 'mean' } }] }] }))).branches[0].blocks[0].params; return p7.min_ref === 5 && p7.min_cover === 95 && p7.tol_kind === 'fixed' && p7.v_ref === 'abs' })())
+// #223: median and P10–P90 by default
+check('#223: percentiles as numpy', B.percentileOf([1, 2, 3, 4, 5], 0.1) === 1.4 && B.percentileOf([1, 2, 3, 4, 5], 0.9) === 4.6 && B.percentileOf([7], 0.9) === 7)
+const stMed = B.chartStats(chC, F.newBlock('stats', { by_group: false }), {}, '')[0]
+check('#223: the stats block defaults to the median and the P10–P90 band', F.newBlock('stats').params.mean === 'median' && F.newBlock('stats').params.band === 'pct'
+  && stMed.median === true && stMed.mean[0] === B.medianOf([...goodV, ...badV]) && Math.abs(stMed.p90[0] - B.percentileOf([...goodV, ...badV], 0.9)) < 1e-3, stMed)
+check('#223: a few loud parts pull the energy mean, not the median', B.chartStats(chC, F.newBlock('stats', { by_group: false, mean: 'energy' }), {}, '')[0].mean[0] > stMed.mean[0] + 1.5)
+check('#223: the set is named a median', L.setName(tB, stMed) === 'flow.st.medianAll')
+
+// #201: tolerance of k robust σ, leave one out
+const r15b = resC([...good13, 82, 83], files15)
+const sig = B.evalLimit(F.newBlock('limit', { limit_mode: 'mean', tol_kind: 'sigma', k_sigma: 3, tol_min: 0.5, two_sided: true }), F.flowCharts(r15b)[0], octB.id, {}, files15)
+const sd = B.madSigma(good13.concat([82, 83]))
+check('#201: robust σ = 1.4826 · MAD', Math.abs(B.madSigma([1, 2, 3, 4, 100]) - 1.4826) < 1e-9 && B.madSigma([1, 2]) === null)
+check('#201: k·σ: the line is median ± max(3σ, tol_min)', Math.abs(sig.line.up[0] - (70 + Math.max(3 * sd, 0.5))) < 1e-3 && Math.abs(sig.line.lo[0] - (70 - Math.max(3 * sd, 0.5))) < 1e-3, [sig.line.up[0], sd])
+check('#201: k·σ: the good parts pass, the bad ones fail', good13.every((_, i) => sig.files.find(f => f.audio_id === `g${i}`).pass === true) && ['x0', 'x1'].every(id => sig.files.find(f => f.audio_id === id).pass === false))
+const flat = resC(good13.map(() => 70), good13.map((_, i) => ({ audio_id: `g${i}`, name: `g${i}` })))
+check('#201: tol_min keeps a tolerance where the batch has no spread', B.evalLimit(F.newBlock('limit', { limit_mode: 'mean', tol_kind: 'sigma', tol_min: 0.5 }), F.flowCharts(flat)[0], octB.id, {}, flat.files).line.up[0] === 70.5)
+check('#201: the summary says k σ', L.blockSummary(tB, F.newBlock('limit', { limit_mode: 'mean', tol_kind: 'sigma', k_sigma: 3, two_sided: true })).includes('± 3σ'))
+// #201: a single value relative to the batch median or to the golden
+const ansV7 = (id, v, cal = true, w) => ({ ok: true, answer: { audio_id: id, name: id, analysis: 'metric', duration_s: 1, calibrated: cal, steps: [], curves: [],
+  scalars: [{ key: 'n5', label: 'N5', value: v, unit: 'sone' }], ...(w ? { warnings: [w] } : {}) } })
+const vVals7 = [10, 10.2, 9.9, 10.1, 9.8, 10.3, 13]
+const filesV7 = vVals7.map((_, i) => ({ audio_id: `v${i}`, name: `unit_${i}` }))
+const resV7 = { jobs: [{ id: 'mj', branchIndex: 0, type: 'metric', label: 'N', steps: [] }], files: filesV7, ranAt: 0, flow: flowB,
+  cells: { mj: Object.fromEntries(filesV7.map((f, i) => [f.audio_id, ansV7(f.audio_id, vVals7[i])])) } }
+const vMed7 = B.evalValueLimit(F.newBlock('limit', { limit_mode: 'value', on_value: 'n5', v_ref: 'median', v_up: '1', v_lo: '-1' }), resV7, 'mj')
+check('#201: value vs the batch median: the odd unit fails, the others pass', vMed7.files.find(f => f.audio_id === 'v6').pass === false
+  && filesV7.slice(0, 6).every(f => vMed7.files.find(x => x.audio_id === f.audio_id).pass === true) && vMed7.value.rel === 'median' && vMed7.refN === 7, vMed7.files)
+check('#201: relative bounds need no calibration', B.evalValueLimit(F.newBlock('limit', { limit_mode: 'value', on_value: 'n5', v_ref: 'median', v_up: '1' }),
+  { ...resV7, cells: { mj: Object.fromEntries(filesV7.map((f, i) => [f.audio_id, ansV7(f.audio_id, vVals7[i], false)])) } }, 'mj').files.find(f => f.audio_id === 'v0').pass === true)
+const vGold7 = B.evalValueLimit(F.newBlock('limit', { limit_mode: 'value', on_value: 'n5', v_ref: 'golden', golden: 'unit_0', v_up: '0.5' }), resV7, 'mj')
+check('#201: value vs the golden: its own row is the reference', vGold7.ref === 'v0' && vGold7.files.find(f => f.audio_id === 'v0').reason === 'golden'
+  && vGold7.files.find(f => f.audio_id === 'v5').pass === true && vGold7.files.find(f => f.audio_id === 'v6').pass === false && vGold7.value.base === 10)
+check('#201: the rule reads "N5 ≤ median + 1"', L.valueRule(tB, { on_value: 'n5', v_ref: 'median', v_up: '1' }, 'N5') === 'N5 ≤ flow.lim.vref.median + 1')
+check('#201/#223: a relative value limit also needs min_ref files', B.evalValueLimit(F.newBlock('limit', { limit_mode: 'value', on_value: 'n5', v_ref: 'median', v_up: '1', min_ref: 8 }), resV7, 'mj').problem === 'smallRef')
+
+// #221: plausibility across the batch: a dead channel, a run cut short
+const ansP = (id, rms, rpmMax) => ({ ok: true, answer: { ...ansR(id, yFull(0)).answer, signal: { rms_dbfs: rms, peak_dbfs: rms + 10, clipped: 0 },
+  scalars: [{ key: 'rpm_max', label: 'RPM max', value: rpmMax, unit: 'rpm' }, { key: 'rpm_min', label: 'RPM min', value: 1000, unit: 'rpm' }] } })
+const plaus = [[-20, 5000], [-21, 5000], [-19, 4980], [-22, 5010], [-75, 5000], [-20, 3000], [-20, 5000]]
+const resP = { ...resR, cells: { [octB.id]: Object.fromEntries(filesR.map((f, i) => [f.audio_id, ansP(f.audio_id, ...plaus[i])])) } }
+const fl = B.batchFlags(resP, octB.id)
+check('#221: a channel 30 dB under the batch median is flagged', fl.r4?.[0].kind === 'dead' && fl.r4[0].median === -20, fl)
+check('#221: a run 40 % short of the batch RPM is flagged; a normal one is not', fl.r5?.[0].kind === 'rpm_max' && !fl.r0 && !fl.r2, fl)
+check('#221: fewer than 3 files: nothing is judged', Object.keys(B.batchFlags({ ...resP, files: filesR.slice(4, 6) }, octB.id)).length === 0)
+const flowP = { ...flowB, groups: '', branches: [{ id: 'b', name: '', blocks: [octB, F.newBlock('limit', { limit_mode: 'mean', tol_up: 3, on_curve: 'order_2' })] }] }
+const fbP = B.flowBatch(resP, flowP)
+check('#221: a flagged file is out of the reference and gets no verdict', fbP.limits[0].refN === 5 && fbP.verdicts.r4.pass === null && fbP.verdicts.r5.pass === null && fbP.verdicts.r0.pass === true, fbP.limits[0])
+const wTxt = L.fileWarnings(tB, resP, fbP, 'r4')
+check('#221/#216: the warning says what was found, and the verdict repeats it', wTxt.length === 1 && wTxt[0].startsWith('flow.flag.dead') && L.verdictWhy(tB, resP, fbP, 'r4').includes('flow.flag.dead'))
+const resP2 = { ...resR, cells: { [octB.id]: Object.fromEntries(filesR.map((f, i) => [f.audio_id, ansP(f.audio_id, -20, i < 4 ? 5000 : 3000)])) } }
+check('#221: groups are judged apart (3 slow runs are a group, not 3 faults)', Object.keys(B.batchFlags(resP2, octB.id)).join() === 'r4,r5,r6'
+  && Object.keys(B.batchFlags(resP2, octB.id, { r0: 'fast', r1: 'fast', r2: 'fast', r3: 'fast', r4: 'slow', r5: 'slow', r6: 'slow' })).length === 0)
+
+// #222, #221: notes and the signal survive a save and open
+const saved7 = F.parseFlowResult(JSON.parse(JSON.stringify({ ...resP, cells: { [octB.id]: { ...resP.cells[octB.id], r0: { ok: true, answer: { ...resP.cells[octB.id].r0.answer, notes: ['ratio'] } } } } })), new Set(filesR.map(f => f.audio_id)))
+check('#222/#221: notes and the signal level are kept in the project file', saved7.cells[octB.id].r0.answer.notes[0] === 'ratio' && saved7.cells[octB.id].r4.answer.signal.rms_dbfs === -75)
+check('#222: notes do not block a verdict', F.warnedFiles(saved7, octB.id).size === 0 && L.fileNotes(saved7, 'r0')[0] === 'ratio')
+
+// #216: the workbook carries every block's parameters and the warnings of each file
+const shP = X.flowSheets(resP, tB, () => 'Ord', (k, l) => l, s => s, fbP)
+const flowSh = shP.find(x => x.sheet_name === 'flow.x.flowSheet')
+const valSh = shP.find(x => x.sheet_name === 'flow.x.values')
+check('#216: a Flow sheet lists each block with its parameters', !!flowSh && flowSh.columns['flow.x.params'].some(p7 => p7.includes('tol_up: 3') && p7.includes('min_cover: 95')), flowSh && flowSh.columns)
+check('#216: the values sheet has the warning text of each file', !!valSh && valSh.columns['flow.x.warnings '][4].startsWith('flow.flag.dead') && valSh.columns['flow.x.warnings '][0] === null, valSh && Object.keys(valSh.columns))
 done()

@@ -244,6 +244,33 @@ def _vold_kalman_step(x: np.ndarray, sr: int, p: Dict[str, Any], tacho: Optional
     return y, (f"VK −{orders}" if mode == "remove" else f"VK {orders}")
 
 
+CLIP_LEVEL = 0.98           # |x| at or above this share of full scale, held for two samples or more, is clipping
+CLIP_MIN = 4                # flat samples at full scale before a file is warned (one isolated equal pair can be chance)
+
+
+def signal_check(entry: AudioEntry, channel: int, t0: Optional[float], t1: Optional[float]) -> Tuple[Dict[str, Any], List[str]]:
+    """The analysed channel as recorded (before the chain, #221): RMS and peak in dBFS (0 dBFS = full-scale sine for the RMS) and
+    the samples stuck at full scale. Clipping is a configuration warning (the part reads lower than it is); the level goes to the
+    browser, which compares it with the batch (a dead channel reads tens of dB under the others)."""
+    sec = svc._section(entry, t0, t1, as_float64=False).entry
+    x = np.asarray(svc._mono(sec.data, channel if sec.data.ndim > 1 else 0), dtype=np.float64)
+    if not x.size:
+        return {}, []
+    a = np.abs(x)
+    peak = float(np.max(a))
+    rms = float(np.sqrt(np.mean(x * x)))
+    flat = int(np.count_nonzero((a[1:] >= CLIP_LEVEL) & (x[1:] == x[:-1])))
+    info = {"rms_dbfs": round(20 * np.log10(max(rms, 1e-12)) + svc.DBFS_SINE_DB, 2), "peak_dbfs": round(20 * np.log10(max(peak, 1e-12)), 2),
+            "clipped": flat}
+    warn = []
+    if flat >= CLIP_MIN:
+        warn.append(msg(f"Saturação: {flat} amostras presas no fundo de escala no canal analisado (pico {info['peak_dbfs']:.1f} dBFS). "
+                        "Os níveis desta peça saem mais baixos que os reais; grave de novo com menos ganho.",
+                        f"Clipping: {flat} samples stuck at full scale in the analysed channel (peak {info['peak_dbfs']:.1f} dBFS). "
+                        "This part's levels read lower than they are; record it again with less gain."))
+    return info, warn
+
+
 def _transient(entry: AudioEntry, x: np.ndarray, tacho: Optional[np.ndarray]) -> AudioEntry:
     """A file that is not in the session: the processed channel (and the tachometer as channel 1), same calibration."""
     data = x if tacho is None else np.stack([x, tacho.astype(np.float64)], axis=1)
@@ -508,6 +535,10 @@ def _analyse_orders(e: AudioEntry, p: Dict[str, Any], has_tacho: bool):
         extra["warnings"] = rpm_warnings(rmin, rmax, q["rpm_min"], q["rpm_max"], q["ppr"])
     else:
         extra["warnings"] = sound_rpm_warnings(out.get("rpm_info") or {}, rmin, rmax)
+        extra["notes"] = sound_rpm_notes(out.get("rpm_info") or {}, rmin, rmax)
+    # the RPM the analysis used, over time (#222): to see a wrong RPM (from the sound or a wrong pulse count) at a glance
+    if rc.get("t"):
+        curves.append(_curve("rpm_time", "RPM × time", rc["t"], rc["rpm"], "Time (s)", "RPM", "rpm"))
     return curves, scalars, extra
 
 
@@ -643,15 +674,25 @@ def sound_rpm_warnings(info: Dict[str, Any], rmin: Optional[float], rmax: Option
                        "ou use um tacômetro.",
                        f"RPM from the sound: the ridge switched order {j} time(s) (RPM jumps a shaft cannot make). Narrow the RPM range "
                        "or use a tachometer."))
+    return out
+
+
+def sound_rpm_notes(info: Dict[str, Any], rmin: Optional[float], rmax: Optional[float]) -> List[str]:
+    """A line at 1/2 or 1/3 of the ridge nearly as strong as it (#205) is only a hint (#222): the same spectrum comes from a wrong
+    reference (order 1 given, the ridge is order 2) and from a right one (order 2 given, order 1 present at −6 dB), so it cannot
+    decide the verdict. It is shown and exported as a note; the batch check of the RPM (#221) and the coverage of a limit's range
+    (#220) are what catch a wrong RPM."""
+    o = float(info.get("ref_order") or 1.0)
+    out: List[str] = []
     for m, share in sorted((info.get("sub") or {}).items(), key=lambda kv: int(kv[0])):
         m = int(m)
         if float(share) >= 0.5:
             hint_pt = f" Se for, a RPM real fica entre {rmin / m:.0f} e {rmax / m:.0f} rpm." if rmin and rmax else ""
             hint_en = f" If so, the real RPM is {rmin / m:.0f} to {rmax / m:.0f} rpm." if rmin and rmax else ""
             out.append(msg(f"RPM tirada do som: há uma linha forte em 1/{m} da frequência da crista em {float(share) * 100:.0f} % do tempo; "
-                           f"a ordem {o:g} informada pode ser a ordem {o * m:g} de fato (a ordem de referência deve ser a da linha mais baixa).{hint_pt}",
+                           f"a ordem {o:g} informada pode ser a ordem {o * m:g} de fato.{hint_pt} Se a ordem de referência estiver certa, ignore esta nota.",
                            f"RPM from the sound: there is a strong line at 1/{m} of the ridge frequency {float(share) * 100:.0f} % of the time; "
-                           f"the order {o:g} given may really be order {o * m:g} (the reference order should be the lowest line's).{hint_en}"))
+                           f"the order {o:g} given may really be order {o * m:g}.{hint_en} If the reference order is right, ignore this note."))
             break
     return out
 
@@ -667,6 +708,34 @@ _GLOBAL_LABEL = {"loudness_zwk": "Stationary N", "level_laf": "LAeq", "level_las
 
 # The sound level meters give "dB": in the flow their unit says the A weighting and the scale (#207).
 _A_WEIGHTED = ("level_laf", "level_las")
+
+
+# The sound level meter reads samples as pascals; uncalibrated, full scale = 1 Pa, so a full-scale sine reads 90.97 dB. In the flow
+# such a level is dBFS(A) and must read 0 for that sine, as the spectrum and the order map do (#219): L − 93.98 + 3.01.
+DBFS_LEVEL_SHIFT = 20.0 * float(np.log10(1.0 / 20e-6)) - svc.DBFS_SINE_DB
+
+
+def level_to_dbfs(res: Dict[str, Any]) -> Dict[str, Any]:
+    """A copy of a level meter's result with every level moved from dB re 20 µPa (full scale = 1 Pa) to dBFS(A) (#219)."""
+    import copy
+    out = copy.deepcopy(res)
+    sh = lambda v: None if v is None else round(float(v) - DBFS_LEVEL_SHIFT, 2)
+    out["global"] = sh(out.get("global"))
+    if isinstance(out.get("y_axis"), list):
+        out["y_axis"] = [sh(v) for v in out["y_axis"]]
+    for k in ("time_data", "interval"):
+        if isinstance(out.get(k), dict) and isinstance(out[k].get("values"), list):
+            out[k]["values"] = [sh(v) for v in out[k]["values"]]
+    if isinstance(out.get("levels"), dict):
+        out["levels"] = {k: (sh(v) if isinstance(v, (int, float)) and k not in ("sel_s",) else v) for k, v in out["levels"].items()}
+    st = out.get("stats")
+    if isinstance(st, dict):
+        for k in ("mean", "min", "max", "median"):
+            if isinstance(st.get(k), (int, float)):
+                st[k] = sh(st[k])
+        if isinstance(st.get("exceeded"), dict):
+            st["exceeded"] = {k: sh(v) for k, v in st["exceeded"].items()}
+    return out
 
 
 def metric_unit(res: Dict[str, Any], key: str, calibrated: bool) -> str:
@@ -720,6 +789,8 @@ def run(entry: AudioEntry, steps: List[Dict[str, Any]], analysis: Dict[str, Any]
     with limits.heavy_slot(cancelled, job, "flow"):
         if steps:
             limits.check_budget("flow_steps", sec_dur, entry.sample_rate, audio_ram_mb())
+        sig, w_sig = signal_check(entry, channel, t0, t1)
+        warnings += w_sig
         x, tacho, done, cached = process(entry, steps, channel, tacho_channel if need_tacho else None, t0, t1, warnings)
         e = _transient(entry, x, tacho)
         extra: Dict[str, Any] = {}
@@ -738,6 +809,8 @@ def run(entry: AudioEntry, steps: List[Dict[str, Any]], analysis: Dict[str, Any]
         res = svc.compute_metric(e, key, field_type=field_type, precision=precision, cancelled=cancelled, job=job)
         if res.get("error"):
             raise FlowError(str(res["error"]))
+        if key in _A_WEIGHTED and entry.calibration_pa is None:
+            res = level_to_dbfs(res)
         unit = metric_unit(res, key, entry.calibration_pa is not None)
         curves = _metric_curves(res, key, unit)
         st = res.get("stats")
@@ -765,8 +838,9 @@ def run(entry: AudioEntry, steps: List[Dict[str, Any]], analysis: Dict[str, Any]
         for m in extra.get("maps", []):
             m["unit"] = weighted_unit(m["unit"], weights)
     warnings += extra.pop("warnings", [])
+    notes = extra.pop("notes", [])
     maps = extra.pop("maps", [])
     return {"maps": maps,"audio_id": entry.audio_id, "name": entry.name, "analysis": kind, "fs": entry.sample_rate,
             "duration_s": round(len(x) / entry.sample_rate, 4), "calibrated": entry.calibration_pa is not None,
-            "steps": done, "cached_chain": cached, "curves": curves, "scalars": scalars, "info": extra, "warnings": warnings,
+            "steps": done, "cached_chain": cached, "curves": curves, "scalars": scalars, "info": extra, "warnings": warnings, "notes": notes, "signal": sig,
             "elapsed_s": round(time.monotonic() - started, 3)}

@@ -118,9 +118,11 @@ def compute_orders(entry: AudioEntry, p: Dict[str, Any], t0: Optional[float] = N
     try:
         # default top of the frequency map: the highest order at the highest speed, with a margin
         fmax = float(p["fmax"]) if p.get("fmax") else min(1.25 * max_order * float(np.max(rpm)) / 60.0, sr / 2)
-        fm = oa.rpm_frequency_map(x, sr, t_rpm, rpm, int(p.get("nfft", 4096)), 0.75, p.get("rpm_step"), fmax)
         y, spr, rpm_y, f_cut = oa.angular_resample(x, sr, t_rpm, rpm, max_order)
         blocks = oa.order_blocks(y, spr, rpm_y, order_res, max_order, 0.5, f_cut)
+        # automatic step: not finer than the RPM change of one order block, so the order cuts have no holes (#223)
+        step_req = p.get("rpm_step") or oa.auto_rpm_step(rpm, blocks["rpm"])
+        fm = oa.rpm_frequency_map(x, sr, t_rpm, rpm, int(p.get("nfft", 4096)), 0.75, step_req, fmax)
     except ValueError as ex:
         raise OrderError(_explain(str(ex))) from None
     del y, rpm_y

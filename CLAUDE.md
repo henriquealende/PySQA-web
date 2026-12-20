@@ -284,6 +284,13 @@ golden is `reason: 'golden'`, a warned golden is `problem: 'goldenWarn'`. RPM fr
 Uncalibrated 1/3-octave levels are dBFS of a full-scale sine (`DBFS_SINE_DB`) everywhere. Envelope block: `mod_max_hz` (was `lpf_hz`).
 **No weighting before a metric**: `flowWarnings` (advice, the flow still runs) flags a weighting block before any metric (they model the ear or
 weight themselves) or before a weighted 1/3 octave; the example flow (`defaultFlow`) never does it.
+**Parts that stand apart** (wave 7, #201, #216, #219-#223): uncalibrated A-weighted levels go through `level_to_dbfs` (−`DBFS_LEVEL_SHIFT`);
+`signal_check` gives the answer's `signal {rms_dbfs, peak_dbfs, clipped}` (clipping = warning); answer `notes` are information (the 1/m
+line of `sound_rpm_notes`), never in `warnedFiles`. In the browser `batchFlags` (dead channel −30 dB, RPM max/min ±20 % of the group
+median, ≥ 3 files) joins the warned set of `flowBatch` (`flags`); `evalLimit` checks `coverage` (`min_cover`, reason `cover`), `min_ref`
+(problem `smallRef`), `tol_kind: 'sigma'` (`k_sigma` · `madSigma`, `tol_min`); `evalValueLimit` takes `v_ref` median/golden; stats
+`mean: 'median'` and `band: 'pct'` (p10/p90 in `StatSet`) are the defaults. `fileWarnings` / `fileNotes` (labels) feed the notices,
+`verdictWhy`, Excel (`flowParamsRows` = sheet *Flow*) and the report. The order analysis' automatic RPM step is `auto_rpm_step`.
 
 ## Adding a metric (checklist; the six metrics of December 2026 are the model)
 

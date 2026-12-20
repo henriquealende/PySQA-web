@@ -37,8 +37,26 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   is checked (a weak ridge, one stuck at an end of the range, jumps, a strong line at 1/2 or 1/3 of its frequency) in the order map,
   metric × RPM and Vold-Kalman blocks, as a configuration warning, and the order view of Post-Processing shows the new
   *Strong line at 1/m of the ridge* chip; the envelope block's unused low-pass became *Modulation up to* (500 Hz by default).
+- **Batch flow, fourth NVH review, wave 7** (#201, #216, #220-#223): the server measures each analysed channel (RMS, peak, clipping:
+  samples stuck at full scale are a configuration warning); with 3 files or more (per group), a channel 30 dB under the batch median
+  and a tachometer RPM maximum or minimum more than 20 % from the median are warnings (out of references and statistics, not
+  evaluated); a limit passes a file only when its curve covers the limit's range (*Least coverage*, 95 %), so an aborted run-up or an
+  order cut full of holes is not evaluated; a mean limit needs *Fewest files in the reference* (5) and can use a tolerance of k · robust
+  σ of the other files (1.4826 · MAD, never under a smallest tolerance); a value limit can be relative to the batch median or the golden;
+  batch statistics offer the median and a P10–P90 band; the order map adds an *RPM × time* curve; the RPM-from-sound hint about a
+  strong line at 1/m of the ridge is now a note (it does not block a verdict); Excel gets a *Flow* sheet with every block's parameters
+  and *Warnings* / *Notes* columns, the report the same, and the verdict's reason repeats the warning text.
 
 ### Results that change
+- **Batch flow, uncalibrated LAeq / LAF5 / LAFmax** (#219): they read 90.97 dB too high (dB of an uncalibrated level meter shown as
+  dBFS(A) since wave 5); now 0 dBFS(A) is a full-scale sine, as everywhere else (a full-scale 1 kHz sine: LAeq −0.0 dBFS(A)).
+  Calibrated values (dB(A)) do not change.
+- **Automatic RPM step of the order analysis** (#223), in Post-Processing and the flow: never finer than the RPM change between two
+  order blocks, so fast run-ups get a coarser step (no empty cells in the order cuts).
+- **Batch flow, statistics** (#223): a new statistics block shows the median and the P10–P90 band (saved flows keep their choice).
+  **Limits** (#220, #223): a mean limit with fewer than 5 reference files gives no verdict, and a file whose curve covers less than
+  95 % of the limit's range is not evaluated (saved flows take both defaults; set them to 2 and 0 for the old behaviour). The RPM-from-
+  sound hint about a 1/m line (#222) no longer leaves a file not evaluated.
 - **dBFS of the 1/3-octave bands** (#213), in Post-Processing and in the flow: 0 dBFS is now a full-scale sine, as in the spectrum,
   the spectrogram and the order map, so uncalibrated band levels read 3.01 dB higher than before and one tone reads the same dBFS in
   every view. Calibrated levels (dB SPL) do not change. The Metadata of an uncalibrated file no longer says "full scale = 1 Pa" for levels.
