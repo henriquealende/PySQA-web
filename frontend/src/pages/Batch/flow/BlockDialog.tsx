@@ -2,7 +2,7 @@ import { ArrowDown, ArrowUp, Trash2, X } from 'lucide-react'
 import { useDialog } from '../../../hooks/useDialog'
 import { useT } from '../../../i18n'
 import { batchTarget, blockDef, branchOnly, chainTo, FLOW_BLOCKS, FLOW_METRICS, isAnalysis, MAX_MASK_CHARS, parseMaskPoints, type BatchFlow, type FlowBlock, type FlowBlockType, type FlowParams } from '../../../utils/batchFlow'
-import { curveOptions, valueOptions } from '../../../utils/flowBatch'
+import { curveOptions, groupTokens, valueOptions } from '../../../utils/flowBatch'
 import { blockName, curveName, GROUP_COLOR, metricName, scalarText } from './labels'
 
 /** The points of a limit mask: a text box, a CSV file to read into it, and how many points were understood. */
@@ -69,7 +69,7 @@ export function BlockFields({ flow, block, onChange }: { flow: BatchFlow; block:
       const mode = block.params.limit_mode
       if (f.key === 'mask' || f.key === 'outside_fail') return mode === 'mask'
       if (f.key === 'golden') return mode === 'golden'
-      if (f.key === 'ref_group') return mode === 'mean'
+      if (f.key === 'ref_group' || f.key === 'ref_stat' || f.key === 'ref_reject') return mode === 'mean'
       if (f.key === 'tol_up' || f.key === 'two_sided') return mode === 'mean' || mode === 'golden'
       if (f.key === 'tol_down') return (mode === 'mean' || mode === 'golden') && !!block.params.two_sided
       if (f.key === 'on_value' || f.key === 'v_up' || f.key === 'v_lo') return mode === 'value'
@@ -127,9 +127,12 @@ export function BlockFields({ flow, block, onChange }: { flow: BatchFlow; block:
               ) : (
                 <input id={id} type={f.kind === 'number' ? 'number' : 'text'} inputMode={f.kind === 'number' ? 'decimal' : undefined}
                   value={String(v ?? '')} min={f.min} max={f.max} step={f.step}
+                  list={f.key === 'ref_group' ? `${id}-groups` : undefined} data-testid={f.key === 'ref_group' ? 'flow-ref-group' : undefined}
                   onChange={e => onChange({ [f.key]: f.kind === 'number' ? (e.target.value === '' ? '' : Number(e.target.value)) : e.target.value })}
                   className="bg-panel border border-border rounded-lg px-2 py-2 text-sm text-fg" />
               )}
+              {/* the groups of the batch (#212): the reference is one of them, explicit */}
+              {f.key === 'ref_group' && <datalist id={`${id}-groups`}>{groupTokens(flow.groups).map(g => <option key={g} value={g} />)}</datalist>}
             </label>
           )
         })}

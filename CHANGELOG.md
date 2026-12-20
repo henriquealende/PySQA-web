@@ -30,8 +30,23 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   computed on the first stretch that fits are marked; every limit's definition goes to Excel and the report; CSV headers in the page's
   language with provenance lines; long sheet names keep their end; HTTP 400 (not 500) on a non-numeric RPM step or order resolution;
   the empty box of a new canvas branch takes a drop over its whole area; the tachometer select is no longer cut on phones.
+- **Batch flow, third NVH review, wave 6** (#205, #212-#215): a robust reference for batch limits (the point-by-point median by default,
+  or the arithmetic / energy mean, values more than 3 MAD from the median left out; an explicit reference group with the batch's groups
+  offered); files whose analysis warned are kept out of the reference and of the batch statistics; a file not evaluated shows no margin
+  nor worst point (the raw margin stays in the tip) and the golden unit is not counted among its own passes; the RPM taken from the sound
+  is checked (a weak ridge, one stuck at an end of the range, jumps, a strong line at 1/2 or 1/3 of its frequency) in the order map,
+  metric × RPM and Vold-Kalman blocks, as a configuration warning, and the order view of Post-Processing shows the new
+  *Strong line at 1/m of the ridge* chip; the envelope block's unused low-pass became *Modulation up to* (500 Hz by default).
 
 ### Results that change
+- **dBFS of the 1/3-octave bands** (#213), in Post-Processing and in the flow: 0 dBFS is now a full-scale sine, as in the spectrum,
+  the spectrogram and the order map, so uncalibrated band levels read 3.01 dB higher than before and one tone reads the same dBFS in
+  every view. Calibrated levels (dB SPL) do not change. The Metadata of an uncalibrated file no longer says "full scale = 1 Pa" for levels.
+- **Batch flow, mean limits** (#212): the reference is the median of the other files (outliers left out) instead of their energy mean;
+  saved flows take the median too (choose *Energy mean* without the outlier rule for the old behaviour). In a batch with 5 bad parts in
+  13, a bad part no longer passes; with 2 bad parts in 15, no good part fails.
+- **Batch flow, envelope spectrum** (#214): the modulation searched stops at *Modulation up to* (500 Hz by default, as before); a saved
+  envelope block's low-pass value, which had no effect, is dropped.
 - **Batch flow, envelope spectrum** (#203): it is now the modulation depth in % (flat-top window, the lines below max(1 Hz, 4 lines)
   left out), with a *Modulation depth* value; before, a level in dB with no reference whose maximum was always the line next to DC
   (0.2 Hz). An AM tone with m = 0.9 at 70 Hz reads 70 Hz and 90 %.

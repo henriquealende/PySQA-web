@@ -91,7 +91,12 @@ def calibration_text(entry) -> str:
     """Calibration of one file in words: sensitivity and full-scale voltage, or 'not calibrated'."""
     pa = getattr(entry, "calibration_pa", None)
     if not pa:
-        return msg("não calibrado (fundo de escala = 1 Pa)", "not calibrated (full scale = 1 Pa)")
+        # #213: no pressure scale at all; levels are dBFS (0 dBFS = a full-scale sine) and the psychoacoustic metrics, which need
+        # pascals, read the samples as if full scale were 1 Pa, so their values are not absolute
+        return msg("não calibrado: níveis em dBFS (0 dBFS = seno de fundo de escala); as métricas leem o fundo de escala como 1 Pa, "
+                   "então seus valores não são absolutos",
+                   "not calibrated: levels in dBFS (0 dBFS = a full-scale sine); the metrics read full scale as 1 Pa, "
+                   "so their values are not absolute")
     sens = getattr(entry, "sensitivity_mv_pa", None)
     fsv = getattr(entry, "fs_voltage", None)
     if sens and fsv:

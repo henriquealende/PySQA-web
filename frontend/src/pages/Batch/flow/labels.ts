@@ -29,17 +29,24 @@ export function blockSummary(t: T, b: FlowBlock): string {
     case 'vk': return `${opt(t, p.mode)} ${p.orders} · ${p.bandwidth} Hz`
     case 'spectrum': return `Δf ${p.df} Hz · ${opt(t, p.window)}`
     case 'octave': return `${t('flow.f.weighting')} ${p.weighting} · IEC 61260-1`
-    case 'envelope': return `${t('flow.f.lpf_hz')} ${p.lpf_hz} Hz`
+    case 'envelope': return `${t('flow.f.mod_max_hz')} ${p.mod_max_hz} Hz`
     case 'metric': return p.x_rpm ? `${t('flow.block.metric')} · × RPM` : t('flow.block.metric')
     case 'stats': return `${opt(t, p.mean)} · ${opt(t, p.band)}${p.by_group ? ` · ${t('flow.f.by_group')}` : ''}`
     case 'limit': {
       if (p.limit_mode === 'mask') return `${opt(t, 'mask')} · ${t('flow.mask.points', { n: parseMaskPoints(String(p.mask ?? '')).length })}`
       if (p.limit_mode === 'value') return valueRule(t, p)
-      const ref = p.limit_mode === 'mean' && String(p.ref_group ?? '').trim() ? t('flow.lim.meanOf', { g: String(p.ref_group).trim() }) : opt(t, p.limit_mode)
+      const ref = p.limit_mode === 'mean' ? refText(t, p) : opt(t, p.limit_mode)
       return `${ref}${p.limit_mode === 'golden' && p.golden ? ` "${p.golden}"` : ''} ${p.two_sided ? `+${p.tol_up} / −${p.tol_down}` : `+${p.tol_up} (${t('flow.lim.upOnly')})`}`
     }
   }
   return ''
+}
+
+/** The reference of a "mean" limit in words (#212): "Mediana do lote", "Média aritmética de "ok"". */
+export function refText(t: T, p: FlowBlock['params']): string {
+  const stat = ['median', 'arith', 'energy'].includes(String(p.ref_stat)) ? String(p.ref_stat) : 'median'
+  const g = String(p.ref_group ?? '').trim()
+  return g ? t('flow.lim.ref.' + stat + 'Of', { g }) : t('flow.lim.ref.' + stat)
 }
 
 /** A value limit as a rule: "LAeq ≤ 80", "60 ≤ N5 ≤ 80" (#200). */
@@ -143,9 +150,9 @@ export function limitDefinition(t: T, res: FlowResult, l: LimitResult): string {
     parts.push(`${t('flow.o.mask')}: ${pts.map(q => `${fmt(q.x)}${xu ? ' ' + xu : ''} → ${q.up ?? '—'}${q.lo != null ? ` / ${q.lo}` : ''}`).join('; ')}${chart?.unit ? ` (${chart.unit})` : ''}`)
   } else {
     const ref = p.limit_mode === 'golden' ? t('flow.lim.golden', { file: res.files.find(f => f.audio_id === l.ref)?.name ?? String(p.golden ?? '') })
-      : String(p.ref_group ?? '').trim() ? t('flow.lim.meanOf', { g: String(p.ref_group).trim() }) : t('flow.o.mean')
+      : refText(t, p)
     parts.push(`${ref} ${p.two_sided ? `+${p.tol_up} / −${p.tol_down}` : `+${p.tol_up} (${t('flow.lim.upOnly')})`}`)
-    if (p.limit_mode === 'mean') parts.push(t('flow.lim.looNote', { n: l.refN ?? 0 }))
+    if (p.limit_mode === 'mean') parts.push(refNote(t, l))
   }
   if (p.limit_mode !== 'value' && (Number(p.x_min) > 0 || Number(p.x_max) > 0))
     parts.push(`${t('flow.lim.range')}: ${Number(p.x_min) > 0 ? fmt(Number(p.x_min)) : '…'} – ${Number(p.x_max) > 0 ? fmt(Number(p.x_max)) : '…'} ${xu}`.trim())
@@ -153,6 +160,15 @@ export function limitDefinition(t: T, res: FlowResult, l: LimitResult): string {
   if (p.limit_mode === 'mask' && p.outside_fail) parts.push(t('flow.f.outside_fail'))
   parts.push(t(p.on_warning === 'fail' ? 'flow.lim.warnFail' : 'flow.lim.warnNone'))
   return parts.join(' · ')
+}
+
+/** How the reference of a "mean" limit was made (#199, #212): leave one out, the outlier rule, the files left out for a warning. */
+export function refNote(t: T, l: LimitResult): string {
+  const p = l.block.params
+  const parts = [t('flow.lim.looNote', { n: l.refN ?? 0 })]
+  if (p.ref_reject !== false) parts.push(t('flow.lim.rejectNote'))
+  if (l.refWarned?.length) parts.push(t('flow.lim.refWarned', { n: l.refWarned.length }))
+  return parts.join(' ')
 }
 
 /** Why a file got its verdict: the limits it failed, or those that could not decide (#200). */

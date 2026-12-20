@@ -4,7 +4,7 @@ import InfoTip from '../../../components/ui/InfoTip'
 import { useT } from '../../../i18n'
 import { flowCharts, type FlowResult } from '../../../utils/batchFlow'
 import { xUnit, type FlowBatch } from '../../../utils/flowBatch'
-import { fileStyle, limitDefinition, limitName, valueRule, verdictWhy } from './labels'
+import { fileStyle, limitDefinition, limitName, refNote, refText, valueRule, verdictWhy } from './labels'
 
 /** A reference mean of fewer files than this is flagged: each file is compared with the mean of the others (#199). */
 const SMALL_REF = 5
@@ -59,7 +59,7 @@ export default function FlowLimits({ result, batch }: { result: FlowResult; batc
               {l.ref && l.block.params.limit_mode === 'golden' && <p className="text-muted">{t('flow.lim.golden', { file: nameOf(l.ref) })}</p>}
               {l.block.params.limit_mode === 'mean' && !l.problem && (
                 <p className={(l.refN ?? 0) < SMALL_REF ? 'text-amber-400' : 'text-muted'} data-testid="flow-limit-loo">
-                  {t('flow.lim.looNote', { n: l.refN ?? 0 })}{(l.refN ?? 0) < SMALL_REF ? ` ${t('flow.lim.smallRef', { n: SMALL_REF })}` : ''}
+                  {refText(t, l.block.params)}: {refNote(t, l)}{(l.refN ?? 0) < SMALL_REF ? ` ${t('flow.lim.smallRef', { n: SMALL_REF })}` : ''}
                 </p>
               )}
               {fail.length > 0 && (
@@ -74,7 +74,8 @@ export default function FlowLimits({ result, batch }: { result: FlowResult; batc
                 </ul>
               )}
               {none.length > 0 && !l.problem && (
-                <p className="text-muted">{none.map(f => `${nameOf(f.audio_id)}: ${t('flow.lim.reason.' + (f.reason ?? 'none'))}`).join(' · ')}</p>
+                <p className="text-muted" data-testid="flow-limit-open">{none.map(f => `${nameOf(f.audio_id)}: ${t('flow.lim.reason.' + (f.reason ?? 'none'))}${
+                  f.raw_margin != null ? ` (${t('flow.lim.rawMargin', { v: num(f.raw_margin), unit })})` : ''}`).join(' · ')}</p>
               )}
               {uncovered.length > 0 && !l.block.params.outside_fail && (
                 <p className="text-amber-400" data-testid="flow-limit-uncovered">{t('flow.lim.uncovered', { n: uncovered.length, x0: num(l.line?.x[0] ?? 0), x1: num(l.line?.x[l.line.x.length - 1] ?? 0), xu })}</p>

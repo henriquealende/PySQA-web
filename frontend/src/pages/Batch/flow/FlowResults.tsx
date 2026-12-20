@@ -203,6 +203,11 @@ export default function FlowResults({ result, stale }: { result: FlowResult; sta
               {t('flow.st.excluded', { files: [...new Set(sets.flatMap(s => s.excluded))].map(id => fileStyle(index[id]).letter).join(', ') })}
             </p>
           )}
+          {sets.some(s => s.warned?.length) && (
+            <p className="px-3 pb-1 text-[11px] text-amber-400" data-testid="flow-stat-warned">
+              {t('flow.st.warned', { files: [...new Set(sets.flatMap(s => s.warned ?? []))].map(id => fileStyle(index[id]).letter).join(', ') })}
+            </p>
+          )}
           {reduced > 0 && (
             <p className="px-3 pb-1 text-[11px] text-muted flex items-center gap-1" data-testid="flow-reduced">
               {t('flow.reducedNote', { n: reduced })}<InfoTip label={t('flow.reducedNote', { n: reduced })}>{t('flow.reducedTip')}</InfoTip>

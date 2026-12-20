@@ -501,6 +501,7 @@ PySQA web/
 | Batch processing flow: chain of blocks (weighting, filters, window, trim, gain) and analyses (spectra, 1/3 octave, envelope, order cuts × RPM, metrics) for every file, overlaid curves with Δ vs A, single values as Batch columns | Done (#175) |
 | Batch processing flow, stages 2-3: desktop canvas with drag and drop, flow in the project file, Vold-Kalman block, Excel per chart, report | Done (#176, #177) |
 | Batch flow for production: batch statistics, limits (mask, batch/group mean leaving the file out, golden, single values) and one fail-safe verdict per file | Done (#188, #189, #198-#200) |
+| Batch flow, robust verdict: median reference with outliers left out, warned files out of references and statistics, no margin when not evaluated, plausibility of the RPM from the sound, one dBFS convention | Done (#205, #212-#215) |
 | What fits is said before computing: `GET /api/limits/table` / `estimate`, notice with "select the first X s" in the metric view, hint under the selector, cells that will not fit and estimated time in Batch | Done |
 | Batch charts: bars per column (pass/fail), scatter metric × metric with linear fit and R², Pearson / Spearman correlation matrix (p-values, Fisher 95 % interval for r, non-significant cells faded), sortable table with rank; `Correlation` sheet in the XLSX | Done |
 | Annoyance indices (SIL, Zwicker-Fastl, More 2010, Di et al. 2016) | Done |

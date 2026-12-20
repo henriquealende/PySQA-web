@@ -357,4 +357,57 @@ check('#200/#207: Excel: the verdict and its reason, and a sheet with every limi
 const usedN = new Set()
 const n1 = XB.sheetName('Branch with a long name · Loudness ECMA-418-2 · Time', usedN), n2 = XB.sheetName('Branch with a long name · Loudness ECMA-418-2 · Specific', usedN)
 check('#207: long sheet names keep their end, so they differ without "(2)"', n1.length <= 31 && n2.length <= 31 && n1.endsWith('· Time') && n2.endsWith('· Specific') && !n2.includes('(2)'), [n1, n2])
+
+// ── Wave 6 (#212, #215): a robust reference, and no margin where nothing was decided
+check('#212: median and the 3-MAD rule', B.medianOf([3, 1, 2]) === 2 && B.medianOf([1, 2, 3, 4]) === 2.5
+  && Math.abs(B.refValue([70, 70.4, 69.8, 90], 'arith', true, 'dB') - (70 + 70.4 + 69.8) / 3) < 1e-9
+  && B.refValue([70, 70, 70, 90], 'arith', false, 'dB') === 75 && B.refValue([70, 90], 'arith', true, 'dB') === 80)
+check('#212: the energy mean only for dB units', Math.abs(B.refValue([70, 76], 'energy', false, 'dB SPL') - B.meanOf([70, 76], true)) < 1e-9 && B.refValue([1, 3], 'energy', false, 'sone') === 2)
+// a contaminated batch: 8 good parts around 70 dB and 5 bad ones 6 dB higher, limit = reference + 3 dB (one-sided)
+const goodV = [70, 70.3, 69.8, 70.1, 69.9, 70.4, 69.6, 70.2], badV = [76, 76.2, 75.8, 76.1, 75.9]
+const filesC = [...goodV.map((_, i) => ({ audio_id: `g${i}`, name: `good_${i}` })), ...badV.map((_, i) => ({ audio_id: `x${i}`, name: `bad_${i}` }))]
+const resC = (vals, ids) => ({ jobs: resB.jobs, files: ids, ranAt: 0, flow: flowB,
+  cells: { [octB.id]: Object.fromEntries(ids.map((f, i) => [f.audio_id, ansO(f.audio_id, vals[i])])) } })
+const rc = resC([...goodV, ...badV], filesC)
+const chC = F.flowCharts(rc)[0]
+const oldWay = B.evalLimit(F.newBlock('limit', { limit_mode: 'mean', ref_stat: 'energy', ref_reject: false, tol_up: 3 }), chC, octB.id, {}, filesC)
+check('#212: the energy mean of a contaminated batch lets a bad part pass (the case of the evaluation)', oldWay.files.find(f => f.audio_id === 'x0').pass === true)
+const robust = B.evalLimit(F.newBlock('limit', { limit_mode: 'mean', tol_up: 3 }), chC, octB.id, {}, filesC)
+check('#212: the median (default) fails every bad part and passes every good one', robust.refStat === 'median'
+  && badV.every((_, i) => robust.files.find(f => f.audio_id === `x${i}`).pass === false)
+  && goodV.every((_, i) => robust.files.find(f => f.audio_id === `g${i}`).pass === true), robust.files.map(f => [f.audio_id, f.margin]))
+// 2 bad parts in 15, limit ± 3 dB: no good part is rejected
+const good13 = [70, 70.3, 69.8, 70.1, 69.9, 70.4, 69.6, 70.2, 70, 70.1, 69.9, 70.3, 69.7]
+const files15 = [...good13.map((_, i) => ({ audio_id: `g${i}`, name: `good_${i}` })), { audio_id: 'x0', name: 'bad_0' }, { audio_id: 'x1', name: 'bad_1' }]
+const r15 = resC([...good13, 82, 83], files15)
+for (const stat of ['median', 'arith', 'energy']) {
+  const l15 = B.evalLimit(F.newBlock('limit', { limit_mode: 'mean', ref_stat: stat, tol_up: 3, two_sided: true, tol_down: 3 }), F.flowCharts(r15)[0], octB.id, {}, files15)
+  check(`#212: 2 bad parts in 15 (± 3 dB, ${stat} with the 3-MAD rule): every good part passes, both bad ones fail`,
+    good13.every((_, i) => l15.files.find(f => f.audio_id === `g${i}`).pass === true) && ['x0', 'x1'].every(id => l15.files.find(f => f.audio_id === id).pass === false),
+    l15.files.map(f => [f.audio_id, f.margin]))
+}
+// a file whose analysis warned is no reference (and not in the statistics)
+const rcW = { ...rc, cells: { [octB.id]: { ...rc.cells[octB.id], x0: { ok: true, answer: { ...rc.cells[octB.id].x0.answer, warnings: ['pulses'] } } } } }
+const wSet = F.warnedFiles(rcW, octB.id)
+const lW = B.evalLimit(F.newBlock('limit', { limit_mode: 'mean', tol_up: 3 }), F.flowCharts(rcW)[0], octB.id, {}, filesC, wSet)
+check('#212: a warned file is left out of the reference, and said', lW.refN === 12 && lW.refWarned.join() === 'x0')
+const stW = B.chartStats(F.flowCharts(rcW)[0], F.newBlock('stats', { by_group: false }), {}, '', wSet)
+check('#212: and out of the batch statistics', stW[0].files.length === 12 && stW[0].warned.join() === 'x0')
+check('#212: the explicit group of the reference', B.evalLimit(F.newBlock('limit', { limit_mode: 'mean', ref_group: 'good', tol_up: 3 }), chC, octB.id,
+  Object.fromEntries(filesC.map(f => [f.audio_id, f.name.startsWith('good') ? 'good' : 'bad'])), filesC).refN === 8)
+// #215
+const xw = lW.files.find(f => f.audio_id === 'x0')
+check('#215: a file not evaluated has no margin nor worst point; the raw margin stays for the tip', xw.pass === null && xw.margin === null && xw.x_worst === null && typeof xw.raw_margin === 'number', xw)
+check('#215: an uncalibrated file under an absolute limit: no margin either', lf('u').margin === null && lf('u').x_worst === null)
+const gL = B.evalLimit(F.newBlock('limit', { limit_mode: 'golden', golden: 'good_0', tol_up: 3 }), chC, octB.id, {}, filesC)
+const gSelf = gL.files.find(f => f.audio_id === 'g0')
+check('#215: the golden unit is not counted among its own passes', gSelf.pass === null && gSelf.reason === 'golden' && gSelf.margin === null
+  && gL.files.filter(f => f.pass === true).length === 7)
+check('#212: a golden unit whose analysis warned decides nothing', B.evalLimit(F.newBlock('limit', { limit_mode: 'golden', golden: 'bad_0', tol_up: 3 }), F.flowCharts(rcW)[0], octB.id, {}, filesC, wSet).problem === 'goldenWarn')
+const lcW = B.limitColumns(rcW, { ...B.flowBatch(rcW, flowB), limits: [lW], verdicts: B.fileVerdicts([lW], filesC) }, () => 'L', { pass: 'P', margin: 'M', worst: 'W', verdict: 'V' })
+check('#215: the margin column is empty for a file not evaluated', lcW.values.x0[`flow:${lW.block.id}:margin`] === null && lcW.values.x1[`flow:${lW.block.id}:margin`] < 0)
+check('#212: the summary and the definition name the reference', L.blockSummary(tB, F.newBlock('limit', { limit_mode: 'mean', ref_group: 'ok', tol_up: 3 })).startsWith('flow.lim.ref.medianOf')
+  && L.limitDefinition(tB, rcW, lW).includes('flow.lim.rejectNote') && L.limitDefinition(tB, rcW, lW).includes('flow.lim.refWarned'))
+check('#212: old flows get the median and the 3-MAD rule', (() => { const p = F.parseFlow(JSON.parse(JSON.stringify({ ...F.defaultFlow(), branches: [{ id: 'r', name: '', blocks: [{ id: 'l', type: 'limit', params: { limit_mode: 'mean' } }] }] }))).branches[0].blocks[0].params; return p.ref_stat === 'median' && p.ref_reject === true })())
+check('#214: the envelope block asks how far to look for modulation, not for an unused low-pass', F.newBlock('envelope').params.mod_max_hz === 500 && !('lpf_hz' in F.newBlock('envelope').params))
 done()

@@ -136,7 +136,8 @@ export function flowSheets(res: FlowResult, t: T, title: (c: FlowChart) => strin
         sc[uniqueKey(`${name} n`, sc)] = on(s.n)
       }
       sheets.push({ sheet_name: sheetName(`${title(chart)} · ${t('flow.st.sheet')}`, used), columns: sc,
-        notes: [t(sets[0].energy ? 'flow.st.noteEnergy' : 'flow.st.noteArith'), ...sets.filter(s => s.excluded.length).map(s => t('flow.st.excludedN', { n: s.excluded.length }))] })
+        notes: [t(sets[0].energy ? 'flow.st.noteEnergy' : 'flow.st.noteArith'), ...sets.filter(s => s.excluded.length).map(s => t('flow.st.excludedN', { n: s.excluded.length })),
+          ...sets.filter(s => s.warned?.length).map(s => t('flow.st.warnedN', { n: s.warned!.length }))] })
     }
   }
   return sheets

@@ -125,7 +125,9 @@ def _running_median(v: np.ndarray, k: int) -> np.ndarray:
 def rpm_from_sound(x: np.ndarray, fs: float, order: float, rpm_min: float, rpm_max: float,
                    frame_s: float | None = None, max_jump_rpm_s: float | None = None) -> dict:
     """RPM curve from the ridge of one order (`order` x shaft frequency) between rpm_min and rpm_max. Returns {t, rpm, strength}
-    where strength is the ridge level above the median of the search band (dB), per frame."""
+    where strength is the ridge level above the median of the search band (dB), per frame, and the plausibility of the ridge
+    (#205): `at_edge` (share of frames on an end of the range), `jumps` (sudden changes of slope), `sub` ({m: share of frames
+    with a line at 1/m of the ridge frequency nearly as strong as the ridge itself: the reference order may be a multiple})."""
     if order <= 0 or rpm_min <= 0 or rpm_max <= rpm_min:
         raise ValueError("rpm_from_sound: order > 0 and 0 < rpm_min < rpm_max are required")
     f_lo, f_hi = order * rpm_min / 60.0, order * rpm_max / 60.0
@@ -192,7 +194,50 @@ def rpm_from_sound(x: np.ndarray, fs: float, order: float, rpm_min: float, rpm_m
         else:
             fr[i] = f[band[k]]
     strength = P[np.arange(starts.size), path] - np.median(P, axis=1)
-    return {"t": t, "rpm": fr / order * 60.0, "strength": strength}
+    rpm = fr / order * 60.0
+    out = {"t": t, "rpm": rpm, "strength": strength}
+    out.update(ridge_plausibility(x, fs, starts, nperseg, nfft, win, fr, rpm, rpm_min, rpm_max))
+    return out
+
+
+SUB_RATIOS = (2, 3)
+
+
+def ridge_plausibility(x: np.ndarray, fs: float, starts: np.ndarray, nperseg: int, nfft: int, win: np.ndarray, fr: np.ndarray,
+                       rpm: np.ndarray, rpm_min: float, rpm_max: float, n_frames: int = 120) -> dict:
+    """How far a ridge can be trusted as the reference order (#205). `at_edge`: share of frames on an end of the RPM range (the
+    ridge was cut by the range: wrong order or range). `jumps`: changes of slope worth 10 % of the speed between two frames
+    (a shaft does not do that: the ridge switched order). `sub[m]`: share of frames (up to `n_frames`, evenly spread) where
+    the full spectrum has a line at fr/m no more than 10 dB under the ridge and 15 dB over the local floor: the ridge may be
+    order m·k of a shaft whose order k is the one at fr/m, so the RPM would be 1/m of what it reads."""
+    at_edge = float(np.mean((rpm <= rpm_min * 1.01) | (rpm >= rpm_max * 0.99))) if rpm.size else 0.0
+    jumps = int(np.sum(np.abs(np.diff(rpm, 2)) > 0.1 * rpm[1:-1])) if rpm.size > 2 else 0
+    pick = np.unique(np.linspace(0, starts.size - 1, min(n_frames, starts.size)).round().astype(int))
+    f = np.fft.rfftfreq(nfft, 1.0 / fs)
+    df = f[1] - f[0]
+    reach = max(int(round(1.5 * fs / nperseg / df)), 1)           # ± 1.5 resolution lines around a frequency
+    hits = {m: 0 for m in SUB_RATIOS}
+    used = 0
+    for i in pick:
+        spec = 20.0 * np.log10(np.maximum(np.abs(np.fft.rfft(x[starts[i]:starts[i] + nperseg] * win, n=nfft)), 1e-12))
+
+        def level(fq: float) -> float:
+            k = int(round(fq / df))
+            return float(np.max(spec[max(k - reach, 0):k + reach + 1]))
+        fq = float(fr[i])
+        lo_k = max(int(fq / max(SUB_RATIOS) * 0.5 / df), 1)
+        hi_k = min(int(fq * 1.5 / df) + 1, spec.size)
+        if hi_k - lo_k < 8:
+            continue
+        floor = float(np.median(spec[lo_k:hi_k]))
+        lr = level(fq)
+        used += 1
+        for m in SUB_RATIOS:
+            ls = level(fq / m)
+            if ls >= lr - 10.0 and ls - floor >= 15.0 and fq / m > 2 * df * reach:
+                hits[m] += 1
+    sub = {m: (hits[m] / used if used else 0.0) for m in SUB_RATIOS}
+    return {"at_edge": at_edge, "jumps": jumps, "sub": sub}
 
 
 # ── Shaft angle and resampling ─────────────────────────────────────────────────────────────────────────────────────────────

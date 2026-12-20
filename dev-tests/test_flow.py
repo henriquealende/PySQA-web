@@ -280,6 +280,49 @@ lz = run(a_tones, [], {"type": "metric", "params": {"key": "loudness_zwk"}}).jso
 check("#207: the specific loudness curve has its unit", any(c["key"] == "specific" and c["unit"] == "sone/Bark" for c in lz["curves"]),
       [(c["key"], c["unit"]) for c in lz["curves"]])
 
+# ── Wave 6 (#205, #213, #214)
+# #213: one tone, one dBFS: 0.2 peak at 1 kHz = -13.98 dBFS (0 dBFS = full-scale sine) in the spectrum and in the 1/3 octave
+sp_t = run(a_tones, [], {"type": "spectrum", "params": {"df": 2}}).json()
+oc_t = run(a_tones, [], {"type": "octave", "params": {"weighting": "Z"}}).json()
+want = 20 * np.log10(0.2)
+pk = at(sp_t["curves"][0], 1000)
+ob = at(oc_t["curves"][0], 1000)
+check("#213: the same tone reads the same dBFS in the spectrum and in the 1/3 octave (-13.98, ±0.2 dB)",
+      abs(pk - want) < 0.2 and abs(ob - want) < 0.2 and abs(pk - ob) < 0.2, (pk, ob, want))
+# #214: "Modulation up to" bounds the search: the 70 Hz AM is found up to 100 Hz and not up to 50 Hz
+e100 = {s["key"]: s["value"] for s in run(a_am, [], {"type": "envelope", "params": {"mod_max_hz": 100}}).json()["scalars"]}
+e50r = run(a_am, [], {"type": "envelope", "params": {"mod_max_hz": 50}}).json()
+e50 = {s["key"]: s["value"] for s in e50r["scalars"]}
+check("#214: up to 100 Hz the 70 Hz AM reads 90 %", abs(e100["mod_peak_hz"] - 70) < 0.5 and abs(e100["mod_depth"] - 90) < 2, e100)
+check("#214: up to 50 Hz the curve stops at 50 Hz and no modulation is found (< 2 %)",
+      max(e50r["curves"][0]["x"]) <= 50 and e50["mod_depth"] < 2, (max(e50r["curves"][0]["x"]), e50))
+check("#214: an old flow's lpf_hz is ignored (default 500 Hz)",
+      abs({s["key"]: s["value"] for s in run(a_am, [], {"type": "envelope", "params": {"lpf_hz": 10}}).json()["scalars"]}["mod_peak_hz"] - 70) < 0.5)
+# #205: the RPM from the sound is checked. A 1 kHz tone has no order in 500-6000 rpm (order 1 = 8-100 Hz): warned.
+a_sine = upload("sine1k.wav", 0.3 * np.sin(2 * np.pi * 1000 * tr))
+snd = {"rpm_source": "sound", "ref_order": 1, "rpm_min": 500, "rpm_max": 6000, "cuts": "1"}
+ws = run(a_sine, [], {"type": "orders", "params": snd}).json()
+check("#205: a 1 kHz tone with the RPM from the sound gives configuration warnings", len(ws.get("warnings", [])) > 0, ws.get("warnings"))
+# orders 1 and 2 of a 1200 -> 2400 rpm run-up, order 2 louder: with reference order 1 the ridge takes order 2 (RPM x 2)
+rv2 = 1200 / 60 * tr + 1200 / 60 * tr ** 2 / (2 * T)
+two = 0.25 * np.sin(2 * np.pi * rv2) + 0.5 * np.sin(2 * np.pi * 2 * rv2)
+a_two = upload("orders12.wav", two)
+wt = run(a_two, [], {"type": "orders", "params": snd}).json()
+check("#205: a ridge with a strong line at half its frequency is flagged (the reference order may be 2)",
+      any("1/2" in w for w in wt.get("warnings", [])), wt.get("warnings"))
+one = 0.5 * np.sin(2 * np.pi * rv2) + 0.12 * np.sin(2 * np.pi * 2 * rv2)
+a_one = upload("order1.wav", one)
+wo = run(a_one, [], {"type": "orders", "params": snd}).json()
+rng_ = {s["key"]: s["value"] for s in wo["scalars"]}
+check("#205: the right reference order (order 1 the strongest, order 2 12 dB under) gives no warning and the true RPM",
+      not wo.get("warnings") and abs(rng_["rpm_min"] - 1250) < 60 and abs(rng_["rpm_max"] - 2350) < 60, (wo.get("warnings"), rng_))   # frames of ~0.5 s: centres at 0.25 s from the ends
+wm = run(a_sine, [], {"type": "metric", "params": {"key": "level_laf", "x_rpm": True, "rpm_source": "sound", "ref_order": 1, "rpm_min": 500, "rpm_max": 6000}}).json()
+check("#205: metric × RPM from the sound warns as well", len(wm.get("warnings", [])) > 0, wm.get("warnings"))
+wv = run(a_sine, [{"type": "vk", "params": {"mode": "extract", "orders": "1", "rpm_source": "sound", "ref_order": 1, "rpm_min": 500, "rpm_max": 6000}}],
+         {"type": "spectrum"}).json()
+check("#205: the Vold-Kalman block from the sound warns as well", any(w.startswith("Vold-Kalman: RPM") for w in wv.get("warnings", [])), wv.get("warnings"))
+n_files += 3                                   # sine1k, orders12, order1
+
 # ── Cache and the session
 x1 = run(a_tones, [{"type": "weighting", "params": {"curve": "C"}}], {"type": "spectrum", "params": {"df": 4}}).json()
 x2 = run(a_tones, [{"type": "weighting", "params": {"curve": "C"}}], {"type": "octave"}).json()
