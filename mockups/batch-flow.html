@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PySQA Web · Lote em fluxo (protótipo)</title>
+<style>
+  :root{
+    --dark:#0f1923;--surface:#151f2b;--panel:#1c2a38;--border:#2b3c50;--field:#55728d;
+    --teal:#50b89e;--orange:#ed693b;--amber:#ffa94d;--muted:#8ab4c9;--fg:#e2e8f0;--soft:#cbd5e1;
+    --violet:#8f9bff;--magenta:#d453d4;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--dark);color:var(--fg);font:13px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  button{font:inherit;color:inherit;cursor:pointer}
+  .app{display:grid;grid-template-rows:auto auto 1fr auto;height:100vh}
+  header{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--border);background:var(--surface)}
+  header h1{font-size:15px;margin:0;font-weight:600}
+  header .crumb{color:var(--muted)}
+  .tabs{display:flex;gap:2px;background:var(--dark);border:1px solid var(--border);border-radius:8px;padding:2px}
+  .tabs button{background:none;border:0;padding:5px 12px;border-radius:6px;color:var(--muted)}
+  .tabs button.on{background:var(--panel);color:var(--fg)}
+  .spacer{flex:1}
+  .btn{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:6px 12px}
+  .btn:hover{border-color:var(--field)}
+  .btn.primary{background:var(--teal);border-color:var(--teal);color:var(--dark);font-weight:600}
+  .chip{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:1px 8px;font-size:11px;border:1px solid var(--border);color:var(--muted)}
+  .chip.ok{color:var(--teal);border-color:rgba(80,184,158,.45)}
+  .chip.warn{color:var(--amber);border-color:rgba(255,169,77,.45)}
+  .chip.fail{color:var(--orange);border-color:rgba(237,105,59,.5)}
+
+  .filesbar{display:flex;align-items:center;gap:8px;padding:8px 16px;border-bottom:1px solid var(--border);background:var(--surface);overflow-x:auto}
+  .filesbar .eyebrow{margin-right:4px}
+  .eyebrow{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .fileChip{display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:3px 9px;white-space:nowrap}
+  .fileChip i{width:10px;height:3px;border-radius:2px;display:inline-block}
+  .fileChip b{font-weight:600;font-size:11px;color:var(--muted)}
+
+  main{display:grid;grid-template-columns:200px 1fr 270px;min-height:0}
+  aside{background:var(--surface);border-right:1px solid var(--border);overflow:auto;padding:10px}
+  aside.right{border-right:0;border-left:1px solid var(--border)}
+  .group{margin-bottom:12px}
+  .group .eyebrow{display:flex;align-items:center;gap:6px;margin:4px 2px 6px}
+  .group .eyebrow i{width:8px;height:8px;border-radius:2px}
+  .pal{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:6px 8px;margin-bottom:4px;cursor:grab}
+  .pal:hover{border-color:var(--field)}
+  .pal small{margin-left:auto;color:var(--muted);font-size:11px}
+
+  .canvasWrap{position:relative;overflow:hidden;background:
+    radial-gradient(circle,rgba(138,180,201,.13) 1px,transparent 1px) 0 0/22px 22px,var(--dark)}
+  #edges{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  #edges path{fill:none;stroke-width:2.2}
+  #edges path.ghost{stroke:var(--muted);stroke-dasharray:5 4}
+  .node{position:absolute;width:172px;background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.35);user-select:none}
+  .node.sel{border-color:var(--teal);box-shadow:0 0 0 2px rgba(80,184,158,.35),0 6px 18px rgba(0,0,0,.35)}
+  .node .hd{display:flex;align-items:center;gap:7px;padding:7px 10px;border-radius:12px 12px 0 0;cursor:move;border-bottom:1px solid var(--border)}
+  .node .hd i{width:9px;height:9px;border-radius:3px;flex:none}
+  .node .hd span{font-weight:600;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .node .bd{padding:6px 10px 8px;color:var(--soft);font-size:11.5px}
+  .node .bd .p{display:flex;justify-content:space-between;gap:6px}
+  .node .bd .p em{font-style:normal;color:var(--muted)}
+  .node .ft{display:flex;gap:4px;padding:0 10px 8px;flex-wrap:wrap}
+  .node .prog{height:3px;background:var(--border);border-radius:0 0 12px 12px;overflow:hidden}
+  .node .prog div{height:100%;width:0;background:var(--teal);transition:width .25s}
+  .port{position:absolute;top:13px;width:14px;height:14px;border-radius:50%;background:var(--dark);border:2px solid var(--field)}
+  .port.in{left:-8px}.port.out{right:-8px;cursor:crosshair}
+  .port:hover{border-color:var(--teal)}
+  .hint{position:absolute;left:12px;bottom:8px;max-width:calc(100% - 330px);color:var(--muted);font-size:11px;background:rgba(15,25,35,.85);padding:4px 8px;border-radius:6px}
+  .estimate{position:absolute;right:12px;bottom:8px;display:flex;gap:6px;align-items:center;background:rgba(21,31,43,.95);border:1px solid var(--border);border-radius:10px;padding:6px 10px}
+
+  .insp h3{margin:2px 0 2px;font-size:14px}
+  .insp p.desc{color:var(--muted);margin:0 0 10px}
+  .field{margin-bottom:9px}
+  .field label{display:block;color:var(--muted);font-size:11px;margin-bottom:3px}
+  .field input,.field select{width:100%;background:var(--panel);border:1px solid var(--border);border-radius:7px;color:var(--fg);padding:5px 7px;font:inherit}
+  .note{border:1px solid rgba(255,169,77,.4);background:rgba(255,169,77,.07);border-radius:8px;padding:7px 9px;color:var(--soft);font-size:12px;margin-top:8px}
+  .note.ok{border-color:rgba(80,184,158,.4);background:rgba(80,184,158,.07)}
+
+  .results{border-top:1px solid var(--border);background:var(--surface);display:grid;grid-template-columns:1fr 330px;height:300px;min-height:0}
+  .results .left{display:flex;flex-direction:column;min-height:0;padding:8px 14px}
+  .rtabs{display:flex;gap:6px;align-items:center;margin-bottom:4px;flex-wrap:wrap}
+  .rtabs button{background:var(--panel);border:1px solid var(--border);border-radius:999px;padding:2px 10px;font-size:12px;color:var(--muted)}
+  .rtabs button.on{color:var(--fg);border-color:var(--teal)}
+  #plot{flex:1;min-height:0;width:100%}
+  .grid{padding:8px 14px;border-left:1px solid var(--border);overflow:auto}
+  table{border-collapse:collapse;width:100%;font-size:11.5px}
+  th,td{padding:3px 5px;text-align:center;border-bottom:1px solid var(--border)}
+  th{color:var(--muted);font-weight:500}
+  td.f{text-align:left;white-space:nowrap}
+  .cell{display:inline-block;width:16px;height:10px;border-radius:3px;background:var(--border)}
+  .cell.run{background:var(--amber);animation:pulse .7s infinite alternate}
+  .cell.done{background:var(--teal)}
+  .cell.skip{background:transparent;border:1px dashed var(--field)}
+  @keyframes pulse{from{opacity:.4}to{opacity:1}}
+  .proto{position:fixed;left:50%;transform:translateX(-50%);top:16px;font-size:11px;color:var(--dark);background:var(--amber);padding:2px 8px;border-radius:6px;font-weight:600}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Lote</h1><span class="crumb">› Fluxo de processamento</span>
+    <div class="tabs"><button>Tabela de métricas</button><button class="on">Fluxo (novo)</button></div>
+    <span class="spacer"></span>
+    <button class="btn" title="Salvar o fluxo como modelo reutilizável">Salvar fluxo</button>
+    <button class="btn" title="Abrir um fluxo salvo">Abrir fluxo</button>
+    <button class="btn primary" id="runBtn">▶ Executar lote</button>
+  </header>
+
+  <div class="filesbar" id="filesbar"><span class="eyebrow">Lote · 6 arquivos</span></div>
+
+  <main>
+    <aside id="palette"></aside>
+    <div class="canvasWrap" id="canvas">
+      <svg id="edges"></svg>
+      <div class="estimate" id="estimate"></div>
+      <div class="hint">Arraste os blocos · arraste da bolinha de saída ● até a de entrada para ligar · clique num bloco para configurar · Delete remove</div>
+    </div>
+    <aside class="right insp" id="inspector"></aside>
+  </main>
+
+  <section class="results">
+    <div class="left">
+      <div class="rtabs" id="rtabs"></div>
+      <svg id="plot"></svg>
+    </div>
+    <div class="grid" id="grid"></div>
+  </section>
+</div>
+<div class="proto">PROTÓTIPO · dados simulados</div>
+
+<script>
+const COLORS=['#50b89e','#ed693b','#d453d4','#f0e442','#a97ea9','#8f9bff'];
+const DASH=['','','','','6 4','6 4'];
+const FILES=['Motor_runup_01.wav','Motor_runup_02.wav','Motor_runup_03.wav','Motor_runup_04.wav','Motor_runup_05.wav','Motor_runup_06.wav'];
+const LET='ABCDEF';
+
+const CATS={
+  src:{label:'Entrada',color:'#50b89e'},
+  cond:{label:'Condicionamento',color:'#8ab4c9'},
+  dsp:{label:'Filtrar · ponderar · janelar',color:'#ed693b'},
+  ord:{label:'Ordens e RPM',color:'#ffa94d'},
+  ana:{label:'Análises (curvas)',color:'#8f9bff'},
+  met:{label:'Métricas',color:'#d453d4'},
+  out:{label:'Saídas comparativas',color:'#50b89e'},
+};
+// cost: seconds per file (simulated), kind decides ports
+const TYPES={
+  batch:{cat:'src',label:'Arquivos do lote',out:1,params:{Arquivos:'6 selecionados',Calibração:'100 mV/Pa · 1 V'},desc:'Os arquivos da página Lote, com calibração, seção e canais já definidos no Pós-processamento.'},
+  channel:{cat:'cond',label:'Canais',in:1,out:1,params:{Análise:'1 (Mic)',Tacômetro:'3'},desc:'Escolhe o canal analisado e o canal de tacômetro de cada arquivo (mesma regra para todos, ou por nome).',cost:.1},
+  section:{cat:'cond',label:'Seção / recorte',in:1,out:1,params:{Início:'0,5 s',Fim:'fim − 0,5 s'},desc:'Recorta todos os arquivos com a mesma regra (tempos fixos, ou relativos ao fim, ou por faixa de RPM).',cost:.1},
+  weight:{cat:'dsp',label:'Ponderação',in:1,out:1,params:{Curva:'A (IEC 61672-1)'},desc:'Aplica a ponderação A, C ou Z a cada arquivo (endpoint /processing/weighting já existente).',cost:.3},
+  hpf:{cat:'dsp',label:'Filtro passa-alta',in:1,out:1,params:{Corte:'20 Hz',Ordem:'4 · Butterworth',Fase:'zero (filtfilt)'},desc:'Filtro IIR aplicado a todos os arquivos (endpoint /processing/filter).',cost:.3},
+  bpf:{cat:'dsp',label:'Filtro passa-banda',in:1,out:1,params:{Banda:'100 – 5000 Hz',Ordem:'4'},desc:'Passa-banda IIR.',cost:.3},
+  window:{cat:'dsp',label:'Janela',in:1,out:1,params:{Tipo:'Tukey (fade 50 ms)'},desc:'Janela temporal (Hann, Tukey, exponencial…), endpoint /processing/window.',cost:.1},
+  vk:{cat:'ord',label:'Extrair ordens (Vold-Kalman)',in:1,out:1,params:{Ordens:'2, 4',Banda:'2 Hz',Modo:'manter ordens'},desc:'Separa as ordens escolhidas (ou as remove) em cada arquivo. É o bloco mais caro: ~orders × 12 resoluções por arquivo.',cost:9},
+  orders:{cat:'ana',label:'Mapa de ordens',in:1,out:1,params:{RPM:'tacômetro',Ordem_máx:'20',Cortes:'2ª, 4ª',Passo:'50 rpm'},desc:'RPM × frequência e RPM × ordem; os cortes de ordem viram curvas comparáveis entre os arquivos.',cost:3.5,plot:'orderCut'},
+  third:{cat:'ana',label:'Espectro 1/3 de oitava',in:1,out:1,params:{Faixa:'20 Hz – 20 kHz',Média:'Leq da seção'},desc:'Banco de filtros IEC 61260; uma curva por arquivo.',cost:.6,plot:'third'},
+  spec:{cat:'ana',label:'Espectro (Welch)',in:1,out:1,params:{Janela:'Hann',Δf:'1 Hz',Sobreposição:'50 %'},desc:'Espectro de banda estreita, uma curva por arquivo.',cost:.4,plot:'third'},
+  loud:{cat:'met',label:'Loudness ISO 532-1',in:1,out:1,params:{Campo:'livre',Estatística:'N5'},desc:'Valor global, N(t) e loudness específica N\'(z): as três ficam comparáveis entre os arquivos.',cost:2,plot:'specLoud'},
+  sharp:{cat:'met',label:'Agudeza DIN 45692',in:1,out:1,params:{Campo:'livre'},desc:'Agudeza (sharpness) global e no tempo.',cost:2.2,plot:'specLoud'},
+  rough:{cat:'met',label:'Flutuação rápida ECMA',in:1,out:1,params:{Estatística:'R90'},desc:'Flutuação rápida (roughness) ECMA-418-2. ~60 s de áudio cabem no site.',cost:6,plot:'specLoud'},
+  level:{cat:'met',label:'Níveis LAF / LAS',in:1,out:1,params:{Ponderação:'F'},desc:'LAeq, Lmax, L5…L95 por arquivo.',cost:.4,plot:'table'},
+  overlay:{cat:'out',label:'Sobreposição de curvas',in:1,params:{Referência:'A',Delta:'desligado'},desc:'Junta as curvas de todos os arquivos que chegam aqui num só gráfico, com Δ em relação ao arquivo A.',out:0},
+  table:{cat:'out',label:'Tabela + correlação',in:1,params:{Colunas:'automático'},desc:'Valores únicos (global, N5, máximo de cada corte de ordem…) na tabela atual do Lote: ranking, correlação, júri.',out:0},
+  xlsx:{cat:'out',label:'Exportar XLSX / relatório',in:1,params:{Formato:'XLSX + metadados'},desc:'Uma aba por curva, uma coluna por arquivo, com proveniência.',out:0},
+  wav:{cat:'out',label:'Salvar áudios processados',in:1,params:{Destino:'lista de arquivos'},desc:'Os arquivos ponderados/filtrados entram na lista para ouvir A/B no player.',out:0},
+};
+
+let nodes=[
+  {id:'n1',type:'batch',x:14,y:150},
+  {id:'n2',type:'channel',x:204,y:150},
+  {id:'n3',type:'weight',x:394,y:50},
+  {id:'n4',type:'hpf',x:394,y:250},
+  {id:'n5',type:'orders',x:586,y:16},
+  {id:'n6',type:'third',x:586,y:180},
+  {id:'n7',type:'loud',x:586,y:330},
+  {id:'n8',type:'overlay',x:780,y:90},
+  {id:'n9',type:'table',x:780,y:290},
+];
+let edges=[['n1','n2'],['n2','n3'],['n2','n4'],['n3','n5'],['n3','n6'],['n4','n7'],['n5','n8'],['n6','n8'],['n7','n9'],['n5','n9']];
+nodes.forEach(n=>n.params={...TYPES[n.type].params});
+let sel='n5',seq=20,progress={},running=false,plotKind='orderCut',delta=false;
+
+const $=s=>document.querySelector(s);
+const canvas=$('#canvas'),svgE=$('#edges');
+
+// ---------- files bar
+FILES.forEach((f,i)=>{const d=document.createElement('div');d.className='fileChip';
+  d.innerHTML=`<b>${LET[i]}</b><i style="background:${COLORS[i]}"></i>${f}`;$('#filesbar').appendChild(d)});
+
+// ---------- palette
+(function(){const pal=$('#palette');
+  Object.entries(CATS).forEach(([k,c])=>{const g=document.createElement('div');g.className='group';
+    g.innerHTML=`<div class="eyebrow"><i style="background:${c.color}"></i>${c.label}</div>`;
+    Object.entries(TYPES).filter(([,t])=>t.cat===k&&k!=='src').forEach(([tk,t])=>{
+      const b=document.createElement('button');b.className='pal';b.title='Clique para adicionar ao fluxo';
+      b.innerHTML=`${t.label}${t.cost?`<small>${t.cost<1?'<1':Math.round(t.cost)} s</small>`:''}`;
+      b.onclick=()=>addNode(tk);g.appendChild(b)});
+    if(k!=='src')pal.appendChild(g)});
+})();
+function addNode(type){const id='n'+(++seq);
+  nodes.push({id,type,x:300+Math.random()*200,y:380+Math.random()*60,params:{...TYPES[type].params}});
+  sel=id;render()}
+
+// ---------- canvas
+function render(){
+  canvas.querySelectorAll('.node').forEach(e=>e.remove());
+  nodes.forEach(n=>{const t=TYPES[n.type],c=CATS[t.cat];
+    const d=document.createElement('div');d.className='node'+(n.id===sel?' sel':'');d.style.left=n.x+'px';d.style.top=n.y+'px';d.dataset.id=n.id;
+    const ps=Object.entries(n.params).slice(0,3).map(([k,v])=>`<div class="p"><em>${k.replace('_',' ')}</em><span>${v}</span></div>`).join('');
+    const fit=fitOf(n);
+    d.innerHTML=`<div class="hd" style="background:linear-gradient(90deg,${c.color}22,transparent)"><i style="background:${c.color}"></i><span>${t.label}</span></div>
+      <div class="bd">${ps}</div>
+      <div class="ft">${t.cost?`<span class="chip">~${t.cost<1?'<1':t.cost.toFixed(0)} s/arq.</span>`:''}${fit}</div>
+      <div class="prog"><div style="width:${(progress[n.id]||0)*100}%"></div></div>
+      ${t.in?'<div class="port in" data-port="in"></div>':''}${t.out!==0&&t.out?'<div class="port out" data-port="out"></div>':''}`;
+    canvas.appendChild(d)});
+  drawEdges();renderInspector();renderEstimate();renderTabs();renderGrid();drawPlot();
+}
+function fitOf(n){if(n.type==='rough')return'<span class="chip warn" title="Arquivos com mais de 60 s serão recortados">2 arq. &gt; 60 s</span>';
+  if(n.type==='vk')return'<span class="chip warn" title="Executado na fila de cálculo, um arquivo por vez">pesado</span>';
+  if(TYPES[n.type].cat==='out'&&!edges.some(e=>e[1]===n.id))return'<span class="chip fail">sem entrada</span>';
+  return TYPES[n.type].cost?'<span class="chip ok">cabe</span>':''}
+function portPos(id,kind){const n=nodes.find(x=>x.id===id);return{x:n.x+(kind==='out'?172+1:-1),y:n.y+20}}
+function curve(a,b){const dx=Math.max(40,(b.x-a.x)/2);return`M${a.x},${a.y} C${a.x+dx},${a.y} ${b.x-dx},${b.y} ${b.x},${b.y}`}
+function drawEdges(ghost){
+  svgE.innerHTML=edges.map(([f,t])=>{const c=CATS[TYPES[nodes.find(n=>n.id===f).type].cat].color;
+    return`<path d="${curve(portPos(f,'out'),portPos(t,'in'))}" stroke="${c}" opacity=".8"/>`}).join('')+(ghost?`<path class="ghost" d="${curve(ghost.a,ghost.b)}"/>`:'');
+}
+
+let drag=null;
+canvas.addEventListener('pointerdown',e=>{
+  const nodeEl=e.target.closest('.node');if(!nodeEl)return;const id=nodeEl.dataset.id;
+  const r=canvas.getBoundingClientRect();
+  if(e.target.dataset.port==='out'){drag={mode:'link',from:id};}
+  else if(e.target.closest('.hd')||e.target.closest('.bd')){const n=nodes.find(x=>x.id===id);
+    drag={mode:'move',id,ox:e.clientX-r.left-n.x,oy:e.clientY-r.top-n.y}; if(sel!==id){sel=id;render();}}
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove',e=>{if(!drag)return;const r=canvas.getBoundingClientRect();
+  const x=e.clientX-r.left,y=e.clientY-r.top;
+  if(drag.mode==='move'){const n=nodes.find(k=>k.id===drag.id);n.x=Math.max(0,x-drag.ox);n.y=Math.max(0,y-drag.oy);
+    const el=canvas.querySelector(`.node[data-id="${n.id}"]`);el.style.left=n.x+'px';el.style.top=n.y+'px';drawEdges();}
+  else drawEdges({a:portPos(drag.from,'out'),b:{x,y}});
+});
+canvas.addEventListener('pointerup',e=>{if(!drag)return;
+  if(drag.mode==='link'){const el=document.elementFromPoint(e.clientX,e.clientY);const tgt=el&&el.closest('.node');
+    if(tgt&&tgt.dataset.id!==drag.from&&TYPES[nodes.find(n=>n.id===tgt.dataset.id).type].in&&!edges.some(x=>x[0]===drag.from&&x[1]===tgt.dataset.id))
+      edges.push([drag.from,tgt.dataset.id]);
+    drag=null;render();return}
+  drag=null;});
+document.addEventListener('keydown',e=>{if((e.key==='Delete'||e.key==='Backspace')&&sel&&!/INPUT|SELECT/.test(document.activeElement.tagName)&&sel!=='n1'){
+  nodes=nodes.filter(n=>n.id!==sel);edges=edges.filter(x=>x[0]!==sel&&x[1]!==sel);sel=null;render()}});
+
+// ---------- inspector
+function renderInspector(){const box=$('#inspector');const n=nodes.find(x=>x.id===sel);
+  if(!n){box.innerHTML='<p class="desc">Selecione um bloco para configurar.</p>';return}
+  const t=TYPES[n.type];
+  const up=upstream(n.id).map(id=>TYPES[nodes.find(k=>k.id===id).type].label);
+  box.innerHTML=`<div class="eyebrow" style="color:${CATS[t.cat].color}">${CATS[t.cat].label}</div><h3>${t.label}</h3><p class="desc">${t.desc}</p>
+    ${Object.entries(n.params).map(([k,v])=>`<div class="field"><label>${k.replace('_',' ')}</label><input data-k="${k}" value="${v}"></div>`).join('')}
+    <div class="field"><label>Aplicar a</label><select><option>Todos os arquivos do lote (6)</option><option>Somente A, B, C</option><option>Por padrão no nome…</option></select></div>
+    ${up.length?`<div class="note ok"><b>Cadeia até aqui:</b><br>${up.join(' → ')} → <b>${t.label}</b></div>`:''}
+    ${n.type==='orders'?'<div class="note">Os cortes de ordem (2ª, 4ª) saem como curvas nível × RPM, uma por arquivo, e o máximo de cada corte vira coluna na tabela.</div>':''}
+    ${n.type==='vk'?'<div class="note">Bloco pesado: ~9 s por arquivo de 30 s no servidor. Os resultados intermediários ficam em cache; mudar um bloco depois deste não refaz este.</div>':''}`;
+  box.querySelectorAll('input[data-k]').forEach(i=>i.oninput=()=>{n.params[i.dataset.k]=i.value;
+    const el=canvas.querySelector(`.node[data-id="${n.id}"] .bd`);el.innerHTML=Object.entries(n.params).slice(0,3).map(([k,v])=>`<div class="p"><em>${k.replace('_',' ')}</em><span>${v}</span></div>`).join('')});
+}
+function upstream(id){const out=[];let cur=id;const seen=new Set();
+  while(true){const e=edges.find(x=>x[1]===cur);if(!e||seen.has(e[0]))break;seen.add(e[0]);out.unshift(e[0]);cur=e[0]}return out}
+
+// ---------- estimate
+function procNodes(){return nodes.filter(n=>TYPES[n.type].cost)}
+function renderEstimate(){const per=procNodes().reduce((s,n)=>s+TYPES[n.type].cost,0);const tot=per*FILES.length;
+  $('#estimate').innerHTML=`<span class="eyebrow">Estimativa</span><b>${Math.round(tot)} s</b><span style="color:var(--muted)">(${per.toFixed(1)} s × 6 arq.)</span>
+   <span class="chip ok">memória ok</span>`}
+
+// ---------- results
+const PLOTS={orderCut:'Cortes de ordem × RPM',third:'Espectro 1/3 de oitava',specLoud:"Loudness específica N'(z)",table:'Tabela'};
+function availablePlots(){const s=new Set(nodes.filter(n=>TYPES[n.type].plot&&TYPES[n.type].plot!=='table').map(n=>TYPES[n.type].plot));return[...s]}
+function renderTabs(){const t=$('#rtabs');const av=availablePlots();if(!av.includes(plotKind))plotKind=av[0];
+  t.innerHTML='<span class="eyebrow" style="margin-right:4px">Resultados comparativos</span>'+av.map(k=>`<button class="${k===plotKind?'on':''}" data-k="${k}">${PLOTS[k]}</button>`).join('')+
+   `<span class="spacer"></span><button class="${delta?'on':''}" id="dBtn" title="Diferença de cada arquivo em relação ao A">Δ vs A</button>`;
+  t.querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>{plotKind=b.dataset.k;renderTabs();drawPlot()});
+  $('#dBtn').onclick=()=>{delta=!delta;renderTabs();drawPlot()}}
+
+// deterministic pseudo-random
+function rnd(s){let x=Math.sin(s*999)*10000;return x-Math.floor(x)}
+function seriesFor(kind,i){const pts=[];
+  if(kind==='orderCut'){for(let r=800;r<=4000;r+=50){const f=r/60*2;
+      let v=48+12*Math.log10(r/800)+9*Math.exp(-((f-(70+i*4))**2)/60)+6*Math.exp(-((f-120)**2)/30)+i*1.1+(rnd(r+i*7)-.5)*1.6;pts.push([r,v])}}
+  else if(kind==='third'){const fc=[20,25,31.5,40,50,63,80,100,125,160,200,250,315,400,500,630,800,1000,1250,1600,2000,2500,3150,4000,5000,6300,8000,10000,12500,16000,20000];
+    fc.forEach((f,k)=>{let v=62-6*Math.abs(Math.log2(f/250))*.9+(f>800?-(Math.log2(f/800))*3:0)+(Math.abs(f-160)<1?8:0)+(f===2000?4+i*1.5:0)+i*.8+(rnd(k+i*13)-.5)*2;pts.push([f,v])})}
+  else{for(let z=.1;z<=24;z+=.2){let v=(1.2+.15*i)*Math.exp(-((z-6)**2)/10)+(.5+.12*i)*Math.exp(-((z-15-i*.2)**2)/6)+.05;pts.push([z,v])}}
+  return pts}
+function drawPlot(){const svg=$('#plot');const W=svg.clientWidth||800,H=svg.clientHeight||230;const m={l:52,r:14,t:10,b:34};
+  const kind=plotKind;if(!kind){svg.innerHTML='';return}
+  let S=FILES.map((_,i)=>seriesFor(kind,i));
+  if(delta)S=S.map(s=>s.map((p,k)=>[p[0],p[1]-S[0][k][1]]));
+  const logx=kind==='third';const xs=S[0].map(p=>p[0]);const x0=Math.min(...xs),x1=Math.max(...xs);
+  const ys=S.flat().map(p=>p[1]);let y0=Math.min(...ys),y1=Math.max(...ys);const pad=(y1-y0)*.08||1;y0-=pad;y1+=pad;
+  const X=v=>m.l+(logx?Math.log10(v/x0)/Math.log10(x1/x0):(v-x0)/(x1-x0))*(W-m.l-m.r);
+  const Y=v=>m.t+(1-(v-y0)/(y1-y0))*(H-m.t-m.b);
+  let g='';
+  const yt=5;for(let k=0;k<=yt;k++){const v=y0+(y1-y0)*k/yt;g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#2b3c50"/><text x="${m.l-6}" y="${Y(v)+4}" fill="#8ab4c9" font-size="11" text-anchor="end">${v.toFixed(kind==='specLoud'&&!delta?1:0)}</text>`}
+  const xt=logx?[31.5,63,125,250,500,1000,2000,4000,8000,16000]:kind==='orderCut'?[1000,1500,2000,2500,3000,3500,4000]:[0,4,8,12,16,20,24];
+  xt.forEach(v=>{g+=`<line x1="${X(v)}" x2="${X(v)}" y1="${m.t}" y2="${H-m.b}" stroke="#2b3c50" opacity=".6"/><text x="${X(v)}" y="${H-m.b+15}" fill="#8ab4c9" font-size="11" text-anchor="middle">${v>=1000&&logx?v/1000+'k':v}</text>`});
+  const xl={orderCut:'RPM',third:'Frequência (Hz)',specLoud:'Taxa crítica (Bark)'}[kind];
+  const yl={orderCut:'2ª ordem · dB(A)',third:'dB(A)',specLoud:"N' (sone/Bark)"}[kind];
+  g+=`<text x="${(W+m.l)/2}" y="${H-4}" fill="#8ab4c9" font-size="11" text-anchor="middle">${xl}</text><text transform="translate(13 ${(H-m.b)/2}) rotate(-90)" fill="#8ab4c9" font-size="11" text-anchor="middle">${delta?'Δ '+yl:yl}</text>`;
+  S.forEach((s,i)=>{g+=`<path d="${s.map((p,k)=>(k?'L':'M')+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ')}" fill="none" stroke="${COLORS[i]}" stroke-width="1.8" stroke-dasharray="${DASH[i]}"/>`;
+    if(logx)s.forEach(p=>g+=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="2" fill="${COLORS[i]}"/>`)});
+  FILES.forEach((_,i)=>{const lx=W-m.r-6*34+i*34;g+=`<line x1="${lx}" x2="${lx+12}" y1="${m.t+8}" y2="${m.t+8}" stroke="${COLORS[i]}" stroke-width="2.5" stroke-dasharray="${DASH[i]}"/><text x="${lx+15}" y="${m.t+12}" fill="#e2e8f0" font-size="11">${LET[i]}</text>`});
+  svg.innerHTML=g}
+window.addEventListener('resize',drawPlot);
+
+// ---------- progress grid (files × processing blocks)
+function renderGrid(){const P=procNodes();
+  $('#grid').innerHTML=`<div class="eyebrow" style="margin-bottom:4px">Andamento · arquivo × bloco</div><table><tr><th></th>${P.map(n=>`<th title="${TYPES[n.type].label}">${TYPES[n.type].label.split(' ')[0].slice(0,6)}</th>`).join('')}</tr>
+   ${FILES.map((f,i)=>`<tr><td class="f"><b style="color:${COLORS[i]}">${LET[i]}</b> ${f.replace('.wav','').replace('Motor_runup_','#')}</td>${P.map(n=>{const st=(progress[n.id+'_'+i]);
+     const cls=st==='done'?'done':st==='run'?'run':(n.type==='rough'&&i>3)?'skip':'';return`<td><span class="cell ${cls}"></span></td>`}).join('')}</tr>`).join('')}</table>
+   <p style="color:var(--muted);font-size:11px;margin:6px 0 0">Um arquivo por vez na fila de cálculo do servidor; blocos já calculados ficam em cache.</p>`}
+
+$('#runBtn').onclick=async()=>{if(running)return;running=true;progress={};render();
+  const P=procNodes();
+  for(let i=0;i<FILES.length;i++){for(const n of P){progress[n.id+'_'+i]='run';renderGrid();
+      await new Promise(r=>setTimeout(r,60+TYPES[n.type].cost*25));progress[n.id+'_'+i]='done';
+      progress[n.id]=(i+1)/FILES.length;const bar=canvas.querySelector(`.node[data-id="${n.id}"] .prog div`);if(bar)bar.style.width=progress[n.id]*100+'%';}
+    renderGrid()}
+  running=false};
+
+render();
+</script>
+</body>
+</html>
