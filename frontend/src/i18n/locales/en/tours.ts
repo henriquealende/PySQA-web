@@ -34,6 +34,8 @@ export default {
   'tour.batch.run.body': 'Before computing, the page says what will not fit on the server and how long it should take. Then press Compute.',
   'tour.batch.read.title': 'Read the results',
   'tour.batch.read.body': 'Sort, set pass/fail limits, see charts and correlations, bring in the scores of a listening test and export to XLSX or a report.',
+  'tour.batch.flow.title': 'Processing flow',
+  'tour.batch.flow.body': 'In the Flow tab, build a chain of blocks (weight, filter, window) and analyses (spectra, orders, metrics) and compare the curves of every file overlaid.',
 
   'tour.system.intro.title': 'System analysis',
   'tour.system.intro.body': 'Estimates the frequency response function (FRF) between an excitation and one or more responses, for example in an impact hammer test.',

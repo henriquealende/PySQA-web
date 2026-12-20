@@ -54,6 +54,13 @@ check('calibration kept', p.files[0].calibration.sensitivityMvPa === 50)
 check('results: valid keys kept', p.results.length === 3 && p.results.every((r) => r.audioId === A))
 check('selection and comparison by id, cleaned', p.selected === B && p.compare.length === 1 && p.compare[0] === A)
 check('batch rows of unknown files dropped', p.batch.result.rows.length === 1 && p.batch.jury.map['a.wav'] === 3)
+check('no flow in an old project', p.batch.flow === null && p.batch.flowResult === null)
+const flowFile = { format: 'pysqa-batch-flow', version: 1, flow: { tacho: 1, trunk: [{ id: 'w1', type: 'weighting', params: { curve: 'A' } }], branches: [{ id: 'r1', name: 'x', blocks: [{ id: 'o1', type: 'octave', params: {} }] }] } }
+const pf = P.parseProject(JSON.stringify({ ...base, batch: { ...base.batch, flow: flowFile,
+  flowResult: { jobs: [{ id: 'o1', type: 'octave' }], files: [{ audio_id: A, name: 'a.wav' }, { audio_id: 'nothere00', name: 'n' }], cells: { o1: { [A]: { ok: false, error: 'e' } } }, flow: flowFile } } }), cur)
+check('the Batch flow comes back with the project', pf.batch.flow && pf.batch.flow.tacho === 1 && pf.batch.flow.trunk[0].type === 'weighting')
+check('its result keeps only the project files', pf.batch.flowResult && pf.batch.flowResult.files.length === 1 && pf.batch.flowResult.cells.o1[A].error === 'e')
+check('a broken flow is left out, not fatal', P.parseProject(JSON.stringify({ ...base, batch: { flow: { format: 'nope' } } }), cur).batch.flow === null)
 check('config read through parseConfig', p.config.view.metricKey === 'loudness_zwk' && p.config.view.spectrogram.nfft === 2048)
 check('detail checker', P.isResultDetail('sii_ansi|free|') && !P.isResultDetail('a|b|c') && !P.isResultDetail(3))
 

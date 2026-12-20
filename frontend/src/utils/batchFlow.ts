@@ -391,3 +391,52 @@ export function chainTo(flow: BatchFlow, id: string): FlowBlock[] {
   const br = flow.branches[f.place.branch].blocks
   return [...flow.trunk, ...br.slice(0, f.index + 1).filter(b => !isAnalysis(b) || b.id === id)]
 }
+
+// ---- A result read back from a project file (#176): only what the screen draws, checked ---------------------------------
+
+const MAX_KEEP_POINTS = 4000
+const str = (v: unknown, n = 200): string => (typeof v === 'string' ? v.slice(0, n) : '')
+const numOrNull = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+const numArr = (v: unknown): (number | null)[] => (Array.isArray(v) ? v.slice(0, MAX_KEEP_POINTS).map(numOrNull) : [])
+
+function cleanCurve(c: any): FlowCurve | null {
+  if (!c || typeof c !== 'object' || typeof c.key !== 'string') return null
+  const x = numArr(c.x), y = numArr(c.y)
+  if (!x.length || x.length !== y.length) return null
+  return { key: str(c.key, 80), label: str(c.label), x, y, x_label: str(c.x_label), y_label: str(c.y_label), unit: str(c.unit, 20),
+    x_scale: c.x_scale === 'log' ? 'log' : 'linear', kind: c.kind === 'bands' || c.kind === 'stem' ? c.kind : 'line', delta: c.delta === 'none' ? 'none' : 'diff' }
+}
+
+/** The flow result of a project file, or null. `known`: the audio ids of the project; cells of other files are dropped. */
+export function parseFlowResult(input: unknown, known: Set<string>): FlowResult | null {
+  const r = input as any
+  if (!r || typeof r !== 'object' || !Array.isArray(r.jobs) || !Array.isArray(r.files) || !r.cells || typeof r.cells !== 'object') return null
+  let flow: BatchFlow
+  try { flow = parseFlow(r.flow) } catch { return null }
+  const jobs = r.jobs.slice(0, 64).filter((j: any) => j && typeof j.id === 'string' && ID_RE.test(j.id)).map((j: any) => ({
+    id: j.id, branchIndex: Number.isInteger(j.branchIndex) ? j.branchIndex : 0, type: str(j.type, 20), label: str(j.label),
+    steps: Array.isArray(j.steps) ? j.steps.slice(0, MAX_FLOW_STEPS + 1).map((x: unknown) => str(x, 60)) : [],
+  }))
+  const files = r.files.filter((f: any) => f && known.has(f.audio_id)).map((f: any) => ({ audio_id: f.audio_id as string, name: str(f.name) }))
+  const cells: FlowResult['cells'] = {}
+  for (const j of jobs) {
+    const row = r.cells[j.id]
+    if (!row || typeof row !== 'object') continue
+    cells[j.id] = {}
+    for (const f of files) {
+      const c = row[f.audio_id]
+      if (!c || typeof c !== 'object') continue
+      if (c.ok !== true) { cells[j.id][f.audio_id] = { ok: false, error: str(c.error, 400) }; continue }
+      const a = c.answer ?? {}
+      cells[j.id][f.audio_id] = { ok: true, answer: {
+        audio_id: f.audio_id, name: str(a.name) || f.name, analysis: str(a.analysis, 20), duration_s: numOrNull(a.duration_s) ?? 0, calibrated: a.calibrated === true,
+        steps: Array.isArray(a.steps) ? a.steps.slice(0, MAX_FLOW_STEPS + 1).map((x: unknown) => str(x, 60)) : [],
+        curves: (Array.isArray(a.curves) ? a.curves.slice(0, 32) : []).map(cleanCurve).filter((x: FlowCurve | null): x is FlowCurve => !!x),
+        scalars: (Array.isArray(a.scalars) ? a.scalars.slice(0, 64) : []).filter((x: any) => x && typeof x.key === 'string')
+          .map((x: any) => ({ key: str(x.key, 80), label: str(x.label), value: numOrNull(x.value), unit: str(x.unit, 20) })),
+      } }
+    }
+  }
+  if (!files.length || !jobs.length) return null
+  return { jobs, files, cells, ranAt: numOrNull(r.ranAt) ?? 0, flow }
+}

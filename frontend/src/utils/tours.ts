@@ -33,7 +33,7 @@ export const TOURS: Tour[] = [
     s('compare', 'compare'), s('keep', 'download', 'orange'),
   ] },
   { id: 'batch', path: '/batch', doc: '/docs/post-processing#lote', steps: [
-    s('intro', 'table'), s('files', 'files'), s('columns', 'columns', 'orange'), s('run', 'play', 'amber'), s('read', 'bars', 'orange'),
+    s('intro', 'table'), s('files', 'files'), s('columns', 'columns', 'orange'), s('run', 'play', 'amber'), s('read', 'bars', 'orange'), s('flow', 'sliders', 'amber'),
   ] },
   { id: 'system', path: '/system-analysis', doc: '/docs/system-analysis', steps: [
     s('intro', 'bars', 'orange'), s('load', 'upload'), s('channels', 'plug', 'amber'), s('estimate', 'sliders', 'orange'), s('read', 'chart'), s('mdof', 'bars', 'amber'),

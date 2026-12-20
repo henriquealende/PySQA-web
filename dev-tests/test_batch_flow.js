@@ -94,4 +94,18 @@ let f3 = F.addBranch(flow, 'x')
 check('add / rename / remove a branch', f3.branches.length === 3 && F.renameBranch(f3, 2, 'y').branches[2].name === 'y' && F.removeBranch(f3, 2).branches.length === 2)
 check('the last branch cannot be removed', F.removeBranch({ ...flow, branches: [flow.branches[0]] }, 0).branches.length === 1)
 check('every block has a definition with defaults for its fields', F.FLOW_BLOCKS.every(b => b.fields.every(f => f.key in b.defaults)))
+
+// A result read back from a project file (#176)
+const saved = { jobs: [{ id: oct.id, branchIndex: 0, type: 'octave', label: 'x', steps: ['A'] }, { id: 'bad id!', type: 'x' }],
+  files: [{ audio_id: 'aaaaaaaa01', name: 'a.wav' }, { audio_id: 'zzzzzzzz09', name: 'z.wav' }],
+  cells: { [oct.id]: { aaaaaaaa01: { ok: true, answer: { name: 'a.wav', curves: [{ key: 'bands', x: [1, 2, 'x'], y: [3, null, 5], kind: '<script>' }, { key: 'bad', x: [1], y: [] }],
+    scalars: [{ key: 'total_db', value: 'NaN' }, { key: 'k', value: 70 }] } }, zzzzzzzz09: { ok: true, answer: {} } } },
+  ranAt: 5, flow: JSON.parse(F.serializeFlow(flow)) }
+const fr = F.parseFlowResult(saved, new Set(['aaaaaaaa01']))
+const cell = fr && fr.cells[oct.id].aaaaaaaa01
+check('saved result: jobs with unsafe ids and unknown files dropped', fr && fr.jobs.length === 1 && fr.files.length === 1 && !fr.cells[oct.id].zzzzzzzz09)
+check('saved result: curves cleaned (numbers only, matched lengths, known kinds)', cell.ok && cell.answer.curves.length === 1 && cell.answer.curves[0].x[2] === null && cell.answer.curves[0].kind === 'line')
+check('saved result: non-numeric scalars become null', cell.answer.scalars[0].value === null && cell.answer.scalars[1].value === 70)
+check('saved result: garbage refused', F.parseFlowResult({ jobs: 3 }, new Set()) === null && F.parseFlowResult({ ...saved, flow: { format: 'x' } }, new Set(['aaaaaaaa01'])) === null)
+check('saved result: charts drawn from it', F.flowCharts(fr).length === 1)
 done()
