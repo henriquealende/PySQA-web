@@ -258,6 +258,10 @@ tachometer for it; `needsTacho` in the browser), `exportFlow.ts` (`flowSheets`, 
 gives no Δ across scales (reference file selectable); metric scalars keep keys `global`/`n5`/`max` with the metric's symbol as label
 (`_STAT_SYMBOL`: LAF5, K5...; `Stationary N`); `rpm_warnings` (tachometer RPM outside the block's range or above 20 000 rpm) and the
 analysed-channel = tacho check come back as `warnings` of the answer. Branch names go into the job label (`jobLabel`).
+Wave 2 (#183, #186, #187): `_analyse_orders` adds `maps` (`_map`: z[y][rpm], at most `MAX_MAP_ROWS` rows keeping each bucket's loudest
+cell) and `info.cut_orders`; `flowMaps` (one colour range per job and map key), `FlowMaps.tsx` + `mapFigure.ts` (shared with the report);
+metric block `x_rpm` (+ rpm_source, ppr, ref_order, rpm_min/max, rpm_step) → `_metric_by_rpm` adds a curve `rpm` and `rpm_of_max`;
+`flowFit.ts` (`flowMisfits`, `fittedSection`, trims counted) and `sectionFor` in `useFlowRun`; `flow_limit_text` rewrites the limits' hint.
 **No weighting before a metric**: `flowWarnings` (advice, the flow still runs) flags a weighting block before any metric (they model the ear or
 weight themselves) or before a weighted 1/3 octave; the example flow (`defaultFlow`) never does it.
 

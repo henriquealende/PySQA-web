@@ -33,6 +33,11 @@ export function BlockFields({ flow, block, onChange }: { flow: BatchFlow; block:
     if (block.type === 'window' && f.key === 'fade_ms') return block.params.kind === 'tukey'
     if (block.type === 'orders' && ['ref_order', 'rpm_min', 'rpm_max'].includes(f.key)) return block.params.rpm_source === 'sound'
     if (block.type === 'orders' && f.key === 'ppr') return block.params.rpm_source !== 'sound'
+    if (block.type === 'metric' && f.key !== 'key' && f.key !== 'x_rpm') {
+      if (!block.params.x_rpm) return false
+      if (['ref_order', 'rpm_min', 'rpm_max'].includes(f.key)) return block.params.rpm_source === 'sound' || f.key !== 'ref_order'
+      if (f.key === 'ppr') return block.params.rpm_source !== 'sound'
+    }
     return true
   })
   return (
@@ -50,6 +55,9 @@ export function BlockFields({ flow, block, onChange }: { flow: BatchFlow; block:
                   className="bg-panel border border-border rounded-lg px-2 py-2 text-sm text-fg">
                   {f.options!.map(o => <option key={o} value={o}>{/^[0-9.]+$|^[A-Z]$/.test(o) ? o : t('flow.o.' + o)}</option>)}
                 </select>
+              ) : f.kind === 'bool' ? (
+                <input id={id} type="checkbox" checked={!!v} onChange={e => onChange({ [f.key]: e.target.checked })} data-testid={`flow-bool-${f.key}`}
+                  className="w-4 h-4 accent-teal" />
               ) : f.kind === 'metric' ? (
                 <select id={id} value={String(v)} onChange={e => onChange({ [f.key]: e.target.value })}
                   className="bg-panel border border-border rounded-lg px-2 py-2 text-sm text-fg" data-testid="flow-metric-select">

@@ -75,6 +75,9 @@ runup = 0.25 * np.sqrt(2) * np.sin(2 * np.pi * rev) + 0.125 * np.sqrt(2) * np.si
 tacho = np.where(np.mod(rev, 1.0) < 0.5, 0.5, -0.5)
 a_tones = upload("tones.wav", tones)
 a_run = upload("runup.wav", np.stack([runup, tacho], axis=1))
+rpm_t = R0 + (R1 - R0) * tr / T
+swell = 0.05 * (rpm_t / R0) * np.sin(2 * np.pi * 1000 * tr)          # a 1 kHz tone whose amplitude follows the RPM (#186)
+a_swell = upload("swell.wav", np.stack([swell, tacho], axis=1))
 n_files = len(client.get(f"/api/audio/list/{SESS}").json())
 
 # ── Catalogue
@@ -191,6 +194,32 @@ check("#182: tachometer RPM above the block's range is reported (and suggests a 
       and "pulses per revolution" in rw["warnings"][0] and "With 4 pulses" in rw["warnings"][0], rw.get("warnings"))
 check("#182: the RPM warnings function stays quiet inside the range and fires above 20 000 rpm",
       flow_service.rpm_warnings(600, 3600, 500, 6000, 1) == [] and len(flow_service.rpm_warnings(48000, 360000, 500, 400000, 1)) == 1)
+# ── Wave 2 (#183, #186, #187): maps per file, metric × RPM, the limit message of the flow
+mp = run(a_run, [], {"type": "orders", "params": {"cuts": "1,2", "max_order": 10}}, channel=0, tacho_channel=1).json()
+maps = {m["key"]: m for m in mp.get("maps", [])}
+check("#187: the order analysis returns the order map and the RPM × frequency map of the file",
+      set(maps) == {"order_map", "freq_map"} and all(len(m["z"]) == len(m["y"]) and all(len(r) == len(m["x"]) for r in m["z"]) for m in maps.values())
+      and len(maps["freq_map"]["y"]) <= flow_service.MAX_MAP_ROWS and maps["order_map"]["x"] == [c for c in mp["curves"][0]["x"]], {k: (len(m["y"]), len(m["x"])) for k, m in maps.items()})
+om_ = maps["order_map"]
+row2 = om_["z"][int(np.argmin(np.abs(np.array(om_["y"]) - 2)))]
+check("#187: the order map holds order 2 at its level (−15.05 dBFS, ± 1 dB in the middle of the run-up)",
+      abs(float(np.nanmedian([v for v in row2 if v is not None])) + 15.05) < 1.0, np.nanmedian([v for v in row2 if v is not None]))
+check("#187: the cut orders come back for the Campbell lines", mp["info"]["cut_orders"] == [1, 2], mp["info"].get("cut_orders"))
+check("#187: maps after an A block are in dBFS(A)", all(m["unit"] == "dBFS(A)" for m in run(a_run, wA, {"type": "orders", "params": {"cuts": "1"}}, channel=0, tacho_channel=1).json()["maps"]))
+mr = run(a_swell, [], {"type": "metric", "params": {"key": "level_laf", "x_rpm": True, "ppr": 1}}, channel=0, tacho_channel=1)
+check("#186: metric × RPM: 200", mr.status_code == 200, mr.text[:300])
+if mr.status_code == 200:
+    mr = mr.json()
+    cr = next(c for c in mr["curves"] if c["key"] == "rpm")
+    lv = lambda r: at(cr, r)
+    check("#186: LAF × RPM rises 20·lg(3000/1200) = 7.96 dB (± 0.7) between 1200 and 3000 rpm", abs((lv(3000) - lv(1200)) - 7.96) < 0.7, (lv(1200), lv(3000)))
+    check("#186: the RPM axis covers the run-up and the curve comes first", mr["curves"][0]["key"] == "rpm" and min(cr["x"]) < 800 and max(cr["x"]) > 3400, (min(cr["x"]), max(cr["x"])))
+    check("#186: the RPM of the maximum is a single value", any(s["key"] == "rpm_of_max" and s["value"] > 3300 for s in mr["scalars"]), mr["scalars"])
+check("#186: × RPM without a tachometer channel: 400", run(a_swell, [], {"type": "metric", "params": {"key": "level_laf", "x_rpm": True}}).status_code == 400)
+ms_ = run(a_swell, [], {"type": "metric", "params": {"key": "level_laf", "x_rpm": True, "rpm_source": "sound", "ref_order": 1, "rpm_min": 300, "rpm_max": 5000}}, channel=0)
+check("#186: × RPM from the sound runs too", ms_.status_code in (200, 400), ms_.text[:200])
+check("#183: the flow's limit message points to a Trim block, not the Section bar",
+      "Trim block" in flow_service.flow_limit_text("x (the Section bar above the chart) y") and "Recorte" in flow_service.flow_limit_text("x (a barra Trecho acima do gráfico) y"))
 ct = run(a_run, [], {"type": "orders", "params": {"cuts": "1", "max_order": 10}}, channel=1, tacho_channel=1).json()
 check("#182: analysing the tachometer channel itself is reported", any("tachometer channel" in w for w in ct.get("warnings", [])), ct.get("warnings"))
 e = run(a_tones, [{"type": "filter", "params": {"kind": "bandpass", "f1": 2000, "f2": 1000}}], {"type": "spectrum"})

@@ -29,7 +29,7 @@ export function blockSummary(t: T, b: FlowBlock): string {
     case 'spectrum': return `Δf ${p.df} Hz · ${opt(t, p.window)}`
     case 'octave': return `${t('flow.f.weighting')} ${p.weighting} · IEC 61260-1`
     case 'envelope': return `${t('flow.f.lpf_hz')} ${p.lpf_hz} Hz`
-    case 'metric': return t('flow.block.metric')
+    case 'metric': return p.x_rpm ? `${t('flow.block.metric')} · × RPM` : t('flow.block.metric')
   }
   return ''
 }
@@ -46,7 +46,7 @@ export const groupOf = (b: FlowBlock) => blockDef(b.type)?.group ?? 'analysis'
 const TEXT: Record<string, string> = {
   'Spectrum': 'flow.c.spectrum', 'Level': 'flow.c.level', 'Frequency (Hz)': 'flow.c.freq', '1/3 octave': 'flow.c.octave', 'Band level': 'flow.c.band',
   'Envelope spectrum': 'flow.c.envSpec', 'Modulation frequency (Hz)': 'flow.c.modFreq', 'RPM': 'RPM', 'Order level': 'flow.c.orderLevel',
-  'Overall': 'flow.c.overall', 'Overall level': 'flow.c.overallLevel', 'Time (s)': 'flow.c.time',
+  'Overall': 'flow.c.overall', 'Order': 'flow.c.orderAxis', 'Overall level': 'flow.c.overallLevel', 'Time (s)': 'flow.c.time',
 }
 
 /** A label the server sent (always English) in the language of the page. */

@@ -28,7 +28,9 @@ export function useFlowRun() {
 
   const cancel = () => ctrl.current?.abort()
 
-  const run = async (files: AudioFile[], sectionOf: (f: AudioFile) => Section | null) => {
+  /** `sectionFor` (#183): a section for one cell instead of the file's (the first stretch that fits); undefined = left out, with `skipText`. */
+  const run = async (files: AudioFile[], sectionOf: (f: AudioFile) => Section | null,
+    sectionFor?: (f: AudioFile, jobId: string) => Section | null | undefined | 'file', skipText = '') => {
     const { flow, setResult } = useBatchFlow.getState()
     const { sessionId, fieldType, precision } = useStore.getState()
     const jobs = flowJobs(flow)
@@ -53,7 +55,15 @@ export function useFlowRun() {
           const jobLabel = result.jobs.find(x => x.id === j.id)!.label
           ;(cells[j.id] ??= {})[f.audio_id] = 'run'
           setProgress({ done, total, current: t('flow.progressNow', { file: f.name.replace(AUDIO_EXT_RE, ''), job: jobLabel }), cells: { ...cells } })
-          const sec = sectionOf(f)
+          const own = sectionFor ? sectionFor(f, j.id) : 'file'
+          if (own === undefined) {
+            ;(result.cells[j.id] ??= {})[f.audio_id] = { ok: false, error: skipText }
+            cells[j.id][f.audio_id] = 'fail'
+            done += 1
+            setProgress({ done, total, current: '', cells: { ...cells } })
+            continue
+          }
+          const sec = own === 'file' ? sectionOf(f) : own
           const body = jobRequest(j, { channel: metricChannel(f.audio_id), tacho: flow.tacho, section: sec ? [sec[0], sec[1]] : null, fieldType, precision })
           let cell: FlowCell
           try {

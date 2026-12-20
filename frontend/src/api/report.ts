@@ -19,7 +19,7 @@ import { useStore } from '../store/useStore'
 import { BATCH_METRICS } from '../pages/Batch/config'
 import type { MetricKey } from '../types'
 import { useBatchFlow } from '../store/useBatchFlow'
-import { fileCalibrated, flowCharts, flowColumns, type FlowResult } from '../utils/batchFlow'
+import { fileCalibrated, flowCharts, flowColumns, flowMaps, type FlowResult } from '../utils/batchFlow'
 import { chartTitle, fileStyle, scalarText, serverText } from '../pages/Batch/flow/labels'
 import { flowMeta } from '../pages/Batch/flow/exportFlow'
 import { metricChannel } from '../utils/channelState'
@@ -305,6 +305,19 @@ export async function flowReportBlocks(res: FlowResult, charts: boolean): Promis
         const src: string = await Plotly.toImage(lightFigure(data, layout), { format: 'png', width: CHART_WIDTH, height, scale: 2 })
         blocks.push({ kind: 'image', src, alt: title, width: CHART_WIDTH, height })
       } catch { /* left out */ }
+    }
+    // the 2D maps of the order analyses (#187), one image per file (at most 8 per map), the batch's colour range
+    const { mapTraces, mapLayout } = await import('../pages/Batch/flow/mapFigure')
+    for (const set of flowMaps(res)) {
+      for (let i = 0; i < Math.min(set.files.length, 8); i++) {
+        const f = set.files[i]
+        const title = `${res.jobs.find((j) => j.id === set.jobId)?.label ?? ''} · ${t(set.key === 'freq_map' ? 'flow.map.freq' : 'flow.map.order')} · ${fileStyle(res.files.findIndex((x) => x.audio_id === f.audio_id)).letter} · ${f.name}`
+        const layout = { ...mapLayout(set, tr), width: CHART_WIDTH, height, autosize: false, margin: { l: 60, r: 16, t: 36, b: 50 }, title: { text: title } }
+        try {
+          const src: string = await Plotly.toImage(lightFigure(mapTraces(set, i, useStore.getState().orderParams?.cmap, t('flow.map.orderLine')), layout), { format: 'png', width: CHART_WIDTH, height, scale: 2 })
+          blocks.push({ kind: 'image', src, alt: title, width: CHART_WIDTH, height })
+        } catch { /* left out */ }
+      }
     }
   }
   return blocks

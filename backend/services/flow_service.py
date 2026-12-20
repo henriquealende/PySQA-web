@@ -171,6 +171,14 @@ def weighted_unit(unit: str, weights: List[str]) -> str:
     return f"dBFS({tag})" if fs else f"dB({tag})"
 
 
+def analysis_needs_tacho(analysis: Dict[str, Any]) -> bool:
+    """The order map with the RPM from the tachometer, or a metric drawn against RPM (#186) from the tachometer."""
+    p = analysis.get("params") or {}
+    if p.get("rpm_source", "tacho") != "tacho":
+        return False
+    return analysis.get("type") == "orders" or (analysis.get("type") == "metric" and bool(p.get("x_rpm")))
+
+
 def step_needs_tacho(step: Dict[str, Any]) -> bool:
     """A Vold-Kalman block with the RPM from a tachometer needs that channel carried through the chain."""
     return step.get("type") == "vk" and (step.get("params") or {}).get("rpm_source", "tacho") == "tacho"
@@ -382,14 +390,100 @@ def _analyse_orders(e: AudioEntry, p: Dict[str, Any], has_tacho: bool):
     curves.append(_curve("overall", "Overall", rpm, ov, "RPM", "Overall level", unit))
     rc = out["rpm_curve"]
     rmin, rmax = (float(np.nanmin(rc["rpm"])), float(np.nanmax(rc["rpm"]))) if rc["rpm"] else (None, None)
+    maps = [_map("order_map", "Order map", rpm, out["order_map"]["order"], out["order_map"]["level_db"], "RPM", "Order", unit),
+            _map("freq_map", "RPM × frequency", rpm, out["freq_map"]["f"], out["freq_map"]["level_db"], "RPM", "Frequency (Hz)", unit)]
     scalars += [_scalar("rpm_min", "RPM min", rmin, "rpm"), _scalar("rpm_max", "RPM max", rmax, "rpm")]
-    extra = {"rpm_step": out["rpm_step"], "close_cuts": out.get("close_cuts", []), "max_order_raised": out.get("max_order_raised")}
+    extra = {"rpm_step": out["rpm_step"], "close_cuts": out.get("close_cuts", []), "max_order_raised": out.get("max_order_raised"),
+             "maps": maps, "cut_orders": [c["order"] for c in out["cuts"]]}
     if src == "tacho":
         extra["warnings"] = rpm_warnings(rmin, rmax, q["rpm_min"], q["rpm_max"], q["ppr"])
     return curves, scalars, extra
 
 
+MAX_MAP_ROWS = 400
+
+
+def _map(key, label, rpm, y, rows, x_label, y_label, unit) -> Dict[str, Any]:
+    """A 2D map of one file (#187) as z[y][rpm], with at most MAX_MAP_ROWS rows (each keeps its loudest cell, so a line
+    is never lost) and levels rounded to 0.1 dB; rows of RPM steps without data stay null."""
+    z = np.array([[np.nan if v is None else v for v in r] for r in rows], dtype=float).T     # (y, rpm)
+    y = np.asarray(y, dtype=float)
+    if len(y) > MAX_MAP_ROWS:
+        edges = np.linspace(0, len(y), MAX_MAP_ROWS + 1).astype(int)
+        with np.errstate(all="ignore"):
+            z = np.array([np.nanmax(z[a:b], axis=0) if b > a else np.full(z.shape[1], np.nan) for a, b in zip(edges[:-1], edges[1:])])
+        y = np.array([y[(a + b - 1) // 2] for a, b in zip(edges[:-1], edges[1:])])
+    zl = [[None if not np.isfinite(v) else round(float(v), 1) for v in row] for row in z]
+    return {"key": key, "label": label, "x": [round(float(v), 1) for v in rpm], "y": [round(float(v), 4) for v in y], "z": zl,
+            "x_label": x_label, "y_label": y_label, "unit": unit}
+
+
+def _metric_by_rpm(res: Dict[str, Any], e: AudioEntry, tacho: Optional[np.ndarray], p: Dict[str, Any], key: str):
+    """A metric's curve over time placed on RPM steps (#186): the RPM at each value's time (tachometer or the ridge of
+    an order), grouped by steps; energy mean for a unit in dB, arithmetic mean otherwise. Returns (curve, scalars, warnings)."""
+    from processing import order_analysis as oa
+    td = res.get("time_data")
+    if not td or not td.get("t"):
+        raise FlowError(msg("Métrica × RPM: esta métrica não tem curva no tempo. Desmarque × RPM ou escolha outra métrica.",
+                            "Metric × RPM: this metric has no curve over time. Untick × RPM or choose another metric."))
+    what = ("Métrica × RPM", "Metric × RPM")
+    sr = e.sample_rate
+    src = "tacho" if p.get("rpm_source", "tacho") == "tacho" else "sound"
+    lo = _num(p, "rpm_min", 500, 1, 200000, what)
+    hi = _num(p, "rpm_max", 6000, 1, 200000, what)
+    ppr = int(_num(p, "ppr", 1, 1, 10000, what))
+    x = np.asarray(e.data if e.data.ndim == 1 else e.data[:, 0], dtype=np.float64)
+    try:
+        if src == "tacho":
+            if tacho is None:
+                raise FlowError(msg("Métrica × RPM: escolha o canal do tacômetro na fonte, ou tire a RPM do som.",
+                                    "Metric × RPM: choose the tachometer channel in the source, or take the RPM from the sound."))
+            r = oa.rpm_from_tacho(tacho, sr, ppr)
+        else:
+            r = oa.rpm_from_sound(x, sr, _num(p, "ref_order", 1.0, 0.01, 200, what), lo, hi)
+    except ValueError as exc:
+        raise FlowError(msg(f"Métrica × RPM: não foi possível obter a RPM ({exc}). Confira o tacômetro ou a ordem de referência.",
+                            f"Metric × RPM: no RPM curve ({exc}). Check the tachometer or the reference order.")) from None
+    t_rpm, rpm = np.asarray(r["t"], float), np.asarray(r["rpm"], float)
+    if rpm.size < 2:
+        raise FlowError(msg("Métrica × RPM: poucos pulsos para uma curva de RPM.", "Metric × RPM: too few pulses for an RPM curve."))
+    t = np.asarray(td["t"], float)
+    v = np.array([np.nan if a is None else a for a in td["values"]], float)
+    rv = np.interp(t, t_rpm, rpm, left=np.nan, right=np.nan)
+    ok = np.isfinite(rv) & np.isfinite(v)
+    if not ok.any():
+        raise FlowError(msg("Métrica × RPM: a curva de RPM não cobre a curva da métrica.", "Metric × RPM: the RPM curve does not cover the metric's curve."))
+    step_req = float(p.get("rpm_step") or 0)
+    centres, step = oa.rpm_bins(rv[ok], step_req if step_req > 0 else None)
+    k = np.clip(np.round((rv[ok] - centres[0]) / step).astype(int), 0, centres.size - 1)
+    unit = res.get("unit") or ""
+    db = unit.strip().lower().startswith("db")
+    vals = 10 ** (v[ok] / 10) if db else v[ok]
+    cnt = np.bincount(k, minlength=centres.size).astype(float)
+    s = np.bincount(k, weights=vals, minlength=centres.size)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        mean = s / cnt
+        if db:
+            mean = 10 * np.log10(mean)
+    mean[cnt == 0] = np.nan
+    label = res.get("t_label") or key
+    curve = _curve("rpm", f"{label} × RPM", centres, mean, "RPM", label, unit)
+    scalars = []
+    if np.any(np.isfinite(mean)):
+        j = int(np.nanargmax(mean))
+        scalars = [_scalar("rpm_of_max", "RPM at max", centres[j], "rpm")]
+    warnings = rpm_warnings(float(np.min(rpm)), float(np.max(rpm)), lo, hi, ppr) if src == "tacho" else []
+    return curve, scalars, warnings
+
+
 RPM_CEILING = 20000.0
+
+
+def flow_limit_text(text: str) -> str:
+    """The limits' advice speaks of the Section bar of Post-Processing; in the flow the way out is a Trim block or the
+    "first stretch that fits" option of the Batch (#183)."""
+    return (text.replace("(a barra Trecho acima do gráfico)", "(um bloco Recorte no tronco, ou a opção \u201cprimeiro trecho que cabe\u201d do fluxo)")
+            .replace("(the Section bar above the chart)", "(a Trim block in the trunk, or the flow's \u201cfirst stretch that fits\u201d option)"))
 
 
 def rpm_warnings(rmin: Optional[float], rmax: Optional[float], lo: float, hi: float, ppr: int) -> List[str]:
@@ -442,7 +536,7 @@ def run(entry: AudioEntry, steps: List[Dict[str, Any]], analysis: Dict[str, Any]
         raise FlowError(msg(f"Análise desconhecida: {kind!r}. Atualize a página.", f"Unknown analysis: {kind!r}. Reload the page."))
     p = analysis.get("params") or {}
     started = time.monotonic()
-    need_tacho = (kind == "orders" and p.get("rpm_source", "tacho") == "tacho") or any(step_needs_tacho(s) for s in steps)
+    need_tacho = analysis_needs_tacho(analysis) or any(step_needs_tacho(s) for s in steps)
     sec_dur = (svc._section(entry, t0, t1, as_float64=False).entry.duration_s)
     if kind == "metric":
         svc.check_metric_not_removed(str(p.get("key", "")))
@@ -480,6 +574,11 @@ def run(entry: AudioEntry, steps: List[Dict[str, Any]], analysis: Dict[str, Any]
         if st:
             sym = _STAT_SYMBOL.get(key, "X")
             scalars += [_scalar("n5", f"{sym}5", st["exceeded"]["5"], unit), _scalar("max", f"{sym}max", st["max"], unit)]
+        if p.get("x_rpm"):
+            c_rpm, s_rpm, w_rpm = _metric_by_rpm(res, e, tacho, p, key)
+            curves.insert(0, c_rpm)
+            scalars += s_rpm
+            warnings += w_rpm
         want = p.get("statistic")
         if want:
             v, used = pick_statistic(res, want)
@@ -492,8 +591,11 @@ def run(entry: AudioEntry, steps: List[Dict[str, Any]], analysis: Dict[str, Any]
             c["unit"] = weighted_unit(c["unit"], weights)
         for s in scalars:
             s["unit"] = weighted_unit(s["unit"], weights)
+        for m in extra.get("maps", []):
+            m["unit"] = weighted_unit(m["unit"], weights)
     warnings += extra.pop("warnings", [])
-    return {"audio_id": entry.audio_id, "name": entry.name, "analysis": kind, "fs": entry.sample_rate,
+    maps = extra.pop("maps", [])
+    return {"maps": maps,"audio_id": entry.audio_id, "name": entry.name, "analysis": kind, "fs": entry.sample_rate,
             "duration_s": round(len(x) / entry.sample_rate, 4), "calibrated": entry.calibration_pa is not None,
             "steps": done, "cached_chain": cached, "curves": curves, "scalars": scalars, "info": extra, "warnings": warnings,
             "elapsed_s": round(time.monotonic() - started, 3)}
