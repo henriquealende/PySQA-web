@@ -1,7 +1,8 @@
-import { ArrowDown, ArrowUp, Trash2, X } from 'lucide-react'
+import { useState } from 'react'
+import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Trash2, X } from 'lucide-react'
 import { useDialog } from '../../../hooks/useDialog'
 import { useT } from '../../../i18n'
-import { batchTarget, blockDef, branchOnly, chainTo, FLOW_BLOCKS, FLOW_METRICS, isAnalysis, MAX_MASK_CHARS, parseMaskPoints, type BatchFlow, type FlowBlock, type FlowBlockType, type FlowParams } from '../../../utils/batchFlow'
+import { batchTarget, blockDef, branchOnly, chainTo, fieldShown, FLOW_BLOCKS, FLOW_METRICS, isAnalysis, MAX_MASK_CHARS, parseMaskPoints, type BatchFlow, type FlowBlock, type FlowBlockType, type FlowParams } from '../../../utils/batchFlow'
 import { curveOptions, groupTokens, valueOptions } from '../../../utils/flowBatch'
 import { blockName, curveName, GROUP_COLOR, metricName, scalarText } from './labels'
 
@@ -60,34 +61,11 @@ export function BlockFields({ flow, block, onChange }: { flow: BatchFlow; block:
   const t = useT()
   const def = blockDef(block.type)!
   const chain = chainTo(flow, block.id)
-  const shown = def.fields.filter(f => {
-    if (block.type === 'filter' && f.key === 'f2') return block.params.kind === 'bandpass' || block.params.kind === 'bandstop'
-    if (block.type === 'window' && f.key === 'fade_ms') return block.params.kind === 'tukey'
-    if (block.type === 'orders' && ['ref_order', 'rpm_min', 'rpm_max'].includes(f.key)) return block.params.rpm_source === 'sound'
-    if (block.type === 'orders' && f.key === 'ppr') return block.params.rpm_source !== 'sound'
-    if (block.type === 'limit') {
-      const mode = block.params.limit_mode
-      if (f.key === 'mask' || f.key === 'outside_fail') return mode === 'mask'
-      const vref = block.params.v_ref
-      const sigma = mode === 'mean' && block.params.tol_kind === 'sigma'
-      if (f.key === 'golden') return mode === 'golden' || (mode === 'value' && vref === 'golden')
-      if (f.key === 'ref_group' || f.key === 'ref_stat' || f.key === 'ref_reject' || f.key === 'tol_kind') return mode === 'mean'
-      if (f.key === 'min_ref') return mode === 'mean' || (mode === 'value' && vref === 'median')
-      if (f.key === 'k_sigma' || f.key === 'tol_min') return sigma
-      if (f.key === 'two_sided') return mode === 'mean' || mode === 'golden'
-      if (f.key === 'tol_up') return (mode === 'mean' || mode === 'golden') && !sigma
-      if (f.key === 'tol_down') return (mode === 'mean' || mode === 'golden') && !sigma && !!block.params.two_sided
-      if (f.key === 'on_value' || f.key === 'v_up' || f.key === 'v_lo' || f.key === 'v_ref') return mode === 'value'
-      if (f.key === 'on_curve' || f.key === 'x_min' || f.key === 'x_max' || f.key === 'min_cover') return mode !== 'value'
-      if (f.key === 'need_cal') return mode === 'mask' || mode === 'value'
-    }
-    if (block.type === 'metric' && f.key !== 'key' && f.key !== 'x_rpm') {
-      if (!block.params.x_rpm) return false
-      if (['ref_order', 'rpm_min', 'rpm_max'].includes(f.key)) return block.params.rpm_source === 'sound' || f.key !== 'ref_order'
-      if (f.key === 'ppr') return block.params.rpm_source !== 'sound'
-    }
-    return true
-  })
+  const [advanced, setAdvanced] = useState(false)
+  const applies = def.fields.filter(f => fieldShown(block, f.key))
+  const nAdvanced = applies.filter(f => f.advanced).length
+  // #229: the fields whose default suits most lines are folded under "Advanced"
+  const shown = applies.filter(f => advanced || !f.advanced)
   const target = def.batch ? batchTarget(flow, block.id) : null
   return (
     <>
@@ -103,7 +81,7 @@ export function BlockFields({ flow, block, onChange }: { flow: BatchFlow; block:
           const v = block.params[f.key]
           return (
             <label key={f.key} htmlFor={id} className="flex flex-col gap-1 text-xs text-muted">
-              <span>{t('flow.f.' + f.key)}{f.unit ? ` (${f.unit})` : ''}</span>
+              <span>{t('flow.f.' + f.key)}{f.unit ? ` (${f.unit})` : ''}{block.type === 'filter' && f.key === 'order' ? ` · ${t('flow.zeroPhaseHint')}` : ''}</span>
               {f.kind === 'select' ? (
                 <select id={id} value={String(v)} onChange={e => onChange({ [f.key]: typeof def.defaults[f.key] === 'number' ? Number(e.target.value) : e.target.value })}
                   className="bg-panel border border-border rounded-lg px-2 py-2 text-sm text-fg">
@@ -132,15 +110,22 @@ export function BlockFields({ flow, block, onChange }: { flow: BatchFlow; block:
               ) : (
                 <input id={id} type={f.kind === 'number' ? 'number' : 'text'} inputMode={f.kind === 'number' ? 'decimal' : undefined}
                   value={String(v ?? '')} min={f.min} max={f.max} step={f.step}
-                  list={f.key === 'ref_group' ? `${id}-groups` : undefined} data-testid={f.key === 'ref_group' ? 'flow-ref-group' : undefined}
+                  list={f.key === 'ref_group' || f.key === 'apply_group' ? `${id}-groups` : undefined} data-testid={f.key === 'ref_group' ? 'flow-ref-group' : undefined}
                   onChange={e => onChange({ [f.key]: f.kind === 'number' ? (e.target.value === '' ? '' : Number(e.target.value)) : e.target.value })}
                   className="bg-panel border border-border rounded-lg px-2 py-2 text-sm text-fg" />
               )}
               {/* the groups of the batch (#212): the reference is one of them, explicit */}
-              {f.key === 'ref_group' && <datalist id={`${id}-groups`}>{groupTokens(flow.groups).map(g => <option key={g} value={g} />)}</datalist>}
+              {(f.key === 'ref_group' || f.key === 'apply_group') && <datalist id={`${id}-groups`}>{groupTokens(flow.groups).map(g => <option key={g} value={g} />)}</datalist>}
             </label>
           )
         })}
+        {nAdvanced > 0 && (
+          <button type="button" onClick={() => setAdvanced(v => !v)} aria-expanded={advanced} data-testid="flow-advanced"
+            className="flex items-center gap-1 text-xs text-fg-soft hover:text-fg self-start">
+            {advanced ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+            {t(advanced ? 'flow.advancedHide' : 'flow.advancedShow', { n: nAdvanced })}
+          </button>
+        )}
       </div>
       {chain.length > 1 && (
         <div className="mt-3 rounded-lg border border-teal/40 bg-teal/5 px-3 py-2 text-xs text-fg-soft">

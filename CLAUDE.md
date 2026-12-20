@@ -291,6 +291,13 @@ median, ≥ 3 files) joins the warned set of `flowBatch` (`flags`); `evalLimit` 
 (problem `smallRef`), `tol_kind: 'sigma'` (`k_sigma` · `madSigma`, `tol_min`); `evalValueLimit` takes `v_ref` median/golden; stats
 `mean: 'median'` and `band: 'pct'` (p10/p90 in `StatSet`) are the defaults. `fileWarnings` / `fileNotes` (labels) feed the notices,
 `verdictWhy`, Excel (`flowParamsRows` = sheet *Flow*) and the report. The order analysis' automatic RPM step is `auto_rpm_step`.
+**Variants and ground truth** (wave 8, #226-#230): `limitScope` (`apply_group`; '' = the reference group of a mean/median limit, '*' =
+all) gives reason `scope`, which `fileVerdicts` skips (a file with no applicable limit is not passed); golden per group (`goldensOf`,
+comma list); value limits take `groups` (median of `ref_group`); `smooth_pts` (`smoothCurve`) and `fail_points` (`runMargin`);
+`fewSigma` under `SIGMA_MIN_FILES`. Server `RecWarning` → answer `recording_warnings`, applied to every job of the file with the batch
+flags (`FlowBatch.warned`). `fieldShown` (batchFlow.ts) decides the dialog's fields and the Flow sheet; `advanced` fields fold.
+`dev-tests/test_flow_truth.py` (+ `flow_truth_verdicts.js`, Node) is a synthetic batch with the known verdict of each part, the
+defect's limit and the variant's scope: **a review finding becomes a case there**; CI installs Node in the backend job for it.
 
 ## Adding a metric (checklist; the six metrics of December 2026 are the model)
 

@@ -260,7 +260,8 @@ check('#189: mask: the lower line counts too (calibration not required)', noCal.
 const chB = F.flowCharts(resB)[0]
 const rng = B.evalLimit(F.newBlock('limit', { limit_mode: 'mask', mask: limB.params.mask, x_min: 2000 }), chB, octB.id, gB, filesB)
 check('#189: only points inside the x range are checked', rng.files.find(f => f.audio_id === 'v1').pass === true && rng.files.find(f => f.audio_id === 'v1').n === 1)
-const meanL = B.evalLimit(F.newBlock('limit', { limit_mode: 'mean', min_ref: 2, ref_group: 'base', tol_up: 3 }), chB, octB.id, gB, filesB)
+// apply_group '*' (#226): the base's mean judges the variants as well (by default a group's limit judges its group only)
+const meanL = B.evalLimit(F.newBlock('limit', { limit_mode: 'mean', min_ref: 2, ref_group: 'base', apply_group: '*', tol_up: 3 }), chB, octB.id, gB, filesB)
 check('#189: mean of a group + tolerance: the base passes, the variants fail; the uncalibrated file is not checked',
   meanL.files.find(f => f.audio_id === 'b2').pass === true && meanL.files.find(f => f.audio_id === 'v2').pass === false && meanL.files.find(f => f.audio_id === 'u').reason === 'scale', meanL.files)
 const gold = B.evalLimit(F.newBlock('limit', { limit_mode: 'golden', golden: 'base_02', tol_up: 2, two_sided: true, tol_down: 2 }), chB, octB.id, gB, filesB)
@@ -499,6 +500,52 @@ check('#222: notes do not block a verdict', F.warnedFiles(saved7, octB.id).size 
 const shP = X.flowSheets(resP, tB, () => 'Ord', (k, l) => l, s => s, fbP)
 const flowSh = shP.find(x => x.sheet_name === 'flow.x.flowSheet')
 const valSh = shP.find(x => x.sheet_name === 'flow.x.values')
-check('#216: a Flow sheet lists each block with its parameters', !!flowSh && flowSh.columns['flow.x.params'].some(p7 => p7.includes('tol_up: 3') && p7.includes('min_cover: 95')), flowSh && flowSh.columns)
+check('#216: a Flow sheet lists each block with its parameters', !!flowSh && flowSh.columns['flow.x.params'].some(p7 => p7.includes('min_cover: 95') && !p7.includes('tol_up') && !p7.includes('golden')), flowSh && flowSh.columns)
 check('#216: the values sheet has the warning text of each file', !!valSh && valSh.columns['flow.x.warnings '][4].startsWith('flow.flag.dead') && valSh.columns['flow.x.warnings '][0] === null, valSh && Object.keys(valSh.columns))
+
+// ── Wave 8 (#226-#229) ───────────────────────────────────────────────────────
+// #226: a limit applies to its reference group only; two variants with their own goldens
+const files8 = [...[70, 70.2, 69.8, 70.1, 69.9].map((_, i) => ({ audio_id: `a${i}`, name: `A_${i}` })), ...[75, 75.2, 74.8, 75.1, 74.9].map((_, i) => ({ audio_id: `b${i}`, name: `B_${i}` }))]
+const vals8 = [70, 70.2, 69.8, 70.1, 69.9, 75, 75.2, 74.8, 75.1, 74.9]
+const r8 = resC(vals8, files8)
+const g8 = Object.fromEntries(files8.map(f => [f.audio_id, f.name.slice(0, 2)]))
+const mA8 = B.evalLimit(F.newBlock('limit', { limit_mode: 'mean', ref_group: 'A_', tol_up: 2 }), F.flowCharts(r8)[0], octB.id, g8, files8)
+check('#226: a mean limit of group A judges the A parts only (B is out of scope, not failed)', files8.slice(0, 5).every(f => mA8.files.find(x => x.audio_id === f.audio_id).pass === true)
+  && files8.slice(5).every(f => mA8.files.find(x => x.audio_id === f.audio_id).reason === 'scope') && mA8.scope.join() === 'A_', mA8.files)
+const mAll8 = B.evalLimit(F.newBlock('limit', { limit_mode: 'mean', ref_group: 'A_', apply_group: '*', tol_up: 2 }), F.flowCharts(r8)[0], octB.id, g8, files8)
+check('#226: apply_group "*" keeps judging every file against the group', mAll8.files.find(x => x.audio_id === 'b0').pass === false && !mAll8.scope)
+const gold8 = B.evalLimit(F.newBlock('limit', { limit_mode: 'golden', golden: 'A_0, B_0', tol_up: 0.5 }), F.flowCharts(r8)[0], octB.id, g8, files8)
+check('#226: one golden per group: each part against the golden of its variant', gold8.goldens.join() === 'a0,b0' && gold8.files.find(x => x.audio_id === 'b1').pass === true
+  && gold8.files.find(x => x.audio_id === 'a1').pass === true && ['a0', 'b0'].every(id => gold8.files.find(x => x.audio_id === id).reason === 'golden'), gold8.files)
+const resV8 = { ...resV7, files: files8, cells: { mj: Object.fromEntries(files8.map((f, i) => [f.audio_id, ansV7(f.audio_id, vals8[i])])) } }
+const vm8 = B.evalValueLimit(F.newBlock('limit', { limit_mode: 'value', on_value: 'n5', v_ref: 'median', ref_group: 'B_', v_up: '1', v_lo: '-1' }), resV8, 'mj', new Set(), g8)
+check('#226: a value limit vs the median of its group', vm8.refN === 5 && files8.slice(5).every(f => vm8.files.find(x => x.audio_id === f.audio_id).pass === true)
+  && files8.slice(0, 5).every(f => vm8.files.find(x => x.audio_id === f.audio_id).reason === 'scope'), vm8.files)
+const vd8 = B.fileVerdicts([mA8, vm8], files8)
+check('#226: the verdict counts only the limits of the file\'s group', vd8.a0.pass === true && vd8.b0.pass === true && !vd8.a0.open.length)
+check('#226: a file no limit applies to is not passed', B.fileVerdicts([mA8], files8).b0.pass === null)
+// #228: smoothing and n consecutive points
+check('#228: runMargin: one point over does not fail with k = 3, three in a row do', B.runMargin([{ x: 1, m: 1 }, { x: 2, m: -2 }, { x: 3, m: 1 }, { x: 4, m: 1 }], 3).margin === 1
+  && B.runMargin([{ x: 1, m: 1 }, { x: 2, m: -2 }, { x: 3, m: -1 }, { x: 4, m: -0.5 }], 3).margin === -0.5 && B.runMargin([{ x: 1, m: 1 }, { x: 2, m: -2 }], 1).margin === -2)
+check('#228: smoothing in dB is an energy mean, gaps stay', Math.abs(B.smoothCurve([60, 70, 60], 3, true)[1] - 10 * Math.log10((2 * 1e6 + 1e7) / 3)) < 1e-9 && B.smoothCurve([1, null, 3], 3, false)[1] === null
+  && B.smoothCurve([1, 2, 3], 1, false)[1] === 2)
+const sig8 = B.evalLimit(F.newBlock('limit', { limit_mode: 'mean', tol_kind: 'sigma' }), F.flowCharts(r8)[0], octB.id, {}, files8)
+check('#228: a k·σ tolerance from 10 files is not flagged', sig8.fewSigma === undefined)
+const sig8b = B.evalLimit(F.newBlock('limit', { limit_mode: 'mean', tol_kind: 'sigma', ref_group: 'A_' }), F.flowCharts(r8)[0], octB.id, g8, files8)
+check('#228: … with 5 files', sig8b.fewSigma === 5)
+// #227: a recording warning of one analysis holds for the others
+const flow8 = { tacho: null, trunk: [], groups: '', branches: [{ id: 'rb', name: '', blocks: [octB, F.newBlock('limit', { limit_mode: 'mean', min_ref: 2, tol_up: 3 })] }] }
+const r8w = { ...r8, flow: flow8, jobs: [...r8.jobs, { id: 'oj', branchIndex: 1, type: 'orders', label: 'Orders', steps: [] }],
+  cells: { ...r8.cells, oj: { a1: { ok: true, answer: { audio_id: 'a1', name: 'A_1', analysis: 'orders', duration_s: 1, calibrated: true, steps: [], curves: [], scalars: [],
+    warnings: ['RPM out'], recording_warnings: ['RPM out'] } } } } }
+const fb8 = B.flowBatch(r8w, flow8)
+check('#227: a file whose recording warned in another branch is not evaluated here', fb8.limits[0].files.find(f => f.audio_id === 'a1').reason === 'warn')
+check('#227: the recording warning is listed once, without the branch name', L.fileWarnings(tB, r8w, fb8, 'a1').join('|') === 'RPM out')
+check('#227: parseFlowResult keeps the recording warnings', F.parseFlowResult(JSON.parse(JSON.stringify(r8w)), new Set(files8.map(f => f.audio_id))).cells.oj.a1.answer.recording_warnings[0] === 'RPM out')
+// #229: only the fields a mode uses
+check('#229: fieldShown: a mask limit has no golden, a value limit no curve, a mean limit the reference group',
+  !F.fieldShown(F.newBlock('limit', { limit_mode: 'mask' }), 'golden') && !F.fieldShown(F.newBlock('limit', { limit_mode: 'value' }), 'on_curve')
+  && F.fieldShown(F.newBlock('limit', { limit_mode: 'mean' }), 'ref_group') && F.fieldShown(F.newBlock('limit', { limit_mode: 'value', v_ref: 'median' }), 'ref_group'))
+check('#229: the limit fields with good defaults are folded', ['ref_reject', 'min_ref', 'min_cover', 'tol_min', 'need_cal', 'outside_fail', 'on_warning', 'fail_points', 'smooth_pts']
+  .every(k => F.FLOW_BLOCKS.find(b => b.type === 'limit').fields.find(f => f.key === k).advanced === true))
 done()

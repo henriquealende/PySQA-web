@@ -76,16 +76,19 @@ export default function FlowResults({ result, stale }: { result: FlowResult; sta
   const serverWarnings = useMemo(() => result.files.flatMap(f => fileWarnings(t, result, batch, f.audio_id).map(w => `${f.name}: ${w}`)), [result, batch, t])
   const serverNotes = useMemo(() => result.files.flatMap(f => fileNotes(result, f.audio_id).map(w => `${f.name}: ${w}`)), [result])
   const hideFiles = !!st?.block.params.hide_files && !showDelta
+  // #229: a file with a warning is drawn faint and dotted, and does not set the scale (a dead channel would squash the others)
+  const warnedHere = new Set(chart ? batch.warned?.[chart.jobId] ?? [] : [])
   const data: any[] = hideFiles ? [] : series.filter(s => !hidden.has(s.audio_id)).map(s => {
     const fs = fileStyle(index[s.audio_id])
     // with statistics by group, each file takes its group's colour, thinner, so the means stand out
     const g = grouped ? batch.groups[s.audio_id] : ''
     const color = grouped ? (g ? groupColor(gIndex(g)) : BATCH_COLOR) : fs.color
     const bars = chart!.kind === 'bands'
+    const w = warnedHere.has(s.audio_id)
     return {
-      x: s.x, y: s.y, name: `${fs.letter} · ${s.name}`, type: 'scatter', opacity: sets.length && !showDelta ? 0.55 : 1,
+      x: s.x, y: s.y, name: `${fs.letter} · ${s.name}`, type: 'scatter', opacity: w ? 0.3 : sets.length && !showDelta ? 0.55 : 1, _warned: w,
       mode: chart!.kind === 'stem' ? 'markers' : bars ? 'lines+markers' : 'lines',
-      line: { color, dash: grouped ? 'solid' : fs.dash, width: failing.has(s.audio_id) && !showDelta ? 2.4 : sets.length ? 1.1 : 1.6, shape: bars ? 'hvh' : 'linear' },
+      line: { color, dash: w ? 'dot' : grouped ? 'solid' : fs.dash, width: failing.has(s.audio_id) && !showDelta ? 2.4 : sets.length ? 1.1 : 1.6, shape: bars ? 'hvh' : 'linear' },
       marker: { color, size: chart!.kind === 'stem' ? 7 : 4 },
       connectgaps: chart!.kind === 'line',          // an RPM step or a frame without data is a gap of the analysis, not of the sound
       hovertemplate: `${fs.letter}: %{y:.2f} ${showDelta && /^dB/.test(s.unit) ? 'dB' : s.unit}${uncal.has(s.audio_id) && anyCal ? ` (${t('flow.uncalShort')})` : ''}<extra></extra>`,
@@ -96,6 +99,14 @@ export default function FlowResults({ result, stale }: { result: FlowResult; sta
     data.push(...statTraces(sets, String(st?.block.params.band ?? 'std'), s => (s.group ? groupColor(gIndex(s.group)) : BATCH_COLOR), s => setName(t, s), chart.kind === 'bands', unit))
     for (const l of limits) data.push(...limitTraces(l, limitName(t, result, l, batch.limits), chart.kind === 'bands', unit))
   }
+  // the y range without the warned files (only when some are drawn and others are left to scale on)
+  let yRange: [number, number] | undefined
+  if (data.some(d => d._warned) && data.some(d => !d._warned)) {
+    let lo = Infinity, hi = -Infinity
+    for (const d of data) if (!d._warned && Array.isArray(d.y)) for (const v of d.y) if (typeof v === 'number' && Number.isFinite(v)) { if (v < lo) lo = v; if (v > hi) hi = v }
+    if (hi >= lo) { const pad = (hi - lo) * 0.06 || 1; yRange = [lo - pad, hi + pad] }
+  }
+  for (const d of data) delete d._warned
   const yUnit = chart ? (showDelta && scaleRef ? (/^dB/.test(scaleRef.unit) ? 'dB' : scaleRef.unit) : chart.unit) : ''
   const yTitle = chart ? `${showDelta ? 'Δ ' : ''}${serverText(t, chart.y_label)}${yUnit ? ` (${yUnit})` : ''}` : ''
   const layout = chart && {
@@ -103,7 +114,7 @@ export default function FlowResults({ result, stale }: { result: FlowResult; sta
     margin: { l: 56, r: 12, t: 12, b: 44 },
     showlegend: false,
     xaxis: { ...BASE_LAYOUT.xaxis, title: { text: serverText(t, chart.x_label) }, type: chart.x_scale === 'log' ? 'log' : 'linear' },
-    yaxis: { ...BASE_LAYOUT.yaxis, title: { text: yTitle } },
+    yaxis: { ...BASE_LAYOUT.yaxis, title: { text: yTitle }, ...(yRange ? { range: yRange, autorange: false } : {}) },
   }
 
   const failed = result.jobs.reduce((n, j) => n + result.files.filter(f => result.cells[j.id]?.[f.audio_id]?.ok === false).length, 0)

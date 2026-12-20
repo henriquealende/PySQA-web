@@ -1,4 +1,4 @@
-import { fileCalibrated, flowCharts, flowColumns, seriesData, type FlowBlock, type FlowChart, type FlowResult } from '../../../utils/batchFlow'
+import { fieldShown, fileCalibrated, flowCharts, flowColumns, seriesData, type FlowBlock, type FlowChart, type FlowResult } from '../../../utils/batchFlow'
 import type { FlowBatch } from '../../../utils/flowBatch'
 import type { ExportMeta } from '../../../api/provenance'
 import { blockName, fileNotes, fileWarnings, fittedText, limitDefinition, limitName, passText, setName, tableColumns, verdictWhy } from './labels'
@@ -79,6 +79,8 @@ export function flowSheets(res: FlowResult, t: T, title: (c: FlowChart) => strin
       const pass = 'pass' in c && !!c.pass
       columns[uniqueKey(`${c.label}${c.unit ? ` (${c.unit})` : ''}`, columns)] = res.files.map(f => {
         const v = cols.values[f.audio_id]?.[c.key] ?? null
+        // #229: a file without a verdict says so (an empty cell reads as "not run")
+        if (pass && v == null && c.key === 'flow:verdict:pass' && batch?.verdicts[f.audio_id]) return t('flow.x.notEvaluated')
         return pass ? (v == null ? null : passText(t, v)) : v
       })
       // the verdict says why (#200)
@@ -157,8 +159,9 @@ export function flowParamsRows(res: FlowResult, t: T, batch?: FlowBatch): [strin
   for (const l of batch?.limits ?? []) applied.set(l.block.id, l.block)
   for (const s of Object.values(batch?.stats ?? {})) applied.set(s.block.id, s.block)
   const label = (k: string) => { const v = t('flow.f.' + k); return v === 'flow.f.' + k ? k : v }
-  const params = (b: FlowBlock) => Object.entries((applied.get(b.id) ?? b).params)
-    .filter(([, v]) => v !== '' && v != null).map(([k, v]) => `${label(k)}: ${typeof v === 'boolean' ? t(v ? 'flow.x.yes' : 'flow.x.no') : String(v).replace(/\n/g, ' / ')}`).join('; ')
+  // only the settings the block's choices use (#229: a golden name is not listed for a mask limit)
+  const params = (b0: FlowBlock) => { const b = applied.get(b0.id) ?? b0; return Object.entries(b.params)
+    .filter(([k, v]) => v !== '' && v != null && fieldShown(b, k)).map(([k, v]) => `${label(k)}: ${typeof v === 'boolean' ? t(v ? 'flow.x.yes' : 'flow.x.no') : String(v).replace(/\n/g, ' / ')}`).join('; ') }
   const rows: [string, string, string][] = []
   const f = res.flow
   const src = [f.tacho != null ? `${t('flow.tacho')}: ${f.tacho + 1}` : '', f.groups ? `${t('flow.groups')}: ${f.groups}` : ''].filter(Boolean).join('; ')

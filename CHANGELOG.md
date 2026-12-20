@@ -10,6 +10,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **Batch flow, fifth NVH review, wave 8** (#226-#230): a limit with a reference group judges only that group's parts (*Apply to
+  groups*; `*` = all), the golden can be one per group, and a value limit relative to the median uses its group's median; a file no
+  limit applies to is not passed. Warnings about the recording (clipping, tachometer RPM, analysed channel = tachometer, dead channel,
+  RPM unlike the batch) hold in every branch (`recording_warnings` in the answer) and are listed once. Curve limits can smooth the curve
+  over n points and fail only on n consecutive points; a k·σ tolerance from fewer than 10 files is flagged. The limit's rarely changed
+  fields fold under *Advanced*, the Excel *Flow* sheet lists only the fields the mode uses, a file without a verdict reads
+  "? not evaluated", headers lose the trailing space, LAF/LAS after an A block read dB(A+A), warned curves are drawn faint and left out of
+  the y scale, and the desktop canvas zooms out to fit long branches. New `dev-tests/test_flow_truth.py`: a synthetic batch (good parts
+  of two variants, defects, invalid recordings) whose right verdict is known part by part, run in CI with the browser's verdict code.
 - **Batch flow, NVH review wave 2** (#183, #186, #187): the order map block returns each file's order × RPM and RPM × frequency
   (Campbell, cut orders as lines) maps, shown per file with one colour range for the batch and added to the report; a metric block can
   also group its time curve by RPM steps (*Also × RPM*, tachometer or sound; energy mean for dB) with the RPM of the maximum; metric
@@ -48,6 +57,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   and *Warnings* / *Notes* columns, the report the same, and the verdict's reason repeats the warning text.
 
 ### Results that change
+- **Batch flow verdicts** (#226, #227): a mean (or median value) limit with a reference group no longer fails the parts of other
+  groups (they are out of its scope; set *Apply to groups* to `*` for the old behaviour); a recording warning seen in one branch now
+  leaves the part not evaluated in every branch; LAF/LAS after an A block read dB(A+A) instead of dB(A) (values unchanged).
 - **Batch flow, uncalibrated LAeq / LAF5 / LAFmax** (#219): they read 90.97 dB too high (dB of an uncalibrated level meter shown as
   dBFS(A) since wave 5); now 0 dBFS(A) is a full-scale sine, as everywhere else (a full-scale 1 kHz sine: LAeq −0.0 dBFS(A)).
   Calibrated values (dB(A)) do not change.

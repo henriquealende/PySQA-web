@@ -1092,6 +1092,19 @@ export default function PostProcessingDoc() {
             arquivo; o relatório traz o mesmo, e o motivo do veredito repete o aviso.
           </P>
           <P>
+            <strong>Variantes, avisos da gravação e ruído de linha.</strong> Um limite com grupo de referência julga só as peças desse grupo
+            (<K>Aplicar aos grupos</K>: vazio = o grupo de referência, <K>*</K> = todas, ou uma lista): o limite da variante A não reprova as
+            peças B. O golden pode ser um por grupo (<K>A_ok, B_ok</K>), e cada peça é comparada com o da sua variante; o limite de valor relativo à
+            mediana usa a mediana do grupo de referência. Um arquivo sem nenhum limite que se aplique a ele não é aprovado. Avisos sobre a
+            gravação (saturação, RPM do tacômetro fora da faixa, canal analisado = tacômetro, canal mudo, corrida diferente do lote) valem em
+            todos os ramos: a peça fica não avaliada em todos os limites, não só no da análise que avisou, e o aviso aparece uma vez. Para curvas
+            com ruído de linha, <K>Suavizar a curva em n pontos</K> (média de energia para dB) e <K>Reprovar só com n pontos seguidos fora</K>
+            evitam que um único ponto reprove a peça. Com σ robusto estimado de menos de 10 arquivos o limite avisa que a tolerância é grosseira.
+            Os campos cujo padrão serve à maioria das linhas ficam em <K>Avançado</K>; a aba <K>Fluxo</K> do Excel lista só os campos que o modo
+            do limite usa. Um medidor de nível (LAF/LAS) depois de um bloco de ponderação A pondera duas vezes: a unidade sai dB(A+A).
+            A suíte <K>test_flow_truth</K> (um lote sintético com o veredito certo de cada peça) roda na integração contínua.
+          </P>
+          <P>
             <strong>Unidades e calibração.</strong> Cada arquivo leva a sua unidade: um espectro, um corte de ordem ou um 1/3 de oitava depois de um bloco de
             ponderação sai em dB(A) ou dB(C) (dBFS(A) num arquivo sem calibração), e um arquivo sem calibração fica marcado <K>não cal.</K> na legenda, na tabela, no
             Excel (coluna <K>Calibrado</K>) e no relatório. O Δ só é desenhado entre arquivos na mesma escala: um arquivo sem calibração não tem Δ contra um

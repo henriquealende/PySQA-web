@@ -136,7 +136,8 @@ def _build_xlsx(plot_data: List[dict], metadata: Optional[List[List[str]]] = Non
         for ci, col_name in enumerate(col_names, start=1):
             # Use col_name as-is if it contains \n (pre-formatted with unit);
             # otherwise apply title-case formatting
-            display = col_name if ("\n" in col_name or " " in col_name) else col_name.replace("_", " ").title()
+            # a trailing space marks a name to keep as written ("rpm" stays "rpm", #229): it is not shown
+            display = col_name.strip() if ("\n" in col_name or " " in col_name) else col_name.replace("_", " ").title()
             cell = ws.cell(row=1, column=ci, value=display)
             cell.fill      = header_fill
             cell.font      = header_font
@@ -174,7 +175,7 @@ def _build_xlsx(plot_data: List[dict], metadata: Optional[List[List[str]]] = Non
 
         # ── Column widths (auto-fit heuristic) ─────────────────────────
         for ci, col_name in enumerate(col_names, start=1):
-            shown = col_name if ("\n" in col_name or " " in col_name) else col_name.replace("_", " ").title()
+            shown = col_name.strip() if ("\n" in col_name or " " in col_name) else col_name.replace("_", " ").title()
             first_line = shown.split("\n")[0]
             header_len = len(first_line) + 2
             max_content = 0

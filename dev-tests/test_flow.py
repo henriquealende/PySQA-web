@@ -189,7 +189,11 @@ check("#180: weighted_unit on calibrated and already weighted units",
 lv = run(a_tones, [], {"type": "metric", "params": {"key": "level_laf"}}).json()
 check("#181: LAF statistics are LAeq, LAF5 and LAFmax (keys unchanged)",
       [(s["key"], s["label"]) for s in lv["scalars"]] == [("global", "LAeq"), ("n5", "LAF5"), ("max", "LAFmax")], lv["scalars"])
+lvA = run(a_tones, [{"type": "weighting", "params": {"curve": "A"}}], {"type": "metric", "params": {"key": "level_laf"}}).json()
+check("#229: LAF after an A block says the double weighting in its unit (dB(A+A) / dBFS(A+A))",
+      all("A+A" in s["unit"] for s in lvA["scalars"]) and "A+A" not in lv["scalars"][0]["unit"], [s["unit"] for s in lvA["scalars"]])
 rw = run(a_run, [], {"type": "orders", "params": {"cuts": "1", "max_order": 10, "rpm_min": 100, "rpm_max": 1000}}, channel=0, tacho_channel=1).json()
+check("#227: the tachometer's RPM warning is a recording warning", rw.get("recording_warnings") == rw["warnings"], rw.get("recording_warnings"))
 check("#182: tachometer RPM above the block's range is reported (and suggests a ppr)", len(rw["warnings"]) == 1 and "ppr" not in rw["warnings"][0]
       and "pulses per revolution" in rw["warnings"][0] and "With 4 pulses" in rw["warnings"][0], rw.get("warnings"))
 check("#182: the RPM warnings function stays quiet inside the range and fires above 20 000 rpm",

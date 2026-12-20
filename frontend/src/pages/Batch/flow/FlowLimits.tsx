@@ -38,7 +38,7 @@ export default function FlowLimits({ result, batch }: { result: FlowResult; batc
           const xu = xUnit(chart?.x_label ?? '')
           const pass = l.files.filter(f => f.pass === true).length
           const fail = l.files.filter(f => f.pass === false)
-          const none = l.files.filter(f => f.pass == null)
+          const none = l.files.filter(f => f.pass == null && f.reason !== 'scope')
           const uncovered = l.files.filter(f => (f.uncovered ?? 0) > 0)
           return (
             <div key={l.block.id} className="flex flex-col gap-1" data-testid="flow-limit">
@@ -53,7 +53,10 @@ export default function FlowLimits({ result, batch }: { result: FlowResult; batc
                 <InfoTip label={t('flow.lim.defTip')}>{limitDefinition(t, result, l)}</InfoTip>
               </div>
               {l.problem === 'ambiguousGolden' && <p className="text-amber-400" data-testid="flow-golden-ambiguous">{t('flow.lim.goldenMany', { names: (l.matches ?? []).join(', ') })}</p>}
-              {l.ref && l.block.params.limit_mode === 'golden' && <p className="text-muted">{t('flow.lim.golden', { file: nameOf(l.ref) })}</p>}
+              {l.scope && <p className="text-muted" data-testid="flow-limit-scope">{t('flow.lim.scope', { g: l.scope.join(', ') })}</p>}
+              {l.goldens ? <p className="text-muted">{t('flow.lim.goldens', { files: l.goldens.map(nameOf).join(', ') })}</p>
+                : l.ref && l.block.params.limit_mode === 'golden' && <p className="text-muted">{t('flow.lim.golden', { file: nameOf(l.ref) })}</p>}
+              {l.fewSigma != null && <p className="text-amber-400" data-testid="flow-limit-fewsigma">{t('flow.lim.fewSigma', { n: l.fewSigma })}</p>}
               {l.block.params.limit_mode === 'mean' && !l.problem && (
                 <p className="text-muted" data-testid="flow-limit-loo">{refText(t, l.block.params)}: {refNote(t, l)}</p>
               )}

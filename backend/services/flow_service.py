@@ -248,6 +248,11 @@ CLIP_LEVEL = 0.98           # |x| at or above this share of full scale, held for
 CLIP_MIN = 4                # flat samples at full scale before a file is warned (one isolated equal pair can be chance)
 
 
+class RecWarning(str):
+    """A warning about the recording itself, not one analysis (#227): clipping, the tachometer's RPM, the tachometer analysed. The
+    answer lists them again in `recording_warnings`, so the browser applies them to every analysis of the file."""
+
+
 def signal_check(entry: AudioEntry, channel: int, t0: Optional[float], t1: Optional[float]) -> Tuple[Dict[str, Any], List[str]]:
     """The analysed channel as recorded (before the chain, #221): RMS and peak in dBFS (0 dBFS = full-scale sine for the RMS) and
     the samples stuck at full scale. Clipping is a configuration warning (the part reads lower than it is); the level goes to the
@@ -264,10 +269,10 @@ def signal_check(entry: AudioEntry, channel: int, t0: Optional[float], t1: Optio
             "clipped": flat}
     warn = []
     if flat >= CLIP_MIN:
-        warn.append(msg(f"Saturação: {flat} amostras presas no fundo de escala no canal analisado (pico {info['peak_dbfs']:.1f} dBFS). "
+        warn.append(RecWarning(msg(f"Saturação: {flat} amostras presas no fundo de escala no canal analisado (pico {info['peak_dbfs']:.1f} dBFS). "
                         "Os níveis desta peça saem mais baixos que os reais; grave de novo com menos ganho.",
                         f"Clipping: {flat} samples stuck at full scale in the analysed channel (peak {info['peak_dbfs']:.1f} dBFS). "
-                        "This part's levels read lower than they are; record it again with less gain."))
+                        "This part's levels read lower than they are; record it again with less gain.")))
     return info, warn
 
 
@@ -642,10 +647,10 @@ def rpm_warnings(rmin: Optional[float], rmax: Optional[float], lo: float, hi: fl
     k = int(np.ceil(rmax / hi)) if rmax > hi * 1.2 else 1
     hint_pt = f" Com {ppr * k} pulsos por rotação ela ficaria entre {rmin / k:.0f} e {rmax / k:.0f} rpm." if k >= 2 else ""
     hint_en = f" With {ppr * k} pulses per revolution it would be {rmin / k:.0f} to {rmax / k:.0f} rpm." if k >= 2 else ""
-    return [msg(f"RPM do tacômetro de {rmin:.0f} a {rmax:.0f} rpm, fora da faixa esperada do bloco ({lo:.0f} a {hi:.0f} rpm). "
+    return [RecWarning(msg(f"RPM do tacômetro de {rmin:.0f} a {rmax:.0f} rpm, fora da faixa esperada do bloco ({lo:.0f} a {hi:.0f} rpm). "
                 f"Confira os pulsos por rotação ({ppr}) e o canal do tacômetro.{hint_pt}",
                 f"Tachometer RPM from {rmin:.0f} to {rmax:.0f} rpm, outside the range the block expects ({lo:.0f} to {hi:.0f} rpm). "
-                f"Check the pulses per revolution ({ppr}) and the tachometer channel.{hint_en}")]
+                f"Check the pulses per revolution ({ppr}) and the tachometer channel.{hint_en}"))]
 
 
 def sound_rpm_warnings(info: Dict[str, Any], rmin: Optional[float], rmax: Optional[float]) -> List[str]:
@@ -782,10 +787,10 @@ def run(entry: AudioEntry, steps: List[Dict[str, Any]], analysis: Dict[str, Any]
         svc.check_metric_not_removed(str(p.get("key", "")))
     warnings: List[str] = []
     if need_tacho and tacho_channel is not None and tacho_channel == channel:
-        warnings.append(msg("O canal analisado é o do tacômetro: os níveis e as métricas são do sinal de pulsos, não do som. "
+        warnings.append(RecWarning(msg("O canal analisado é o do tacômetro: os níveis e as métricas são do sinal de pulsos, não do som. "
                             "Escolha outro canal para este arquivo no Pós-processamento.",
                             "The analysed channel is the tachometer channel: levels and metrics are those of the pulse train, "
-                            "not of the sound. Choose another channel for this file in Post-Processing."))
+                            "not of the sound. Choose another channel for this file in Post-Processing.")))
     with limits.heavy_slot(cancelled, job, "flow"):
         if steps:
             limits.check_budget("flow_steps", sec_dur, entry.sample_rate, audio_ram_mb())
@@ -830,7 +835,8 @@ def run(entry: AudioEntry, steps: List[Dict[str, Any]], analysis: Dict[str, Any]
             extra["value"] = v
         extra["metric"] = key
     weights = chain_weights(steps)
-    if weights and kind in ("spectrum", "orders", "octave"):
+    # a sound level meter after an A block weights twice: its unit says so, dB(A+A) (#229; the browser warns before the run)
+    if weights and (kind in ("spectrum", "orders", "octave") or (kind == "metric" and extra.get("metric") in _A_WEIGHTED)):
         for c in curves:
             c["unit"] = weighted_unit(c["unit"], weights)
         for s in scalars:
@@ -843,4 +849,5 @@ def run(entry: AudioEntry, steps: List[Dict[str, Any]], analysis: Dict[str, Any]
     return {"maps": maps,"audio_id": entry.audio_id, "name": entry.name, "analysis": kind, "fs": entry.sample_rate,
             "duration_s": round(len(x) / entry.sample_rate, 4), "calibrated": entry.calibration_pa is not None,
             "steps": done, "cached_chain": cached, "curves": curves, "scalars": scalars, "info": extra, "warnings": warnings, "notes": notes, "signal": sig,
+            "recording_warnings": [str(w) for w in warnings if isinstance(w, RecWarning)],
             "elapsed_s": round(time.monotonic() - started, 3)}
