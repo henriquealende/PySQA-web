@@ -84,7 +84,7 @@ export default function SystemAnalysisDoc() {
 
       <Section id="dados" title="Carregando as medições">
         <UL>
-          <li><strong>UFF</strong> (<em>Universal File Format</em>, dataset 58): o formato da maioria dos sistemas de aquisição de vibração. O PySQA lê registros no tempo (tipo 1) e FRFs (tipo 4), com a biblioteca pyuff <Cite ids={['pyuff']} />.</li>
+          <li><strong>UFF</strong> (<em>Universal File Format</em>, dataset 58): o formato da maioria dos sistemas de aquisição de vibração. O PySQA lê registros no tempo (tipo 1) e FRFs (tipo 4), com a biblioteca pyuff <Cite ids={['pyuff']} />, em ASCII ou binário (58b). Espectros, PSD e coerência do mesmo arquivo ficam de fora, e o aviso diz quais. A leitura é testada com arquivos reais de teste do pyuff (entre eles um B&amp;K LAN-XI de 4 canais a 65 536 Hz).</li>
           <li><strong>WAV:</strong> cada canal do arquivo vira um registro. Um WAV estéreo com a força em um canal e a resposta no outro serve.</li>
           <li><strong>CSV:</strong> uma tabela com uma coluna de tempo seguida dos canais (a taxa vem do tempo). Sem coluna de tempo, digite a taxa em <K>Taxa de amostragem do CSV (Hz)</K>.</li>
         </UL>

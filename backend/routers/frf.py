@@ -73,8 +73,10 @@ async def load_files(session_id: str, files: List[UploadFile] = File(...), file_
         fid = usable_audio_id(file_ids[k] if k < len(file_ids) else None) or f"f{k}"
         try:
             limits.check_upload_size(name, len(raw))
-            got = await anyio.to_thread.run_sync(frf.read_any, fid, name, raw, fs)
+            notes: List[str] = []
+            got = await anyio.to_thread.run_sync(frf.read_any, fid, name, raw, fs, notes)
             channels.extend(got)
+            errors.extend({"file": name, "error": n} for n in notes)
         except (frf.FrfError, limits.ResourceLimitError) as exc:
             errors.append({"file": name, "error": str(exc)})
     if channels:

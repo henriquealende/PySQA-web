@@ -84,7 +84,7 @@ export default function SystemAnalysisDocEn() {
 
       <Section id="dados" title="Loading the measurements">
         <UL>
-          <li><strong>UFF</strong> (<em>Universal File Format</em>, dataset 58): the format of most vibration acquisition systems. PySQA reads time records (type 1) and FRFs (type 4), using the pyuff library <Cite ids={['pyuff']} />.</li>
+          <li><strong>UFF</strong> (<em>Universal File Format</em>, dataset 58): the format of most vibration acquisition systems. PySQA reads time records (type 1) and FRFs (type 4), using the pyuff library <Cite ids={['pyuff']} />, in ASCII or binary (58b). Spectra, PSDs and coherence in the same file are left out, and the notice says which. Reading is tested with pyuff's real test files (among them a 4-channel B&amp;K LAN-XI record at 65 536 Hz).</li>
           <li><strong>WAV:</strong> each channel in the file becomes a record. A stereo WAV with the force on one channel and the response on the other works.</li>
           <li><strong>CSV:</strong> a table with a time column followed by the channels (the sample rate comes from the time). Without a time column, enter the rate in <K>CSV sample rate (Hz)</K>.</li>
         </UL>
