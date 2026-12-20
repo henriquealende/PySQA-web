@@ -11,6 +11,9 @@ import { isJuryKey } from './jury'
 import type { Column } from './useBatchTable'
 import { AUDIO_EXT_RE } from '../../utils/audioFormats'
 
+/** Three significant decimals for small values (sone, acum, asper), fewer for levels and speeds: 80.1 dB, 1200 rpm. */
+const cellNumber = (v: number): string => (Math.abs(v) >= 1000 ? v.toFixed(0) : Math.abs(v) >= 20 ? v.toFixed(1) : v.toFixed(3))
+
 export interface SortState { key: string; dir: 'asc' | 'desc' }
 
 /** The results: one row per file, one column per metric / annoyance model / own model, with limits, statistic choice, sorting and rank. */
@@ -55,7 +58,12 @@ export default function ResultsTable({ rows, columns, failedKeys, verdicts, sort
               )}>
                 <button onClick={() => onSort(c.key)} aria-label={sortLabel(c.key, c.label)} title={sortLabel(c.key, c.label)}
                   className="inline-flex items-center gap-1 hover:text-fg max-w-full">
-                  <span className="truncate">{c.label.split(' · ')[0]}</span>{sortIcon(c.key)}
+                  {c.key.startsWith('flow:') ? (
+                    <span className="flex flex-col items-end min-w-0 leading-tight">
+                      <span className="truncate max-w-[180px] font-normal">{c.label.slice(0, c.label.lastIndexOf(' · '))}</span>
+                      <span className="truncate max-w-[180px]">{c.label.slice(c.label.lastIndexOf(' · ') + 3)}</span>
+                    </span>
+                  ) : <span className="truncate">{c.label.split(' · ')[0]}</span>}{sortIcon(c.key)}
                 </button>
                 {isMetricColumn(c.key) && rows.some(r => r.raw?.[c.key]?.n5 != null) && (
                   <select aria-label={t('pp.batch.stat.label')} title={t('pp.batch.stat.title')} value={statOf(c.key)}
@@ -95,7 +103,7 @@ export default function ResultsTable({ rows, columns, failedKeys, verdicts, sort
                   )}>
                     {v === 'pass' && <span className="mr-1 text-teal" aria-label={t('pp.batch.pass')}>✓</span>}
                     {v === 'fail' && <span className="mr-1" aria-label={t('pp.batch.fail')}>✗</span>}
-                    {row[c.key] != null ? Number(row[c.key]).toFixed(3) : <span className="text-muted/70">—</span>}
+                    {row[c.key] != null ? cellNumber(Number(row[c.key])) : <span className="text-muted/70">—</span>}
                   </td>
                 )
               })}

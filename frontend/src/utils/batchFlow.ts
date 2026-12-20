@@ -149,6 +149,8 @@ export function flowWarnings(flow: BatchFlow): { key: string; jobId: string; var
   const out: { key: string; jobId: string; vars: Record<string, string | number> }[] = []
   for (const j of flowJobs(flow)) {
     const w = j.steps.find(s => s.type === 'weighting' && s.params.curve !== 'Z')
+    const win = j.steps.find(s => s.type === 'window' && s.params.kind !== 'tukey')
+    if (win) out.push({ key: 'flow.warn.window', jobId: j.id, vars: { window: String(win.params.kind) } })
     if (!w) continue
     const curve = String(w.params.curve)
     if (j.analysis.type === 'metric') out.push({ key: 'flow.warn.weightMetric', jobId: j.id, vars: { curve, metric: String(j.analysis.params.key) } })
@@ -204,7 +206,7 @@ export function jobSeconds(job: FlowJob, durationS: number, fs: number, metricSe
 
 export interface FlowCurve { key: string; label: string; x: (number | null)[]; y: (number | null)[]; x_label: string; y_label: string; unit: string; x_scale: 'linear' | 'log'; kind: 'line' | 'bands' | 'stem'; delta: 'diff' | 'none' }
 export interface FlowScalar { key: string; label: string; value: number | null; unit: string }
-export interface FlowAnswer { audio_id: string; name: string; analysis: string; duration_s: number; calibrated: boolean; steps: string[]; cached_chain?: boolean; curves: FlowCurve[]; scalars: FlowScalar[]; info?: Record<string, unknown>; elapsed_s?: number }
+export interface FlowAnswer { audio_id: string; name: string; analysis: string; duration_s: number; calibrated: boolean; steps: string[]; cached_chain?: boolean; curves: FlowCurve[]; scalars: FlowScalar[]; info?: Record<string, unknown>; elapsed_s?: number; warnings?: string[] }
 export type FlowCell = { ok: true; answer: FlowAnswer } | { ok: false; error: string }
 export interface FlowResult {
   jobs: { id: string; branchIndex: number; type: string; label: string; steps: string[] }[]
@@ -214,9 +216,23 @@ export interface FlowResult {
   flow: BatchFlow                                   // the flow as it ran (the editor may change afterwards)
 }
 
-/** One chart of the results: a curve key of one job, one series per file that has it. */
+/** One chart of the results: a curve key of one job, one series per file that has it. Each series keeps its own unit and
+ *  calibration (#180): `unit` is the units of the chart joined with " / ", `mixed` says the series are not on one scale. */
 export interface FlowChart { id: string; jobId: string; curveKey: string; title: string; x_label: string; y_label: string; unit: string; x_scale: 'linear' | 'log'; kind: FlowCurve['kind']; delta: FlowCurve['delta'];
-  series: { audio_id: string; name: string; x: (number | null)[]; y: (number | null)[] }[] }
+  mixed: boolean; series: FlowSeries[] }
+export interface FlowSeries { audio_id: string; name: string; x: (number | null)[]; y: (number | null)[]; unit: string; calibrated: boolean }
+
+/** Whether a file of the run was calibrated (any analysis that answered says so). */
+export function fileCalibrated(res: FlowResult, audioId: string): boolean {
+  return res.jobs.some(j => { const c = res.cells[j.id]?.[audioId]; return !!(c?.ok && c.answer.calibrated) })
+}
+
+/** The units of a list joined, each once: "dB(A)", or "dB SPL / dBFS" when the files differ. */
+export const joinUnits = (units: string[]): string => [...new Set(units.filter(Boolean))].join(' / ')
+
+/** Two series are on one scale when they have the same unit and the same calibration state (a sone of an uncalibrated
+ *  file is not a sone). */
+export const sameScale = (a: Pick<FlowSeries, 'unit' | 'calibrated'>, b: Pick<FlowSeries, 'unit' | 'calibrated'>) => a.unit === b.unit && a.calibrated === b.calibrated
 
 export function flowCharts(res: FlowResult): FlowChart[] {
   const out: FlowChart[] = []
@@ -233,10 +249,10 @@ export function flowCharts(res: FlowResult): FlowChart[] {
       const series = res.files.flatMap(f => {
         const c = res.cells[job.id]?.[f.audio_id]
         const curve = c?.ok ? c.answer.curves.find(x => x.key === k) : undefined
-        return curve ? [{ audio_id: f.audio_id, name: f.name, x: curve.x, y: curve.y }] : []
+        return curve && c?.ok ? [{ audio_id: f.audio_id, name: f.name, x: curve.x, y: curve.y, unit: curve.unit, calibrated: c.answer.calibrated }] : []
       })
-      out.push({ id: `${job.id}:${k}`, jobId: job.id, curveKey: k, title: cv.label, x_label: cv.x_label, y_label: cv.y_label, unit: cv.unit,
-        x_scale: cv.x_scale, kind: cv.kind, delta: cv.delta, series })
+      out.push({ id: `${job.id}:${k}`, jobId: job.id, curveKey: k, title: cv.label, x_label: cv.x_label, y_label: cv.y_label, unit: joinUnits(series.map(s => s.unit)),
+        x_scale: cv.x_scale, kind: cv.kind, delta: cv.delta, mixed: series.some(s => !sameScale(s, series[0])), series })
     }
   }
   return out
@@ -255,13 +271,14 @@ function interp(xs: (number | null)[], ys: (number | null)[], xq: number): numbe
   return y0 + (y1 - y0) * (xq - x0) / (x1 - x0)
 }
 
-/** Each series minus the reference series (the first one, or `refId`), on the reference's x axis. The reference becomes 0. */
+/** Each series minus the reference series (the first one, or `refId`), on the reference's x axis. The reference becomes 0.
+ *  A series on another scale than the reference (another unit, or calibrated against uncalibrated) gets no Δ: all null (#180). */
 export function deltaSeries(chart: FlowChart, refId?: string): FlowChart['series'] {
   const ref = chart.series.find(s => s.audio_id === refId) ?? chart.series[0]
   if (!ref) return []
   return chart.series.map(s => ({
     ...s, x: ref.x,
-    y: ref.x.map((xq, i) => {
+    y: !sameScale(s, ref) ? ref.x.map(() => null) : ref.x.map((xq, i) => {
       const r = ref.y[i]
       if (xq == null || r == null) return null
       const v = s === ref ? r : interp(s.x, s.y, xq)
@@ -278,7 +295,8 @@ export const isFlowColumn = (k: string) => k.startsWith(FLOW_COLUMN_PREFIX)
 
 export interface FlowColumn { key: string; jobId: string; scalarKey: string; label: string; unit: string }
 
-/** The single values of the run as Batch columns (job order, then the order the server lists them), with the values per file. */
+/** The single values of the run as Batch columns (job order, then the order the server lists them), with the values per file.
+ *  A column's unit lists every unit its files gave ("dB SPL / dBFS" with an uncalibrated file). */
 export function flowColumns(res: FlowResult, scalarLabel: (key: string, label: string) => string = (_k, l) => l): { columns: FlowColumn[]; values: Record<string, Record<string, number | null>> } {
   const columns: FlowColumn[] = []
   const values: Record<string, Record<string, number | null>> = {}
@@ -288,7 +306,9 @@ export function flowColumns(res: FlowResult, scalarLabel: (key: string, label: s
       if (!c?.ok) continue
       for (const s of c.answer.scalars) {
         const key = flowColumnKey(job.id, s.key)
-        if (!columns.some(x => x.key === key)) columns.push({ key, jobId: job.id, scalarKey: s.key, label: `${job.label} · ${scalarLabel(s.key, s.label)}`, unit: s.unit })
+        const col = columns.find(x => x.key === key)
+        if (!col) columns.push({ key, jobId: job.id, scalarKey: s.key, label: `${job.label} · ${scalarLabel(s.key, s.label)}`, unit: s.unit })
+        else if (s.unit) col.unit = joinUnits([...col.unit.split(' / '), s.unit])
         ;(values[f.audio_id] ??= {})[key] = s.value
       }
     }
@@ -469,6 +489,7 @@ export function parseFlowResult(input: unknown, known: Set<string>): FlowResult 
         curves: (Array.isArray(a.curves) ? a.curves.slice(0, 32) : []).map(cleanCurve).filter((x: FlowCurve | null): x is FlowCurve => !!x),
         scalars: (Array.isArray(a.scalars) ? a.scalars.slice(0, 64) : []).filter((x: any) => x && typeof x.key === 'string')
           .map((x: any) => ({ key: str(x.key, 80), label: str(x.label), value: numOrNull(x.value), unit: str(x.unit, 20) })),
+        warnings: Array.isArray(a.warnings) ? a.warnings.slice(0, 8).map((x: unknown) => str(x, 400)).filter(Boolean) : [],
       } }
     }
   }

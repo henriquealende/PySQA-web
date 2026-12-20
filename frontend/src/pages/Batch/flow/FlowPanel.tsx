@@ -41,6 +41,7 @@ export default function FlowPanel({ files, sectionOf }: { files: AudioFile[]; se
   const canvas = wide && layout === 'canvas'
   const setLayout = (l: 'canvas' | 'list') => { setLayoutState(l); try { localStorage.setItem('pysqa.batchFlowLayout', l) } catch { /* private mode */ } }
   const fileInput = useRef<HTMLInputElement>(null)
+  const resultsRef = useRef<HTMLDivElement>(null)
 
   const jobs = useMemo(() => flowJobs(flow), [flow])
   const errors = validateFlow(flow)
@@ -63,6 +64,7 @@ export default function FlowPanel({ files, sectionOf }: { files: AudioFile[]; se
     try {
       await runner.run(files, sectionOf)
       if (window.matchMedia?.('(max-width: 1023px)').matches) setTab('results')
+      else setTimeout(() => resultsRef.current?.scrollIntoView({ behavior: document.documentElement.dataset.motion === 'reduce' ? 'auto' : 'smooth', block: 'start' }), 150)
     } catch (e) { toast.error(messageOf(e)) }
   }
   const save = () => {
@@ -122,9 +124,9 @@ export default function FlowPanel({ files, sectionOf }: { files: AudioFile[]; se
       {files.length === 0 && <p className="text-[11px] text-amber-400">{t('flow.noFiles')}</p>}
       {errors.map(e => <p key={e.key} className="text-[11px] text-amber-400" data-testid="flow-error">{t(e.key, e.vars)}</p>)}
       {warnings.length > 0 && (
-        <Notice id="flow-weighting" signature={warnings.map(w => `${w.jobId}:${w.vars.curve}`).join()} tone="warn" testId="flow-warning">
+        <Notice id="flow-weighting" signature={warnings.map(w => `${w.key}:${w.jobId}:${w.vars.curve ?? w.vars.window}`).join()} tone="warn" testId="flow-warning">
           <ul className="flex flex-col gap-1">
-            {warnings.map(w => <li key={w.jobId}>{t(w.key, { ...w.vars, metric: w.vars.metric ? metricName(String(w.vars.metric)) : '' })}</li>)}
+            {warnings.map(w => <li key={`${w.key}:${w.jobId}`}>{t(w.key, { ...w.vars, metric: w.vars.metric ? metricName(String(w.vars.metric)) : '', window: w.vars.window ? t('flow.o.' + w.vars.window) : '' })}</li>)}
           </ul>
         </Notice>
       )}
@@ -156,7 +158,7 @@ export default function FlowPanel({ files, sectionOf }: { files: AudioFile[]; se
           </div>
         )}
         <div className="flex flex-col gap-4 min-w-0">
-          <div className={clsx(tab !== 'results' && 'hidden lg:block')}>{results}</div>
+          <div ref={resultsRef} className={clsx('scroll-mt-4', tab !== 'results' && 'hidden lg:block')}>{results}</div>
           <div className={clsx(tab !== 'progress' && 'hidden lg:block', !runner.busy && !result && 'lg:hidden')}>{progress}</div>
         </div>
       </div>

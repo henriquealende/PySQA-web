@@ -253,6 +253,11 @@ Stage 3 (#177): step `vk` (`_vold_kalman_step` on `order_service.vold_kalman_dat
 tachometer for it; `needsTacho` in the browser), `exportFlow.ts` (`flowSheets`, `sheetName`, `flowMeta`, CSV), `flowReportBlocks` /
 `buildFlowReport` in `api/report.ts` (also appended by `buildBatchReport` when a flow ran). Shared display helpers (`chartTitle`,
 `fileStyle`) live in `flow/labels.ts`, so the report does not load the lazy result view.
+**Units and calibration per file** (#180-#182, NVH review wave 1): `weighted_unit` puts the chain's weightings in the level unit
+(dB(A), dBFS(A)); every series keeps its `unit` and `calibrated` (`FlowSeries`), `chart.mixed` flags several scales and `deltaSeries`
+gives no Δ across scales (reference file selectable); metric scalars keep keys `global`/`n5`/`max` with the metric's symbol as label
+(`_STAT_SYMBOL`: LAF5, K5...; `Stationary N`); `rpm_warnings` (tachometer RPM outside the block's range or above 20 000 rpm) and the
+analysed-channel = tacho check come back as `warnings` of the answer. Branch names go into the job label (`jobLabel`).
 **No weighting before a metric**: `flowWarnings` (advice, the flow still runs) flags a weighting block before any metric (they model the ear or
 weight themselves) or before a weighted 1/3 octave; the example flow (`defaultFlow`) never does it.
 

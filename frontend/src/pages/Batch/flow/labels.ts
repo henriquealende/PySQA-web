@@ -22,7 +22,7 @@ export function blockSummary(t: T, b: FlowBlock): string {
     case 'trim': return `${t('flow.f.start_s')} ${p.start_s} s · ${t('flow.f.end_cut_s')} ${p.end_cut_s} s`
     case 'gain': return `${Number(p.db) > 0 ? '+' : ''}${p.db} dB`
     case 'weighting': return p.curve === 'Z' ? 'Z (—)' : `${p.curve} · IEC 61672-1`
-    case 'filter': return `${opt(t, p.kind)} · ${p.kind === 'bandpass' || p.kind === 'bandstop' ? `${p.f1}–${p.f2}` : p.f1} Hz · ${t('flow.f.order')} ${p.order}`
+    case 'filter': return `${opt(t, p.kind)} · ${p.kind === 'bandpass' || p.kind === 'bandstop' ? `${p.f1}–${p.f2}` : p.f1} Hz · ${t('flow.f.order')} ${p.order} · ${t('flow.zeroPhase')}`
     case 'window': return p.kind === 'tukey' ? `${opt(t, 'tukey')} · ${p.fade_ms} ms` : opt(t, p.kind)
     case 'orders': return `${t('flow.f.cuts')}: ${p.cuts} · ${opt(t, p.rpm_source)}`
     case 'vk': return `${opt(t, p.mode)} ${p.orders} · ${p.bandwidth} Hz`
@@ -59,8 +59,15 @@ export function serverText(t: T, text: string): string {
   return serverLabel(text, t) ?? text
 }
 
-/** The name of a single value (scalars of /api/flow/run). */
+/** A job's name in charts, columns, Excel and the report: the branch name the user gave, then the analysis (#181). */
+export const jobLabel = (branch: string | undefined, analysis: string) => (branch?.trim() ? `${branch.trim()} · ${analysis}` : analysis)
+
+/** The name of a single value (scalars of /api/flow/run). The statistics of a metric carry its own symbol from the server
+ *  (N5, LAF5, Kmax...; #181); results saved before that say "N5" and "Max". */
 export function scalarText(t: T, key: string, label: string): string {
+  if (key === 'n5' && label) return label
+  if (key === 'max') return label && label !== 'Max' ? label : t('flow.s.max')
+  if (key === 'global') return label === 'Stationary N' ? t('flow.s.stationaryN') : label && label !== 'Global' ? label : t('flow.s.global')
   const m = /^order_(.+)_(max|rpm)$/.exec(key)
   if (m) return t(m[2] === 'max' ? 'flow.s.orderMax' : 'flow.s.orderRpm', { o: m[1] })
   const k = 'flow.s.' + key

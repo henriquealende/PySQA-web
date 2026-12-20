@@ -80,6 +80,8 @@ export const MODULES: Module[] = [
         'Charts: bars, scatter with fit, Pearson/Spearman correlation matrix with p-values and 95 % interval; ranking'),
       l('XLSX com aba de correlação; plano do que cabe e tempo estimado antes de calcular',
         'XLSX with a correlation sheet; plan of what fits and estimated time before computing'),
+      l('Fluxo de processamento em blocos (canvas): filtrar, ponderar, janelar, Vold-Kalman, espectros, cortes de ordem × RPM e métricas em todos os arquivos, com curvas sobrepostas, Δ, Excel e relatório',
+        'Block processing flow (canvas): filter, weight, window, Vold-Kalman, spectra, order cuts × RPM and metrics on every file, with overlaid curves, Δ, Excel and report'),
     ],
   },
   {
@@ -229,8 +231,8 @@ export const PHASES: Phase[] = [
   {
     id: 'nvh', status: 'next', milestone: 8,
     title: l('Revisão NVH · Uso em engenharia de produto', 'NVH review · Use in product engineering'),
-    summary: l('Achados de um engenheiro de NVH que usou o site como no dia a dia (dez/2026): primeiro os erros, depois o que falta para o fim de linha e para medições de vibração.',
-      'Findings of an NVH engineer who used the site as in daily work (Dec 2026): the bugs first, then what end-of-line checks and vibration measurements need.'),
+    summary: l('Achados de engenheiros de NVH que usaram o site como no dia a dia (dez/2026), também no fluxo de processamento do Lote: primeiro os erros, depois o que falta para run-ups, fim de linha e medições de vibração.',
+      'Findings of NVH engineers who used the site as in daily work (Dec 2026), also on the Batch processing flow: the bugs first, then what run-ups, end-of-line checks and vibration measurements need.'),
     items: [
       it('nvh-levels', 'pp', 'Relatório: mesmo Lmin e LN nas duas tabelas', 'Report: the same Lmin and LN in both tables', 141),
       it('nvh-modes', 'sa', 'Picos de ruído não aparecem como modos', 'Noise peaks are not listed as modes', 142),
@@ -250,6 +252,12 @@ export const PHASES: Phase[] = [
       it('nvh-cmap', 'pp', 'Mapas de cor magma, inferno e plasma', 'Magma, inferno and plasma colour maps', 153),
       it('nvh-texts', 'pp', 'Títulos em português e menos casas decimais', 'Portuguese chart titles and fewer decimals', 154),
       it('nvh-gap', 'pp', 'Faixa branca nos mapas de RPM', 'White band in the RPM maps', 155),
+      it('nvh-flow-units', 'batch', 'Fluxo do Lote: unidade e calibração certas em cada arquivo', 'Batch flow: the right unit and calibration for each file', 180),
+      it('nvh-flow-long', 'batch', 'Fluxo do Lote: calcular no primeiro trecho que cabe', 'Batch flow: compute on the first stretch that fits', 183),
+      it('nvh-flow-rpm', 'batch', 'Fluxo do Lote: métrica × RPM', 'Batch flow: metric × RPM', 186),
+      it('nvh-flow-map', 'batch', 'Fluxo do Lote: mapa de ordens e Campbell por arquivo', 'Batch flow: order map and Campbell per file', 187),
+      it('nvh-flow-stats', 'batch', 'Fluxo do Lote: média, desvio e envoltória do lote', 'Batch flow: mean, deviation and envelope of the batch', 188),
+      it('nvh-flow-target', 'batch', 'Fluxo do Lote: curva-alvo com aprovado e reprovado', 'Batch flow: target curve with pass and fail', 189),
     ],
   },
   {

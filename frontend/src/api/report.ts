@@ -19,7 +19,7 @@ import { useStore } from '../store/useStore'
 import { BATCH_METRICS } from '../pages/Batch/config'
 import type { MetricKey } from '../types'
 import { useBatchFlow } from '../store/useBatchFlow'
-import { flowCharts, flowColumns, type FlowResult } from '../utils/batchFlow'
+import { fileCalibrated, flowCharts, flowColumns, type FlowResult } from '../utils/batchFlow'
 import { chartTitle, fileStyle, scalarText, serverText } from '../pages/Batch/flow/labels'
 import { flowMeta } from '../pages/Batch/flow/exportFlow'
 import { metricChannel } from '../utils/channelState'
@@ -274,12 +274,14 @@ export async function flowReportBlocks(res: FlowResult, charts: boolean): Promis
   const blocks: ReportBlock[] = [{ kind: 'heading', text: t('flow.tab.flow') },
     { kind: 'kv', title: t('flow.x.chain'), rows: res.jobs.map((j) => [j.label, j.steps.join(' → ') || '—'] as [string, string]) }]
   const cols = flowColumns(res, (k, l) => scalarText(tr, k, l))
+  const anyCal = res.files.some((f) => fileCalibrated(res, f.audio_id))
+  const uncal = (id: string) => anyCal && !fileCalibrated(res, id)
   if (cols.columns.length) {
     // one table per group of columns, so a wide set of values still fits the page
     for (let i = 0; i < cols.columns.length; i += MAX_TABLE_COLS - 1) {
       const part = cols.columns.slice(i, i + MAX_TABLE_COLS - 1)
       blocks.push({ kind: 'table', title: i === 0 ? t('flow.values') : undefined, head: [t('flow.x.file'), ...part.map((c) => `${c.label}${c.unit ? ` (${c.unit})` : ''}`)],
-        rows: res.files.slice(0, MAX_TABLE_ROWS).map((f, fi) => [`${fileStyle(fi).letter} · ${f.name}`, ...part.map((c) => cols.values[f.audio_id]?.[c.key] ?? null)]),
+        rows: res.files.slice(0, MAX_TABLE_ROWS).map((f, fi) => [`${fileStyle(fi).letter} · ${f.name}${uncal(f.audio_id) ? ` (${t('flow.uncalShort')})` : ''}`, ...part.map((c) => cols.values[f.audio_id]?.[c.key] ?? null)]),
         numeric: [false, ...part.map(() => true)] })
     }
   }
@@ -290,7 +292,8 @@ export async function flowReportBlocks(res: FlowResult, charts: boolean): Promis
       const index = Object.fromEntries(res.files.map((f, i) => [f.audio_id, i]))
       const data = ch.series.map((s) => {
         const st = fileStyle(index[s.audio_id])
-        return { x: s.x, y: s.y, name: `${st.letter} · ${s.name}`, type: 'scatter', mode: ch.kind === 'stem' ? 'markers' : 'lines',
+        const mark = ch.series.some((o) => o.calibrated) && !s.calibrated ? ` (${t('flow.uncalShort')})` : ''
+        return { x: s.x, y: s.y, name: `${st.letter} · ${s.name}${mark}`, type: 'scatter', mode: ch.kind === 'stem' ? 'markers' : 'lines',
           line: { color: st.color, dash: st.dash, width: 1.5, shape: ch.kind === 'bands' ? 'hvh' : 'linear' }, marker: { color: st.color, size: 5 }, connectgaps: ch.kind === 'line' }
       })
       const title = chartTitle(tr, res, ch)

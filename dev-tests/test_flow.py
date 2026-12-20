@@ -56,6 +56,10 @@ def run(aid, steps, analysis, **kw):
                        headers={"Accept-Language": "en"})
 
 
+def sc_unit(res, key):
+    return next(s["unit"] for s in res["scalars"] if s["key"] == key)
+
+
 def at(curve, x):
     xs = np.array(curve["x"], float)
     return curve["y"][int(np.argmin(np.abs(xs - x)))]
@@ -162,6 +166,33 @@ check("Vold-Kalman without a tachometer channel: 400", run(a_run, [vk], {"type":
 # ── Refusals
 check("orders without a tachometer channel: 400 naming the Channels block",
       run(a_run, [], {"type": "orders", "params": {"cuts": "2"}}).status_code == 400)
+
+# ── NVH review, wave 1 (#180, #181, #182): units follow the chain, metric statistics keep their symbol, RPM sanity
+wA = [{"type": "weighting", "params": {"curve": "A"}}]
+su = run(a_tones, wA, {"type": "spectrum", "params": {"df": 4}}).json()
+s0 = run(a_tones, [], {"type": "spectrum", "params": {"df": 4}}).json()
+check("#180: spectrum after an A block is in dBFS(A) (uncalibrated file), without it in dBFS",
+      su["curves"][0]["unit"] == "dBFS(A)" and sc_unit(su, "peak_db") == "dBFS(A)" and s0["curves"][0]["unit"] == "dBFS", (su["curves"][0]["unit"], s0["curves"][0]["unit"]))
+oz = run(a_tones, wA, {"type": "octave", "params": {"weighting": "Z"}}).json()
+oa = run(a_tones, [], {"type": "octave", "params": {"weighting": "A"}}).json()
+check("#180: 1/3 octave: chain A + bands Z = dBFS(A), bands A alone = dBFS(A)", oz["curves"][0]["unit"] == "dBFS(A)" and oa["curves"][0]["unit"] == "dBFS(A)",
+      (oz["curves"][0]["unit"], oa["curves"][0]["unit"]))
+ow = run(a_run, wA, {"type": "orders", "params": {"cuts": "1,2", "max_order": 10}}, channel=0, tacho_channel=1).json()
+check("#180: order cuts after an A block are in dBFS(A), RPM stays rpm",
+      ow["curves"][0]["unit"] == "dBFS(A)" and sc_unit(ow, "rpm_max") == "rpm" and ow["warnings"] == [], (ow["curves"][0]["unit"], ow.get("warnings")))
+check("#180: weighted_unit on calibrated and already weighted units",
+      flow_service.weighted_unit("dB SPL", ["A"]) == "dB(A)" and flow_service.weighted_unit("dB(A)", ["C"]) == "dB(C+A)"
+      and flow_service.weighted_unit("sone", ["A"]) == "sone" and flow_service.weighted_unit("dB SPL", []) == "dB SPL")
+lv = run(a_tones, [], {"type": "metric", "params": {"key": "level_laf"}}).json()
+check("#181: LAF statistics are LAeq, LAF5 and LAFmax (keys unchanged)",
+      [(s["key"], s["label"]) for s in lv["scalars"]] == [("global", "LAeq"), ("n5", "LAF5"), ("max", "LAFmax")], lv["scalars"])
+rw = run(a_run, [], {"type": "orders", "params": {"cuts": "1", "max_order": 10, "rpm_min": 100, "rpm_max": 1000}}, channel=0, tacho_channel=1).json()
+check("#182: tachometer RPM above the block's range is reported (and suggests a ppr)", len(rw["warnings"]) == 1 and "ppr" not in rw["warnings"][0]
+      and "pulses per revolution" in rw["warnings"][0] and "With 4 pulses" in rw["warnings"][0], rw.get("warnings"))
+check("#182: the RPM warnings function stays quiet inside the range and fires above 20 000 rpm",
+      flow_service.rpm_warnings(600, 3600, 500, 6000, 1) == [] and len(flow_service.rpm_warnings(48000, 360000, 500, 400000, 1)) == 1)
+ct = run(a_run, [], {"type": "orders", "params": {"cuts": "1", "max_order": 10}}, channel=1, tacho_channel=1).json()
+check("#182: analysing the tachometer channel itself is reported", any("tachometer channel" in w for w in ct.get("warnings", [])), ct.get("warnings"))
 e = run(a_tones, [{"type": "filter", "params": {"kind": "bandpass", "f1": 2000, "f2": 1000}}], {"type": "spectrum"})
 check("band-pass with f2 < f1: 400 with a sentence", e.status_code == 400 and "upper" in e.json().get("detail", ""), e.text[:200])
 check("unknown block: 400", run(a_tones, [{"type": "nope"}], {"type": "spectrum"}).status_code == 400)

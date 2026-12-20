@@ -82,7 +82,7 @@ export default function FlowEditor({ files, calibrated, channels }: { files: Aud
             <select value={flow.tacho ?? ''} onChange={e => setFlow({ ...flow, tacho: e.target.value === '' ? null : Number(e.target.value) })}
               className="bg-panel border border-border rounded px-1 py-0.5 text-fg text-[11px] min-w-0" data-testid="flow-tacho" title={t('flow.tachoTip')}>
               <option value="">{t('flow.tachoNone')}</option>
-              {Array.from({ length: Math.max(channels, 2) }, (_, i) => <option key={i} value={i}>{channels === 2 ? ['L', 'R'][i] : i + 1}</option>)}
+              {Array.from({ length: Math.max(channels, 2) }, (_, i) => <option key={i} value={i}>{channels === 2 ? `${i + 1} (${['L', 'R'][i]})` : i + 1}</option>)}
             </select>
           </label>
         </div>
