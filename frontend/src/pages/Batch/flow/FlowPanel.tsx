@@ -12,6 +12,7 @@ import { defaultFlow, flowJobs, jobSeconds, parseFlow, serializeFlow, validateFl
 import InfoTip from '../../../components/ui/InfoTip'
 import type { AudioFile, Section } from '../../../types'
 import FlowEditor from './FlowEditor'
+import FlowCanvas from './FlowCanvas'
 import FlowProgress from './FlowProgress'
 import { useFlowRun } from './useFlowRun'
 import { blockName } from './labels'
@@ -27,6 +28,8 @@ export default function FlowPanel({ files, sectionOf }: { files: AudioFile[]; se
   const runner = useFlowRun()
   const limits = useLimits()
   const [tab, setTab] = useState<'editor' | 'results' | 'progress'>('editor')
+  const [layout, setLayoutState] = useState<'canvas' | 'list'>(() => (localStorage.getItem('pysqa.batchFlowLayout') === 'list' ? 'list' : 'canvas'))
+  const setLayout = (l: 'canvas' | 'list') => { setLayoutState(l); try { localStorage.setItem('pysqa.batchFlowLayout', l) } catch { /* private mode */ } }
   const fileInput = useRef<HTMLInputElement>(null)
 
   const jobs = useMemo(() => flowJobs(flow), [flow])
@@ -115,8 +118,25 @@ export default function FlowPanel({ files, sectionOf }: { files: AudioFile[]; se
         ))}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(300px,360px)_1fr] items-start">
-        <div className={clsx(tab !== 'editor' && 'hidden lg:block')}>
+      <div className="hidden lg:flex items-center gap-2 text-[11px] text-muted">
+        <span>{t('flow.layoutTip')}:</span>
+        <div className="flex rounded-lg border border-border bg-dark p-0.5" role="tablist" aria-label={t('flow.layoutTip')}>
+          {(['canvas', 'list'] as const).map(k => (
+            <button key={k} type="button" role="tab" aria-selected={layout === k} onClick={() => setLayout(k)} data-testid={`flow-layout-${k}`}
+              className={clsx('rounded-md px-3 py-1 text-xs font-semibold', layout === k ? 'bg-panel text-fg' : 'text-muted')}>
+              {t(k === 'canvas' ? 'flow.layoutCanvas' : 'flow.layoutList')}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {layout === 'canvas' && (
+        <div className="hidden lg:block">
+          <FlowCanvas files={files} calibrated={calibrated} channels={channels} />
+        </div>
+      )}
+      <div className={clsx('grid gap-4 items-start', layout === 'list' && 'lg:grid-cols-[minmax(300px,360px)_1fr]')}>
+        <div className={clsx(tab !== 'editor' && 'hidden', layout === 'canvas' ? 'lg:hidden' : 'lg:block')}>
           <FlowEditor files={files} calibrated={calibrated} channels={channels} />
         </div>
         <div className="flex flex-col gap-4 min-w-0">

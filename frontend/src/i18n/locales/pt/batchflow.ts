@@ -162,5 +162,13 @@ export default {
   'flow.s.orderMax': 'Máx. ordem {o}', 'flow.s.orderRpm': 'RPM do máx. ordem {o}', 'flow.s.rpm_min': 'RPM mín.', 'flow.s.rpm_max': 'RPM máx.',
   'flow.s.global': 'Global', 'flow.s.n5': 'N5', 'flow.s.max': 'Máximo',
 
+  'flow.palTip': 'Arraste para um lugar no canvas, ou clique para pôr depois do bloco selecionado',
+  'flow.tachoShort': 'Tacô.', 'flow.analysis': 'análise', 'flow.dropHere': 'Arraste uma análise para cá',
+  'flow.canvasHint': 'Arraste blocos da paleta para os espaços entre as caixas · arraste uma caixa para movê-la · Delete remove a selecionada',
+  'flow.left': 'Mover para a esquerda', 'flow.right': 'Mover para a direita',
+  'flow.branchesTip': 'Cada ramo recebe o sinal do tronco e termina numa análise. Os blocos de processamento de um ramo só valem para as análises abaixo deles nesse ramo.',
+  'flow.inspectorHint': 'Clique numa caixa para ajustar seus parâmetros aqui.',
+  'flow.layoutCanvas': 'Canvas', 'flow.layoutList': 'Lista', 'flow.layoutTip': 'Canvas com caixas ligadas, ou a lista vertical do celular',
+
   'busy.flow': 'Executando o fluxo do lote',
 } as Record<string, string>

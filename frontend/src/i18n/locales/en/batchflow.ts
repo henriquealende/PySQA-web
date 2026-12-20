@@ -162,5 +162,13 @@ export default {
   'flow.s.orderMax': 'Max order {o}', 'flow.s.orderRpm': 'RPM at max order {o}', 'flow.s.rpm_min': 'RPM min', 'flow.s.rpm_max': 'RPM max',
   'flow.s.global': 'Global', 'flow.s.n5': 'N5', 'flow.s.max': 'Maximum',
 
+  'flow.palTip': 'Drag to a place on the canvas, or click to add it after the selected block',
+  'flow.tachoShort': 'Tacho', 'flow.analysis': 'analysis', 'flow.dropHere': 'Drag an analysis here',
+  'flow.canvasHint': 'Drag blocks from the palette into the gaps between boxes · drag a box to move it · Delete removes the selected one',
+  'flow.left': 'Move left', 'flow.right': 'Move right',
+  'flow.branchesTip': 'Each branch takes the trunk signal and ends in an analysis. A branch\'s processing blocks apply only to the analyses below them in that branch.',
+  'flow.inspectorHint': 'Click a box to set its parameters here.',
+  'flow.layoutCanvas': 'Canvas', 'flow.layoutList': 'List', 'flow.layoutTip': 'Canvas of linked boxes, or the vertical list of the phone',
+
   'busy.flow': 'Running the batch flow',
 } as Record<string, string>

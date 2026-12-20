@@ -23,10 +23,8 @@ function Sheet({ title, onClose, children, testId }: { title: string; onClose: (
   )
 }
 
-/** Settings of one block: its fields, the chain that reaches it, move up/down and remove. */
-export function BlockDialog({ flow, block, onChange, onMove, onRemove, onClose }: {
-  flow: BatchFlow; block: FlowBlock; onChange: (p: FlowParams) => void; onMove: (dir: -1 | 1) => void; onRemove: () => void; onClose: () => void
-}) {
+/** The fields of one block (shared by the sheet of the list editor and the inspector of the canvas). */
+export function BlockFields({ flow, block, onChange }: { flow: BatchFlow; block: FlowBlock; onChange: (p: FlowParams) => void }) {
   const t = useT()
   const def = blockDef(block.type)!
   const chain = chainTo(flow, block.id)
@@ -38,7 +36,7 @@ export function BlockDialog({ flow, block, onChange, onMove, onRemove, onClose }
     return true
   })
   return (
-    <Sheet title={blockName(t, block)} onClose={onClose} testId="flow-block-dialog">
+    <>
       <p className="text-xs text-muted mb-3">{t('flow.desc.' + block.type)}</p>
       <div className="flex flex-col gap-3">
         {shown.map(f => {
@@ -72,6 +70,18 @@ export function BlockDialog({ flow, block, onChange, onMove, onRemove, onClose }
           <span className="font-semibold">{t('flow.chainSoFar')}:</span> {t('flow.source')} → {chain.map(b => blockName(t, b)).join(' → ')}
         </div>
       )}
+    </>
+  )
+}
+
+/** Settings of one block: its fields, the chain that reaches it, move up/down and remove. */
+export function BlockDialog({ flow, block, onChange, onMove, onRemove, onClose }: {
+  flow: BatchFlow; block: FlowBlock; onChange: (p: FlowParams) => void; onMove: (dir: -1 | 1) => void; onRemove: () => void; onClose: () => void
+}) {
+  const t = useT()
+  return (
+    <Sheet title={blockName(t, block)} onClose={onClose} testId="flow-block-dialog">
+      <BlockFields flow={flow} block={block} onChange={onChange} />
       <div className="grid grid-cols-3 gap-2 mt-4">
         <button type="button" className="btn btn-secondary" onClick={() => onMove(-1)}><ArrowUp size={13} /> {t('flow.up')}</button>
         <button type="button" className="btn btn-secondary" onClick={() => onMove(1)}><ArrowDown size={13} /> {t('flow.down')}</button>
