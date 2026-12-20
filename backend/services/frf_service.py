@@ -255,8 +255,13 @@ def read_uff(file_id: str, filename: str, raw: bytes) -> List[Channel]:
             if np.max(np.abs(np.diff(x) - step)) > 1e-3 * step:
                 grid = np.arange(x[0], x[-1], step)
                 y = np.interp(grid, x, y.real)
+            fs_uff = 1.0 / step
+            # The UFF header keeps the time step with 6 significant digits (E13.5), so 1/1024 s reads as 1024.0005 Hz and 65536 Hz as
+            # 65535.7 Hz: a rate within that precision of a whole number is that number (#170)
+            if abs(fs_uff - round(fs_uff)) <= 5e-6 * fs_uff:
+                fs_uff = float(round(fs_uff))
             out.append(Channel(f"{file_id}_{len(out)}", name, _clean_name(filename), "time",
-                               np.ascontiguousarray(np.asarray(y, dtype=float)), fs=1.0 / step, unit=unit, node=node))
+                               np.ascontiguousarray(np.asarray(y, dtype=float)), fs=fs_uff, unit=unit, node=node))
     if not out:
         raise FrfError(msg(f"{filename}: este arquivo UFF não tem registros no tempo (dataset 58, tipo 1) nem FRFs (tipo 4).",
                            f"{filename}: no time records (dataset 58, type 1) or FRFs (type 4) were found in this UFF file."))

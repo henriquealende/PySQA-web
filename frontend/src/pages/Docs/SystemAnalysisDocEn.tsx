@@ -95,7 +95,9 @@ export default function SystemAnalysisDocEn() {
         </P>
         <Callout kind="info" title="No measurement? Use the examples">
           <K>Try with example measurements</K>, on the empty page, opens three simulated tests of a three-mass bar (shaker, shaker with a noisy load cell and
-          impact hammer), whose exact modes are listed in <Link to="/docs/exemplos#medicoes" className="text-teal underline">Examples</Link>. The path
+          impact hammer), whose exact modes are listed in <Link to="/docs/exemplos#medicoes" className="text-teal underline">Examples</Link>. There each test
+          can also be downloaded as UFF (dataset 58, with the node and unit of each channel), and a fourth example, <em>Exported FRFs (UFF)</em>, holds the FRFs of
+          the shaker test already computed, as measurement software exports them; it opens straight in the Modal (MDOF) view. The path
           {' '}<Link to="/docs/trilhas#trilha-frf" className="text-teal underline">First FRF and modes</Link> walks through the page step by step with them.
         </Callout>
         <Callout kind="info" title="Records and the server">
