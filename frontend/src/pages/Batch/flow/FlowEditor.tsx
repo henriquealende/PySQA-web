@@ -38,10 +38,10 @@ function BlockCard({ block, onOpen, status }: { block: FlowBlock; onOpen: () => 
 function Link({ onAdd }: { onAdd: () => void }) {
   const t = useT()
   return (
-    <div className="relative flex justify-center h-7">
+    <div className="relative flex justify-center h-11 sm:h-7">
       <span className="absolute left-1/2 top-0 bottom-0 w-px bg-border" aria-hidden="true" />
       <button type="button" onClick={onAdd} title={t('flow.insert')} aria-label={t('flow.insert')} data-testid="flow-insert"
-        className="relative self-center w-6 h-6 rounded-full border border-dashed border-field bg-dark text-muted hover:text-teal hover:border-teal grid place-items-center">
+        className="relative self-center w-9 h-9 sm:w-6 sm:h-6 rounded-full border border-dashed border-field bg-dark text-muted hover:text-teal hover:border-teal grid place-items-center">
         <Plus size={13} />
       </button>
     </div>

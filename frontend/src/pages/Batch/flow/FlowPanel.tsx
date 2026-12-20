@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { FolderOpen, Loader2, Play, RotateCcw, Save, Square } from 'lucide-react'
 import clsx from 'clsx'
 import { useT } from '../../../i18n'
@@ -29,6 +29,15 @@ export default function FlowPanel({ files, sectionOf }: { files: AudioFile[]; se
   const limits = useLimits()
   const [tab, setTab] = useState<'editor' | 'results' | 'progress'>('editor')
   const [layout, setLayoutState] = useState<'canvas' | 'list'>(() => (localStorage.getItem('pysqa.batchFlowLayout') === 'list' ? 'list' : 'canvas'))
+  // The canvas needs a wide screen (Tailwind lg): below it only the list is in the page, so no control appears twice
+  const [wide, setWide] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches)
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)')
+    const on = () => setWide(mq.matches)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [])
+  const canvas = wide && layout === 'canvas'
   const setLayout = (l: 'canvas' | 'list') => { setLayoutState(l); try { localStorage.setItem('pysqa.batchFlowLayout', l) } catch { /* private mode */ } }
   const fileInput = useRef<HTMLInputElement>(null)
 
@@ -130,15 +139,13 @@ export default function FlowPanel({ files, sectionOf }: { files: AudioFile[]; se
         </div>
       </div>
 
-      {layout === 'canvas' && (
-        <div className="hidden lg:block">
-          <FlowCanvas files={files} calibrated={calibrated} channels={channels} />
-        </div>
-      )}
-      <div className={clsx('grid gap-4 items-start', layout === 'list' && 'lg:grid-cols-[minmax(300px,360px)_1fr]')}>
-        <div className={clsx(tab !== 'editor' && 'hidden', layout === 'canvas' ? 'lg:hidden' : 'lg:block')}>
-          <FlowEditor files={files} calibrated={calibrated} channels={channels} />
-        </div>
+      {canvas && <FlowCanvas files={files} calibrated={calibrated} channels={channels} />}
+      <div className={clsx('grid gap-4 items-start', !canvas && 'lg:grid-cols-[minmax(300px,360px)_1fr]')}>
+        {!canvas && (
+          <div className={clsx(tab !== 'editor' && 'hidden lg:block')}>
+            <FlowEditor files={files} calibrated={calibrated} channels={channels} />
+          </div>
+        )}
         <div className="flex flex-col gap-4 min-w-0">
           <div className={clsx(tab !== 'results' && 'hidden lg:block')}>{results}</div>
           <div className={clsx(tab !== 'progress' && 'hidden lg:block', !runner.busy && !result && 'lg:hidden')}>{progress}</div>
