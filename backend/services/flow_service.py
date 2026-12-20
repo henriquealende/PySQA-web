@@ -29,6 +29,9 @@ from utils.series_stats import pick_statistic
 
 MAX_STEPS = 12
 MAX_CURVE_POINTS = 2000
+# Statistics, limits and exports read a curve at the resolution asked for (#204): up to FULL_CURVE_POINTS points the
+# whole curve comes with the answer; above, buckets are averaged (energy mean for levels), never their maxima.
+FULL_CURVE_POINTS = 16384
 
 STEP_TYPES = ("weighting", "filter", "window", "trim", "gain", "vk")
 ANALYSIS_TYPES = ("spectrum", "octave", "orders", "metric", "envelope")
@@ -58,6 +61,19 @@ def _num(p: Dict[str, Any], key: str, default: float, lo: float, hi: float, what
     return v
 
 
+def _opt_num(p: Dict[str, Any], key: str, lo: float, hi: float, what: Tuple[str, str]) -> Optional[float]:
+    """An optional number: empty or 0 means "automatic" (None); anything else is checked like _num (#208)."""
+    v = p.get(key)
+    if v is None or (isinstance(v, str) and not v.strip()):
+        return None
+    try:
+        if float(v) == 0:
+            return None
+    except (TypeError, ValueError):
+        pass
+    return _num(p, key, 0.0, lo, hi, what)
+
+
 def check_steps(steps: List[Dict[str, Any]]) -> None:
     if len(steps) > MAX_STEPS:
         raise FlowError(msg(f"No máximo {MAX_STEPS} blocos de processamento por cadeia. Remova alguns.",
@@ -82,8 +98,10 @@ def _fade(n: int, sr: int, fade_ms: float) -> np.ndarray:
     return w
 
 
-def apply_step(x: np.ndarray, sr: int, step: Dict[str, Any], tacho: Optional[np.ndarray]) -> Tuple[np.ndarray, Optional[np.ndarray], str]:
-    """One block on the analysed channel x (float64). Returns (x, tacho, short description). Trimming cuts the tachometer too."""
+def apply_step(x: np.ndarray, sr: int, step: Dict[str, Any], tacho: Optional[np.ndarray],
+               notes: Optional[List[str]] = None) -> Tuple[np.ndarray, Optional[np.ndarray], str]:
+    """One block on the analysed channel x (float64). Returns (x, tacho, short description). Trimming cuts the tachometer too.
+    Configuration warnings of a block (a tachometer RPM out of range, #198) are appended to notes."""
     from processing.filtering import apply_filter, apply_weighting
     kind = step.get("type")
     p = step.get("params") or {}
@@ -139,7 +157,7 @@ def apply_step(x: np.ndarray, sr: int, step: Dict[str, Any], tacho: Optional[np.
         g = _num(p, "db", 0.0, -60.0, 60.0, ("Ganho", "Gain"))
         return x * 10 ** (g / 20), tacho, f"{g:+g} dB"
     if kind == "vk":
-        y, d = _vold_kalman_step(x, sr, p, tacho)
+        y, d = _vold_kalman_step(x, sr, p, tacho, notes)
         return y, tacho, d
     raise FlowError(msg(f"Bloco desconhecido: {kind!r}.", f"Unknown block: {kind!r}."))
 
@@ -184,7 +202,8 @@ def step_needs_tacho(step: Dict[str, Any]) -> bool:
     return step.get("type") == "vk" and (step.get("params") or {}).get("rpm_source", "tacho") == "tacho"
 
 
-def _vold_kalman_step(x: np.ndarray, sr: int, p: Dict[str, Any], tacho: Optional[np.ndarray]) -> Tuple[np.ndarray, str]:
+def _vold_kalman_step(x: np.ndarray, sr: int, p: Dict[str, Any], tacho: Optional[np.ndarray],
+                      notes: Optional[List[str]] = None) -> Tuple[np.ndarray, str]:
     """Keep only the named orders of x, or take them out (#177): the extraction of Post-Processing (joint, Vold-Kalman 2nd
     generation) on the processed channel, with the RPM from the tachometer carried with it or from the sound."""
     from services.order_service import OrderError, vold_kalman_data
@@ -207,6 +226,16 @@ def _vold_kalman_step(x: np.ndarray, sr: int, p: Dict[str, Any], tacho: Optional
     except OrderError as exc:
         raise FlowError(str(exc)) from None
     y = np.asarray(new if new.ndim == 1 else new[:, 0], dtype=np.float64)
+    if src == "tacho" and notes is not None:
+        # The same check as the order map (#182, #198): a wrong pulses-per-revolution keeps the wrong orders
+        from processing import order_analysis as oa
+        try:
+            r = np.asarray(oa.rpm_from_tacho(tacho, sr, q["ppr"])["rpm"], float)
+        except ValueError:
+            r = np.array([])
+        if r.size:
+            for w in rpm_warnings(float(np.min(r)), float(np.max(r)), q["rpm_min"], q["rpm_max"], q["ppr"]):
+                notes.append("Vold-Kalman: " + w)
     orders = tag.strip("[]").split("_")[-1]
     return y, (f"VK −{orders}" if mode == "remove" else f"VK {orders}")
 
@@ -223,7 +252,7 @@ def _transient(entry: AudioEntry, x: np.ndarray, tacho: Optional[np.ndarray]) ->
 # ── Small cache of processed signals (#177): the same file, section and chain is not processed again ─────────
 
 _CACHE_MB = 96.0
-_cache: "OrderedDict[str, Tuple[np.ndarray, Optional[np.ndarray], List[str]]]" = OrderedDict()
+_cache: "OrderedDict[str, Tuple[np.ndarray, Optional[np.ndarray], List[str], List[str]]]" = OrderedDict()
 _cache_lock = threading.Lock()
 
 
@@ -241,9 +270,9 @@ def _cache_get(key: str):
 
 
 def _cache_put(key: str, value) -> None:
-    x, tacho, _ = value
+    x, tacho = value[0], value[1]
     with _cache_lock:
-        _cache[key] = (x.astype(np.float32), None if tacho is None else tacho.astype(np.float32), value[2])
+        _cache[key] = (x.astype(np.float32), None if tacho is None else tacho.astype(np.float32), value[2], value[3])
         while _cache and sum(v[0].nbytes + (v[1].nbytes if v[1] is not None else 0) for v in _cache.values()) / 1048576 > _CACHE_MB:
             _cache.popitem(last=False)
 
@@ -254,24 +283,31 @@ def clear_cache() -> None:
 
 
 def process(entry: AudioEntry, steps: List[Dict[str, Any]], channel: int = 0, tacho_channel: Optional[int] = None,
-            t0: Optional[float] = None, t1: Optional[float] = None) -> Tuple[np.ndarray, Optional[np.ndarray], List[str], bool]:
-    """The chain on one channel of the file (optionally a section): (x, tacho, descriptions, came from the cache)."""
+            t0: Optional[float] = None, t1: Optional[float] = None,
+            notes: Optional[List[str]] = None) -> Tuple[np.ndarray, Optional[np.ndarray], List[str], bool]:
+    """The chain on one channel of the file (optionally a section): (x, tacho, descriptions, came from the cache).
+    The blocks' configuration warnings go to notes (kept in the cache with the signal)."""
     check_steps(steps)
     ch = svc.check_channel(entry, channel)
     tch = svc.check_channel(entry, tacho_channel) if tacho_channel is not None else None
     key = _chain_key(entry, ch, tch, t0, t1, steps)
     hit = _cache_get(key)
     if hit is not None:
+        if notes is not None:
+            notes.extend(hit[3])
         return hit[0].astype(np.float64), (hit[1].astype(np.float64) if hit[1] is not None else None), list(hit[2]), True
     sec = svc._section(entry, t0, t1, as_float64=False)
     data = sec.entry.data
     x = np.asarray(data if data.ndim == 1 else data[:, ch], dtype=np.float64)
     tacho = None if tch is None else np.asarray(data[:, tch], dtype=np.float64)
     done: List[str] = []
+    found: List[str] = []
     for s in steps:
-        x, tacho, d = apply_step(x, entry.sample_rate, s, tacho)
+        x, tacho, d = apply_step(x, entry.sample_rate, s, tacho, found)
         done.append(d)
-    _cache_put(key, (x, tacho, done))
+    _cache_put(key, (x, tacho, done, found))
+    if notes is not None:
+        notes.extend(found)
     return x, tacho, done, False
 
 
@@ -299,14 +335,51 @@ def _reduce(x: np.ndarray, y: np.ndarray, n: int = MAX_CURVE_POINTS, log: bool =
     return _clean(np.array(xs)), _clean(np.array(ys))
 
 
+def _bucket_mean(x: np.ndarray, y: np.ndarray, n: int, log: bool, energy: bool) -> Tuple[np.ndarray, np.ndarray]:
+    """At most n points; each bucket is the mean of its values (energy mean for levels in dB) at the bucket's mean x."""
+    if log:
+        pos = x > 0
+        x, y = x[pos], y[pos]
+        edges = np.unique(np.searchsorted(x, np.geomspace(x[0], x[-1], n + 1)))
+    else:
+        edges = np.unique(np.linspace(0, len(x), n + 1).astype(int))
+    xs, ys = [], []
+    for a, b in zip(edges[:-1], edges[1:]):
+        if b <= a:
+            continue
+        seg = y[a:b]
+        ok = np.isfinite(seg)
+        xs.append(float(np.mean(x[a:b])))
+        if not ok.any():
+            ys.append(np.nan)
+        elif energy:
+            ys.append(float(10 * np.log10(np.mean(10 ** (seg[ok] / 10)))))
+        else:
+            ys.append(float(np.mean(seg[ok])))
+    return np.array(xs), np.array(ys)
+
+
 def _clean(v: np.ndarray) -> list:
     return [None if (f is None or not np.isfinite(f)) else round(float(f), 5) for f in np.asarray(v, dtype=float)]
 
 
 def _curve(key, label, x, y, x_label, y_label, unit, x_scale="linear", kind="line", log_reduce=False, delta="diff"):
-    xs, ys = _reduce(np.asarray(x, float), np.asarray(y, float), log=log_reduce)
-    return {"key": key, "label": label, "x": xs, "y": ys, "x_label": x_label, "y_label": y_label, "unit": unit,
-            "x_scale": x_scale, "kind": kind, "delta": delta}
+    """One curve. x/y are for drawing (at most MAX_CURVE_POINTS, each bucket's maximum). When that reduced the curve,
+    `full` carries it at the resolution asked for (or bucket means above FULL_CURVE_POINTS) for the statistics, the
+    limits and the exports (#204), and `n_points` says how many points the analysis gave."""
+    xa, ya = np.asarray(x, float), np.asarray(y, float)
+    xs, ys = _reduce(xa, ya, log=log_reduce)
+    c = {"key": key, "label": label, "x": xs, "y": ys, "x_label": x_label, "y_label": y_label, "unit": unit,
+         "x_scale": x_scale, "kind": kind, "delta": delta}
+    if len(xa) > MAX_CURVE_POINTS:
+        c["n_points"] = int(len(xa))
+        if len(xa) > FULL_CURVE_POINTS:
+            energy = str(unit).strip().lower().startswith("db")
+            fx, fy = _bucket_mean(xa, ya, FULL_CURVE_POINTS, log_reduce, energy)
+            c["full"] = {"x": _clean(fx), "y": _clean(fy), "averaged": "energy" if energy else "mean"}
+        else:
+            c["full"] = {"x": _clean(xa), "y": _clean(ya)}
+    return c
 
 
 def _scalar(key, label, value, unit):
@@ -323,7 +396,7 @@ def _energy_db(levels) -> Optional[float]:
 def _analyse_spectrum(e: AudioEntry, p: Dict[str, Any]):
     df = _num(p, "df", 2.0, 0.05, 1000.0, ("Espectro", "Spectrum"))
     window = str(p.get("window", "hann"))
-    out = svc.compute_spectrum(e, params={"df": df, "overlap": 50.0, "window": window, "scaling": "spectrum"}, channel=0)
+    out = svc.compute_spectrum(e, params={"df": df, "overlap": 50.0, "window": window, "scaling": "spectrum", "full_resolution": True}, channel=0)
     f = np.asarray(out["freqs"], float)
     m = np.asarray(out["magnitude_db"], float)
     k = int(np.nanargmax(m[1:])) + 1 if len(m) > 1 else 0
@@ -343,32 +416,59 @@ def _analyse_octave(e: AudioEntry, p: Dict[str, Any]):
             [_scalar("total_db", "Total level", total, unit)], {"weighting": w})
 
 
+ENV_MAX_HZ = 500.0
+
+
+def envelope_depth(x: np.ndarray, sr: int, f_max: float = ENV_MAX_HZ) -> Tuple[np.ndarray, np.ndarray, float]:
+    """Modulation depth spectrum of a signal (#203): the Hilbert envelope minus its mean, flat-top window, amplitude of each
+    line divided by the mean envelope, in %. An AM tone c·(1 + m·cos 2πf_m t)·cos 2πf_c t reads m·100 % at f_m, whatever
+    its level. Returns (f, depth %, lowest frequency searched): the lines next to DC (below max(1 Hz, 4 lines)) carry the
+    window's leakage of the mean and the record's slow drift, so they are left out."""
+    from scipy.signal import hilbert
+    from scipy.signal.windows import flattop
+    env = np.abs(hilbert(np.asarray(x, dtype=np.float64)))
+    mean = float(np.mean(env))
+    n = len(env)
+    w = flattop(n, sym=False)
+    spec = np.abs(np.fft.rfft((env - mean) * w)) * 2 / np.sum(w)
+    f = np.fft.rfftfreq(n, 1.0 / sr)
+    f_lo = max(1.0, 4 * sr / n)
+    keep = (f >= f_lo) & (f <= f_max)
+    depth = spec[keep] / mean * 100 if mean > 0 else np.zeros(int(keep.sum()))
+    return f[keep], depth, f_lo
+
+
 def _analyse_envelope(e: AudioEntry, p: Dict[str, Any]):
     lpf = _num(p, "lpf_hz", 50.0, 0.5, 2000.0, ("Envoltória", "Envelope"))
-    out = svc.compute_envelope(e, lpf_hz=lpf, channel=0)
-    f = np.asarray(out["f_env"], float)
-    s = np.asarray(out["env_spec_db"], float)
-    keep = (f > 0) & (f <= 500)
-    k = int(np.nanargmax(np.where(keep, s, -np.inf))) if keep.any() else 0
-    return ([_curve("envelope_spectrum", "Envelope spectrum", f[keep], s[keep], "Modulation frequency (Hz)", "Level", "dB", "log", log_reduce=True)],
-            [_scalar("mod_peak_hz", "Strongest modulation", f[k] if keep.any() else None, "Hz")], {"lpf_hz": lpf})
+    limits.check_budget("envelope", e.duration_s, e.sample_rate, audio_ram_mb())
+    x = np.asarray(e.data if e.data.ndim == 1 else e.data[:, 0], dtype=np.float64)
+    if len(x) < int(0.5 * e.sample_rate):
+        raise FlowError(msg("Espectro da envoltória: o trecho precisa de pelo menos 0,5 s.",
+                            "Envelope spectrum: the stretch needs at least 0.5 s."))
+    f, d, f_lo = envelope_depth(x, e.sample_rate)
+    ok = f.size > 0 and np.any(np.isfinite(d))
+    k = int(np.nanargmax(d)) if ok else 0
+    return ([_curve("envelope_spectrum", "Modulation depth", f, d, "Modulation frequency (Hz)", "Modulation depth", "%", "log", log_reduce=True)],
+            [_scalar("mod_peak_hz", "Strongest modulation", f[k] if ok else None, "Hz"),
+             _scalar("mod_depth", "Modulation depth", d[k] if ok else None, "%")],
+            {"lpf_hz": lpf, "f_min_hz": round(f_lo, 3)})
 
 
 def _analyse_orders(e: AudioEntry, p: Dict[str, Any], has_tacho: bool):
     from services.order_service import OrderError, compute_orders
     src = "tacho" if (p.get("rpm_source", "tacho") == "tacho") else "sound"
     if src == "tacho" and not has_tacho:
-        raise FlowError(msg("Mapa de ordens: escolha o canal do tacômetro no bloco Canais, ou tire a RPM do som.",
-                            "Order map: choose the tachometer channel in the Channels block, or take the RPM from the sound."))
+        raise FlowError(msg("Mapa de ordens: escolha o canal do tacômetro na fonte (cartão Arquivos do lote), ou tire a RPM do som.",
+                            "Order map: choose the tachometer channel in the source (Batch files card), or take the RPM from the sound."))
     q = {"channel": 0, "rpm_source": src, "tacho_channel": 1 if src == "tacho" else None,
          "ppr": int(_num(p, "ppr", 1, 1, 10000, ("Ordens", "Orders"))),
          "ref_order": _num(p, "ref_order", 1.0, 0.01, 200, ("Ordens", "Orders")),
          "rpm_min": _num(p, "rpm_min", 500, 1, 200000, ("Ordens", "Orders")),
          "rpm_max": _num(p, "rpm_max", 6000, 1, 200000, ("Ordens", "Orders")),
          "max_order": _num(p, "max_order", 20, 1, 200, ("Ordens", "Orders")),
-         "order_resolution": float(p.get("order_resolution", 0.125)),
+         "order_resolution": _num(p, "order_resolution", 0.125, 0.01, 2.0, ("Ordens", "Orders")),
          "nfft": 4096, "dyn_range": 80.0, "cuts": str(p.get("cuts", "1,2"))[:200],
-         "rpm_step": (float(p["rpm_step"]) if p.get("rpm_step") else None)}
+         "rpm_step": _opt_num(p, "rpm_step", 1.0, 100000.0, ("Ordens", "Orders"))}
     try:
         out = compute_orders(e, q)
     except OrderError as exc:
@@ -453,10 +553,9 @@ def _metric_by_rpm(res: Dict[str, Any], e: AudioEntry, tacho: Optional[np.ndarra
     ok = np.isfinite(rv) & np.isfinite(v)
     if not ok.any():
         raise FlowError(msg("Métrica × RPM: a curva de RPM não cobre a curva da métrica.", "Metric × RPM: the RPM curve does not cover the metric's curve."))
-    step_req = float(p.get("rpm_step") or 0)
-    centres, step = oa.rpm_bins(rv[ok], step_req if step_req > 0 else None)
+    centres, step = oa.rpm_bins(rv[ok], _opt_num(p, "rpm_step", 1.0, 100000.0, what))
     k = np.clip(np.round((rv[ok] - centres[0]) / step).astype(int), 0, centres.size - 1)
-    unit = res.get("unit") or ""
+    unit = metric_unit(res, key, e.calibration_pa is not None)
     db = unit.strip().lower().startswith("db")
     vals = 10 ** (v[ok] / 10) if db else v[ok]
     cnt = np.bincount(k, minlength=centres.size).astype(float)
@@ -511,17 +610,34 @@ _STAT_SYMBOL = {"loudness_zwk": "N", "loudness_ecma": "N", "sharpness_din": "S",
 _GLOBAL_LABEL = {"loudness_zwk": "Stationary N", "level_laf": "LAeq", "level_las": "LAeq"}
 
 
-def _metric_curves(res: Dict[str, Any], key: str) -> List[Dict[str, Any]]:
+# The sound level meters give "dB": in the flow their unit says the A weighting and the scale (#207).
+_A_WEIGHTED = ("level_laf", "level_las")
+
+
+def metric_unit(res: Dict[str, Any], key: str, calibrated: bool) -> str:
+    if key in _A_WEIGHTED:
+        return weighted_unit("dB SPL" if calibrated else "dBFS", ["A"])
+    return res.get("unit") or ""
+
+
+def _label_unit(label: str) -> str:
+    """The unit a server label carries at its end: "Specific Loudness (sone/Bark)" → "sone/Bark", "IPM [dB/Bark HMS]" → "dB/Bark HMS"."""
+    m = re.search(r"[(\[]([^()\[\]]+)[)\]]\s*$", label or "")
+    return m.group(1).strip() if m else ""
+
+
+def _metric_curves(res: Dict[str, Any], key: str, unit: str = "") -> List[Dict[str, Any]]:
     curves = []
     td = res.get("time_data")
-    unit = res.get("unit") or ""
+    unit = unit or res.get("unit") or ""
     if td and td.get("t"):
         curves.append(_curve("time", res.get("t_label") or key, td["t"], td["values"], "Time (s)", res.get("t_label") or key, unit))
     pt = res.get("plot_type")
     xa, ya = res.get("x_axis"), res.get("y_axis")
     if xa and ya and len(xa) == len(ya) and pt in ("line", "bar", "bar_or_line", "stem") and not isinstance(ya[0], list):
+        y_unit = unit if key in _A_WEIGHTED else (res.get("y_unit") or _label_unit(res.get("y_label") or ""))
         curves.append(_curve("specific", res.get("y_label") or key, xa, ya, res.get("x_label") or "", res.get("y_label") or "",
-                             "", res.get("x_scale") or "linear", kind="stem" if pt == "stem" else "line",
+                             y_unit, res.get("x_scale") or "linear", kind="stem" if pt == "stem" else "line",
                              delta="none" if pt == "stem" else "diff"))
     return curves
 
@@ -549,7 +665,7 @@ def run(entry: AudioEntry, steps: List[Dict[str, Any]], analysis: Dict[str, Any]
     with limits.heavy_slot(cancelled, job, "flow"):
         if steps:
             limits.check_budget("flow_steps", sec_dur, entry.sample_rate, audio_ram_mb())
-        x, tacho, done, cached = process(entry, steps, channel, tacho_channel if need_tacho else None, t0, t1)
+        x, tacho, done, cached = process(entry, steps, channel, tacho_channel if need_tacho else None, t0, t1, warnings)
         e = _transient(entry, x, tacho)
         extra: Dict[str, Any] = {}
         if kind == "spectrum":
@@ -567,8 +683,8 @@ def run(entry: AudioEntry, steps: List[Dict[str, Any]], analysis: Dict[str, Any]
         res = svc.compute_metric(e, key, field_type=field_type, precision=precision, cancelled=cancelled, job=job)
         if res.get("error"):
             raise FlowError(str(res["error"]))
-        curves = _metric_curves(res, key)
-        unit = res.get("unit") or ""
+        unit = metric_unit(res, key, entry.calibration_pa is not None)
+        curves = _metric_curves(res, key, unit)
         st = res.get("stats")
         scalars = [_scalar("global", _GLOBAL_LABEL.get(key, "Global"), res.get("global"), unit)]
         if st:

@@ -31,7 +31,7 @@ export interface BatchFlow {
 export type FlowGroup = 'condition' | 'dsp' | 'orders' | 'analysis' | 'metric' | 'batch'
 
 /** A field of a block's settings. `options`: a choice; otherwise a number (min/max) or free text. */
-export interface FlowField { key: string; kind: 'number' | 'select' | 'text' | 'metric' | 'bool' | 'mask' | 'curve'; min?: number; max?: number; step?: number; unit?: string; options?: string[] }
+export interface FlowField { key: string; kind: 'number' | 'select' | 'text' | 'metric' | 'bool' | 'mask' | 'curve' | 'value'; min?: number; max?: number; step?: number; unit?: string; options?: string[] }
 export interface FlowBlockDef { type: FlowBlockType; group: FlowGroup; analysis: boolean; batch?: boolean; defaults: FlowParams; fields: FlowField[]; icon: string }
 export const MAX_MASK_CHARS = 20000
 
@@ -84,11 +84,14 @@ export const FLOW_BLOCKS: FlowBlockDef[] = [
     fields: [{ key: 'mean', kind: 'select', options: ['auto', 'energy', 'arith'] }, { key: 'band', kind: 'select', options: ['std', 'minmax', 'both', 'none'] },
       { key: 'by_group', kind: 'bool' }, { key: 'hide_files', kind: 'bool' }] },
   { type: 'limit', group: 'batch', analysis: false, batch: true, icon: '⊤',
-    defaults: { on_curve: '', limit_mode: 'mask', mask: '', golden: '', ref_group: '', tol_up: 3, two_sided: false, tol_down: 3, x_min: 0, x_max: 0 },
-    fields: [{ key: 'on_curve', kind: 'curve' }, { key: 'limit_mode', kind: 'select', options: ['mask', 'mean', 'golden'] }, { key: 'mask', kind: 'mask' },
-      { key: 'golden', kind: 'text' }, { key: 'ref_group', kind: 'text' }, { key: 'tol_up', kind: 'number', min: 0, max: 200, step: 0.5 },
+    defaults: { on_curve: '', limit_mode: 'mask', mask: '', golden: '', ref_group: '', tol_up: 3, two_sided: false, tol_down: 3, x_min: 0, x_max: 0,
+      on_value: '', v_up: '', v_lo: '', need_cal: true, outside_fail: false, on_warning: 'open' },
+    fields: [{ key: 'limit_mode', kind: 'select', options: ['mask', 'mean', 'golden', 'value'] }, { key: 'on_curve', kind: 'curve' }, { key: 'on_value', kind: 'value' },
+      { key: 'mask', kind: 'mask' }, { key: 'golden', kind: 'text' }, { key: 'ref_group', kind: 'text' }, { key: 'tol_up', kind: 'number', min: 0, max: 200, step: 0.5 },
       { key: 'two_sided', kind: 'bool' }, { key: 'tol_down', kind: 'number', min: 0, max: 200, step: 0.5 },
-      { key: 'x_min', kind: 'number', min: 0, max: 1e6, step: 1 }, { key: 'x_max', kind: 'number', min: 0, max: 1e6, step: 1 }] },
+      { key: 'v_up', kind: 'text' }, { key: 'v_lo', kind: 'text' },
+      { key: 'x_min', kind: 'number', min: 0, max: 1e6, step: 1 }, { key: 'x_max', kind: 'number', min: 0, max: 1e6, step: 1 },
+      { key: 'need_cal', kind: 'bool' }, { key: 'outside_fail', kind: 'bool' }, { key: 'on_warning', kind: 'select', options: ['open', 'fail'] }] },
 ]
 
 export const blockDef = (type: string): FlowBlockDef | undefined => FLOW_BLOCKS.find(b => b.type === type)
@@ -205,8 +208,18 @@ export function validateFlow(flow: BatchFlow): { key: string; vars?: Record<stri
     if (!batchTarget(flow, b.id)) errs.push({ key: 'flow.err.batchNoAnalysis' })
     if (b.type === 'limit' && b.params.limit_mode === 'mask' && !parseMaskPoints(String(b.params.mask ?? '')).length) errs.push({ key: 'flow.err.noMask' })
     if (b.type === 'limit' && b.params.limit_mode === 'golden' && !String(b.params.golden ?? '').trim()) errs.push({ key: 'flow.err.noGolden' })
+    if (b.type === 'limit' && b.params.limit_mode === 'value' && (!String(b.params.on_value ?? '') || (parseBound(b.params.v_up) == null && parseBound(b.params.v_lo) == null)))
+      errs.push({ key: 'flow.err.noValue' })
   }
   return errs.filter((e, i) => errs.findIndex(x => x.key === e.key) === i)
+}
+
+/** A bound of a value limit typed as text: a number (decimal comma accepted) or null when empty. */
+export function parseBound(v: unknown): number | null {
+  const s = String(v ?? '').trim().replace(',', '.')
+  if (!s) return null
+  const n = Number(s)
+  return Number.isFinite(n) ? n : null
 }
 
 /** The analysis a batch block works on: the nearest analysis above it in its branch (null: none). */
@@ -269,9 +282,14 @@ export function jobSeconds(job: FlowJob, durationS: number, fs: number, metricSe
 
 // ── Results ──────────────────────────────────────────────────────────────────
 
-export interface FlowCurve { key: string; label: string; x: (number | null)[]; y: (number | null)[]; x_label: string; y_label: string; unit: string; x_scale: 'linear' | 'log'; kind: 'line' | 'bands' | 'stem'; delta: 'diff' | 'none' }
+/** `x`/`y` are for drawing (each bucket's maximum when the analysis gave more points); `full` is the curve at the resolution asked
+ *  for (or bucket means, `averaged`), which the statistics, limits and exports read (#204); `n_points` = the points the analysis gave. */
+export interface FlowCurve { key: string; label: string; x: (number | null)[]; y: (number | null)[]; x_label: string; y_label: string; unit: string; x_scale: 'linear' | 'log'; kind: 'line' | 'bands' | 'stem'; delta: 'diff' | 'none'
+  full?: { x: (number | null)[]; y: (number | null)[]; averaged?: string }; n_points?: number }
 export interface FlowScalar { key: string; label: string; value: number | null; unit: string }
-export interface FlowAnswer { audio_id: string; name: string; analysis: string; duration_s: number; calibrated: boolean; steps: string[]; cached_chain?: boolean; curves: FlowCurve[]; scalars: FlowScalar[]; info?: Record<string, unknown>; elapsed_s?: number; warnings?: string[]; maps?: FlowMap[] }
+export interface FlowAnswer { audio_id: string; name: string; analysis: string; duration_s: number; calibrated: boolean; steps: string[]; cached_chain?: boolean; curves: FlowCurve[]; scalars: FlowScalar[]; info?: Record<string, unknown>; elapsed_s?: number; warnings?: string[]; maps?: FlowMap[]
+  /** Set by the browser (#206): the cell was computed on this stretch (s) instead of the file's section ("first stretch that fits"). */
+  fitted?: [number, number] }
 /** A 2D map of one file (#187): z[y][x], x the RPM steps, y the orders or the frequencies; null where nothing was measured. */
 export interface FlowMap { key: string; label: string; x: number[]; y: number[]; z: (number | null)[][]; x_label: string; y_label: string; unit: string }
 export type FlowCell = { ok: true; answer: FlowAnswer } | { ok: false; error: string }
@@ -287,7 +305,18 @@ export interface FlowResult {
  *  calibration (#180): `unit` is the units of the chart joined with " / ", `mixed` says the series are not on one scale. */
 export interface FlowChart { id: string; jobId: string; curveKey: string; title: string; x_label: string; y_label: string; unit: string; x_scale: 'linear' | 'log'; kind: FlowCurve['kind']; delta: FlowCurve['delta'];
   mixed: boolean; series: FlowSeries[] }
-export interface FlowSeries { audio_id: string; name: string; x: (number | null)[]; y: (number | null)[]; unit: string; calibrated: boolean }
+export interface FlowSeries { audio_id: string; name: string; x: (number | null)[]; y: (number | null)[]; unit: string; calibrated: boolean
+  full?: { x: (number | null)[]; y: (number | null)[] } }
+
+/** The values the statistics, limits and exports read: the whole curve when the drawn one was reduced (#204). */
+export const seriesData = (s: Pick<FlowSeries, 'x' | 'y' | 'full'>): { x: (number | null)[]; y: (number | null)[] } => s.full ?? s
+
+/** The files whose answer for a job carries a configuration warning (#198: RPM out of range, the tachometer analysed...). */
+export function warnedFiles(res: FlowResult, jobId: string): Set<string> {
+  const out = new Set<string>()
+  for (const [id, c] of Object.entries(res.cells[jobId] ?? {})) if (c.ok && (c.answer.warnings?.length ?? 0) > 0) out.add(id)
+  return out
+}
 
 /** Whether a file of the run was calibrated (any analysis that answered says so). */
 export function fileCalibrated(res: FlowResult, audioId: string): boolean {
@@ -316,7 +345,8 @@ export function flowCharts(res: FlowResult): FlowChart[] {
       const series = res.files.flatMap(f => {
         const c = res.cells[job.id]?.[f.audio_id]
         const curve = c?.ok ? c.answer.curves.find(x => x.key === k) : undefined
-        return curve && c?.ok ? [{ audio_id: f.audio_id, name: f.name, x: curve.x, y: curve.y, unit: curve.unit, calibrated: c.answer.calibrated }] : []
+        return curve && c?.ok ? [{ audio_id: f.audio_id, name: f.name, x: curve.x, y: curve.y, unit: curve.unit, calibrated: c.answer.calibrated,
+          ...(curve.full ? { full: { x: curve.full.x, y: curve.full.y } } : {}) }] : []
       })
       out.push({ id: `${job.id}:${k}`, jobId: job.id, curveKey: k, title: cv.label, x_label: cv.x_label, y_label: cv.y_label, unit: joinUnits(series.map(s => s.unit)),
         x_scale: cv.x_scale, kind: cv.kind, delta: cv.delta, mixed: series.some(s => !sameScale(s, series[0])), series })
@@ -425,7 +455,7 @@ export function parseFlow(input: unknown): BatchFlow {
         if ((FLOW_METRICS as readonly string[]).includes(String(v))) params[f.key] = String(v)
       } else if (f.kind === 'bool') params[f.key] = !!v
       else if (f.kind === 'mask') params[f.key] = String(v).slice(0, MAX_MASK_CHARS)
-      else params[f.key] = String(v).slice(0, f.kind === 'curve' ? 80 : 200)
+      else params[f.key] = String(v).slice(0, f.kind === 'curve' || f.kind === 'value' ? 80 : 200)
     }
     return { id, type: def.type, params }
   }
@@ -521,14 +551,18 @@ export function chainTo(flow: BatchFlow, id: string): FlowBlock[] {
 const MAX_KEEP_POINTS = 4000
 const str = (v: unknown, n = 200): string => (typeof v === 'string' ? v.slice(0, n) : '')
 const numOrNull = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
-const numArr = (v: unknown): (number | null)[] => (Array.isArray(v) ? v.slice(0, MAX_KEEP_POINTS).map(numOrNull) : [])
+const numArr = (v: unknown, cap = MAX_KEEP_POINTS): (number | null)[] => (Array.isArray(v) ? v.slice(0, cap).map(numOrNull) : [])
+const MAX_FULL_POINTS = 16384             // backend flow_service.FULL_CURVE_POINTS
 
 function cleanCurve(c: any): FlowCurve | null {
   if (!c || typeof c !== 'object' || typeof c.key !== 'string') return null
   const x = numArr(c.x), y = numArr(c.y)
   if (!x.length || x.length !== y.length) return null
+  const fx = c.full && typeof c.full === 'object' ? numArr(c.full.x, MAX_FULL_POINTS) : [], fy = c.full && typeof c.full === 'object' ? numArr(c.full.y, MAX_FULL_POINTS) : []
   return { key: str(c.key, 80), label: str(c.label), x, y, x_label: str(c.x_label), y_label: str(c.y_label), unit: str(c.unit, 20),
-    x_scale: c.x_scale === 'log' ? 'log' : 'linear', kind: c.kind === 'bands' || c.kind === 'stem' ? c.kind : 'line', delta: c.delta === 'none' ? 'none' : 'diff' }
+    x_scale: c.x_scale === 'log' ? 'log' : 'linear', kind: c.kind === 'bands' || c.kind === 'stem' ? c.kind : 'line', delta: c.delta === 'none' ? 'none' : 'diff',
+    ...(fx.length && fx.length === fy.length ? { full: { x: fx, y: fy, ...(c.full.averaged ? { averaged: str(c.full.averaged, 10) } : {}) } } : {}),
+    ...(Number.isFinite(c.n_points) ? { n_points: Number(c.n_points) } : {}) }
 }
 
 function cleanMap(m: any): FlowMap | null {
@@ -592,6 +626,7 @@ export function parseFlowResult(input: unknown, known: Set<string>): FlowResult 
           .map((x: any) => ({ key: str(x.key, 80), label: str(x.label), value: numOrNull(x.value), unit: str(x.unit, 20) })),
         warnings: Array.isArray(a.warnings) ? a.warnings.slice(0, 8).map((x: unknown) => str(x, 400)).filter(Boolean) : [],
         maps: (Array.isArray(a.maps) ? a.maps.slice(0, 4) : []).map(cleanMap).filter((m: FlowMap | null): m is FlowMap => !!m),
+        ...(Array.isArray(a.fitted) && a.fitted.length === 2 && a.fitted.every((v: unknown) => Number.isFinite(v)) ? { fitted: [Number(a.fitted[0]), Number(a.fitted[1])] as [number, number] } : {}),
       } }
     }
   }

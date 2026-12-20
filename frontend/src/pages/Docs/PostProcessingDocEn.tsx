@@ -1007,7 +1007,8 @@ export default function PostProcessingDocEn() {
             The <K>Processing flow</K> tab of the Batch page applies the same <strong>chain of blocks</strong> to every ticked file and compares the results
             as <strong>curves</strong>, not only as numbers. The processing blocks are <K>Trim</K>, <K>Gain</K>, <K>Weighting</K> (exact IEC 61672-1 A or C),
             <K> Filter</K> (zero-phase Butterworth: high-pass, low-pass, band-pass, band-stop) and <K>Window</K> (Tukey with ramps, Hann, Hamming, Blackman); the
-            analyses are <K>Spectrum (Welch)</K>, <K>1/3-octave spectrum</K>, <K>Envelope spectrum</K>, <K>Order map</K> (order cuts × RPM) and any
+            analyses are <K>Spectrum (Welch)</K>, <K>1/3-octave spectrum</K>, <K>Envelope spectrum</K> (modulation depth in %: an AM with m = 0.9
+            reads 90 % whatever its level; the lines below 1 Hz, next to DC, are left out), <K>Order map</K> (order cuts × RPM) and any
             <K> Metric</K> of Post-Processing (global value, time curve and specific curve, for example N&apos;(z) against Bark).
           </P>
           <P>
@@ -1050,8 +1051,16 @@ export default function PostProcessingDocEn() {
             band (of the dB values) and the min/max envelope; with groups, one mean per group. <K>Limit / target</K> gives pass or fail per file
             against a mask (lines <code>x; upper; lower</code>, pasted or read from a CSV; with semicolons a decimal comma is accepted), against the mean
             of the batch or of a group ± a tolerance, or against a golden unit ± a tolerance; the margin is the smallest distance to the limit inside
-            the chosen x range (negative: exceeded) and the worst point says where. Pass, margin and worst point become columns of the Batch table,
-            the Excel file and the report. <K>Groups by name</K> (e.g. <code>base, var</code>) put each file in the first group whose text is in its
+            the chosen x range (negative: the limit was exceeded) and the worst point says where; the golden unit is found by the exact file name,
+            and a limit can also be on a single value of the analysis (LAeq ≤ x, N5 ≤ y, order 2 maximum ≤ z). Against the mean, each file is
+            compared with the mean of the <em>others</em>, so a bad part does not pull its own limit. Pass, margin and worst point become columns of the
+            Batch table, the Excel file and the report, and a <K>Verdict</K> column joins every limit: failed if a limit failed, passed only when every
+            limit checked the file and passed, otherwise <em>not evaluated</em>, with the reason. The verdict never passes by mistake: a file whose
+            analysis gave a configuration warning (tachometer RPM out of range, analysed channel = tachometer) is not evaluated (or failed, if the limit
+            says so), an absolute limit (mask or value in dB) on an uncalibrated file is not evaluated, and the points of a curve outside the mask's x
+            range are counted and reported (or fail, if the limit says so). The statistics, limits and exports use the curve at the resolution asked
+            for: the chart shows the maximum of each bucket above 2000 points, so no peak disappears, and says so. Values computed on a shorter
+            stretch than the file (first stretch that fits) carry a *. <K>Groups by name</K> (e.g. <code>base, var</code>) put each file in the first group whose text is in its
             name; the Group column of the values corrects it by hand. These blocks and the groups are computed in the browser from the curves that
             already arrived: changing them needs no new run. Files on another unit or calibration are left out of the statistics and are not checked
             against a reference on another scale.

@@ -22,7 +22,8 @@ import { useStore } from '../../../store/useStore'
 import { toast } from '../../../store/useToast'
 import { useBusyWhile } from '../../../store/useBusy'
 import { metricChannel } from '../../../utils/channelState'
-import { chartTitle, fileStyle, limitName, passText, scalarText, serverText, setName, tableColumns } from './labels'
+import { chartTitle, fileStyle, fittedText, limitName, passText, scalarText, serverText, setName, tableColumns, verdictWhy } from './labels'
+import { provenanceLines } from '../../../api/provenance'
 
 export { fileStyle }
 
@@ -111,9 +112,11 @@ export default function FlowResults({ result, stale }: { result: FlowResult; sta
   }
 
   const failed = result.jobs.reduce((n, j) => n + result.files.filter(f => result.cells[j.id]?.[f.audio_id]?.ok === false).length, 0)
-  const download = () => {
+  const reduced = chart ? Math.max(0, ...result.files.map(f => { const c = result.cells[chart.jobId]?.[f.audio_id]; return c?.ok ? (c.answer.curves.find(x => x.key === chart.curveKey)?.n_points ?? 0) : 0 })) : 0
+  const download = async () => {
     if (!chart) return
-    const blob = new Blob([flowChartCsv(chart, result, chartTitle(t, result, chart))], { type: 'text/csv' })
+    const head = await provenanceLines([], { app: t('sa.page.meta.app'), date: t('sa.page.meta.date'), libs: t('sa.page.meta.libs') })
+    const blob = new Blob([flowChartCsv(chart, result, chartTitle(t, result, chart), { t, labelOf: s => serverText(t, s), head })], { type: 'text/csv' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
     a.download = `pysqa-fluxo-${chart.curveKey}.csv`
@@ -200,6 +203,11 @@ export default function FlowResults({ result, stale }: { result: FlowResult; sta
               {t('flow.st.excluded', { files: [...new Set(sets.flatMap(s => s.excluded))].map(id => fileStyle(index[id]).letter).join(', ') })}
             </p>
           )}
+          {reduced > 0 && (
+            <p className="px-3 pb-1 text-[11px] text-muted flex items-center gap-1" data-testid="flow-reduced">
+              {t('flow.reducedNote', { n: reduced })}<InfoTip label={t('flow.reducedNote', { n: reduced })}>{t('flow.reducedTip')}</InfoTip>
+            </p>
+          )}
           {(chart.mixed || offScale.length > 0) && (
             <p className="px-3 pb-1 text-[11px] text-amber-400" data-testid="flow-mixed-scale">
               {offScale.length ? t('flow.deltaOffScale', { files: offScale.join(', ') }) : t('flow.mixedScale', { units: chart.unit })}
@@ -211,6 +219,7 @@ export default function FlowResults({ result, stale }: { result: FlowResult; sta
         </Card>
       )}
       <FlowLimits result={result} batch={batch} />
+      {result.files.some(f => fittedText(result, f.audio_id)) && <p className="text-[11px] text-muted"><span className="text-amber-400">*</span> {t('flow.fittedNote')}</p>}
       <FlowMaps result={result} />
       {(cols.columns.length > 0 || batch.groupNames.length > 0 || !!edFlow.groups) && (
         <Card title={t('flow.values')}>
@@ -238,8 +247,16 @@ export default function FlowResults({ result, stale }: { result: FlowResult; sta
                     </td>
                     {cols.columns.map(c => {
                       const v = cols.values[f.audio_id]?.[c.key]
-                      if (c.pass) return <td key={c.key} className={clsx('text-right px-2 whitespace-nowrap font-semibold', v == null ? 'text-muted' : v ? 'text-teal' : 'text-red-400')}>{passText(t, v)}</td>
-                      return <td key={c.key} className="text-right tabular-nums px-2 text-fg">{v == null ? '—' : Math.abs(v) >= 100 ? v.toFixed(1) : v.toFixed(2)}</td>
+                      if (c.pass) {
+                        const why = c.key === 'flow:verdict:pass' ? verdictWhy(t, result, batch, f.audio_id) : ''
+                        return <td key={c.key} title={why || undefined} data-testid={c.key === 'flow:verdict:pass' ? 'flow-verdict' : undefined}
+                          className={clsx('text-right px-2 whitespace-nowrap font-semibold', v == null ? 'text-muted' : v ? 'text-teal' : 'text-red-400')}>{passText(t, v)}</td>
+                      }
+                      // a value computed on a shorter stretch than the file's section (#206)
+                      const cell = result.cells[c.jobId]?.[f.audio_id]
+                      const fit = cell?.ok ? cell.answer.fitted : undefined
+                      return <td key={c.key} className="text-right tabular-nums px-2 text-fg">{v == null ? '—' : Math.abs(v) >= 100 ? v.toFixed(1) : v.toFixed(2)}
+                        {fit && <sup className="text-amber-400 ml-0.5" title={t('flow.fittedTip', { a: fit[0], b: fit[1] })} data-testid="flow-fitted">*</sup>}</td>
                     })}
                   </tr>
                 ))}

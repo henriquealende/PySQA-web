@@ -254,7 +254,9 @@ const L1 = fbB.limits[0]
 const lf = id => L1.files.find(f => f.audio_id === id)
 check('#189: mask: margin = smallest distance to the limit, with where', lf('b1').pass === true && lf('b1').margin === 5 && lf('b1').x_worst === 100, lf('b1'))
 check('#189: mask: a file over the limit fails, by how much and where', lf('v2').pass === false && lf('v2').margin === -5 && lf('v2').x_worst === 4000 && lf('v1').pass === false && lf('v1').margin === -0.5)
-check('#189: mask: the lower line counts too', lf('u').pass === false && lf('u').x_worst === 1000)
+check('#198: an absolute mask on an uncalibrated file: not evaluated, never passed', lf('u').pass === null && lf('u').reason === 'uncal', lf('u'))
+const noCal = B.evalLimit(F.newBlock('limit', { limit_mode: 'mask', mask: limB.params.mask, need_cal: false }), F.flowCharts(resB)[0], octB.id, gB, filesB)
+check('#189: mask: the lower line counts too (calibration not required)', noCal.files.find(f => f.audio_id === 'u').pass === false && noCal.files.find(f => f.audio_id === 'u').x_worst === 1000)
 const chB = F.flowCharts(resB)[0]
 const rng = B.evalLimit(F.newBlock('limit', { limit_mode: 'mask', mask: limB.params.mask, x_min: 2000 }), chB, octB.id, gB, filesB)
 check('#189: only points inside the x range are checked', rng.files.find(f => f.audio_id === 'v1').pass === true && rng.files.find(f => f.audio_id === 'v1').n === 1)
@@ -267,9 +269,10 @@ check('#189: golden ± tolerance on both sides', gold.ref === 'b2' && gold.files
 check('#189: no golden file, no group: said, nothing checked',
   B.evalLimit(F.newBlock('limit', { limit_mode: 'golden', golden: 'zzz' }), chB, octB.id, gB, filesB).problem === 'noGolden'
   && B.evalLimit(F.newBlock('limit', { limit_mode: 'mean', ref_group: 'nope' }), chB, octB.id, gB, filesB).problem === 'noRef')
-const lc = B.limitColumns(resB, fbB, () => 'Oct · Limit', { pass: 'Pass', margin: 'Margin', worst: 'Worst' })
-check('#189: limit columns: pass 1/0, margin in dB, worst point in Hz', lc.columns.length === 3 && lc.values.b1[`flow:${limB.id}:pass`] === 1 && lc.values.v2[`flow:${limB.id}:pass`] === 0
-  && lc.columns[1].unit === 'dB' && lc.columns[2].unit === 'Hz')
+const lc = B.limitColumns(resB, fbB, () => 'Oct · Limit', { pass: 'Pass', margin: 'Margin', worst: 'Worst', verdict: 'Verdict' })
+check('#189/#200: limit columns: the verdict first, then pass 1/0, margin in dB, worst point in Hz', lc.columns.length === 4 && lc.columns[0].key === B.VERDICT_COLUMN
+  && lc.values.b1[`flow:${limB.id}:pass`] === 1 && lc.values.v2[`flow:${limB.id}:pass`] === 0 && lc.values.u[B.VERDICT_COLUMN] === null
+  && lc.columns[2].unit === 'dB' && lc.columns[3].unit === 'Hz')
 check('#189: the curves an order map gives', B.curveOptions(F.newBlock('orders', { cuts: '2, 4.5' })).join() === 'overall,order_2,order_4.5' && B.curveOptions(F.newBlock('metric', { x_rpm: true })).includes('rpm'))
 const XB = loadTs('pages/Batch/flow/exportFlow.ts')
 const tB = (k, v) => (v ? `${k}:${JSON.stringify(v)}` : k)
@@ -277,4 +280,81 @@ const shB = XB.flowSheets(resB, tB, c => c.title, (k, l) => l, s => s, fbB)
 check('#188/#189: Excel: the values sheet has the group and the verdict; a statistics sheet per chart',
   shB[0].columns['flow.group'][3] === 'outlier' && Object.values(shB[0].columns).some(col => String(col[0]).includes('flow.lim.ok'))
   && shB.some(s => s.sheet_name.includes('flow.st.sheet') && Object.keys(s.columns).some(k => k.includes(' σ'))))
+
+// ── Wave 5 (#198-#208): a verdict to trust
+const chB5 = F.flowCharts(resB)[0]
+// #198: a configuration warning never gives "passed"
+const resW = { ...resB, cells: { [octB.id]: { ...resB.cells[octB.id], b1: { ok: true, answer: { ...resB.cells[octB.id].b1.answer, warnings: ['RPM out of range'] } } } } }
+check('#198: the files of a job with a configuration warning', [...F.warnedFiles(resW, octB.id)].join() === 'b1')
+const fbW = B.flowBatch(resW, flowB, { v2: 'outlier' })
+check('#198: a file with a configuration warning is not evaluated, not passed', fbW.limits[0].files.find(f => f.audio_id === 'b1').pass === null
+  && fbW.limits[0].files.find(f => f.audio_id === 'b1').reason === 'warn' && fbW.verdicts.b1.pass === null)
+const failW = B.evalLimit(F.newBlock('limit', { limit_mode: 'mask', mask: limB.params.mask, on_warning: 'fail' }), chB5, octB.id, gB, filesB, F.warnedFiles(resW, octB.id))
+check('#198: or failed, when the limit says so', failW.files.find(f => f.audio_id === 'b1').pass === false && failW.files.find(f => f.audio_id === 'b1').reason === 'warn')
+const narrow = B.evalLimit(F.newBlock('limit', { limit_mode: 'mask', mask: '100; 80\n1000; 80' }), chB5, octB.id, gB, filesB)
+check('#198: points outside the mask\'s x range are counted, not checked', narrow.files.find(f => f.audio_id === 'b1').uncovered === 1 && narrow.files.find(f => f.audio_id === 'b1').pass === true)
+const narrowF = B.evalLimit(F.newBlock('limit', { limit_mode: 'mask', mask: '100; 80\n1000; 80', outside_fail: true }), chB5, octB.id, gB, filesB)
+check('#198: "outside the mask = fail"', narrowF.files.find(f => f.audio_id === 'b1').pass === false && narrowF.files.find(f => f.audio_id === 'b1').reason === 'outside')
+// #199: the mean without the file itself; the golden by its exact name
+const filesO = [{ audio_id: 'o1', name: 'p1' }, { audio_id: 'o2', name: 'p2' }, { audio_id: 'o3', name: 'p3' }]
+const ansO = (id, v) => ({ ok: true, answer: { ...ansB(id, [v, v, v]).answer } })
+const resO = { jobs: resB.jobs, files: filesO, ranAt: 0, flow: flowB, cells: { [octB.id]: { o1: ansO('o1', 70), o2: ansO('o2', 70), o3: ansO('o3', 76) } } }
+const meanO = B.evalLimit(F.newBlock('limit', { limit_mode: 'mean', tol_up: 4 }), F.flowCharts(resO)[0], octB.id, {}, filesO)
+check('#199: an outlier does not pull its own limit up (mean of the others: 70 + 4 < 76)', meanO.files.find(f => f.audio_id === 'o3').pass === false
+  && meanO.files.find(f => f.audio_id === 'o3').margin === -2 && meanO.refN === 3, meanO.files)
+check('#199: the two good parts still pass (mean of 70 and 76 dB + 4)', meanO.files.find(f => f.audio_id === 'o1').pass === true)
+const g1 = B.findGolden([{ audio_id: 'a', name: 'good1' }, { audio_id: 'b', name: 'good10' }], 'Good1.wav')
+const g2 = B.findGolden([{ audio_id: 'a', name: 'good1' }, { audio_id: 'b', name: 'good10' }], 'good')
+check('#199: golden by the exact name (extension and case ignored); a part that matches several is ambiguous', g1.id === 'a' && !g1.matches.length && g2.id === null && g2.matches.join() === 'good1,good10')
+check('#199: an ambiguous golden gives no verdict', B.evalLimit(F.newBlock('limit', { limit_mode: 'golden', golden: 'base_0' }), chB5, octB.id, gB, filesB).problem === 'ambiguousGolden')
+// #200: limits on single values, one verdict per file
+const metB = F.newBlock('metric', { key: 'level_laf' })
+const sc = (id, v, cal = true, warn = []) => ({ ok: true, answer: { audio_id: id, name: id, analysis: 'metric', duration_s: 1, calibrated: cal, steps: [], curves: [], warnings: warn,
+  scalars: [{ key: 'global', label: 'LAeq', value: v, unit: cal ? 'dB(A)' : 'dBFS(A)' }, { key: 'peak_hz', label: 'Peak frequency', value: 1000, unit: 'Hz' }] } })
+const resV = { jobs: [{ id: metB.id, branchIndex: 0, type: 'metric', label: 'LAF', steps: [] }], files: filesO, ranAt: 0,
+  flow: { tacho: null, trunk: [], branches: [{ id: 'rv', name: '', blocks: [metB] }] },
+  cells: { [metB.id]: { o1: sc('o1', 78), o2: sc('o2', 82), o3: sc('o3', -10, false) } } }
+const vl = B.evalValueLimit(F.newBlock('limit', { limit_mode: 'value', on_value: 'global', v_up: '80', v_lo: '60' }), resV, metB.id)
+const vf = id => vl.files.find(f => f.audio_id === id)
+check('#200: value limit: 78 passes with 2 dB to spare, 82 fails by 2, an uncalibrated level is not evaluated',
+  vf('o1').pass === true && vf('o1').margin === 2 && vf('o2').pass === false && vf('o2').margin === -2 && vf('o3').pass === null && vf('o3').reason === 'uncal' && vl.value.unit === 'dB(A)', vl.files)
+const vHz = B.evalValueLimit(F.newBlock('limit', { limit_mode: 'value', on_value: 'peak_hz', v_lo: '900' }), resV, metB.id)
+check('#200: a frequency needs no calibration', vHz.files.every(f => f.pass === true))
+check('#200: a value limit without bounds is refused', F.validateFlow({ tacho: null, trunk: [], branches: [{ id: 'x', name: '', blocks: [metB, F.newBlock('limit', { limit_mode: 'value', on_value: 'global' })] }] }).some(e => e.key === 'flow.err.noValue')
+  && F.parseBound('79,5') === 79.5 && F.parseBound('') === null)
+const verd = B.fileVerdicts([vl, vHz], filesO)
+check('#200: verdict = failed if any limit failed, passed only if all passed, else not evaluated',
+  verd.o1.pass === true && verd.o2.pass === false && verd.o2.failed.join() === vl.block.id && verd.o3.pass === null && verd.o3.open.join() === vl.block.id)
+const flowV = { ...resV.flow, branches: [{ id: 'rv', name: '', blocks: [metB, vl.block, vHz.block] }] }
+const fbV = B.flowBatch(resV, flowV)
+check('#200: the flow\'s batch computes the value limits and the verdicts', fbV.limits.length === 2 && fbV.limits[0].value && fbV.verdicts.o2.pass === false)
+check('#200: value options of an analysis', B.valueOptions(F.newBlock('metric', { x_rpm: true })).join() === 'global,n5,max,rpm_of_max' && B.valueOptions(F.newBlock('orders', { cuts: '2' })).includes('order_2_max')
+  && B.valueOptions(F.newBlock('envelope')).includes('mod_depth'))
+const vW = B.evalValueLimit(vl.block, { ...resV, cells: { [metB.id]: { ...resV.cells[metB.id], o1: sc('o1', 78, true, ['RPM']) } } }, metB.id, new Set(['o1']))
+check('#198/#200: a value limit follows the warning rule too', vW.files.find(f => f.audio_id === 'o1').pass === null)
+// #204: the statistics and limits read the whole curve
+const fullC = { ...resB.cells[octB.id].b1.answer.curves[0], key: 'spectrum', kind: 'line', x: [100, 4000], y: [70, 50], full: { x: [100, 1000, 2000, 4000], y: [60, 61, 62, 50] }, n_points: 4 }
+const resF = { ...resB, cells: { [octB.id]: { b1: { ok: true, answer: { ...resB.cells[octB.id].b1.answer, curves: [fullC] } }, b2: { ok: true, answer: { ...resB.cells[octB.id].b2.answer, curves: [{ ...fullC, full: { x: [100, 1000, 2000, 4000], y: [62, 63, 64, 52] } }] } } } } }
+const chF = F.flowCharts(resF)[0]
+const stF = B.seriesStats(chF, 'arith')
+check('#204: the statistics read the whole curve, not the drawn maxima', stF.x.length === 4 && stF.mean[0] === 61 && chF.series[0].y[0] === 70)
+const lmF = B.evalLimit(F.newBlock('limit', { limit_mode: 'mask', mask: '100; 65\n4000; 65' }), chF, octB.id, {}, resF.files)
+check('#204: a limit on the whole curve (the drawn 70 dB maximum would fail)', lmF.files.find(f => f.audio_id === 'b1').pass === true && lmF.files.find(f => f.audio_id === 'b1').n === 4)
+const csvF = XB.flowChartCsv(chF, resF, 'T', { t: tB, labelOf: s => `<${s}>`, head: ['# app: x'] })
+check('#204/#207: CSV of the whole curve, headers in the page\'s language, provenance and calibration lines', csvF.startsWith('# app: x') && csvF.includes('<Frequency (Hz)>;') && csvF.includes('flow.x.calibrated')
+  && csvF.trim().split('\n').filter(l => !l.startsWith('#')).length === 5)
+const keptF = F.parseFlowResult(JSON.parse(JSON.stringify({ ...resF, cells: { [octB.id]: { b1: { ok: true, answer: { ...resF.cells[octB.id].b1.answer, fitted: [0, 23] } } } } })), new Set(['b1']))
+check('#204/#206: a project keeps the whole curve and the reduced stretch', keptF.cells[octB.id].b1.answer.curves[0].full.y.length === 4 && keptF.cells[octB.id].b1.answer.fitted.join() === '0,23')
+// #206, #207: marks and texts
+check('#206: the cells computed on a shorter stretch are named', L.fittedText(keptF, 'b1') === 'Oct: 0–23 s' && L.fittedText(resB, 'b1') === '')
+const defM = L.limitDefinition(tB, resB, fbB.limits[0])
+check('#207: a limit\'s definition lists the mask points, the calibration and the warning rule', defM.includes('100 Hz → 75') && defM.includes('flow.lim.needCalNote') && defM.includes('flow.lim.warnNone'))
+check('#207: the summary of a one-sided tolerance says so', L.blockSummary(tB, F.newBlock('limit', { limit_mode: 'golden', golden: 'g', tol_up: 2 })).includes('flow.lim.upOnly'))
+check('#200: why a file failed', L.verdictWhy(tB, resV, fbV, 'o2').startsWith('flow.verdictFailed'))
+const shV = XB.flowSheets(resV, tB, c => c.title, (k, l) => l, s => s, fbV)
+check('#200/#207: Excel: the verdict and its reason, and a sheet with every limit\'s definition', Object.keys(shV[0].columns).some(k => k.startsWith('flow.verdictWhyCol'))
+  && shV.some(s => s.sheet_name.startsWith('flow.lim.title') && s.columns['flow.lim.col.def'].length === 2))
+const usedN = new Set()
+const n1 = XB.sheetName('Branch with a long name · Loudness ECMA-418-2 · Time', usedN), n2 = XB.sheetName('Branch with a long name · Loudness ECMA-418-2 · Specific', usedN)
+check('#207: long sheet names keep their end, so they differ without "(2)"', n1.length <= 31 && n2.length <= 31 && n1.endsWith('· Time') && n2.endsWith('· Specific') && !n2.includes('(2)'), [n1, n2])
 done()

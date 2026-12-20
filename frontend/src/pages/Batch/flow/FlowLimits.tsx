@@ -1,48 +1,83 @@
 import Card from '../../../components/ui/Card'
 import Chip from '../../../components/ui/Chip'
+import InfoTip from '../../../components/ui/InfoTip'
 import { useT } from '../../../i18n'
 import { flowCharts, type FlowResult } from '../../../utils/batchFlow'
 import { xUnit, type FlowBatch } from '../../../utils/flowBatch'
-import { blockSummary, fileStyle, limitName } from './labels'
+import { fileStyle, limitDefinition, limitName, valueRule, verdictWhy } from './labels'
 
-/** The verdict of each limit block (#189): how many files pass, and for each file that fails, by how much and where. */
+/** A reference mean of fewer files than this is flagged: each file is compared with the mean of the others (#199). */
+const SMALL_REF = 5
+
+const num = (v: number) => (Math.abs(v) >= 100 ? v.toFixed(0) : String(Number(v.toPrecision(3))))
+
+/** The verdict of each file over every limit (#200) and of each limit block (#189): how many files pass, and for each file
+ *  that fails, by how much and where; the files no limit could decide say why (#198). */
 export default function FlowLimits({ result, batch }: { result: FlowResult; batch: FlowBatch }) {
   const t = useT()
   if (!batch.limits.length) return null
   const charts = flowCharts(result)
   const index = Object.fromEntries(result.files.map((f, i) => [f.audio_id, i]))
   const nameOf = (id: string) => `${fileStyle(index[id]).letter} · ${result.files[index[id]]?.name ?? id}`
+  const v = Object.values(batch.verdicts)
+  const vFail = v.filter(x => x.pass === false), vNone = v.filter(x => x.pass == null)
   return (
     <Card title={t('flow.lim.title')}>
       <div className="flex flex-col gap-3 px-3 pb-3 text-xs" data-testid="flow-limits">
+        <div className="flex flex-col gap-1 rounded-lg border border-border bg-fg/5 px-2.5 py-2" data-testid="flow-verdicts">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-semibold text-fg">{t('flow.verdict')}</span>
+            <Chip tone="ok" testId="flow-verdict-pass">{t('flow.lim.nPass', { n: v.filter(x => x.pass === true).length })}</Chip>
+            <Chip tone={vFail.length ? 'fail' : 'neutral'} testId="flow-verdict-fail">{t('flow.lim.nFail', { n: vFail.length })}</Chip>
+            {vNone.length > 0 && <Chip tone="warn" testId="flow-verdict-none">{t('flow.lim.nOpen', { n: vNone.length })}</Chip>}
+            <InfoTip label={t('flow.verdict')}>{t('flow.verdictTip')}</InfoTip>
+          </div>
+          {[...vFail, ...vNone].map(x => <p key={x.audio_id} className="text-fg-soft"><span className={x.pass === false ? 'text-red-400' : 'text-amber-400'}>{x.pass === false ? '✗' : '?'}</span> {nameOf(x.audio_id)}: {verdictWhy(t, result, batch, x.audio_id)}</p>)}
+        </div>
         {batch.limits.map(l => {
           const chart = charts.find(c => c.id === l.chartId)
-          const unit = /^dB/.test(chart?.unit ?? '') ? 'dB' : (chart?.unit ?? '')
+          const unitOf = (u: string) => (/^dB/.test(u) ? 'dB' : u)
+          const unit = unitOf(l.value ? l.value.unit : chart?.unit ?? '')
           const xu = xUnit(chart?.x_label ?? '')
           const pass = l.files.filter(f => f.pass === true).length
           const fail = l.files.filter(f => f.pass === false)
           const none = l.files.filter(f => f.pass == null)
+          const uncovered = l.files.filter(f => (f.uncovered ?? 0) > 0)
           return (
             <div key={l.block.id} className="flex flex-col gap-1" data-testid="flow-limit">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="font-semibold text-fg">{limitName(t, result, l, batch.limits)}</span>
-                <span className="text-muted">{blockSummary(t, l.block)}</span>
+                <span className="text-muted">{l.value ? valueRule(t, l.block.params, l.value.label) + (l.value.unit ? ` ${l.value.unit}` : '') : ''}</span>
                 {l.problem ? <Chip tone="warn">{t('flow.lim.problem.' + l.problem)}</Chip> : <>
                   <Chip tone="ok" testId="flow-limit-pass">{t('flow.lim.nPass', { n: pass })}</Chip>
                   <Chip tone={fail.length ? 'fail' : 'neutral'} testId="flow-limit-fail">{t('flow.lim.nFail', { n: fail.length })}</Chip>
                   {none.length > 0 && <Chip>{t('flow.lim.nNone', { n: none.length })}</Chip>}
                 </>}
+                <InfoTip label={t('flow.lim.defTip')}>{limitDefinition(t, result, l)}</InfoTip>
               </div>
+              {l.problem === 'ambiguousGolden' && <p className="text-amber-400" data-testid="flow-golden-ambiguous">{t('flow.lim.goldenMany', { names: (l.matches ?? []).join(', ') })}</p>}
               {l.ref && l.block.params.limit_mode === 'golden' && <p className="text-muted">{t('flow.lim.golden', { file: nameOf(l.ref) })}</p>}
+              {l.block.params.limit_mode === 'mean' && !l.problem && (
+                <p className={(l.refN ?? 0) < SMALL_REF ? 'text-amber-400' : 'text-muted'} data-testid="flow-limit-loo">
+                  {t('flow.lim.looNote', { n: l.refN ?? 0 })}{(l.refN ?? 0) < SMALL_REF ? ` ${t('flow.lim.smallRef', { n: SMALL_REF })}` : ''}
+                </p>
+              )}
               {fail.length > 0 && (
                 <ul className="flex flex-col gap-0.5 text-fg-soft">
                   {fail.map(f => (
-                    <li key={f.audio_id}><span className="text-red-400">✗</span> {nameOf(f.audio_id)}: {t('flow.lim.over', { v: Math.abs(f.margin ?? 0).toFixed(2), unit, x: f.x_worst == null ? '—' : f.x_worst >= 100 ? f.x_worst.toFixed(0) : f.x_worst.toPrecision(3), xu })}</li>
+                    <li key={f.audio_id}><span className="text-red-400">✗</span> {nameOf(f.audio_id)}: {
+                      f.reason === 'warn' ? t('flow.lim.reason.warn')
+                      : f.reason === 'outside' ? t('flow.lim.reason.outside', { n: f.uncovered ?? 0 })
+                      : l.value ? t('flow.lim.overValue', { value: f.value == null ? '—' : num(f.value), v: num(Math.abs(f.margin ?? 0)), unit })
+                      : t('flow.lim.over', { v: Math.abs(f.margin ?? 0).toFixed(2), unit, x: f.x_worst == null ? '—' : num(f.x_worst), xu })}</li>
                   ))}
                 </ul>
               )}
               {none.length > 0 && !l.problem && (
                 <p className="text-muted">{none.map(f => `${nameOf(f.audio_id)}: ${t('flow.lim.reason.' + (f.reason ?? 'none'))}`).join(' · ')}</p>
+              )}
+              {uncovered.length > 0 && !l.block.params.outside_fail && (
+                <p className="text-amber-400" data-testid="flow-limit-uncovered">{t('flow.lim.uncovered', { n: uncovered.length, x0: num(l.line?.x[0] ?? 0), x1: num(l.line?.x[l.line.x.length - 1] ?? 0), xu })}</p>
               )}
             </div>
           )

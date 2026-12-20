@@ -20,7 +20,7 @@ import { BATCH_METRICS } from '../pages/Batch/config'
 import type { MetricKey } from '../types'
 import { useBatchFlow } from '../store/useBatchFlow'
 import { fileCalibrated, flowCharts, flowMaps, type FlowResult } from '../utils/batchFlow'
-import { chartTitle, fileStyle, limitName, passText, scalarText, serverText, setName, tableColumns } from '../pages/Batch/flow/labels'
+import { chartTitle, fileStyle, fittedText, limitDefinition, limitName, passText, scalarText, serverText, setName, tableColumns, verdictWhy } from '../pages/Batch/flow/labels'
 import { flowBatch } from '../utils/flowBatch'
 import { flowMeta } from '../pages/Batch/flow/exportFlow'
 import { metricChannel } from '../utils/channelState'
@@ -290,11 +290,18 @@ export async function flowReportBlocks(res: FlowResult, charts: boolean): Promis
         numeric: [false, ...part.map((c) => !c.pass)] })
     }
   }
+  // the verdict of each file that did not pass, and why (#200); the cells computed on a shorter stretch (#206)
+  const notPassed = res.files.filter((f) => batch.verdicts[f.audio_id] && batch.verdicts[f.audio_id].pass !== true)
+  if (notPassed.length) blocks.push({ kind: 'kv', title: t('flow.verdict'), rows: notPassed.map((f) => [`${fileStyle(res.files.indexOf(f)).letter} · ${f.name}`, verdictWhy(tr, res, batch, f.audio_id)] as [string, string]) })
+  const fitted = res.files.filter((f) => fittedText(res, f.audio_id))
+  if (fitted.length) blocks.push({ kind: 'kv', title: t('flow.fittedCol'), rows: fitted.map((f) => [f.name, fittedText(res, f.audio_id)] as [string, string]) })
   for (const l of batch.limits) {
     const fail = l.files.filter((f) => f.pass === false).length
-    blocks.push({ kind: 'kv', title: limitName(tr, res, l, batch.limits), rows: l.problem
+    // every limit with its whole definition (#207), so the report says what was checked
+    blocks.push({ kind: 'kv', title: limitName(tr, res, l, batch.limits), rows: [[t('flow.lim.col.def'), limitDefinition(tr, res, l)] as [string, string], ...(l.problem
       ? [[t('flow.lim.title'), t('flow.lim.problem.' + l.problem)]]
-      : [[t('flow.lim.ok'), String(l.files.filter((f) => f.pass === true).length)], [t('flow.lim.fail'), String(fail)]] })
+      : [[t('flow.lim.ok'), String(l.files.filter((f) => f.pass === true).length)], [t('flow.lim.fail'), String(fail)],
+        [t('flow.lim.col.none'), String(l.files.filter((f) => f.pass == null).length)]]) as [string, string][]] })
   }
   if (charts) {
     const Plotly = (await import('plotly.js-cartesian-dist-min')).default as any
