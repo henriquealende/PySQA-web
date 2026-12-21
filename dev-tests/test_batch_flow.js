@@ -546,6 +546,23 @@ check('#227: parseFlowResult keeps the recording warnings', F.parseFlowResult(JS
 check('#229: fieldShown: a mask limit has no golden, a value limit no curve, a mean limit the reference group',
   !F.fieldShown(F.newBlock('limit', { limit_mode: 'mask' }), 'golden') && !F.fieldShown(F.newBlock('limit', { limit_mode: 'value' }), 'on_curve')
   && F.fieldShown(F.newBlock('limit', { limit_mode: 'mean' }), 'ref_group') && F.fieldShown(F.newBlock('limit', { limit_mode: 'value', v_ref: 'median' }), 'ref_group'))
+// ── Flow review 6: coverage against the bounded part of the reference; a bound that is not a number
+// every file's curve is empty above 4000 rpm (orders cut above the sampling limit): the reference is too, and a complete part is
+// complete over the part that has a reference
+const endsEmpty = Object.fromEntries(filesR.map((f, i) => [f.audio_id, ansR(f.audio_id, yFull(i).map((v, k) => (rpmX[k] > 4000 ? null : v)))]))
+const chE = F.flowCharts({ ...resR, cells: { [octB.id]: endsEmpty } })[0]
+const covE = B.evalLimit(F.newBlock('limit', { limit_mode: 'mean', tol_up: 3 }), chE, octB.id, {}, filesR)
+check('review 6: a reference with empty ends: complete parts cover 100 % and pass', covE.files.every(f => f.pass === true && f.cover === 100), covE.files)
+const gE = B.evalLimit(F.newBlock('limit', { limit_mode: 'golden', golden: 'run_0', tol_up: 3 }), chE, octB.id, {}, filesR)
+check('review 6: the same with a golden unit', gE.files.filter(f => f.audio_id !== 'r0').every(f => f.pass === true && f.cover === 100), gE.files)
+check('review 6: the span of a limit line skips its empty ends', JSON.stringify(B.lineSpan({ x: [1, 2, 3, 4], up: [null, 5, 6, null], lo: [null, null, null, null] })) === '[2,3]'
+  && B.lineSpan({ x: [1, 2], up: [null, null], lo: [null, null] }) === null)
+check('review 6: an aborted run-up is still not evaluated against a reference with empty ends', B.evalLimit(F.newBlock('limit', { limit_mode: 'mean', tol_up: 3 }),
+  F.flowCharts({ ...resR, cells: { [octB.id]: { ...endsEmpty, r6: cellsR.r6 } } })[0], octB.id, {}, filesR).files.find(f => f.audio_id === 'r6').reason === 'cover')
+const vBad = F.newBlock('limit', { limit_mode: 'value', on_value: 'global', v_up: '80', v_lo: '3 dB' })
+check('review 6: a bound with its unit typed ("3 dB") is not a missing side: the limit decides nothing', B.evalValueLimit(vBad, resV, metB.id).problem === 'noValue')
+check('review 6: and the flow is refused with a message', F.validateFlow({ tacho: null, trunk: [], branches: [{ id: 'r', name: '', blocks: [met, vBad] }] }).some(e => e.key === 'flow.err.badBound')
+  && F.badBound('10%') && !F.badBound('') && !F.badBound(' 2,5 ') && !F.badBound('-3'))
 check('#229: the limit fields with good defaults are folded', ['ref_reject', 'min_ref', 'min_cover', 'tol_min', 'need_cal', 'outside_fail', 'on_warning', 'fail_points', 'smooth_pts']
   .every(k => F.FLOW_BLOCKS.find(b => b.type === 'limit').fields.find(f => f.key === k).advanced === true))
 done()

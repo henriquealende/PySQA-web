@@ -57,6 +57,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   and *Warnings* / *Notes* columns, the report the same, and the verdict's reason repeats the warning text.
 
 ### Results that change
+- **1/3 octave low bands and A/C weighting at the ends of a file** (#234): a recording starts and ends abruptly, and the filters rang
+  there. A 94 dB tone at 1 kHz read 41-65 dB(A) in the 20-63 Hz bands (Post-Processing, Batch flow, Batch), depending only on the
+  tone's phase at the first sample; now under 24 dB in Z, A and C. Each end is now continued by linear prediction (Burg, order 32,
+  `processing/edges.py`), crossfaded into the reflection, before the band filters and before the zero-phase A/C weighting (LAF/LAS,
+  LAeq, weighting block and processing). Steady sounds with content in the low bands are unchanged (white noise within its spread);
+  files whose low bands were read close to such an artifact read lower there.
 - **Batch flow verdicts** (#226, #227): a mean (or median value) limit with a reference group no longer fails the parts of other
   groups (they are out of its scope; set *Apply to groups* to `*` for the old behaviour); a recording warning seen in one branch now
   leaves the part not evaluated in every branch; LAF/LAS after an A block read dB(A+A) instead of dB(A) (values unchanged).
@@ -86,6 +92,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   σ and noise floors are 2 to 3.5 dB lower where the drawn curve was reduced; a mean limit no longer includes the file it checks (#199).
 
 ### Fixed
+- **Batch flow, sixth review** (#234): a curve limit measured coverage over the reference's whole x axis, empty ends included, so at
+  constant speed or with a fine order resolution no good part could pass (*not evaluated*). Coverage now spans the points where the
+  limit line has a bound (mean and golden). A value limit with a bound that is not a number ("3 dB", "10%") judged by its other side
+  alone; now the flow is refused with a message and the limit decides nothing. Each case is in `dev-tests/test_flow_truth.py` (variant C:
+  a compressor at constant speed, each part starting at another phase; a 1 kHz tone; a bound typed with its unit).
 - **Batch flow, NVH review wave 1** (#180, #181, #182, #185, #190, part of #193): a spectrum, order cut or 1/3 octave after a
   weighting block is labelled dB(A)/dB(C) (dBFS(A) uncalibrated) instead of dB SPL; each file keeps its own unit and calibration
   (marked *uncal.* in the legend, table, Excel column *Calibrated* and report) and no Δ is drawn between files on different scales;

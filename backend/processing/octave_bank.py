@@ -113,18 +113,13 @@ def _settle_s(fm: float) -> float:
 
 
 def _odd_ext(x: np.ndarray, n_pad: int) -> np.ndarray:
-    """Extend *x* by n_pad samples at both ends, continuous in value and slope at the joins.
+    """Extend *x* by n_pad samples at both ends (``processing.edges.extend``: linear prediction at the joins).
 
-    Odd reflection (2*x0 - x[k], what sosfiltfilt uses) is smooth at the join but carries a DC offset of 2*x0 over
-    the whole extension; the step where the offset ends leaks into the lowest bands (about -40 dB). Even reflection has
-    no offset but a kink at the join, which leaks as much. Here the offset is faded out with a raised cosine
-    (zero slope at the join): value and slope stay continuous, and the fade is far below the lowest band.
+    The bare odd reflection kept value and slope but flipped the curvature at the join, which leaked into the
+    lowest bands: a 94 dB tone at 1 kHz read up to 67 dB in the 20 Hz band, depending on its starting phase.
     """
-    k = np.arange(n_pad, 0, -1)                                  # distance from the join, far end first
-    w = np.cos(0.5 * np.pi * k / (n_pad + 1)) ** 2               # 1 at the join, 0 far away
-    head = -x[k] + 2.0 * x[0] * w
-    tail = -x[-1 - k[::-1]] + 2.0 * x[-1] * w[::-1]
-    return np.concatenate([head, x, tail])
+    from processing.edges import extend
+    return extend(x, n_pad)
 
 
 def band_rms(x: np.ndarray, fs: int, nominal: Optional[Sequence[float]] = None) -> Dict[float, Optional[float]]:
@@ -149,7 +144,7 @@ def band_rms(x: np.ndarray, fs: int, nominal: Optional[Sequence[float]] = None) 
     if not live:
         return out
 
-    # One lead-in and one tail (even reflection) for every band, long enough for the slowest one, a multiple of the
+    # One lead-in and one tail (see _odd_ext) for every band, long enough for the slowest one, a multiple of the
     # largest decimation factor so that it maps to a whole number of samples at every rate.
     q_max = max(0, max(q for _, _, q in live))
     step = 2 ** q_max

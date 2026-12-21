@@ -3,7 +3,7 @@
 // Computed in the browser from the answers of /api/flow/run, so changing a batch block or the groups needs no new run.
 // Pure: dev-tests/test_batch_flow.js runs it under Node.
 import {
-  batchTarget, flowCharts, isBatchBlock, type FlowAnswer, parseBound, parseMaskPoints, sameScale, seriesData, warnedFiles, recordingWarnedFiles,
+  badBound, batchTarget, flowCharts, isBatchBlock, type FlowAnswer, parseBound, parseMaskPoints, sameScale, seriesData, warnedFiles, recordingWarnedFiles,
   type BatchFlow, type FlowBlock, type FlowChart, type FlowColumn, type FlowResult, type FlowSeries,
 } from './batchFlow'
 
@@ -361,6 +361,17 @@ export function coverage(xs: (number | null)[], ys: (number | null)[], x0: numbe
   return Math.round(hit / COVER_POINTS * 1000) / 10
 }
 
+/** The x range where a limit line has a bound (flow review 6): a reference whose ends are empty (orders cut above the
+ *  sampling limit, a coast-down shorter than the others) covers less than its x axis, and coverage measured against the bare
+ *  axis left good parts not evaluated. Null when the line has no bound at all. */
+export function lineSpan(line: { x: number[]; up: (number | null)[]; lo: (number | null)[] }): [number, number] | null {
+  const ok = (i: number) => line.up[i] != null || line.lo[i] != null
+  let a = 0, b = line.x.length - 1
+  while (a <= b && !ok(a)) a++
+  while (b >= a && !ok(b)) b--
+  return a <= b ? [line.x[a], line.x[b]] : null
+}
+
 /** Checks every file of a chart against a limit block. Margin = the smallest distance to the limit over the checked points, in
  *  the curve's unit (negative: exceeded), with the x where it is smallest. Files on another scale than the reference: not checked.
  *  The curves are read at full resolution (`seriesData`, #204). `warned`: files whose analysis carries a configuration warning. */
@@ -466,7 +477,7 @@ export function evalLimit(block: FlowBlock, chart: FlowChart | null, jobId: stri
         f = n ? { audio_id: s.audio_id, pass: margin >= 0, margin: r4(margin), x_worst: worst, n } : { audio_id: s.audio_id, pass: null, margin: null, x_worst: null, n: 0, reason: 'none' }
         // #220: the part of the limit's range the curve covers; under min_cover a pass says nothing (an exceedance stays a failure)
         if (n && chart.kind !== 'stem') {
-          const lx = (maskRange ?? [line.x[0], line.x[line.x.length - 1]]) as [number, number]
+          const lx = maskRange ?? lineSpan(line) ?? [line.x[0], line.x[line.x.length - 1]]
           const x0 = Math.max(lx[0], xMin), x1 = Math.min(lx[1], xMax)
           f.cover = coverage(d.x, d.y, x0, x1, log)
           if (f.pass === true && f.cover < minCover) f = { ...f, pass: null, reason: 'cover', margin: null, x_worst: null, raw_margin: f.margin }
@@ -491,7 +502,7 @@ export function evalValueLimit(block: FlowBlock, res: FlowResult, jobId: string,
   const key = String(p.on_value ?? '')
   const upB = parseBound(p.v_up), loB = parseBound(p.v_lo)
   const out: LimitResult = { block, jobId, chartId: null, curveKey: '', line: null, files: [], ref: null }
-  if (!key || (upB == null && loB == null)) return { ...out, problem: 'noValue' }
+  if (!key || (upB == null && loB == null) || badBound(p.v_up) || badBound(p.v_lo)) return { ...out, problem: 'noValue' }
   const rel = p.v_ref === 'median' || p.v_ref === 'golden' ? p.v_ref : null
   let label = '', unit = ''
   const vals = res.files.map(f => {

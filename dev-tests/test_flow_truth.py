@@ -45,16 +45,16 @@ SESS = "7a" + "0" * 30
 T, R0, R1 = 6.0, 1000.0, 5000.0
 
 
-def runup(fs=48000, seed=0, orders=None, gain=1.0, extra=(), am=None, abort_at=None, tacho_ppr=1, dead=False):
+def runup(fs=48000, seed=0, orders=None, gain=1.0, extra=(), am=None, abort_at=None, tacho_ppr=1, dead=False, r0=R0, r1=R1, phi0=0.0):
     """Microphone + tachometer channels of one run-up; amplitudes in full scale (0.05 FS = 1 Pa peak once calibrated)."""
     rng = np.random.default_rng(seed)
     orders = orders or {2: 0.05, 4: 0.02, 6: 0.01}
     t = np.arange(int(T * fs)) / fs
-    rpm = R0 + (R1 - R0) * t / T
+    rpm = r0 + (r1 - r0) * t / T
     if abort_at is not None:                                   # up to abort_at, then coasting down to R0
         ta = (abort_at - R0) / (R1 - R0) * T
         rpm = np.where(t < ta, rpm, abort_at - (abort_at - R0) * (t - ta) / (T - ta))
-    phi = 2 * np.pi * np.cumsum(rpm / 60) / fs
+    phi = 2 * np.pi * np.cumsum(rpm / 60) / fs + phi0
     x = sum(a * np.sin(o * phi) for o, a in orders.items())
     for kind, val, a in extra:
         x = x + a * np.sin((val * phi) if kind == "order" else (2 * np.pi * val * t))
@@ -86,8 +86,14 @@ CASES["A_inv_clip"] = (runup(seed=16, gain=25.0), None, True)
 CASES["A_inv_ppr2"] = (runup(seed=17, tacho_ppr=2), None, True)
 CASES["A_inv_aborted"] = (runup(seed=18, abort_at=3000), None, True)
 CASES["A_inv_uncal"] = (runup(seed=19), None, False)
+# flow review 6: variant C, a compressor at constant speed (2935-2965 rpm), each part starting at another phase. The order cuts
+# have empty ends at constant speed (coverage was measured against them: no part could pass), and a start phase other than 0
+# made the A-weighted 1/3 octave read tens of dB too high in the low bands (edges of the weighting and the band filters)
+for i, d in enumerate([0.1, -0.2, 0.2, -0.1, 0.0, 0.15]):
+    CASES[f"C_good_{i + 1:02d}"] = (runup(seed=50 + i, gain=10 ** (d / 20), r0=2935, r1=2965, phi0=0.4 + 0.9 * i), True, True)
+CASES["C_def_order4"] = (runup(seed=57, orders={2: 0.05, 4: 0.04, 6: 0.01}, r0=2935, r1=2965, phi0=1.1), False, True)
 # the limit each defect must fail (a defect failed only by another limit is a verdict right by chance)
-CAUSE = {"A_def_order13": "oA13", "A_def_whine2k5": "bA", "A_def_level6dB": "vA", "A_def_am25": "eAll", "B_def_order13": "oB13"}
+CAUSE = {"A_def_order13": "oA13", "A_def_whine2k5": "bA", "A_def_level6dB": "vA", "A_def_am25": "eAll", "B_def_order13": "oB13", "C_def_order4": "oC4"}
 
 ids = {}
 for name, ((data, fs), _, cal) in CASES.items():
@@ -117,13 +123,14 @@ def lim(bid, **p):
 
 
 blocks = {
-    "ord": [ORD] + [lim(f"o{v}4", on_curve="order_4", ref_group=f"{v}_", two_sided=True, tol_up=2, tol_down=2) for v in "AB"]
+    "ord": [ORD] + [lim(f"o{v}4", on_curve="order_4", ref_group=f"{v}_", two_sided=True, tol_up=2, tol_down=2) for v in "ABC"]
     + [lim(f"o{v}13", on_curve="order_13", ref_group=f"{v}_", tol_up=10, fail_points=3, smooth_pts=3) for v in "AB"],
     "laf": [LAF] + [lim(f"v{v}", limit_mode="value", on_value="global", v_ref="median", ref_group=f"{v}_", v_up="1.5", v_lo="-1.5") for v in "AB"],
-    "oct": [OCT] + [lim(f"b{v}", on_curve="octave", ref_group=f"{v}_", tol_up=4, x_min=50, x_max=10000) for v in "AB"],
-    "env": [ENV, lim("eAll", limit_mode="value", on_value="mod_depth", v_ref="abs", v_up="25", need_cal=False)],
+    "oct": [OCT] + [lim(f"b{v}", on_curve="octave", ref_group=f"{v}_", tol_up=4, x_min=50, x_max=10000) for v in "ABC"],
+    # the run-ups only: at constant speed orders 2, 4 and 6 beat at 2 x the shaft rate, a real modulation of 40 % (variant C)
+    "env": [ENV, lim("eAll", limit_mode="value", on_value="mod_depth", v_ref="abs", v_up="25", need_cal=False, apply_group="A_, B_")],
 }
-flow = {"tacho": 1, "groups": "A_, B_", "trunk": [HP], "branches": [{"id": "r_" + k, "name": k, "blocks": v} for k, v in blocks.items()]}
+flow = {"tacho": 1, "groups": "A_, B_, C_", "trunk": [HP], "branches": [{"id": "r_" + k, "name": k, "blocks": v} for k, v in blocks.items()]}
 analyses = {"ord": ORD, "laf": LAF, "oct": OCT, "env": ENV}
 
 cells, jobs = {}, []
@@ -162,6 +169,24 @@ check("25 Hz AM with m = 40 %: envelope depth 40 % (± 4)", abs(scalar("env", "A
 check("the 44.1 kHz part reads the same order 2 as at 48 kHz (± 0.3 dB)",
       abs(curve_at("ord", "A_good_44k", "order_2", 3000) - curve_at("ord", "A_good_06", "order_2", 3000)) < 0.3)
 
+# flow review 6: a calibrated 1 kHz tone of 1 Pa (94 dB) whose first sample is not at phase 0. The class 1 band filters 4 octaves
+# away attenuate it by 70 dB or more, and A weighting only lowers the low bands further: every band up to 63 Hz stays under 24 dB(A).
+# Before the fix the weighting's and the filters' edges read 41-63 dB(A) there, depending on the phase.
+for ph in (0.3, 1.2, 2.5):
+    fs_t = 48000
+    tt = np.arange(2 * fs_t) / fs_t
+    buf = io.BytesIO()
+    sf.write(buf, (np.sqrt(2) / 20 * np.sin(2 * np.pi * 1000 * tt + ph)).astype(np.float32), fs_t, subtype="FLOAT", format="WAV")
+    aid = client.post("/api/audio/upload", data={"session_id": SESS}, files={"files": (f"tone_{ph}.wav", buf.getvalue(), "audio/wav")}).json()[0]["audio_id"]
+    client.post(f"/api/audio/{SESS}/{aid}/calibrate", json={"sensitivity_mv_pa": 50.0, "fs_voltage": 1.0})
+    r = client.post("/api/flow/run", json={"session_id": SESS, "audio_id": aid, "steps": [], "analysis": {"type": "octave", "params": {"weighting": "A"}},
+                                           "channel": 0, "tacho_channel": None}).json()
+    cv = next(v for v in r["curves"] if v["key"] == "octave")
+    low = {x: y for x, y in zip(cv["x"], cv["y"]) if x is not None and x <= 63 and y is not None}
+    k1 = next(y for x, y in zip(cv["x"], cv["y"]) if x == 1000)
+    check(f"1 kHz tone at phase {ph}: 94.0 dB(A) in the 1 kHz band, every band up to 63 Hz under 24 dB(A)",
+          abs(k1 - 93.98) < 0.1 and low and max(low.values()) < 24, (k1, low))
+
 # ── Verdicts with the browser's code
 node = shutil.which("node")
 esb = os.path.join(os.path.dirname(os.getcwd()), "frontend", "node_modules", "esbuild")
@@ -172,10 +197,27 @@ if not node or not os.path.isdir(esb):
     else:
         print("SKIP verdicts:", msg)
 else:
-    path = os.path.join(os.environ["PYSQA_TMP_DIR"], "truth_result.json")
-    with open(path, "w") as f:
-        json.dump(result, f)
-    p = subprocess.run([node, os.path.join(os.path.dirname(os.getcwd()), "dev-tests", "flow_truth_verdicts.js"), path], capture_output=True, text=True)
+    def verdicts(res, tag):
+        path = os.path.join(os.environ["PYSQA_TMP_DIR"], f"truth_result_{tag}.json")
+        with open(path, "w") as f:
+            json.dump(res, f)
+        return subprocess.run([node, os.path.join(os.path.dirname(os.getcwd()), "dev-tests", "flow_truth_verdicts.js"), path], capture_output=True, text=True)
+
+    # flow review 6: a bound typed with its unit ("-1,5 dB") is no bound. The limit decides nothing, and a limit with a problem
+    # leaves every verdict open (it judged the C parts by the other side alone: passed)
+    bad = lim("vBadC", limit_mode="value", on_value="global", v_ref="median", ref_group="C_", v_up="1.5", v_lo="-1,5 dB")
+    flow2 = {**flow, "branches": [{**b, "blocks": b["blocks"] + [bad]} if b["id"] == "r_laf" else b for b in flow["branches"]]}
+    p2 = verdicts({**result, "flow": flow2}, "bad_bound")
+    if p2.returncode == 0:
+        o2 = json.loads(p2.stdout)
+        lb = next(l for l in o2["limits"] if l["id"] == "vBadC")
+        cv = {n: o2["verdicts"].get(n + ".wav", {}).get("pass", "missing") for n in CASES if n.startswith("C_good")}
+        check("limit with \"-1,5 dB\": problem noValue, and no C part is passed by its other side alone",
+              lb["problem"] == "noValue" and all(v is None for v in cv.values()), (lb["problem"], cv))
+    else:
+        check("the verdict helper runs (bad bound)", False, p2.stderr[-800:])
+
+    p = verdicts(result, "main")
     if p.returncode != 0:
         check("the verdict helper runs", False, p.stderr[-800:])
     else:
@@ -205,8 +247,8 @@ else:
                 check(f"{name} fails limit {CAUSE[name]}", CAUSE[name] in failed, failed)
             if want is not None:
                 # #226: a part is judged by its own variant's limits only
-                other = "B" if name.startswith("A_") else "A"
-                wrong = [l["id"] for l in out["limits"] if l["id"][-1] == other and (l["files"].get(name + ".wav") or {}).get("reason") != "scope"]
+                own = name[0]
+                wrong = [l["id"] for l in out["limits"] if l["id"] != "eAll" and own not in l["id"] and (l["files"].get(name + ".wav") or {}).get("reason") != "scope"]
                 check(f"{name}: the other variant's limits leave it out", not wrong, wrong)
         print("TALLY", json.dumps(tally))
         check("no part passed or failed wrongly", tally["false NOK"] == 0 and tally["false OK"] == 0, tally)

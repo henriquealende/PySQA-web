@@ -308,6 +308,11 @@ export default function PostProcessingDoc() {
             banda larga em menos de 0,1 dB. Um tom na borda de duas bandas aparece em cada uma com cerca de −3,4 dB, e a soma de energia das duas dá o nível verdadeiro
             com erro de 0,4 dB. A versão anterior (Butterworth de 4ª ordem em dois sentidos, bordas de base 2) perdia 0,45 dB no ruído branco e 1,9 dB num tom na borda.
           </P>
+          <P>
+            <strong>Início e fim do arquivo.</strong> Uma gravação começa e termina de repente, e um filtro "toca" nessas bordas. Antes de filtrar, cada ponta
+            é prolongada por predição linear (Burg, ordem 32): um tom continua como ele mesmo e o ruído se apaga suavemente. O mesmo vale para a ponderação A/C.
+            Sem isso, um tom de 1 kHz a 94 dB chegava a ler 41–65 dB(A) nas bandas de 20 a 63 Hz, conforme a fase da primeira amostra; agora fica abaixo de 24 dB.
+          </P>
           <Figure n={3} title="Níveis em 1/3 de oitava de um ruído branco e de um ruído rosa, ambos com 70 dB SPL no total."
             note="O ruído branco tem a mesma energia por hertz, então sobe 3 dB por oitava nas bandas; o rosa tem a mesma energia por oitava e fica plano.">
             <OctaveChart />
