@@ -731,7 +731,9 @@ def find_modes(f: np.ndarray, H_disp: np.ndarray, H_show: np.ndarray, coh: Optio
                 "residues": residues,
                 "warnings": warn,
                 "doubt": doubt,
+                "_f_peak": float(f[p]),
             })
+        modes = _merge_same_mode(modes, df)
         # modal overlap with the nearest real neighbour (#240 review): (ζ1·f1 + ζ2·f2) / |f2 - f1| above MODAL_OVERLAP means the
         # neighbour's skirt bends this peak, and a one-mode method reads the damping wrong (+33 % at 5 % damping in the suite)
         real = [m for m in modes if m["zeta"]]
@@ -753,6 +755,29 @@ def find_modes(f: np.ndarray, H_disp: np.ndarray, H_show: np.ndarray, coh: Optio
                 m["warnings"].append(msg("Provavelmente não é um modo: " + ", ".join(m["doubt"]) + ". Confira antes de usar.",
                                          "Probably not a mode: " + ", ".join(m["doubt"]) + ". Check it before using it."))
     return {"modes": modes, "mif_db": np.round(mif_db, 2).tolist()}
+
+
+def _merge_same_mode(modes: List[Dict[str, Any]], df: float) -> List[Dict[str, Any]]:
+    """One entry per mode (#255): peaks of single FRFs a few lines off the indicator's peak are fitted onto the same pole
+    (160.000 and 160.010 Hz; four entries at 99.9 Hz for one mode at 8 % damping). Two entries whose frequencies are within
+    half a half-power band (ζ·fn / 2, at least a line) are one mode: the stronger peak stays. When the dropped peak stood
+    more than a half-power band away, the fit pulled a close mode onto its neighbour, and the kept entry says so."""
+    keep: List[Dict[str, Any]] = []
+    for m in sorted(modes, key=lambda q: -q["level_db"]):
+        z = m["zeta"] or 0.0
+        same = next((q for q in keep if abs(q["fn_hz"] - m["fn_hz"]) <= max(0.5 * max(z, q["zeta"] or 0.0) * q["fn_hz"], df)), None)
+        if same is None:
+            keep.append(m)
+            continue
+        hb = max(z, same["zeta"] or 0.0) * same["fn_hz"]
+        if abs(m["_f_peak"] - same["_f_peak"]) > max(hb, 2 * df):
+            same["warnings"].append(msg(f"O pico de {m['_f_peak']:.2f} Hz caiu sobre este modo no ajuste: há um modo próximo que a "
+                                        "escolha de picos não separa. Use a análise modal MDOF.",
+                                        f"The peak at {m['_f_peak']:.2f} Hz fitted onto this mode: there is a close mode that peak "
+                                        "picking does not separate. Use the MDOF modal analysis."))
+    for m in keep:
+        m.pop("_f_peak", None)
+    return sorted(keep, key=lambda q: q["fn_hz"])
 
 
 # ── The whole analysis ────────────────────────────────────────────────────────

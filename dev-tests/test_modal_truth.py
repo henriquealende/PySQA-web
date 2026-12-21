@@ -319,6 +319,9 @@ for case in CASES:
             spurious = [m for m in got if all(abs(m["fn_hz"] / f0 - 1) > 0.03 for f0 in fn) and not m.get("doubtful")]
             TALLY["noise peaks shown as modes"] += len(spurious)
             check(f"{name}: peak picking flags every peak that is not a mode", not spurious, [m["fn_hz"] for m in spurious])
+            twice = [float(round(f0, 2)) for f0, z0 in zip(fn, zt) if sum(abs(m["fn_hz"] - f0) <= 0.5 * z0 * f0 and not m.get("doubtful")
+                                                                     for m in got) > 1]
+            check(f"{name}: peak picking lists each mode once (#255)", not twice, twice)
             if case.get("peak_db"):
                 # the FRF at each resonance against the exact accelerance (dB)
                 f = np.array(js["freqs"])
@@ -460,6 +463,17 @@ if r.status_code == 200:
                        and len(named) == sum(m is None for m in got)), (text[:300], [m is not None for m in got]))
 else:
     check("wide_band at order 8: stabilization runs", False, r.text[:200])
+
+# #255: peak picking on exact FRFs of heavily damped modes: the peaks of single FRFs beside the indicator's peak were fitted
+# onto the same pole and listed as four modes at 99.9 Hz
+from services.frf_service import find_modes
+Mh, Ch, Kh = modal_sys((40.0, 100.0, 170.0, 300.0), (0.06, 0.08, 0.10, 0.08), PHI4)
+fh = np.arange(0, 400.0, 0.25)
+Ah = accelerance(Mh, Ch, Kh, fh, 0)
+Rh = Ah / np.where(fh > 0, -(2 * np.pi * fh) ** 2, -1.0)
+fm = find_modes(fh, Rh, Ah, None, prominence_db=6.0, min_sep_hz=0.5, max_modes=12, fmin=10.0, fmax=390.0, exp_decay=0.0, method="both")
+near100 = [m["fn_hz"] for m in fm["modes"] if abs(m["fn_hz"] - 100.0) < 8.0]
+check("peak picking at 8 % damping lists the 100 Hz mode once (#255)", len(near100) == 1, [m["fn_hz"] for m in fm["modes"]])
 
 # #258: a block so long that the diagram thins the lines: a lightly damped low mode whose half-power band is narrower than
 # the step must be named in a warning (it was lost, or found by chance, in silence)
