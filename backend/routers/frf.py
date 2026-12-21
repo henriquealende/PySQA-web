@@ -97,9 +97,13 @@ def remove(session_id: str, file_id: str):
     return {"ok": True}
 
 
-def _run(fn, session_id: str, body: ComputeRequest):
+def _run(fn, session_id: str, body: ComputeRequest, heavy: bool = False):
     check_session_id(session_id)
     try:
+        if heavy:
+            # the modal routes can take seconds on a large matrix: they hold the single compute slot like the metrics (#256)
+            with limits.heavy_slot(kind="modal"):
+                return fn(session_id, body.model_dump())
         return fn(session_id, body.model_dump())
     except KeyError:
         # The server forgot these records (restart, or idle for too long): the browser re-sends them
@@ -116,17 +120,17 @@ def compute(session_id: str, body: ComputeRequest):
 @router.post("/{session_id}/modal")
 def modal(session_id: str, body: ComputeRequest):
     """Stabilization diagram (pLSCF, orders 1..max_order) of the FRF matrix and the poles it suggests."""
-    return _run(frf.modal_stabilization, session_id, body)
+    return _run(frf.modal_stabilization, session_id, body, heavy=True)
 
 
 @router.post("/{session_id}/modal/fit")
 def modal_fit(session_id: str, body: ComputeRequest):
     """Mode shapes (LSFD) of the chosen poles, their MPC and MAC and the synthesized FRFs."""
-    return _run(frf.modal_fit, session_id, body)
+    return _run(frf.modal_fit, session_id, body, heavy=True)
 
 
 @router.post("/{session_id}/export/uff")
 def export_uff(session_id: str, body: ComputeRequest):
-    data = _run(frf.export_uff, session_id, body)
+    data = _run(frf.export_uff, session_id, body, heavy=True)
     return Response(content=data, media_type="application/octet-stream",
                     headers={"Content-Disposition": 'attachment; filename="pysqa_modal.uff"'})

@@ -180,7 +180,8 @@ def suggest(orders: List[Dict[str, Any]], participation: Optional[List[np.ndarra
     were merged by a 0.5 % frequency grouping, #236). A chain is suggested when it holds at least `min_hits` poles and is
     present in at least `persist` of the orders from its first one to the highest and in more than `share` of all orders, as
     often with the diagram's code 's' or 'd' (#238: noise poles come and go, or appear only at high orders). The
-    pole given is the chain's most typical one (nearest the chain's median frequency and damping, then the highest order),
+    pole given is the most typical one of the chain's longest plateau (nearest its median frequency and damping, then
+    the highest order: the converged stretch, #253),
     with `orders_stable` (how many orders hold it) and `first_order`. A shorter chain inside the half-power band of a kept
     one is left out unless its participation vector differs (MAC under tol_mac)."""
     if not orders:
@@ -236,10 +237,23 @@ def suggest(orders: List[Dict[str, Any]], participation: Optional[List[np.ndarra
         need = max(min_hits, persist * (top - first + 1), share * top)
         if len(mem) < need or stable < max(min_hits, share * top):
             continue
-        mf = float(np.median([m[1] for m in mem]))
-        mz = float(np.median([m[2] for m in mem]))
-        near = [m for m in mem if abs(m[1] - mf) / mf < 0.001 and abs(m[2] - mz) / max(mz, 1e-12) < 0.05]
-        best = max(near, key=lambda m: m[0]) if near else min(mem, key=lambda m: abs(m[1] - mf) / mf + abs(m[2] - mz) / max(mz, 1e-12))
+        # the representative comes from the chain's longest plateau: the longest run of orders where its pole hardly
+        # moves (0.1 % in frequency, 10 % in damping from one to the next; the later run on a tie). At low orders two
+        # close modes share one pole that drifts to one of them as the order grows (#253: 100.307 Hz for modes at 100.0
+        # and 101.0 Hz, picked by the median of the whole chain); at high orders a mode can split in two poles that
+        # wander (44.04-44.31 Hz for a mode at 44.38): either stretch is shorter than the converged one
+        runs, cur = [], [mem[0]]
+        for a, b in zip(mem[:-1], mem[1:]):
+            if abs(b[1] - a[1]) / a[1] < 0.001 and abs(b[2] - a[2]) / max(a[2], 1e-12) < 0.1:
+                cur.append(b)
+            else:
+                runs.append(cur); cur = [b]
+        runs.append(cur)
+        top_part = max(reversed(runs), key=len)
+        mf = float(np.median([m[1] for m in top_part]))
+        mz = float(np.median([m[2] for m in top_part]))
+        near = [m for m in top_part if abs(m[1] - mf) / mf < 0.001 and abs(m[2] - mz) / max(mz, 1e-12) < 0.05]
+        best = max(near, key=lambda m: m[0]) if near else min(top_part, key=lambda m: abs(m[1] - mf) / mf + abs(m[2] - mz) / max(mz, 1e-12))
         # a second chain inside the half-power band of a longer one is the same mode (several references give a pole per
         # reference at high orders), unless the participation vectors tell two modes apart
         Lc = ch["last"][2]
@@ -328,47 +342,72 @@ def _lsfd_tied(f: np.ndarray, H: np.ndarray, lam: np.ndarray, L: np.ndarray, res
     G = 1.0 / (jw[:, None] - lam[None, :])                      # (Nf, Nm)
     Gc = 1.0 / (jw[:, None] - np.conj(lam)[None, :])
     tied = repeated_poles(lam)
-    cols = []                                                   # (Ni*Nf,) each; per mode, tied: Re psi, Im psi
-    owner = []                                                  # (mode, reference or -1 for a tied mode)
-    for m in range(Nm):
-        if tied[m]:
-            a = (L[:, m][:, None] * G[None, :, m] + np.conj(L[:, m])[:, None] * Gc[None, :, m]).reshape(-1)
-            b = (1j * L[:, m][:, None] * G[None, :, m] - 1j * np.conj(L[:, m])[:, None] * Gc[None, :, m]).reshape(-1)
-            cols += [a, b]
-            owner += [(m, -1), (m, -1)]
-        else:
-            for i in range(Ni):                                 # free residue of FRF (o, i): its own two columns
-                a = np.zeros(Ni * Nf, complex); b = np.zeros(Ni * Nf, complex)
-                a[i * Nf:(i + 1) * Nf] = G[:, m] + Gc[:, m]
-                b[i * Nf:(i + 1) * Nf] = 1j * G[:, m] - 1j * Gc[:, m]
-                cols += [a, b]
-                owner += [(m, i), (m, i)]
-    A = np.stack(cols, axis=1)
+    ti = np.flatnonzero(tied)
+    fr = np.flatnonzero(~tied)
+    # the free columns of one reference (the same for every reference of an output: Re R, Im R of each free pole and the
+    # residual terms), and the tied columns of every reference (Re psi, Im psi of each tied pole times its L)
+    fc = []
+    for m in fr:
+        fc += [G[:, m] + Gc[:, m], 1j * G[:, m] - 1j * Gc[:, m]]
     if residuals:
-        rc = np.stack([np.ones(Nf, complex), 1j * np.ones(Nf, complex), -1.0 / w ** 2 + 0j, -1j / w ** 2], axis=1)
-        Rb = np.zeros((Ni * Nf, 4 * Ni), complex)
-        for i in range(Ni):
-            Rb[i * Nf:(i + 1) * Nf, 4 * i:4 * i + 4] = rc
-        A = np.hstack([A, Rb])
-    scale = np.linalg.norm(A, axis=0)
-    scale[scale == 0] = 1.0
-    As = A / scale
+        fc += [np.ones(Nf, complex), 1j * np.ones(Nf, complex), -1.0 / w ** 2 + 0j, -1j / w ** 2]
+    F = np.stack(fc, axis=1) if fc else np.zeros((Nf, 0), complex)     # (Nf, nf)
+    T = np.zeros((Ni, Nf, 2 * len(ti)), complex)                         # (Ni, Nf, nt)
+    for k, m in enumerate(ti):
+        T[:, :, 2 * k] = L[:, m][:, None] * G[None, :, m] + np.conj(L[:, m])[:, None] * Gc[None, :, m]
+        T[:, :, 2 * k + 1] = 1j * L[:, m][:, None] * G[None, :, m] - 1j * np.conj(L[:, m])[:, None] * Gc[None, :, m]
+    sf = np.linalg.norm(F, axis=0) * np.sqrt(Ni); sf[sf == 0] = 1.0
+    st = np.linalg.norm(T.reshape(Ni * Nf, -1), axis=0); st[st == 0] = 1.0
+    Fs, Ts = F / sf, T / st
     Rres = np.zeros((No, Ni, Nm), complex)
     synth = np.zeros((No, Ni, Nf), complex)
+    ri = lambda z: np.concatenate([z.real, z.imag], axis=0)            # complex rows -> real rows
+    if W is None or np.ndim(W) == 1:
+        # one weight for every output: one QR, every output at once
+        wt = np.ones(Nf) if W is None else np.asarray(W, float)
+        Fw = ri(Fs * wt[:, None])
+        Q, Rq = np.linalg.qr(Fw) if Fw.shape[1] else (np.zeros((2 * Nf, 0)), np.zeros((0, 0)))
+        perp = lambda z: z - Q @ (Q.T @ z)
+        Tw = [ri(Ts[i] * wt[:, None]) for i in range(Ni)]
+        Y = [ri((H[:, i, :] * wt[None, :]).T) for i in range(Ni)]       # (2Nf, No) each
+        if Ts.shape[2]:
+            At = np.vstack([perp(Tw[i]) for i in range(Ni)])
+            t = np.linalg.lstsq(At, np.vstack([perp(Y[i]) for i in range(Ni)]), rcond=None)[0]     # (nt, No)
+        else:
+            t = np.zeros((0, No))
+        tt = t / st[:, None] if len(st) and Ts.shape[2] else t
+        for i in range(Ni):
+            xf = (np.linalg.solve(Rq, Q.T @ (Y[i] - Tw[i] @ t)) if Fw.shape[1] else np.zeros((0, No))) / sf[:, None]
+            for k, m in enumerate(fr):
+                Rres[:, i, m] = xf[2 * k] + 1j * xf[2 * k + 1]
+            synth[:, i, :] = (F @ xf + T[i] @ tt).T
+        for k, m in enumerate(ti):
+            Rres[:, :, m] = (tt[2 * k] + 1j * tt[2 * k + 1])[:, None] * L[:, m][None, :]
+        return Rres, synth
     for o in range(No):
-        y = H[o].reshape(Ni * Nf)
-        wt = np.ones(Ni * Nf) if W is None else np.tile(W[o], Ni)
-        Aw = As * wt[:, None]
-        x = np.linalg.lstsq(np.vstack([Aw.real, Aw.imag]), np.concatenate([(y * wt).real, (y * wt).imag]), rcond=None)[0]
-        x = x / scale
-        for c in range(0, len(owner), 2):
-            m, i = owner[c]
-            v = x[c] + 1j * x[c + 1]
-            if i < 0:
-                Rres[o, :, m] = L[:, m] * v
-            else:
-                Rres[o, i, m] = v
-        synth[o] = (A @ x).reshape(Ni, Nf)
+        # Per output the free unknowns of each reference sit in their own block, so they are eliminated with one QR of
+        # the weighted free columns (#256: one least-squares problem of Ni*Nf rows per output took minutes on 40 x 3
+        # FRFs); the tied unknowns are then fitted to what every reference leaves, and the free ones follow
+        wt = np.ones(Nf) if W is None else W[o]
+        Fw = ri(Fs * wt[:, None])                                       # (2Nf, nf)
+        Q, Rq = np.linalg.qr(Fw) if Fw.shape[1] else (np.zeros((2 * Nf, 0)), np.zeros((0, 0)))
+        Tw = [ri(Ts[i] * wt[:, None]) for i in range(Ni)]               # (2Nf, nt) each
+        yw = [ri(H[o, i] * wt) for i in range(Ni)]
+        perp = lambda z: z - Q @ (Q.T @ z)
+        t = np.zeros(Ts.shape[2])
+        if len(t):
+            At = np.vstack([perp(Tw[i]) for i in range(Ni)])
+            bt = np.concatenate([perp(yw[i]) for i in range(Ni)])
+            t = np.linalg.lstsq(At, bt, rcond=None)[0]
+        for i in range(Ni):
+            x = np.linalg.lstsq(Rq, Q.T @ (yw[i] - Tw[i] @ t), rcond=None)[0] if Fw.shape[1] else np.zeros(0)
+            xf = x / sf
+            for k, m in enumerate(fr):
+                Rres[o, i, m] = xf[2 * k] + 1j * xf[2 * k + 1]
+            synth[o, i] = F @ xf + T[i] @ (t / st)
+        tt = t / st
+        for k, m in enumerate(ti):
+            Rres[o, :, m] = L[:, m] * (tt[2 * k] + 1j * tt[2 * k + 1])
     return Rres, synth
 
 
@@ -376,7 +415,8 @@ def lsfd(f: np.ndarray, H: np.ndarray, lam: Sequence[complex], residuals: bool =
          L: Optional[np.ndarray] = None) -> Tuple[np.ndarray, np.ndarray]:
     """Residues (No, Ni, Nm) of the poles `lam` fitted to receptance FRFs H, and the synthesized FRFs (No, Ni, Nf). W
     (No, Nf) weights each output's lines (frf_weights; None = unit weights). L (Ni, Nm): participation factors of the
-    poles (from the pLSCF); with several references the residues are then tied to them (_lsfd_tied)."""
+    poles (from the pLSCF); with several references the residues are then tied to them (_lsfd_tied). W may also be one
+    weight vector (Nf,) for every output: then every output is solved at once (the screening of the suggestion, #256)."""
     No, Ni, Nf = H.shape
     w = 2 * np.pi * f
     jw = 1j * w
@@ -398,7 +438,11 @@ def lsfd(f: np.ndarray, H: np.ndarray, lam: Sequence[complex], residuals: bool =
     Nm = len(lam)
     if L is not None and Ni > 1 and np.any(repeated_poles(lam)):
         return _lsfd_tied(f, H, lam, np.asarray(L, complex), residuals, W)
-    if W is None:
+    if W is not None and np.ndim(W) == 1:
+        Aw = As * np.asarray(W, float)[:, None]
+        Yw = Y * np.asarray(W, float)[:, None]
+        X = np.linalg.lstsq(np.vstack([Aw.real, Aw.imag]), np.vstack([Yw.real, Yw.imag]), rcond=None)[0] / scale[:, None]
+    elif W is None:
         Yr = np.vstack([Y.real, Y.imag])
         X = np.linalg.lstsq(Ar, Yr, rcond=None)[0] / scale[:, None]
     else:

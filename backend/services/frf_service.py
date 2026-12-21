@@ -1209,6 +1209,31 @@ WEAK_MODE_ORDERS = 8     # a pole under the contribution floor is still suggeste
 WEAK_MODE_SHARE = 0.7    # ... when its term explains this share of what the other terms leave around it (#244)   # share of the FRFs a suggested pole must explain around its own frequency (#238)
 
 
+SCREEN_MAX_LINES = 1200   # the screening of the suggestion fits on at most about this many lines (#256)
+SCREEN_MAX_S = 20.0       # ... and stops trying candidates after this long, saying so
+
+
+def screen_lines(f: np.ndarray, sug: List[Dict[str, Any]], max_lines: int = SCREEN_MAX_LINES) -> np.ndarray:
+    """Lines the screening fits on: every line within 4 half-power bands (at least 4 lines) of a candidate pole, where the
+    contributions are read, and an even share of the others, for the residual terms and the rest of the band (#256: the
+    screening of 40 candidates on 4000 lines x 40 x 3 FRFs took minutes)."""
+    n = len(f)
+    if n <= max_lines:
+        return np.arange(n)
+    df = float(f[1] - f[0])
+    near = np.zeros(n, bool)
+    for s in sug:
+        bw = max(4 * s["zeta"] * s["fn_hz"], 4 * df)
+        near |= np.abs(f - s["fn_hz"]) <= bw
+    rest = np.flatnonzero(~near)
+    k = max(0, max_lines - int(near.sum()))
+    if len(rest) > k > 0:
+        rest = rest[np.linspace(0, len(rest) - 1, k).round().astype(int)]
+    elif k == 0:
+        rest = rest[np.linspace(0, len(rest) - 1, min(len(rest), max_lines // 4)).round().astype(int)]
+    return np.union1d(np.flatnonzero(near), rest)
+
+
 def _screen_suggested(mx: Dict[str, Any], sug: List[Dict[str, Any]], k: float) -> List[Dict[str, Any]]:
     """Drops computational poles from the suggestion (#238), keeping the reason of each pole that stays. The chains are taken
     from the longest (the most orders) down; a pole joins when, fitted together with the poles already kept, its term
@@ -1218,7 +1243,10 @@ def _screen_suggested(mx: Dict[str, Any], sug: List[Dict[str, Any]], k: float) -
     the FRFs explained only bends the band's edge. Every pole stays in the diagram; the user can still pick it."""
     from processing import modal as md
     lo, hi = SUGGEST_CONTRIBUTION
-    f, H = mx["f"], mx["H"]
+    keep = screen_lines(mx["f"], sug)
+    # one weight for every output (their RMS): the screening only decides which poles join, and a shared weight solves
+    # every output at once (#256); the fit itself keeps each output's weights
+    f, H, Wl = mx["f"][keep], mx["H"][:, :, keep], np.sqrt(np.mean(mx["W"][:, keep] ** 2, axis=0))
     kept: List[Dict[str, Any]] = []
     share: List[float] = []
 
@@ -1226,7 +1254,7 @@ def _screen_suggested(mx: Dict[str, Any], sug: List[Dict[str, Any]], k: float) -
         """The kept list with the poles `new` added, or None, and the contributions of the trial."""
         trial = kept + new
         lam = np.array([complex(q["lambda_re"] - k, q["lambda_im"]) for q in trial])
-        Rres, synth = md.lsfd(f, H, lam, W=mx["W"], L=_participation(trial, H.shape[1]))
+        Rres, synth = md.lsfd(f, H, lam, W=Wl, L=_participation(trial, H.shape[1]))
         c = md.contribution(f, H, lam, Rres)
         nk = len(kept)
         # inside the half-power band of a kept pole with the same participation: a second pole for the same mode (with one
@@ -1265,7 +1293,9 @@ def _screen_suggested(mx: Dict[str, Any], sug: List[Dict[str, Any]], k: float) -
     order = sorted(sug, key=lambda d: -d["orders_stable"])
     used: set = set()
     todo = list(range(len(order)))
-    while todo:
+    t_end = time.monotonic() + SCREEN_MAX_S
+    tried: set = set()
+    while todo and time.monotonic() < t_end:
         # a pole tried before the modes around it are in the model can read too little (alone, a weighted fit over a wide
         # band gives its term to the other modes: 11 % for a real mode of the impact test, #246); the poles turned down are
         # tried again while the previous pass kept any
@@ -1273,6 +1303,10 @@ def _screen_suggested(mx: Dict[str, Any], sug: List[Dict[str, Any]], k: float) -
         for i in todo:
             if i in used:
                 continue
+            if time.monotonic() > t_end:
+                left.append(i)
+                continue
+            tried.add(i)
             s = order[i]
             res, c = attempt([s])
             if res is None and c is not None and c[-1] > hi:
@@ -1291,6 +1325,8 @@ def _screen_suggested(mx: Dict[str, Any], sug: List[Dict[str, Any]], k: float) -
             else:
                 left.append(i)
         todo = left if len(left) < len(todo) and len(kept) > 0 else []
+    if time.monotonic() >= t_end:
+        mx["screen_untried"] = sorted(order[i]["fn_hz"] for i in range(len(order)) if i not in tried and i not in used)
     out = [{**q, "contribution": round(v, 3)} for q, v in zip(kept, share)]
     return sorted(out, key=lambda d: d["fn_hz"])
 
@@ -1313,6 +1349,70 @@ def _participation(poles: List[Dict[str, Any]], Ni: int) -> Optional[np.ndarray]
     return np.array(cols).T
 
 
+AUTO_PEAK_PROMINENCE_DB = 6.0   # a peak of the indicator this prominent ...
+AUTO_PEAK_RANGE_DB = 40.0       # ... and within this of the highest one counts as a mode for the automatic band (#252)
+AUTO_PEAK_CLEAR_DB = 10.0       # a peak this prominent counts at any level (a 5 kHz mode 50 dB under a 250 Hz one)
+AUTO_BAND_MARGIN = 2.0          # the automatic band ends this far above the last such peak (a heavily damped mode
+                                # can hide in the skirt of the one below it: 140 Hz at 5.5 % beside 98.7 Hz) ...
+AUTO_BAND_CUT_FROM = 2.5        # ... and is cut only when the band reaches past this many times that peak
+AUTO_ORDER_PER_MODE = 4         # and the order is at least this many per mode and reference, plus AUTO_ORDER_EXTRA
+AUTO_ORDER_EXTRA = 8
+AUTO_ORDER_PER_DECADE = 12      # and this many more per decade the peaks span (a 50 Hz - 5 kHz band needed 48 for 4 modes)
+
+
+def indicator_peaks(f: np.ndarray, H: np.ndarray, W: Optional[np.ndarray], receptance: bool,
+                    prominence_db: float, range_db: float, clear_db: Optional[float] = None) -> List[Tuple[float, float]]:
+    """Peaks of the mode indicator: the sum of |H|^2 as mobility (a receptance times omega^2, so the modes of a wide band
+    stand at like heights and the noise near 0 Hz does not), times W, the median coherence (a peak of noise where the
+    coherence is poor counts little). (frequency, prominence dB) of each peak at least `prominence_db` prominent and
+    within `range_db` of the highest one, or at least `clear_db` prominent at any level where the coherence is 0.5 or
+    more (the noise floor above the last mode of a 12-mode chain had peaks of 10 dB at coherence 0.05-0.1)."""
+    if len(f) < 8:
+        return []
+    HW = H if W is None else H * W[None, None, :]
+    p2 = np.sum(np.abs(HW) ** 2, axis=(0, 1)) * ((2 * np.pi * f) ** 2 if receptance else 1.0)
+    mif = 10 * np.log10(np.maximum(p2, 1e-300))
+    pk, pp = sps.find_peaks(mif, prominence=prominence_db, distance=3)
+    if not len(pk):
+        return []
+    top = float(np.max(mif[pk]))
+    return [(float(f[q]), float(pr)) for q, pr in zip(pk, pp["prominences"])
+            if (mif[q] >= top - range_db or (clear_db is not None and pr >= clear_db and (W is None or W[q] >= 0.5)))
+            and 2 <= q <= len(f) - 3]
+
+
+def _modal_band(mx: Dict[str, Any], p: Dict[str, Any]) -> Dict[str, Any]:
+    """The matrix the modal analysis works on. With the automatic band (the default, #252) the band ends AUTO_BAND_MARGIN
+    above the last clear peak of the indicator, and `auto` says what was chosen: a band up to the Nyquist frequency with
+    the modes in its lowest part makes the pLSCF spend its order on lines with no mode and lose them (a 12-mode chain
+    read 0 of 12 at order 32 and at 64 with the band to 1024 Hz; 12 of 12 to 250 Hz). The same band is used by the
+    diagram, the fit and the export, so the poles and the residues agree."""
+    m = p.get("modal") or {}
+    out = dict(mx)
+    out["auto"] = None
+    if not m.get("auto", True) or len(mx["f"]) < 16:
+        return out
+    pk = indicator_peaks(mx["f"], mx["H"], mx.get("coh_w"), mx["resp_type"] != "none", AUTO_PEAK_PROMINENCE_DB, AUTO_PEAK_RANGE_DB,
+                         AUTO_PEAK_CLEAR_DB)
+    if not pk:
+        return out
+    df = float(mx["f"][1] - mx["f"][0])
+    fhi = float(mx["f"][-1])
+    if fhi > AUTO_BAND_CUT_FROM * pk[-1][0]:
+        fhi = max(AUTO_BAND_MARGIN * pk[-1][0], pk[-1][0] + 20 * df)
+    n_peaks = len(pk)
+    decades = float(np.log10(pk[-1][0] / pk[0][0])) if pk[0][0] > 0 else 0.0
+    order = AUTO_ORDER_PER_MODE * int(np.ceil(n_peaks / max(mx["H"].shape[1], 1))) + AUTO_ORDER_EXTRA \
+        + int(np.ceil(AUTO_ORDER_PER_DECADE * decades))
+    cut = fhi < float(mx["f"][-1]) - df
+    if cut:
+        sel = mx["f"] <= fhi
+        out.update(f=mx["f"][sel], H=mx["H"][:, :, sel], W=mx["W"][:, sel],
+                   coh_w=None if mx.get("coh_w") is None else mx["coh_w"][sel], fmax=float(mx["f"][sel][-1]))
+    out["auto"] = {"fmax_hz": float(out["f"][-1]), "cut": bool(cut), "peaks": n_peaks, "order": int(order)}
+    return out
+
+
 UNSUGGESTED_PROMINENCE_DB = 10.0   # an indicator peak this prominent ...
 UNSUGGESTED_RANGE_DB = 30.0        # ... and within this of the highest one, with no suggested pole, is named (#246)
 UNSUGGESTED_ALONE_DB = 15.0        # a peak this prominent is named even with no pole of the diagram near it
@@ -1328,17 +1428,9 @@ def unsuggested_peaks(f: np.ndarray, H: np.ndarray, W: Optional[np.ndarray], sug
     if len(f) < 8:
         return []
     df = float(f[1] - f[0])
-    HW = H if W is None else H * W[None, None, :]
-    p2 = np.sum(np.abs(HW) ** 2, axis=(0, 1)) * ((2 * np.pi * f) ** 2 if receptance else 1.0)
-    mif = 10 * np.log10(np.maximum(p2, 1e-300))
     last = orders[-5:]
-    pk, pp = sps.find_peaks(mif, prominence=UNSUGGESTED_PROMINENCE_DB, distance=3)
-    top = float(np.max(mif[pk])) if len(pk) else 0.0
     out = []
-    for q, prom in zip(pk, pp["prominences"]):
-        fq = float(f[q])
-        if mif[q] < top - UNSUGGESTED_RANGE_DB or q < 2 or q > len(f) - 3:
-            continue
+    for fq, prom in indicator_peaks(f, H, W, receptance, UNSUGGESTED_PROMINENCE_DB, UNSUGGESTED_RANGE_DB):
         tol = max(0.02 * fq, 3 * df)
         seen = sum(any(abs(v - fq) < tol for v in o["fn_hz"]) for o in last)
         if (seen >= min(3, len(last)) or prom >= UNSUGGESTED_ALONE_DB) and not any(abs(s["fn_hz"] - fq) < tol for s in suggested):
@@ -1348,9 +1440,13 @@ def unsuggested_peaks(f: np.ndarray, H: np.ndarray, W: Optional[np.ndarray], sug
 
 def modal_stabilization(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
     from processing import modal as md
-    mx = _matrix(session_id, p)
+    mx = _modal_band(_matrix(session_id, p), p)
     m = p.get("modal") or {}
     max_order = int(min(max(int(m.get("max_order", 32)), 2), MAX_MODAL_ORDER))
+    asked_order = max_order
+    if mx["auto"]:
+        # enough order for the peaks the band holds (#252: one reference needs 2 orders per mode, and noise more)
+        max_order = int(min(max(max_order, mx["auto"]["order"]), MAX_MODAL_ORDER))
     f, H = _thin(mx["f"], mx["H"])
     # the poles come from unit weights: frf_weights made the pLSCF lose the lowest modes of a wide band (they hold few
     # lines); the residues, shapes and the screening of the suggestion use the weights (#243)
@@ -1367,6 +1463,11 @@ def modal_stabilization(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
     warnings = list(mx["warnings"])
     sug = _screen_suggested(mx, md.suggest(st["orders"], st["participation"]), k)
     df = float(mx["f"][1] - mx["f"][0]) if len(mx["f"]) > 1 else 0.0
+    if mx.get("screen_untried"):
+        warnings.append(msg(f"A triagem da sugestão parou depois de {SCREEN_MAX_S:g} s: {len(mx['screen_untried'])} coluna(s) "
+                            "estável(is) não foram testadas e ficaram fora da sugestão. Estreite a banda ou escolha os polos no diagrama.",
+                            f"The screening of the suggestion stopped after {SCREEN_MAX_S:g} s: {len(mx['screen_untried'])} stable "
+                            "column(s) were not tested and were left out of the suggestion. Narrow the band or pick the poles in the diagram."))
     missed = unsuggested_peaks(mx["f"], mx["H"], mx.get("coh_w"), sug, st["orders"], mx["resp_type"] != "none")
     if missed:
         hz = ", ".join(f"{v:.1f}" for v in missed[:8]) + (" …" if len(missed) > 8 else "")
@@ -1400,6 +1501,7 @@ def modal_stabilization(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
         "freqs": np.round(mx["f"], 4).tolist(), "indicator_db": np.round(10 * np.log10(np.maximum(mif, 1e-300)), 3).tolist(),
         "rows": [r[1] for r in mx["rows"]], "refs": [c[1] for c in mx["refs"]],
         "exp_decay_rate": round(k, 4), "lines_used": int(len(f)), "warnings": warnings,
+        "auto": None if not mx["auto"] else {**mx["auto"], "order_used": max_order, "order_asked": asked_order},
     }
 
 
@@ -1420,7 +1522,7 @@ def duplicate_poles(fn: np.ndarray, zeta: np.ndarray, share: np.ndarray, df: flo
 
 def modal_fit(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
     from processing import modal as md
-    mx = _matrix(session_id, p)
+    mx = _modal_band(_matrix(session_id, p), p)
     poles = (p.get("modal") or {}).get("poles") or []
     if not poles:
         raise FrfError(msg("Escolha ao menos um polo no diagrama de estabilização.", "Choose at least one pole in the stabilization diagram."))
