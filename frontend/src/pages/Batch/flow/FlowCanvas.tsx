@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type DragEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
 import { ArrowLeft, ArrowRight, Plus, Trash2, X } from 'lucide-react'
 import clsx from 'clsx'
 import { useT } from '../../../i18n'
@@ -16,6 +16,7 @@ import { blockName, blockSummary, GROUP_COLOR, groupOf, isHeavy } from './labels
 // Geometry: the source and the trunk on the top row; one row per branch below, fed by a bus from the end of the trunk.
 const W = 160, H = 88, GAP = 40, ROW = 112, PAD = 16, TOP = 22
 const DRAG = 'application/x-pysqa-flow'
+const MIN_ZOOM = 0.8
 
 type Drag = { type: FlowBlockType } | { move: string }
 
@@ -80,6 +81,19 @@ export default function FlowCanvas({ files, calibrated, channels }: { files: Aud
   const [over, setOver] = useState<string | null>(null)
   const [dragging, setDragging] = useState<Drag | null>(null)
   const L = useMemo(() => layout(flow), [flow])
+  // #229: a long branch is drawn smaller so it fits the area (down to 80 %), beyond that the area scrolls and says so
+  const view = useRef<HTMLDivElement>(null)
+  const [viewW, setViewW] = useState(0)
+  useEffect(() => {
+    const el = view.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(() => { setViewW(el.clientWidth); setAtEnd(el.scrollLeft + el.clientWidth >= el.scrollWidth - 4) })
+    ro.observe(el); setViewW(el.clientWidth)
+    return () => ro.disconnect()
+  }, [])
+  const zoom = viewW > 0 ? Math.max(MIN_ZOOM, Math.min(1, (viewW - 4) / L.width)) : 1
+  const [atEnd, setAtEnd] = useState(false)
+  const scrolls = viewW > 0 && L.width * zoom > viewW + 2 && !atEnd
   const found = sel ? findBlock(flow, sel) : null
   const branchName = (i: number) => flow.branches[i].name || t('flow.branch', { n: i + 1 })
 
@@ -150,10 +164,16 @@ export default function FlowCanvas({ files, calibrated, channels }: { files: Aud
         ))}
       </aside>
 
-      <div className="relative overflow-auto max-h-[560px] bg-dark"
+      <div className="relative min-w-0">
+      {scrolls && <button type="button" onClick={() => view.current?.scrollBy({ left: 300, behavior: 'smooth' })} data-testid="flow-canvas-more"
+        className="absolute right-2 bottom-2 z-10 flex items-center gap-1 rounded-full border border-border bg-surface px-2.5 py-1 text-[11px] text-fg-soft shadow hover:text-fg">
+        {t('flow.canvasMore')} <ArrowRight size={12} /></button>}
+      <div ref={view} className="relative overflow-auto max-h-[560px] h-full bg-dark" data-testid="flow-canvas-view"
+        onScroll={e => { const el = e.currentTarget; setAtEnd(el.scrollLeft + el.clientWidth >= el.scrollWidth - 4) }}
         style={{ backgroundImage: 'radial-gradient(circle, rgb(var(--c-muted) / 0.14) 1px, transparent 1px)', backgroundSize: '22px 22px' }}
         onClick={e => { if (e.target === e.currentTarget) setSel(null) }}>
-        <div className="relative" style={{ width: L.width, height: L.height }} onClick={e => { if (e.target === e.currentTarget) setSel(null) }}>
+        <div style={{ width: L.width * zoom, height: L.height * zoom }}>
+        <div className="relative origin-top-left" style={{ width: L.width, height: L.height, transform: zoom < 1 ? `scale(${zoom})` : undefined }} onClick={e => { if (e.target === e.currentTarget) setSel(null) }}>
           <svg className="absolute inset-0 pointer-events-none" width={L.width} height={L.height} aria-hidden="true">
             {L.edges.map((e, i) => (
               <path key={i} d={e.d} fill="none" strokeWidth={2} strokeLinejoin="round"
@@ -222,6 +242,8 @@ export default function FlowCanvas({ files, calibrated, channels }: { files: Aud
             </span>
           ))}
         </div>
+        </div>
+      </div>
       </div>
 
       <aside className="border-l border-border p-3 overflow-y-auto max-h-[560px]" data-testid="flow-inspector">

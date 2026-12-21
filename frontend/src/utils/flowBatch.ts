@@ -3,7 +3,7 @@
 // Computed in the browser from the answers of /api/flow/run, so changing a batch block or the groups needs no new run.
 // Pure: dev-tests/test_batch_flow.js runs it under Node.
 import {
-  batchTarget, flowCharts, isBatchBlock, type FlowAnswer, parseBound, parseMaskPoints, sameScale, seriesData, warnedFiles,
+  batchTarget, flowCharts, isBatchBlock, type FlowAnswer, parseBound, parseMaskPoints, sameScale, seriesData, warnedFiles, recordingWarnedFiles,
   type BatchFlow, type FlowBlock, type FlowChart, type FlowColumn, type FlowResult, type FlowSeries,
 } from './batchFlow'
 
@@ -200,7 +200,7 @@ export function deltaToCurve(chart: FlowChart, ref: { x: number[]; y: (number | 
 /** Why a file has no pass/fail (or failed without exceeding): another scale than the reference, no checked point, no reference left
  *  (the mean without the file itself), a configuration warning of its analysis (#198), not calibrated for an absolute limit,
  *  no answer for the analysis, points outside the mask with "outside = fail". */
-export type LimitReason = 'scale' | 'none' | 'ref' | 'warn' | 'uncal' | 'nofile' | 'outside' | 'golden' | 'cover'
+export type LimitReason = 'scale' | 'none' | 'ref' | 'warn' | 'uncal' | 'nofile' | 'outside' | 'golden' | 'cover' | 'scope'
 /** `margin` and `x_worst` are given only when the comparison decided (#215): a file not evaluated has none in the table, the sheet
  *  or the report (`raw_margin` keeps what the comparison gave, for the tip). The golden unit is the reference, not a checked file. */
 export interface LimitFile { audio_id: string; pass: boolean | null; margin: number | null; x_worst: number | null; n: number; reason?: LimitReason
@@ -221,7 +221,71 @@ export interface LimitResult {
   value?: { key: string; label: string; unit: string; up: number | null; lo: number | null    // a value limit (#200)
     rel?: 'median' | 'golden'; base?: number | null }                                       // bounds as offsets from the batch median or the golden (#201)
   minRef?: number                          // the fewest reference files the limit accepts (#223)
+  goldens?: string[]                       // golden: one per group when several are named (#226)
+  scope?: string[]                         // the groups the limit applies to (#226); absent = every file
+  fewSigma?: number                        // a k·σ tolerance estimated from this many files only (< SIGMA_MIN_FILES, #228)
   problem?: LimitProblem
+}
+
+/** Under this many reference files a robust σ is a rough estimate: the limit says so (#228). */
+export const SIGMA_MIN_FILES = 10
+
+/** The groups a limit applies to (#226): `apply_group` ('*' = every file; empty = the reference group of a mean or median limit
+ *  when one is set, else every file; otherwise a list of groups). A variant's limit does not judge the other variant's parts. */
+export function limitScope(p: FlowBlock['params'], groups: Record<string, string>): { groups: string[]; has: (id: string) => boolean } {
+  const raw = String(p.apply_group ?? '').trim()
+  const usesRef = p.limit_mode === 'mean' || (p.limit_mode === 'value' && p.v_ref === 'median')
+  const text = raw === '*' ? '' : raw || (usesRef ? String(p.ref_group ?? '').trim() : '')
+  const list = text.split(/[,;]/).map(s => s.trim()).filter(Boolean)
+  const low = list.map(s => s.toLowerCase())
+  return { groups: list, has: low.length ? id => low.includes((groups[id] ?? '').toLowerCase()) : () => true }
+}
+
+/** The golden units of a limit (#226): one name, or one per group ("A_ok, B_ok"); each file is compared with the golden of its group. */
+function goldensOf(files: { audio_id: string; name: string }[], text: string): { ids: string[]; matches: string[]; missing: boolean } {
+  const names = String(text ?? '').split(/[,;]/).map(s => s.trim()).filter(Boolean)
+  const ids: string[] = []
+  for (const n of names) {
+    const g = findGolden(files, n)
+    if (g.matches.length) return { ids: [], matches: g.matches, missing: false }
+    if (!g.id) return { ids: [], matches: [], missing: true }
+    if (!ids.includes(g.id)) ids.push(g.id)
+  }
+  return { ids, matches: [], missing: !ids.length }
+}
+const goldenOfGroup = (ids: string[], groups: Record<string, string>, id: string): string | null =>
+  ids.length === 1 ? ids[0] : ids.find(g => (groups[g] ?? '').toLowerCase() === (groups[id] ?? '').toLowerCase()) ?? null
+
+/** A curve smoothed over n points (#228): the energy mean for levels in dB, the arithmetic mean otherwise; gaps stay gaps. */
+export function smoothCurve(y: (number | null)[], n: number, energy: boolean): (number | null)[] {
+  const h = Math.floor(Math.max(1, Math.round(n)) / 2)
+  if (h < 1) return y
+  return y.map((v, i) => {
+    if (v == null) return null
+    const w: number[] = []
+    for (let j = Math.max(0, i - h); j <= Math.min(y.length - 1, i + h); j++) if (y[j] != null) w.push(y[j]!)
+    return meanOf(w, energy)
+  })
+}
+
+/** The margin of a file when a limit fails only on k consecutive checked points (#228): the smallest, over every run of k points,
+ *  of the largest margin in the run (a run fails only when all its points exceed). Gives the margin and the x of the run's middle. */
+export function runMargin(pts: { x: number; m: number }[], k: number): { margin: number; x: number | null } {
+  if (!pts.length) return { margin: Infinity, x: null }
+  const n = Math.min(Math.max(1, Math.round(k)), pts.length)
+  let best = Infinity, bx: number | null = null
+  for (let i = 0; i + n <= pts.length; i++) {
+    let mx = -Infinity
+    for (let j = i; j < i + n; j++) mx = Math.max(mx, pts[j].m)
+    if (mx < best) {
+      best = mx
+      // the worst point of the run: the one closest to the limit among the run's points (its smallest margin)
+      let mi = i
+      for (let j = i; j < i + n; j++) if (pts[j].m < pts[mi].m) mi = j
+      bx = pts[mi].x
+    }
+  }
+  return { margin: best, x: bx }
 }
 
 /** The chart a limit checks: its curve (`curve`), or the first curve of its analysis. */
@@ -330,17 +394,21 @@ export function evalLimit(block: FlowBlock, chart: FlowChart | null, jobId: stri
     maskRange = [pts[0].x, pts[pts.length - 1].x]
     lineFor = () => res.line
   } else if (p.limit_mode === 'golden') {
-    const g = findGolden(files.filter(f => chart.series.some(s => s.audio_id === f.audio_id)), String(p.golden ?? ''))
+    const g = goldensOf(files.filter(f => chart.series.some(s => s.audio_id === f.audio_id)), String(p.golden ?? ''))
     if (g.matches.length) return { ...res, problem: 'ambiguousGolden', matches: g.matches }
-    const s = g.id ? chart.series.find(x => x.audio_id === g.id) : undefined
-    if (!s) return { ...res, problem: 'noGolden' }
+    const gs = g.ids.map(id => chart.series.find(x => x.audio_id === id)).filter((x): x is FlowSeries => !!x)
+    if (g.missing || !gs.length) return { ...res, problem: 'noGolden' }
     // a golden unit whose own analysis warned is no reference: nothing is decided against it (#212)
-    if (warned.has(s.audio_id)) return { ...res, ref: s.audio_id, problem: 'goldenWarn' }
-    const d = seriesData(s)
-    const refX = d.x.filter((x): x is number => x != null)
-    res.line = band(refX, onAxis(s, refX, log))
-    scale = s; res.ref = s.audio_id
-    lineFor = () => res.line
+    const bad = gs.find(s => warned.has(s.audio_id))
+    if (bad) return { ...res, ref: bad.audio_id, problem: 'goldenWarn' }
+    const lines = new Map(gs.map(s => {
+      const refX = seriesData(s).x.filter((x): x is number => x != null)
+      return [s.audio_id, band(refX, onAxis(s, refX, log))]
+    }))
+    res.line = lines.get(gs[0].audio_id)!
+    scale = gs[0]; res.ref = gs[0].audio_id
+    if (gs.length > 1) res.goldens = gs.map(s => s.audio_id)
+    lineFor = s => { const gid = goldenOfGroup(gs.map(x => x.audio_id), groups, s.audio_id); return gid ? lines.get(gid)! : null }
   } else {
     const grp = String(p.ref_group ?? '').trim()
     const inGroup = grp ? chart.series.filter(s => (groups[s.audio_id] ?? '').toLowerCase() === grp.toLowerCase()) : chart.series
@@ -356,6 +424,7 @@ export function evalLimit(block: FlowBlock, chart: FlowChart | null, jobId: stri
     // #223: a reference of a handful of files is no reference (one odd unit moves it, and k·σ needs a spread)
     res.minRef = p.min_ref == null || p.min_ref === '' ? 5 : Math.max(2, Number(p.min_ref) || 2)
     if (rc.cols.size < res.minRef) return { ...res, problem: 'smallRef' }
+    if (sigma && rc.cols.size < SIGMA_MIN_FILES) res.fewSigma = rc.cols.size
     // leave one out (#199): a file of the reference is compared with the reference of the others, so it does not pull its own limit
     lineFor = s => {
       if (!rc.cols.has(s.audio_id)) return res.line
@@ -364,15 +433,25 @@ export function evalLimit(block: FlowBlock, chart: FlowChart | null, jobId: stri
       return band(rc.xs, o.y, o.spread)
     }
   }
+  const scope = limitScope(p, groups)
+  if (scope.groups.length) res.scope = scope.groups
+  // several golden units with no scope given: the limit applies to the groups that have one
+  const inScope = (id: string) => scope.has(id) && (!res.goldens || !!String(p.apply_group ?? '').trim() || !!goldenOfGroup(res.goldens, groups, id))
+  const smoothN = Math.max(1, Math.round(Number(p.smooth_pts) || 1)), runK = Math.max(1, Math.round(Number(p.fail_points) || 1))
+  const energy = /^dB/.test(String(chart.unit ?? '').trim())
   for (const s of chart.series) {
     let f: LimitFile
+    if (!inScope(s.audio_id)) { res.files.push({ audio_id: s.audio_id, pass: null, margin: null, x_worst: null, n: 0, reason: 'scope' }); continue }
     if (scale && !sameScale(s, scale)) f = { audio_id: s.audio_id, pass: null, margin: null, x_worst: null, n: 0, reason: 'scale' }
     else {
       const line = lineFor(s)
       if (!line) f = { audio_id: s.audio_id, pass: null, margin: null, x_worst: null, n: 0, reason: 'ref' }
       else {
-        let margin = Infinity, worst: number | null = null, n = 0, uncovered = 0
-        const d = seriesData(s)
+        let n = 0, uncovered = 0
+        const d0 = seriesData(s)
+        // #228: the curve smoothed over smooth_pts points, and a failure only on fail_points consecutive points (one noisy line is no defect)
+        const d = smoothN > 1 && chart.kind !== 'stem' ? { x: d0.x, y: smoothCurve(d0.y, smoothN, energy) } : d0
+        const pts: { x: number; m: number }[] = []
         d.x.forEach((x, i) => {
           const y = d.y[i]
           if (x == null || y == null || x < xMin || x > xMax) return
@@ -380,9 +459,10 @@ export function evalLimit(block: FlowBlock, chart: FlowChart | null, jobId: stri
           const u = interpAt(line.x, line.up, x, log), l = interpAt(line.x, line.lo, x, log)
           if (u == null && l == null) return
           n += 1
-          const m = Math.min(u == null ? Infinity : u - y, l == null ? Infinity : y - l)
-          if (m < margin) { margin = m; worst = x }
+          pts.push({ x, m: Math.min(u == null ? Infinity : u - y, l == null ? Infinity : y - l) })
         })
+        const rm = runMargin(pts, runK)
+        const margin = rm.margin, worst = rm.x
         f = n ? { audio_id: s.audio_id, pass: margin >= 0, margin: r4(margin), x_worst: worst, n } : { audio_id: s.audio_id, pass: null, margin: null, x_worst: null, n: 0, reason: 'none' }
         // #220: the part of the limit's range the curve covers; under min_cover a pass says nothing (an exceedance stays a failure)
         if (n && chart.kind !== 'stem') {
@@ -399,14 +479,14 @@ export function evalLimit(block: FlowBlock, chart: FlowChart | null, jobId: stri
     }
     let done = settle(f, p, s, warned, p.limit_mode === 'mask')
     // #215: the golden unit is the reference, compared with itself it would always pass: not counted
-    if (p.limit_mode === 'golden' && s.audio_id === res.ref && done.reason !== 'scale') done = { ...done, pass: null, margin: null, x_worst: null, raw_margin: null, reason: 'golden' }
+    if (p.limit_mode === 'golden' && (res.goldens ?? [res.ref]).includes(s.audio_id) && done.reason !== 'scale') done = { ...done, pass: null, margin: null, x_worst: null, raw_margin: null, reason: 'golden' }
     res.files.push(done)
   }
   return res
 }
 
 /** A limit on a single value of the analysis (#200: LAeq ≤ x, N5 ≤ y, the maximum of order 2 ≤ z): v_up and/or v_lo. */
-export function evalValueLimit(block: FlowBlock, res: FlowResult, jobId: string, warned: Set<string> = new Set()): LimitResult {
+export function evalValueLimit(block: FlowBlock, res: FlowResult, jobId: string, warned: Set<string> = new Set(), groups: Record<string, string> = {}): LimitResult {
   const p = block.params
   const key = String(p.on_value ?? '')
   const upB = parseBound(p.v_up), loB = parseBound(p.v_lo)
@@ -426,30 +506,42 @@ export function evalValueLimit(block: FlowBlock, res: FlowResult, jobId: string,
   // #201: bounds relative to the batch (median of the other files) or to the golden unit; the files on the other calibration state are not compared
   let baseFor: (id: string) => number | null = () => 0
   let calRef: boolean | null = null
+  const scope = limitScope(p, groups)
+  if (scope.groups.length) out.scope = scope.groups
   if (rel === 'median') {
-    const pool0 = vals.filter(x => x.v != null && !warned.has(x.id))
+    // #226: the median of the reference group when one is named (each variant against its own parts)
+    const grp = String(p.ref_group ?? '').trim().toLowerCase()
+    const inRef = (id: string) => !grp || (groups[id] ?? '').toLowerCase() === grp
+    if (grp) out.ref = String(p.ref_group).trim()
+    const pool0 = vals.filter(x => x.v != null && !warned.has(x.id) && inRef(x.id))
     calRef = pool0.filter(x => x.cal).length * 2 >= pool0.length
     const pool = pool0.filter(x => x.cal === calRef)
-    out.refN = pool.length; out.refStat = 'median'; out.ref = ''
-    out.refWarned = vals.filter(x => x.v != null && warned.has(x.id)).map(x => x.id)
+    out.refN = pool.length; out.refStat = 'median'; out.ref ??= ''
+    out.refWarned = vals.filter(x => x.v != null && warned.has(x.id) && inRef(x.id)).map(x => x.id)
     out.minRef = p.min_ref == null || p.min_ref === '' ? 5 : Math.max(2, Number(p.min_ref) || 2)
     out.value.base = r4(medianOf(pool.map(x => x.v!)))
     if (pool.length < out.minRef) return { ...out, problem: 'smallRef' }
     baseFor = id => medianOf(pool.filter(x => x.id !== id).map(x => x.v!))
   } else if (rel === 'golden') {
-    const g = findGolden(vals.filter(x => x.ok).map(x => ({ audio_id: x.id, name: x.name })), String(p.golden ?? ''))
+    const g = goldensOf(vals.filter(x => x.ok).map(x => ({ audio_id: x.id, name: x.name })), String(p.golden ?? ''))
     if (g.matches.length) return { ...out, problem: 'ambiguousGolden', matches: g.matches }
-    const gv = vals.find(x => x.id === g.id)
-    if (!gv || gv.v == null) return { ...out, problem: 'noGolden' }
-    out.ref = gv.id
-    if (warned.has(gv.id)) return { ...out, problem: 'goldenWarn' }
-    calRef = gv.cal; out.value.base = gv.v
-    baseFor = () => gv.v
+    const gvs = g.ids.map(id => vals.find(x => x.id === id)!)
+    if (g.missing || !gvs.length || gvs.some(x => x.v == null)) return { ...out, problem: 'noGolden' }
+    out.ref = gvs[0].id
+    if (gvs.length > 1) out.goldens = gvs.map(x => x.id)
+    const bad = gvs.find(x => warned.has(x.id))
+    if (bad) return { ...out, ref: bad.id, problem: 'goldenWarn' }
+    calRef = gvs[0].cal; out.value.base = gvs[0].v
+    baseFor = id => { const gid = goldenOfGroup(g.ids, groups, id); return gid ? vals.find(x => x.id === gid)!.v : null }
   }
+  const explicit = !!String(p.apply_group ?? '').trim()
   for (const x of vals) {
+    if (!scope.has(x.id) || (out.goldens && !explicit && !goldenOfGroup(out.goldens, groups, x.id))) {
+      out.files.push({ audio_id: x.id, pass: null, margin: null, x_worst: null, n: 0, reason: 'scope' }); continue
+    }
     if (!x.ok) { out.files.push({ audio_id: x.id, pass: null, margin: null, x_worst: null, n: 0, reason: 'nofile' }); continue }
     if (x.v == null) { out.files.push({ audio_id: x.id, pass: null, margin: null, x_worst: null, n: 0, reason: 'none', value: null }); continue }
-    if (rel === 'golden' && x.id === out.ref) { out.files.push({ audio_id: x.id, pass: null, margin: null, x_worst: null, n: 0, reason: 'golden', value: x.v }); continue }
+    if (rel === 'golden' && (out.goldens ?? [out.ref]).includes(x.id)) { out.files.push({ audio_id: x.id, pass: null, margin: null, x_worst: null, n: 0, reason: 'golden', value: x.v }); continue }
     if (calRef != null && x.cal !== calRef) { out.files.push({ audio_id: x.id, pass: null, margin: null, x_worst: null, n: 0, reason: 'scale', value: x.v }); continue }
     const b = baseFor(x.id)
     if (b == null) { out.files.push({ audio_id: x.id, pass: null, margin: null, x_worst: null, n: 0, reason: 'ref', value: x.v }); continue }
@@ -499,12 +591,15 @@ export function fileVerdicts(limits: LimitResult[], files: { audio_id: string }[
   if (!limits.length) return out
   for (const f of files) {
     const v: FileVerdict = { audio_id: f.audio_id, pass: null, failed: [], open: [] }
+    let applied = 0
     for (const l of limits) {
       const lf = l.problem ? undefined : l.files.find(x => x.audio_id === f.audio_id)
+      if (lf?.reason === 'scope') continue                 // #226: the limit is for another group
+      applied += 1
       if (lf?.pass === false) v.failed.push(l.block.id)
       else if (lf?.pass !== true) v.open.push(l.block.id)
     }
-    v.pass = v.failed.length ? false : v.open.length ? null : true
+    v.pass = v.failed.length ? false : v.open.length || !applied ? null : true
     out[f.audio_id] = v
   }
   return out
@@ -531,23 +626,27 @@ export interface FlowBatch {
   limits: LimitResult[]
   verdicts: Record<string, FileVerdict>                               // audio id → its verdict over every limit (empty: no limit)
   flags: Record<string, Record<string, BatchFlag[]>>                  // job id → audio id → what looks wrong against the batch (#221)
+  warned: Record<string, string[]>                                    // job id → the files with a warning there (own, recording or batch, #227)
 }
 
 /** The batch blocks of `flow` (the editor's flow: they need no new run) applied to a result. */
 export function flowBatch(res: FlowResult, flow: BatchFlow, edits: Record<string, string> = {}): FlowBatch {
   const groups = fileGroups(res.files, flow.groups, edits)
   const charts = flowCharts(res)
-  const out: FlowBatch = { groups, groupNames: groupList(groups, flow.groups), stats: {}, limits: [], verdicts: {}, flags: {} }
+  const out: FlowBatch = { groups, groupNames: groupList(groups, flow.groups), stats: {}, limits: [], verdicts: {}, flags: {}, warned: {} }
   for (const j of res.jobs) { const f = batchFlags(res, j.id, groups); if (Object.keys(f).length) out.flags[j.id] = f }
   // a file the server warned about, or that does not look like the rest of the batch (#221), is no reference and gets no verdict
-  const warnedOf = (jobId: string) => new Set([...warnedFiles(res, jobId), ...Object.keys(out.flags[jobId] ?? {})])
+  // #227: a warning about the recording (clipping, the tachometer's RPM, a dead channel, an aborted run) holds for every analysis of the file
+  const recWarned = new Set([...recordingWarnedFiles(res), ...Object.values(out.flags).flatMap(f => Object.keys(f))])
+  const warnedOf = (jobId: string) => new Set([...warnedFiles(res, jobId), ...recWarned])
+  for (const j of res.jobs) { const w = warnedOf(j.id); if (w.size) out.warned[j.id] = [...w] }
   for (const { block, jobId } of batchBlocks(flow, res)) {
     if (block.type === 'stats') {
       const warned = warnedOf(jobId)
       for (const c of charts.filter(x => x.jobId === jobId)) if (!out.stats[c.id]) out.stats[c.id] = { block, sets: chartStats(c, block, groups, flow.groups, warned) }
     } else if (block.type === 'limit') {
       const warned = warnedOf(jobId)
-      out.limits.push(block.params.limit_mode === 'value' ? evalValueLimit(block, res, jobId, warned)
+      out.limits.push(block.params.limit_mode === 'value' ? evalValueLimit(block, res, jobId, warned, groups)
         : evalLimit(block, limitChart(charts, jobId, String(block.params.on_curve ?? '')), jobId, groups, res.files, warned))
     }
   }

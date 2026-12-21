@@ -31,7 +31,9 @@ export interface BatchFlow {
 export type FlowGroup = 'condition' | 'dsp' | 'orders' | 'analysis' | 'metric' | 'batch'
 
 /** A field of a block's settings. `options`: a choice; otherwise a number (min/max) or free text. */
-export interface FlowField { key: string; kind: 'number' | 'select' | 'text' | 'metric' | 'bool' | 'mask' | 'curve' | 'value'; min?: number; max?: number; step?: number; unit?: string; options?: string[] }
+export interface FlowField { key: string; kind: 'number' | 'select' | 'text' | 'metric' | 'bool' | 'mask' | 'curve' | 'value'; min?: number; max?: number; step?: number; unit?: string; options?: string[]
+  /** Folded under "Advanced" in the block's settings (#229): the defaults suit most lines. */
+  advanced?: boolean }
 export interface FlowBlockDef { type: FlowBlockType; group: FlowGroup; analysis: boolean; batch?: boolean; defaults: FlowParams; fields: FlowField[]; icon: string }
 export const MAX_MASK_CHARS = 20000
 
@@ -84,20 +86,24 @@ export const FLOW_BLOCKS: FlowBlockDef[] = [
     fields: [{ key: 'mean', kind: 'select', options: ['median', 'auto', 'energy', 'arith'] }, { key: 'band', kind: 'select', options: ['pct', 'std', 'minmax', 'both', 'none'] },
       { key: 'by_group', kind: 'bool' }, { key: 'hide_files', kind: 'bool' }] },
   { type: 'limit', group: 'batch', analysis: false, batch: true, icon: '⊤',
-    defaults: { on_curve: '', limit_mode: 'mask', mask: '', golden: '', ref_group: '', ref_stat: 'median', ref_reject: true, min_ref: 5, tol_kind: 'fixed', k_sigma: 3, tol_min: 0.5,
+    defaults: { on_curve: '', limit_mode: 'mask', mask: '', golden: '', ref_group: '', apply_group: '', fail_points: 1, smooth_pts: 1, ref_stat: 'median', ref_reject: true, min_ref: 5, tol_kind: 'fixed', k_sigma: 3, tol_min: 0.5,
       tol_up: 3, two_sided: false, tol_down: 3, x_min: 0, x_max: 0, min_cover: 95,
       on_value: '', v_ref: 'abs', v_up: '', v_lo: '', need_cal: true, outside_fail: false, on_warning: 'open' },
     fields: [{ key: 'limit_mode', kind: 'select', options: ['mask', 'mean', 'golden', 'value'] }, { key: 'on_curve', kind: 'curve' }, { key: 'on_value', kind: 'value' },
       { key: 'v_ref', kind: 'select', options: ['abs', 'median', 'golden'] },
-      { key: 'mask', kind: 'mask' }, { key: 'golden', kind: 'text' }, { key: 'ref_group', kind: 'text' },
-      { key: 'ref_stat', kind: 'select', options: ['median', 'arith', 'energy'] }, { key: 'ref_reject', kind: 'bool' }, { key: 'min_ref', kind: 'number', min: 2, max: 1000, step: 1 },
-      { key: 'tol_kind', kind: 'select', options: ['fixed', 'sigma'] }, { key: 'k_sigma', kind: 'number', min: 0.5, max: 10, step: 0.5 }, { key: 'tol_min', kind: 'number', min: 0, max: 200, step: 0.1 },
+      { key: 'mask', kind: 'mask' }, { key: 'golden', kind: 'text' }, { key: 'ref_group', kind: 'text' }, { key: 'apply_group', kind: 'text' },
+      { key: 'ref_stat', kind: 'select', options: ['median', 'arith', 'energy'], advanced: true }, { key: 'ref_reject', kind: 'bool', advanced: true },
+      { key: 'min_ref', kind: 'number', min: 2, max: 1000, step: 1, advanced: true },
+      { key: 'tol_kind', kind: 'select', options: ['fixed', 'sigma'] }, { key: 'k_sigma', kind: 'number', min: 0.5, max: 10, step: 0.5 },
+      { key: 'tol_min', kind: 'number', min: 0, max: 200, step: 0.1, advanced: true },
       { key: 'tol_up', kind: 'number', min: 0, max: 200, step: 0.5 },
       { key: 'two_sided', kind: 'bool' }, { key: 'tol_down', kind: 'number', min: 0, max: 200, step: 0.5 },
       { key: 'v_up', kind: 'text' }, { key: 'v_lo', kind: 'text' },
       { key: 'x_min', kind: 'number', min: 0, max: 1e6, step: 1 }, { key: 'x_max', kind: 'number', min: 0, max: 1e6, step: 1 },
-      { key: 'min_cover', kind: 'number', min: 0, max: 100, step: 5, unit: '%' },
-      { key: 'need_cal', kind: 'bool' }, { key: 'outside_fail', kind: 'bool' }, { key: 'on_warning', kind: 'select', options: ['open', 'fail'] }] },
+      { key: 'smooth_pts', kind: 'number', min: 1, max: 51, step: 2, advanced: true }, { key: 'fail_points', kind: 'number', min: 1, max: 50, step: 1, advanced: true },
+      { key: 'min_cover', kind: 'number', min: 0, max: 100, step: 5, unit: '%', advanced: true },
+      { key: 'need_cal', kind: 'bool', advanced: true }, { key: 'outside_fail', kind: 'bool', advanced: true },
+      { key: 'on_warning', kind: 'select', options: ['open', 'fail'], advanced: true }] },
 ]
 
 export const blockDef = (type: string): FlowBlockDef | undefined => FLOW_BLOCKS.find(b => b.type === type)
@@ -296,6 +302,9 @@ export interface FlowScalar { key: string; label: string; value: number | null; 
 export interface FlowAnswer { audio_id: string; name: string; analysis: string; duration_s: number; calibrated: boolean; steps: string[]; cached_chain?: boolean; curves: FlowCurve[]; scalars: FlowScalar[]; info?: Record<string, unknown>; elapsed_s?: number; warnings?: string[]; maps?: FlowMap[]
   /** Information that does not block a verdict (#222: a hint about the RPM read from the sound). */
   notes?: string[]
+  /** The warnings of `warnings` that concern the recording, not this analysis (#227: clipping, the tachometer's RPM, the tachometer
+   *  analysed): the browser applies them to every analysis of the file. */
+  recording_warnings?: string[]
   /** The level of the analysed channel before the chain (#221): RMS and peak in dBFS (0 dBFS = full-scale sine), clipping found. */
   signal?: { rms_dbfs: number | null; peak_dbfs: number | null; clipped: number }
   /** Set by the browser (#206): the cell was computed on this stretch (s) instead of the file's section ("first stretch that fits"). */
@@ -322,6 +331,47 @@ export interface FlowSeries { audio_id: string; name: string; x: (number | null)
 export const seriesData = (s: Pick<FlowSeries, 'x' | 'y' | 'full'>): { x: (number | null)[]; y: (number | null)[] } => s.full ?? s
 
 /** The files whose answer for a job carries a configuration warning (#198: RPM out of range, the tachometer analysed...). */
+/** Files with a warning about the recording itself in any analysis (#227): it holds for every analysis of the file. */
+export function recordingWarnedFiles(res: FlowResult): Set<string> {
+  const out = new Set<string>()
+  for (const row of Object.values(res.cells)) for (const [id, c] of Object.entries(row)) if (c.ok && (c.answer.recording_warnings?.length ?? 0) > 0) out.add(id)
+  return out
+}
+
+/** Whether a field of a block's settings applies to its current choices (the dialog shows it, the Flow sheet lists it, #229). */
+export function fieldShown(block: FlowBlock, key: string): boolean {
+  const p = block.params
+  if (block.type === 'filter' && key === 'f2') return p.kind === 'bandpass' || p.kind === 'bandstop'
+  if (block.type === 'window' && key === 'fade_ms') return p.kind === 'tukey'
+  if (block.type === 'orders' && ['ref_order', 'rpm_min', 'rpm_max'].includes(key)) return p.rpm_source === 'sound'
+  if (block.type === 'orders' && key === 'ppr') return p.rpm_source !== 'sound'
+  if (block.type === 'limit') {
+    const mode = p.limit_mode
+    const vref = p.v_ref
+    const curve = mode === 'mean' || mode === 'golden'
+    const sigma = mode === 'mean' && p.tol_kind === 'sigma'
+    if (key === 'mask' || key === 'outside_fail') return mode === 'mask'
+    if (key === 'golden') return mode === 'golden' || (mode === 'value' && vref === 'golden')
+    if (key === 'ref_group') return mode === 'mean' || (mode === 'value' && vref === 'median')
+    if (key === 'ref_stat' || key === 'ref_reject' || key === 'tol_kind') return mode === 'mean'
+    if (key === 'min_ref') return mode === 'mean' || (mode === 'value' && vref === 'median')
+    if (key === 'k_sigma' || key === 'tol_min') return sigma
+    if (key === 'two_sided') return curve
+    if (key === 'tol_up') return curve && !sigma
+    if (key === 'tol_down') return curve && !sigma && !!p.two_sided
+    if (key === 'on_value' || key === 'v_up' || key === 'v_lo' || key === 'v_ref') return mode === 'value'
+    if (['on_curve', 'x_min', 'x_max', 'min_cover', 'smooth_pts', 'fail_points'].includes(key)) return mode !== 'value'
+    if (key === 'need_cal') return mode === 'mask' || mode === 'value'
+    if (key === 'on_warning' || key === 'apply_group' || key === 'limit_mode') return true
+  }
+  if (block.type === 'metric' && key !== 'key' && key !== 'x_rpm') {
+    if (!p.x_rpm) return false
+    if (['ref_order', 'rpm_min', 'rpm_max'].includes(key)) return p.rpm_source === 'sound' || key !== 'ref_order'
+    if (key === 'ppr') return p.rpm_source !== 'sound'
+  }
+  return true
+}
+
 export function warnedFiles(res: FlowResult, jobId: string): Set<string> {
   const out = new Set<string>()
   for (const [id, c] of Object.entries(res.cells[jobId] ?? {})) if (c.ok && (c.answer.warnings?.length ?? 0) > 0) out.add(id)
@@ -636,6 +686,7 @@ export function parseFlowResult(input: unknown, known: Set<string>): FlowResult 
           .map((x: any) => ({ key: str(x.key, 80), label: str(x.label), value: numOrNull(x.value), unit: str(x.unit, 20) })),
         warnings: Array.isArray(a.warnings) ? a.warnings.slice(0, 8).map((x: unknown) => str(x, 400)).filter(Boolean) : [],
         notes: Array.isArray(a.notes) ? a.notes.slice(0, 8).map((x: unknown) => str(x, 400)).filter(Boolean) : [],
+        recording_warnings: Array.isArray(a.recording_warnings) ? a.recording_warnings.slice(0, 8).map((x: unknown) => str(x, 400)).filter(Boolean) : [],
         ...(a.signal && typeof a.signal === 'object' ? { signal: { rms_dbfs: numOrNull(a.signal.rms_dbfs), peak_dbfs: numOrNull(a.signal.peak_dbfs),
           clipped: Math.max(0, Math.round(numOrNull(a.signal.clipped) ?? 0)) } } : {}),
         maps: (Array.isArray(a.maps) ? a.maps.slice(0, 4) : []).map(cleanMap).filter((m: FlowMap | null): m is FlowMap => !!m),

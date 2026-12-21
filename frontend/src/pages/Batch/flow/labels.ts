@@ -173,6 +173,9 @@ export function limitDefinition(t: T, res: FlowResult, l: LimitResult): string {
   if (p.limit_mode !== 'value') parts.push(t('flow.lim.coverNote', { n: Number(p.min_cover ?? 95) }))
   if (p.limit_mode !== 'value' && (Number(p.x_min) > 0 || Number(p.x_max) > 0))
     parts.push(`${t('flow.lim.range')}: ${Number(p.x_min) > 0 ? fmt(Number(p.x_min)) : '…'} – ${Number(p.x_max) > 0 ? fmt(Number(p.x_max)) : '…'} ${xu}`.trim())
+  if (l.scope?.length) parts.push(t('flow.lim.scope', { g: l.scope.join(', ') }))
+  if (p.limit_mode !== 'value' && Number(p.smooth_pts) > 1) parts.push(t('flow.lim.smoothNote', { n: Number(p.smooth_pts) }))
+  if (p.limit_mode !== 'value' && Number(p.fail_points) > 1) parts.push(t('flow.lim.runNote', { n: Number(p.fail_points) }))
   if ((p.limit_mode === 'mask' || p.limit_mode === 'value') && p.need_cal !== false) parts.push(t('flow.lim.needCalNote'))
   if (p.limit_mode === 'mask' && p.outside_fail) parts.push(t('flow.f.outside_fail'))
   parts.push(t(p.on_warning === 'fail' ? 'flow.lim.warnFail' : 'flow.lim.warnNone'))
@@ -215,10 +218,13 @@ export function flagText(t: T, f: BatchFlag): string {
 export function fileWarnings(t: T, res: FlowResult, batch: FlowBatch | undefined, audioId: string): string[] {
   const out: string[] = []
   const many = res.jobs.length > 1
+  const add = (line: string) => { if (!out.includes(line)) out.push(line) }
+  // #227: a warning about the recording (clipping, the tachometer, a dead channel...) is said once, not once per analysis
   for (const j of res.jobs) {
     const c = res.cells[j.id]?.[audioId]
-    const own = [...(c?.ok ? c.answer.warnings ?? [] : []), ...(batch?.flags[j.id]?.[audioId] ?? []).map(f => flagText(t, f))]
-    for (const w of own) { const line = many ? `${j.label}: ${w}` : w; if (!out.includes(line)) out.push(line) }
+    const rec = new Set(c?.ok ? c.answer.recording_warnings ?? [] : [])
+    for (const w of c?.ok ? c.answer.warnings ?? [] : []) add(many && !rec.has(w) ? `${j.label}: ${w}` : w)
+    for (const f of batch?.flags[j.id]?.[audioId] ?? []) add(flagText(t, f))
   }
   return out
 }

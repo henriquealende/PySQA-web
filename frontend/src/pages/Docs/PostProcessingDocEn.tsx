@@ -1088,6 +1088,19 @@ export default function PostProcessingDocEn() {
             carries the same, and the verdict's reason repeats the warning.
           </P>
           <P>
+            <strong>Variants, recording warnings and line noise.</strong> A limit with a reference group judges only that group's parts
+            (<K>Apply to groups</K>: empty = the reference group, <K>*</K> = all, or a list): variant A's limit does not fail the B parts. The
+            golden can be one per group (<K>A_ok, B_ok</K>), each part compared with its variant's; a value limit relative to the median uses the
+            median of the reference group. A file no limit applies to is not passed. Warnings about the recording (clipping, tachometer RPM
+            out of range, analysed channel = tachometer, a silent channel, a run unlike the batch) hold in every branch: the part is not
+            evaluated in any limit, not only in the analysis that warned, and the warning is listed once. For curves with line noise,
+            <K>Smooth the curve over n points</K> (energy mean for dB) and <K>Fail only on n consecutive points outside</K> keep a single point
+            from failing the part. With a robust σ from fewer than 10 files the limit says the tolerance is rough. The fields whose default suits
+            most lines sit under <K>Advanced</K>; the Excel <K>Flow</K> sheet lists only the fields the limit's mode uses. A level meter (LAF/LAS)
+            after an A-weighting block weights twice: its unit reads dB(A+A). The <K>test_flow_truth</K> suite (a synthetic batch with the
+            right verdict of each part) runs in continuous integration.
+          </P>
+          <P>
             <strong>Units and calibration.</strong> Each file keeps its own unit: a spectrum, an order cut or a 1/3 octave after a weighting block is in dB(A) or
             dB(C) (dBFS(A) for an uncalibrated file), and an uncalibrated file is marked <K>uncal.</K> in the legend, the table, the Excel file (column
             <K> Calibrated</K>) and the report. The Δ is drawn only between files on one scale: an uncalibrated file has no Δ against a calibrated one. The
