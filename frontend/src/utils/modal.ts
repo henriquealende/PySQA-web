@@ -22,7 +22,8 @@ export function byCode(orders: ModalOrder[]): Record<StabCode, ModalPole[]> {
   for (const o of orders) {
     o.fn_hz.forEach((fn, k) => {
       const c = (CODES as readonly string[]).includes(o.code[k]) ? (o.code[k] as StabCode) : 'o'
-      out[c].push({ fn_hz: fn, zeta: o.zeta[k], lambda_re: o.lambda_re[k], lambda_im: o.lambda_im[k], order: o.order })
+      out[c].push({ fn_hz: fn, zeta: o.zeta[k], lambda_re: o.lambda_re[k], lambda_im: o.lambda_im[k], order: o.order,
+        ...(o.participation ? { participation: o.participation[k] } : {}) })
     })
   }
   return out

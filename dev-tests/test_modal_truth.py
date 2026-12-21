@@ -71,6 +71,20 @@ def twin_chain(eps, alpha=3.0, beta=2e-5):
     return M, alpha * M + beta * K, K
 
 
+def modal_sys(fn, zeta, Phi):
+    """M, C, K of a system with the given modes (Hz), damping ratios and real mass-normalized shapes (columns of Phi)."""
+    Phi = np.asarray(Phi, float)
+    w = 2 * np.pi * np.asarray(fn, float)
+    M = np.linalg.inv(Phi @ Phi.T)
+    K = M @ Phi @ np.diag(w ** 2) @ Phi.T @ M
+    C = M @ Phi @ np.diag(2 * np.asarray(zeta, float) * w) @ Phi.T @ M
+    return M, C, K
+
+
+PHI4 = np.array([[1.0, 0.9, 0.8, 0.7], [0.8, 0.2, -0.6, -1.0], [0.5, -0.7, -0.4, 0.9], [0.2, -0.9, 1.0, -0.5]])
+PHI_WEAK = np.array([[1.0, 1.0, 0.3, 0.8], [0.6, -0.4, 1.0, -0.9], [-0.5, 0.8, 0.7, 0.4], [0.3, -0.9, -0.6, 1.0]])
+
+
 def truth(M, C, K):
     """Natural frequencies (Hz), damping ratios and complex shapes (columns, largest component 1) from the state-space poles."""
     n = len(M)
@@ -136,12 +150,12 @@ def shaker(M, C, K, dur, seed, inputs=(0,), noise=0.01, force_noise=0.0, clip_ch
     return out
 
 
-def hammer(M, C, K, hits, spacing, seed, double=None):
-    """Columns: force (N), accelerations. 2 ms half-sine hits; `double` = (hit index, delay s): that hit bounces once."""
+def hammer(M, C, K, hits, spacing, seed, double=None, width=4):
+    """Columns: force (N), accelerations. Half-sine hits of `width` samples (4: about 4 ms); `double` = (hit index, delay s):
+    that hit bounces once."""
     rng = np.random.default_rng(seed)
     n = int(hits * spacing * FS)
     force = np.zeros(n)
-    width = 4
     pulse = np.sin(np.pi * np.arange(width + 1) / width)
     for h in range(hits):
         k = int((h * spacing + 0.5) * FS)
@@ -210,6 +224,20 @@ CASES.append(
     # #236: three pairs of modes 0.2 % apart, two shakers (one on each copy): the references tell each pair apart
     {"name": "repeated_modes_2refs", "sys": twin_chain(0.004), "rec": lambda s: shaker(*s, 240, 13, inputs=(2, 5)), "inputs": 2,
      "req": {"averaging": "welch", "nperseg": 16384, "fmin": 10.0}, "tol_f_md": 0.003, "tol_z_md": 0.15, "mac": 0.98, "sdof": False})
+CASES += [
+    # #243: modes over a decade and a half (10-270 Hz): with unit weights on the receptance the top modes were lost
+    {"name": "wide_band", "sys": modal_sys((10.0, 30.0, 90.0, 270.0), (0.02, 0.02, 0.02, 0.02), PHI4),
+     "rec": lambda s: shaker(*s, 180, 16), "req": {"averaging": "welch", "nperseg": 16384}, "tol_f_md": 0.003, "tol_z_md": 0.15,
+     "mac": 0.98, "sdof": False},
+    # #244: a weak mode (101 Hz, 30 % at the reference) 1 % above a strong one, one reference: it was screened out
+    {"name": "weak_mode_1ref", "sys": modal_sys((40.0, 100.0, 101.0, 160.0), (0.01, 0.008, 0.008, 0.01), PHI_WEAK),
+     "rec": lambda s: shaker(*s, 240, 17), "req": {"averaging": "welch", "nperseg": 16384, "fmin": 10.0}, "tol_f_md": 0.003,
+     "tol_z_md": 0.25, "mac": 0.98, "sdof": False},
+    # #248: two modes at exactly the same frequency, two shakers: both must be suggested, their shapes span the right plane
+    {"name": "repeated_exact_2refs", "sys": modal_sys((40.0, 100.0, 100.0, 160.0), (0.01, 0.008, 0.008, 0.01), PHI4),
+     "rec": lambda s: shaker(*s, 300, 18, inputs=(0, 1)), "inputs": 2, "req": {"averaging": "welch", "nperseg": 8192, "fmin": 10.0},
+     "tol_f_md": 0.003, "tol_z_md": 0.15, "mac": 0.98, "sdof": False, "repeated": True},
+]
 # Faults of the test itself: the analysis must say so (a warning naming it)
 FAULTS = [
     {"name": "hammer_double_hit", "sys": chain(**S3, alpha=2.0, beta=1.5e-5), "rec": lambda s: hammer(*s, 5, 5.0, 11, double=(2, 0.012)),
@@ -219,7 +247,12 @@ FAULTS = [
      "req": {"averaging": "impact", "nperseg": 1024}, "words": ("outro impacto", "another impact")},
     {"name": "overloaded_accelerometer", "sys": chain(**S3, alpha=6.0, beta=4e-5), "rec": lambda s: shaker(*s, 60, 12, clip_ch=2, clip_at=0.5),
      "req": {"averaging": "welch", "nperseg": 4096}, "words": ("satur", "clip", "sobrecarga", "overload")},
+    # #249: a soft tip (a 20 ms pulse) with the default 8 ms force window: the force is cut
+    {"name": "soft_tip_short_window", "sys": chain(**S3, alpha=2.0, beta=1.5e-5), "rec": lambda s: hammer(*s, 6, 4.0, 19, width=20),
+     "req": {"averaging": "impact", "nperseg": 4096}, "words": ("janela de força", "force window")},
 ]
+# the same soft tip with a window that holds the pulse: no such warning
+SOFT_OK = {"impact": {"trigger_pct": 20, "pretrigger_pct": 5, "force_ms": 40, "exp_end_pct": 1}}
 
 
 def body(force_ids, resp_ids, req, fmax):
@@ -230,15 +263,19 @@ def body(force_ids, resp_ids, req, fmax):
 
 
 def match(fn_true, found):
-    """The estimate nearest each true frequency (within 3 %), or None."""
-    out = []
+    """The estimate nearest each true frequency (within 3 %), or None; an estimate answers one mode only (repeated modes)."""
+    out, used = [], set()
     for f0 in fn_true:
-        best = min(found, key=lambda m: abs(m["fn_hz"] - f0), default=None)
-        out.append(best if best is not None and abs(best["fn_hz"] / f0 - 1) < 0.03 else None)
+        best = min((m for m in found if id(m) not in used), key=lambda m: abs(m["fn_hz"] - f0), default=None)
+        ok = best is not None and abs(best["fn_hz"] / f0 - 1) < 0.03
+        out.append(best if ok else None)
+        if ok:
+            used.add(id(best))
     return out
 
 
 SYNTH = {}
+STAB = {}
 for case in CASES:
     name = case["name"]
     M, C, K = case["sys"]
@@ -302,6 +339,10 @@ for case in CASES:
     spurious = [s for s in sug if id(s) not in best]
     coarse40 = "resol" in " ".join(st.get("warnings", [])).lower()      # the resolution warning says a mode may show as two poles
     TALLY["flagged" if coarse40 else "noise peaks shown as modes"] += len(spurious)
+    missed_warn = any("sem polo sugerido" in w or "no pole suggested" in w.lower() for w in st.get("warnings", []))
+    check(f"{name}: no 'peak with no suggested pole' warning when every mode is suggested (#246)", not all(hits) or not missed_warn,
+          st.get("warnings"))
+    STAB[name] = (b, st, hits, fnb)
     check(f"{name}: MDOF suggests no pole that is not a mode (or warns about the resolution)", not spurious or coarse40,
           [round(s["fn_hz"], 2) for s in spurious])
     # the highest order the page offers (#238: 14 noise poles were suggested at order 80)
@@ -317,7 +358,7 @@ for case in CASES:
     if not poles:
         continue
     r = client.post(f"/api/frf/{SESS}/modal/fit", json={**b, "modal": {"max_order": 40, "poles": [
-        {"lambda_re": m["lambda_re"], "lambda_im": m["lambda_im"]} for m in poles]}})
+        {"lambda_re": m["lambda_re"], "lambda_im": m["lambda_im"], **({"participation": m["participation"]} if m.get("participation") else {})} for m in poles]}})
     check(f"{name}: modal fit runs", r.status_code == 200, r.text[:200])
     if r.status_code != 200:
         continue
@@ -335,8 +376,18 @@ for case in CASES:
               f"fn {fm['fn_hz']:.4f} zeta {fm['zeta']:.5f} vs {ztb[k]:.5f}")
         psi = np.array(fm["shape_re"]) + 1j * np.array(fm["shape_im"])
         vt = V[:, band[k]]
-        check(f"{name}: MDOF shape of {fnb[k]:.2f} Hz: MAC with the exact complex shape > {case['mac']}", mac(psi, vt) > case["mac"],
-              round(mac(psi, vt), 4))
+        same = [j for j in band if abs(fn[j] / fnb[k] - 1) < 1e-6]
+        if case.get("repeated") and len(same) > 1:
+            # a repeated mode's shape is any vector of its plane: the share of psi inside the span of the exact shapes
+            Q, _ = np.linalg.qr(V[:, same])
+            inside = float(np.linalg.norm(Q.conj().T @ psi) ** 2 / np.linalg.norm(psi) ** 2)
+            check(f"{name}: MDOF shape of {fnb[k]:.2f} Hz lies in the plane of the repeated mode (> {case['mac']})", inside > case["mac"],
+                  round(inside, 4))
+            # and it is a real (normal) shape of that plane, as the exact ones are (#248: MPC 0.06-0.6 before)
+            check(f"{name}: MDOF shape of the repeated mode {fnb[k]:.2f} Hz is real (MPC > 0.95)", fm["mpc"] > 0.95, fm["mpc"])
+        else:
+            check(f"{name}: MDOF shape of {fnb[k]:.2f} Hz: MAC with the exact complex shape > {case['mac']}", mac(psi, vt) > case["mac"],
+                  round(mac(psi, vt), 4))
         if case.get("complex"):
             check(f"{name}: MDOF MPC of {fnb[k]:.2f} Hz matches the exact complexity (± 0.05)", abs(fm["mpc"] - mpc(vt)) < 0.05,
                   f"{fm['mpc']} vs {mpc(vt):.4f}")
@@ -357,6 +408,37 @@ for case in FAULTS:
     text = " ".join(r.json().get("warnings", []) + [w for m in r.json().get("modes", []) for w in m.get("warnings", [])]).lower() \
         if r.status_code == 200 else r.text.lower()
     check(f"{name}: the analysis says the test is faulty", any(w in text for w in case["words"]), text[:300])
+    if name == "soft_tip_short_window":
+        r = client.post(f"/api/frf/{SESS}/compute", json={**body(fids, rids, case["req"], 300.0), **SOFT_OK})
+        text = " ".join(r.json().get("warnings", [])).lower() if r.status_code == 200 else r.text.lower()
+        check(f"{name}: with a 40 ms window the pulse is whole and nothing is said", r.status_code == 200 and
+              not any(w in text for w in case["words"]), text[:300])
+
+# #246: an order too low for the band: the modes are not suggested, and the stabilization must say which and what to do
+b, st, hits, fnb = STAB["wide_band"]
+r = client.post(f"/api/frf/{SESS}/modal", json={**b, "modal": {"max_order": 8}})
+if r.status_code == 200:
+    lo = r.json()
+    got = match(fnb, lo["suggested"])
+    text = " ".join(lo.get("warnings", [])).lower()
+    named = [f0 for f0, m in zip(fnb, got) if m is None and f"{f0:.0f}" in text.replace(",", " ")]
+    check("wide_band at order 8: every mode left out of the suggestion is named, with the order or band to change (#246)",
+          all(got) or (("polo sugerido" in text or "no pole suggested" in text) and "ordem" in text
+                       and len(named) == sum(m is None for m in got)), (text[:300], [m is not None for m in got]))
+else:
+    check("wide_band at order 8: stabilization runs", False, r.text[:200])
+
+# #247: one mode fitted with two poles (the user picks a second pole of the same column): the fit must say so
+b, st, hits, fnb = STAB["shaker_clean"]
+m0 = hits[1]
+twin = {"lambda_re": m0["lambda_re"] * 1.05, "lambda_im": m0["lambda_im"] * (1 + 0.1 * m0["zeta"])}
+r = client.post(f"/api/frf/{SESS}/modal/fit", json={**b, "modal": {"max_order": 40, "poles": [
+    {"lambda_re": m["lambda_re"], "lambda_im": m["lambda_im"]} for m in hits if m is not None] + [twin]}})
+if r.status_code == 200:
+    ws = " ".join(w for m in r.json()["modes"] for w in m.get("warnings", [])).lower()
+    check("duplicate_pole: two poles for one mode are flagged in the fit (#247)", "mesmo modo" in ws or "one mode" in ws, ws[:300])
+else:
+    check("duplicate_pole: the fit runs", False, r.text[:200])
 
 
 # ── FRFs read from a UFF file written by other software (#239, #241)
@@ -413,7 +495,7 @@ if r.status_code == 200:
           st.get("warnings"))
     hits = match(fn[band], st["suggested"])
     check("roving_hammer_uff: every mode in the band is suggested", all(hits), [round(s["fn_hz"], 2) for s in st["suggested"]])
-    poles = [{"lambda_re": m["lambda_re"], "lambda_im": m["lambda_im"]} for m in hits if m is not None]
+    poles = [{"lambda_re": m["lambda_re"], "lambda_im": m["lambda_im"], **({"participation": m["participation"]} if m.get("participation") else {})} for m in hits if m is not None]
     rf = client.post(f"/api/frf/{SESS}/modal/fit", json={**b, "modal": {"max_order": 40, "poles": poles}})
     check("roving_hammer_uff: modal fit runs", rf.status_code == 200, rf.text[:200])
     if rf.status_code == 200:
@@ -439,6 +521,53 @@ if r.status_code == 200:
         i = int(np.argmin(abs(np.asarray(s0["x"]) - fn[band[0]])))
         ratio = abs(s0["data"][i]) / abs(A[0][np.argmin(abs(fu - s0["x"][i]))] / 9.80665)
         check("roving_hammer_uff: exported values are m/s²/N (g/N x 9.80665)", abs(ratio / 9.80665 - 1) < 0.01, ratio)
+# #245: roving hammer from time records, one file per hit point (force + the fixed accelerometer), as a two-channel DAQ
+# gives them: each response must go with the force of its own file
+def roving_records(M, C, K, point, tip, hits, seed):
+    rng = np.random.default_rng(seed)
+    spacing = 4.0
+    n = int(hits * spacing * FS)
+    force = np.zeros(n)
+    pulse = np.sin(np.pi * np.arange(5) / 4)
+    for h in range(hits):
+        k = int((h * spacing + 0.5 + 0.13 * point) * FS)
+        force[k:k + 5] += pulse * (150.0 + 10.0 * h)
+    nfft = n + int(8 * FS)
+    f = np.fft.rfftfreq(nfft, 1 / FS)
+    acc = np.fft.irfft(accelerance(M, C, K, f, point)[tip] * np.fft.rfft(force, nfft), nfft)[:n]
+    out = np.column_stack([force, acc])
+    return out + rng.standard_normal(out.shape) * np.max(np.abs(out), axis=0) * 2e-4
+
+
+M, C, K = chain(**S3, alpha=2.0, beta=1.5e-5)
+fn, zt, V = truth(M, C, K)
+fids, rids = [], []
+for pnt in range(3):
+    a, r = upload(f"rov_hit{pnt + 1}", roving_records(M, C, K, pnt, 2, 5, 20 + pnt), 1)
+    fids += a; rids += r
+print("-- roving_hammer_records: modes " + ", ".join(f"{v:.2f}" for v in fn))
+bt = {**body(fids, rids, {"averaging": "impact", "nperseg": 4096}, 300.0), "excitation": None, "excitations": fids}
+r = client.post(f"/api/frf/{SESS}/modal", json={**bt, "modal": {"max_order": 40}})
+check("roving_hammer_records: one force per file is accepted in impact averaging", r.status_code == 200, r.text[:200])
+if r.status_code == 200:
+    st = r.json()
+    check("roving_hammer_records: every file is a point of one reference (3 x 1)", (st["n_outputs"], st["n_inputs"]) == (3, 1),
+          (st["n_outputs"], st["n_inputs"]))
+    hits = match(fn, st["suggested"])
+    check("roving_hammer_records: every mode is suggested", all(hits), [round(s["fn_hz"], 2) for s in st["suggested"]])
+    poles = [{"lambda_re": m["lambda_re"], "lambda_im": m["lambda_im"]} for m in hits if m is not None]
+    rf = client.post(f"/api/frf/{SESS}/modal/fit", json={**bt, "modal": {"max_order": 40, "poles": poles}})
+    if rf.status_code == 200:
+        for k, fm in enumerate(sorted(rf.json()["modes"], key=lambda m: m["fn_hz"])):
+            psi = np.array(fm["shape_re"]) + 1j * np.array(fm["shape_im"])
+            ef, ez = abs(fm["fn_hz"] / fn[k] - 1), abs(fm["zeta"] / zt[k] - 1)
+            check(f"roving_hammer_records: {fn[k]:.2f} Hz within 0.3 % / damping 15 %, shape MAC > 0.98",
+                  ef < 0.003 and ez < 0.15 and mac(psi, V[:, k]) > 0.98, (round(ef * 100, 3), round(ez * 100, 1), round(mac(psi, V[:, k]), 4)))
+# the mistake: the force of file 1 with the responses of every file (the hits are at other instants): it must be said
+r1 = client.post(f"/api/frf/{SESS}/compute", json={**bt, "excitation": fids[0], "excitations": []})
+check("roving_hammer_records: a force paired with responses of other files is flagged",
+      r1.status_code != 200 or any("outro arquivo" in w or "another file" in w for w in r1.json().get("warnings", [])), r1.text[:300])
+
 # a mobility UFF (ordinate type 11) read with the page's default response type, acceleration (#241)
 Vm = A[[tip]] / (1j * 2 * np.pi * fu)
 ids_m, _ = load_uff("mobility", write_uff(fu, [(tip + 1, tip + 1, Vm[0], "m/s", 11)]))

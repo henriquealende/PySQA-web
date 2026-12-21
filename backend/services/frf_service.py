@@ -480,10 +480,13 @@ def _impact_spectra(x: np.ndarray, y: np.ndarray, fs: float, nperseg: int, thres
     wr = np.where(t <= t_hit, 1.0, np.exp(-k * (t - t_hit)))
     Sxx = Syy = 0.0
     Sxy = 0.0
+    ends = []
     for h in hits:
         xb = x[h - pre:h - pre + nperseg]
         yb = y[h - pre:h - pre + nperseg]
-        xb = (xb - np.mean(xb[: max(2, pre // 2)])) * wf
+        x0 = xb - np.mean(xb[: max(2, pre // 2)])
+        ends.append(pulse_end(x0, pre))
+        xb = x0 * wf
         yb = (yb - np.mean(yb[: max(2, pre // 2)])) * wr
         X, Y = np.fft.rfft(xb), np.fft.rfft(yb)
         Sxx = Sxx + np.abs(X) ** 2
@@ -491,7 +494,25 @@ def _impact_spectra(x: np.ndarray, y: np.ndarray, fs: float, nperseg: int, thres
         Sxy = Sxy + np.conj(X) * Y
     f = np.fft.rfftfreq(nperseg, 1.0 / fs)
     n = len(hits)
+    if info is not None and ends:
+        # the pulse, from the trigger: a window that ends before it cuts the force and spoils the FRF (#249)
+        info["pulse_ms"] = max(info.get("pulse_ms", 0.0), float(np.median(ends)) / fs * 1000.0 - t_hit * 1000.0)
     return f, Sxx / n, Syy / n, Sxy / n, n, float(k)
+
+
+PULSE_END_PCT = 5.0   # the force pulse ends where it falls under this share of its peak (#249)
+
+
+def pulse_end(xb: np.ndarray, pre: int) -> int:
+    """Sample where the force pulse of a block ends: the first sample after its peak (sought from the trigger on, within
+    the block's first quarter) under PULSE_END_PCT % of the peak."""
+    a = np.abs(xb)
+    seg = a[pre: max(pre + 2, pre + len(a) // 4)]
+    if not len(seg):
+        return pre
+    p = pre + int(np.argmax(seg))
+    below = np.flatnonzero(a[p:] < a[p] * PULSE_END_PCT / 100.0)
+    return int(p + (below[0] if len(below) else len(a) - p))
 
 
 def estimate(Sxx: np.ndarray, Syy: np.ndarray, Sxy: np.ndarray, estimator: str) -> np.ndarray:
@@ -623,8 +644,26 @@ def find_modes(f: np.ndarray, H_disp: np.ndarray, H_show: np.ndarray, coh: Optio
     modes: List[Dict[str, Any]] = []
     if len(idx_range) >= 5:
         seg = mif_db[idx_range]
-        peaks, props = sps.find_peaks(seg, prominence=prominence_db, distance=max(1, int(round(min_sep_hz / df))))
-        order = np.argsort(props["prominences"])[::-1][:max_modes]
+        dist = max(1, int(round(min_sep_hz / df)))
+        peaks, props = sps.find_peaks(seg, prominence=prominence_db, distance=dist)
+        prom = list(props["prominences"])
+        peaks = list(peaks)
+        # a peak of one FRF that the indicator (the sum of the FRFs) smooths over: two close modes seen apart by one
+        # response only (modal ground-truth suite, close modes 2 % apart: the sum had one peak)
+        fr = f[idx_range]
+        mif_peaks = list(peaks)
+        if H_show.shape[0] > 1 and mif_peaks:
+            for row in np.abs(H_show[:, idx_range]):
+                rdb = 20 * np.log10(np.maximum(row, 1e-300))
+                pr, pp = sps.find_peaks(rdb, prominence=prominence_db, distance=dist)
+                for q, qp in zip(pr, pp["prominences"]):
+                    # only beside a peak of the indicator (within 5 %): a close mode it merged, not a noise peak of one FRF
+                    if all(abs(q - x) > max(dist, 2) for x in peaks) and \
+                            any(abs(fr[q] - fr[x]) < 0.05 * fr[x] for x in mif_peaks):
+                        peaks.append(int(q))
+                        prom.append(float(qp))
+        peaks, prom = np.array(peaks, int), np.array(prom)
+        order = np.argsort(prom)[::-1][:max_modes]
         peaks = np.sort(peaks[order])
         mif_disp = np.sqrt(np.sum(np.abs(H_disp) ** 2, axis=0))
         for pk in peaks:
@@ -751,6 +790,11 @@ def _mimo_spectra(xs: List[np.ndarray], ys: List[np.ndarray], fs: float, nperseg
     return f, Sxx, Sxy, Syy, navg
 
 
+def _file_key(c: "Channel") -> str:
+    """The upload a channel came from (channel ids are '<file id>_<k>')."""
+    return c.id.rsplit("_", 1)[0]
+
+
 def _curves(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
     """Every FRF of the request on one frequency grid (before the band and the quantity are applied): the curves, their
     coherence, and for each curve its response (row) and reference (column) for the modal matrix."""
@@ -802,28 +846,64 @@ def _curves(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
             if w:
                 warnings.append(w)
         hit_info: Dict[str, Any] = {}
-        if len(excs) == 1:
-            exc = excs[0]
-            x = exc.data[:n]
-            for c in time_resp:
-                y = c.data[:n]
-                if mode == "impact":
-                    imp = p.get("impact") or {}
-                    f, Sxx, Syy, Sxy, navg, exp_decay = _impact_spectra(
-                        x, y, fs, nperseg, float(imp.get("trigger_pct", 20)), float(imp.get("pretrigger_pct", 5)),
-                        float(imp.get("force_ms", 8)), float(imp.get("exp_end_pct", 1)), hit_info)
-                    hits = navg
-                else:
-                    f, Sxx, Syy, Sxy, navg = _welch_spectra(x, y, fs, nperseg, float(p.get("overlap", 50)),
-                                                             str(p.get("window", "hann")), str(p.get("detrend", "constant")))
-                n_avg = navg
-                if navg < 2:
-                    coh_valid = False
-                H_list.append(estimate(Sxx, Syy, Sxy, estimator))
-                C_list.append(coherence(Sxx, Syy, Sxy) if navg >= 2 else None)
-                grid_f = f
-                names.append((c.id, c.name))
-                pairs.append((c.id, c.name, exc.id, exc.name))
+        # one excitation per file, several files (roving hammer or roving accelerometer, #245): each response goes with the
+        # excitation of its own file, and every file is a point of the same reference (one column of the matrix)
+        exc_files = [_file_key(e) for e in excs]
+        by_file = len(excs) > 1 and len(set(exc_files)) == len(excs)
+        if by_file:
+            groups = []
+            for e in excs:
+                mine = [c for c in time_resp if _file_key(c) == _file_key(e)]
+                if mine:
+                    groups.append((e, mine))
+            lost = [c.name for c in time_resp if _file_key(c) not in exc_files]
+            if lost:
+                raise FrfError(msg(f"{', '.join(lost)}: o arquivo não tem excitação marcada. Com uma força por arquivo, cada "
+                                   "resposta usa a força do seu arquivo: marque a força de cada arquivo.",
+                                   f"{', '.join(lost)}: its file has no excitation marked. With one force per file, each "
+                                   "response uses the force of its own file: mark the force of every file."))
+            warnings.append(msg(f"Uma força por arquivo ({len(groups)} arquivos): cada resposta usa a força do seu arquivo, e cada "
+                                "arquivo é um ponto (martelo ou acelerômetro itinerante) da mesma referência.",
+                                f"One force per file ({len(groups)} files): each response uses the force of its own file, and "
+                                "every file is a point (roving hammer or roving accelerometer) of the same reference."))
+        elif len(excs) == 1:
+            groups = [(excs[0], time_resp)]
+            other = [c.name for c in time_resp if _file_key(c) != exc_files[0]]
+            if other:
+                warnings.append(msg(f"{', '.join(other)} é de outro arquivo que a excitação: só vale se os arquivos foram gravados "
+                                    "juntos (mesmo início). Num ensaio com martelo ou acelerômetro itinerante, marque a força de cada arquivo.",
+                                    f"{', '.join(other)} comes from another file than the excitation: valid only if the files were "
+                                    "recorded together (same start). In a roving hammer or roving accelerometer test, mark the force of every file."))
+        file_hits: Dict[str, int] = {}
+        if by_file or len(excs) == 1:
+            for exc, group in groups:
+                ne = min([exc.n] + [c.n for c in group]) if by_file else n
+                x = exc.data[:ne]
+                for c in group:
+                    y = c.data[:ne]
+                    if mode == "impact":
+                        imp = p.get("impact") or {}
+                        f, Sxx, Syy, Sxy, navg, exp_decay = _impact_spectra(
+                            x, y, fs, nperseg, float(imp.get("trigger_pct", 20)), float(imp.get("pretrigger_pct", 5)),
+                            float(imp.get("force_ms", 8)), float(imp.get("exp_end_pct", 1)), hit_info)
+                        hits = navg
+                        file_hits[exc.id] = navg
+                    else:
+                        f, Sxx, Syy, Sxy, navg = _welch_spectra(x, y, fs, nperseg, float(p.get("overlap", 50)),
+                                                                 str(p.get("window", "hann")), str(p.get("detrend", "constant")))
+                    n_avg = navg
+                    if navg < 2:
+                        coh_valid = False
+                    H_list.append(estimate(Sxx, Syy, Sxy, estimator))
+                    C_list.append(coherence(Sxx, Syy, Sxy) if navg >= 2 else None)
+                    grid_f = f
+                    names.append((c.id, c.name))
+                    if by_file:
+                        pairs.append((c.id, c.name, "by-file", msg("força de cada arquivo", "force of each file")))
+                    else:
+                        pairs.append((c.id, c.name, exc.id, exc.name))
+            if by_file and file_hits:
+                hits = int(sum(file_hits.values()))
         else:
             # Several inputs (multi-reference): H1 = Syx Sxx^-1 at every frequency, multiple coherence per output
             if mode == "impact":
@@ -865,6 +945,15 @@ def _curves(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
                                 "ou mais impactos.",
                                 "Only one average: coherence cannot be estimated. Use a longer record, a shorter block "
                                 "length, or more impacts."))
+        force_ms = float((p.get("impact") or {}).get("force_ms", 8))
+        if mode == "impact" and hit_info.get("pulse_ms", 0.0) > force_ms:
+            need = int(np.ceil(hit_info["pulse_ms"] * 1.5))
+            warnings.append(msg(f"O pulso de força dura cerca de {hit_info['pulse_ms']:.1f} ms depois do disparo e a janela de força "
+                                f"acaba em {force_ms:g} ms: a força é cortada e as FRFs saem erradas. Aumente a 'Janela de força' "
+                                f"para {need} ms ou mais.",
+                                f"The force pulse lasts about {hit_info['pulse_ms']:.1f} ms after the trigger and the force window "
+                                f"ends at {force_ms:g} ms: the force is cut and the FRFs come out wrong. Raise 'Force window' "
+                                f"to {need} ms or more."))
         if mode == "impact" and (hit_info.get("double") or hit_info.get("other")):
             nd, no = hit_info.get("double", 0), hit_info.get("other", 0)
             if hit_info.get("all_bad"):
@@ -989,7 +1078,7 @@ def analyse(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
     if mp and mp.get("enabled", True):
         md = find_modes(
             f, H_disp, H_show, coh_arr if coh_valid else None,
-            prominence_db=float(mp.get("prominence_db", 6)), min_sep_hz=float(mp.get("min_sep_hz") or max(2 * df, 1.0)),
+            prominence_db=float(mp.get("prominence_db", 6)), min_sep_hz=float(mp.get("min_sep_hz") or 3 * df),
             max_modes=int(mp.get("max_modes", 12)), fmin=max(fmin, f[0]), fmax=fmax, exp_decay=exp_decay,
             method=str(mp.get("method", "both")))
         out["modes"] = md["modes"]
@@ -1011,12 +1100,21 @@ MAX_MODAL_ROWS = 64
 MAX_MODAL_REFS = 8
 
 
+MODAL_SKIP_LINES = 8   # lines from 0 Hz left out of a modal analysis on a converted FRF (#243)
+
+
 def _matrix(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
     """The FRF matrix (No, Ni, Nf) in the chosen band as receptance (when the response quantity is known), with its row
     and reference labels."""
     cv = _curves(session_id, p)
     keep, fmin, fmax = _band(cv, p)
     resp_type = str(p.get("response_type", "none"))
+    if resp_type != "none" and keep.sum() > 64:
+        # the first lines of a velocity or acceleration turned into receptance are noise divided by ω²: a band from
+        # 0 Hz lets them dominate the fit and its error (#243). They are left out of the modal analysis.
+        low = MODAL_SKIP_LINES * cv["df"]
+        keep = keep & (cv["f_all"] >= low)
+        fmin = max(fmin, float(cv["f_all"][keep][0]))
     f = cv["f_all"][keep]
     rows: List[Tuple[str, str]] = []
     refs: List[Tuple[str, str]] = []
@@ -1057,7 +1155,17 @@ def _matrix(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
                             "os pontos de impacto são os pontos da forma modal e a resposta fixa é a referência.",
                             f"Roving hammer: one fixed response and {len(rows)} hit points. By reciprocity (H_pq = H_qp) the hit "
                             "points are the points of the mode shape and the fixed response is the reference."))
-    return {"f": f, "H": H, "rows": rows, "refs": refs, "nodes": nodes, "exp_decay": cv["exp_decay"],
+    from processing import modal as md
+    W = md.frf_weights(f, H)
+    coh = [c for c in cv["C"] if c is not None]
+    cw = None
+    if coh:
+        # lines where the coherence is low (sensor noise near 0 Hz, antiresonances) count less in the fits and in their
+        # error (#243): weight x median coherence of the FRFs, smoothed over 5 lines
+        cm = np.convolve(np.median(np.array(coh), axis=0), np.ones(5) / 5, mode="same")[keep]
+        cw = np.clip(cm, 0.01, 1.0)
+        W = W * cw[None, :]
+    return {"f": f, "H": H, "W": W, "coh_w": cw, "rows": rows, "refs": refs, "nodes": nodes, "exp_decay": cv["exp_decay"],
             "warnings": warnings, "roving": roving, "resp_type": resp_type, "fmin": fmin, "fmax": fmax}
 
 
@@ -1096,7 +1204,9 @@ def resolution_note(fn: float, zeta: float, df: float, k: float = 0.0) -> Option
                f"Use Δf ≤ {df_need:.2g} Hz, a block of at least {t_need:.3g} s.")
 
 
-SUGGEST_CONTRIBUTION = (0.2, 1.5)   # share of the FRFs a suggested pole must explain around its own frequency (#238)
+SUGGEST_CONTRIBUTION = (0.2, 1.5)
+WEAK_MODE_ORDERS = 8     # a pole under the contribution floor is still suggested from this many stable orders up ...
+WEAK_MODE_SHARE = 0.7    # ... when its term explains this share of what the other terms leave around it (#244)   # share of the FRFs a suggested pole must explain around its own frequency (#238)
 
 
 def _screen_suggested(mx: Dict[str, Any], sug: List[Dict[str, Any]], k: float) -> List[Dict[str, Any]]:
@@ -1111,27 +1221,129 @@ def _screen_suggested(mx: Dict[str, Any], sug: List[Dict[str, Any]], k: float) -
     f, H = mx["f"], mx["H"]
     kept: List[Dict[str, Any]] = []
     share: List[float] = []
-    for s in sorted(sug, key=lambda d: -d["orders_stable"]):
-        trial = kept + [s]
+
+    def attempt(new: List[Dict[str, Any]]) -> Tuple[Optional[List[Dict[str, Any]]], Optional[np.ndarray]]:
+        """The kept list with the poles `new` added, or None, and the contributions of the trial."""
+        trial = kept + new
         lam = np.array([complex(q["lambda_re"] - k, q["lambda_im"]) for q in trial])
-        Rres, _ = md.lsfd(f, H, lam)
+        Rres, synth = md.lsfd(f, H, lam, W=mx["W"], L=_participation(trial, H.shape[1]))
         c = md.contribution(f, H, lam, Rres)
+        nk = len(kept)
         # inside the half-power band of a kept pole with the same participation: a second pole for the same mode (with one
         # reference always; several references tell close modes apart by their participation vectors)
-        if kept:
-            _, Lp = md.shapes(Rres)
+        _, Lp = md.shapes(Rres)
+        for t in range(nk, len(trial)):
+            s = trial[t]
             if any(abs(s["fn_hz"] - q["fn_hz"]) < max(s["zeta"] * s["fn_hz"], q["zeta"] * q["fn_hz"])
-                   and (Lp.shape[0] == 1 or md.mac(Lp[:, -1], Lp[:, j])[0, 0] > 0.9) for j, q in enumerate(kept)):
+                   and (Lp.shape[0] == 1 or md.mac(Lp[:, t], Lp[:, j])[0, 0] > 0.9) for j, q in enumerate(trial[:t])):
+                return None, c
+        out = list(kept)
+        own = None
+        for t in range(nk, len(trial)):
+            s = trial[t]
+            weak = False
+            inside = any(abs(s["fn_hz"] - q["fn_hz"]) < max(s["zeta"] * s["fn_hz"], q["zeta"] * q["fn_hz"])
+                         for j, q in enumerate(trial) if j != t)
+            if c[t] < lo and s["orders_stable"] >= WEAK_MODE_ORDERS and not inside:
+                # a weak mode beside a strong one (#244): little of the FRF, but most of what the other terms leave, in a
+                # long stable column. Kept, and flagged as weak. Not inside another pole's half-power band: there a second
+                # pole of the same mode fits what the first leaves just as well (#247, beam: 19.95 beside 20 Hz)
+                own = md.own_share(f, H, lam, Rres, synth) if own is None else own
+                weak = bool(own[t] >= WEAK_MODE_SHARE)
+            if not (lo <= c[t] <= hi or weak):
+                return None, c
+            reach = 3 * s["zeta"] * s["fn_hz"]
+            edge = s["fn_hz"] - reach < mx["fmin"] or s["fn_hz"] + reach > mx["fmax"]
+            if edge and (s["zeta"] > 0.1 or c[t] < 0.5):
+                return None, c
+            out.append({**s, "weak": weak})
+        strong = np.array([not q.get("weak") for q in kept], bool)
+        if nk and (np.any(c[:nk][strong] < lo) or np.any(c[:nk] > hi)):
+            return None, c
+        return out, c
+
+    order = sorted(sug, key=lambda d: -d["orders_stable"])
+    used: set = set()
+    todo = list(range(len(order)))
+    while todo:
+        # a pole tried before the modes around it are in the model can read too little (alone, a weighted fit over a wide
+        # band gives its term to the other modes: 11 % for a real mode of the impact test, #246); the poles turned down are
+        # tried again while the previous pass kept any
+        left: List[int] = []
+        for i in todo:
+            if i in used:
                 continue
-        if not (lo <= c[-1] <= hi) or (len(kept) and (np.any(c[:-1] < lo) or np.any(c[:-1] > hi))):
-            continue
-        reach = 3 * s["zeta"] * s["fn_hz"]
-        edge = s["fn_hz"] - reach < mx["fmin"] or s["fn_hz"] + reach > mx["fmax"]
-        if edge and (s["zeta"] > 0.1 or c[-1] < 0.5):
-            continue
-        kept, share = trial, [float(v) for v in c]
+            s = order[i]
+            res, c = attempt([s])
+            if res is None and c is not None and c[-1] > hi:
+                # one pole standing for two close modes overshoots the FRF (#243: with the weighted fit two modes 2 % apart
+                # read 160 %): try it with its nearest neighbour among the candidates
+                near = [j for j, q in enumerate(order) if j != i and j not in used
+                        and abs(q["fn_hz"] - s["fn_hz"]) < max(3 * q["zeta"] * q["fn_hz"], 3 * s["zeta"] * s["fn_hz"], 0.05 * s["fn_hz"])]
+                for j in sorted(near, key=lambda j: abs(order[j]["fn_hz"] - s["fn_hz"])):
+                    res, c = attempt([s, order[j]])
+                    if res is not None:
+                        used.add(j)
+                        break
+            if res is not None:
+                kept, share = res, [float(v) for v in c]
+                used.add(i)
+            else:
+                left.append(i)
+        todo = left if len(left) < len(todo) and len(kept) > 0 else []
     out = [{**q, "contribution": round(v, 3)} for q, v in zip(kept, share)]
     return sorted(out, key=lambda d: d["fn_hz"])
+
+
+def _participation(poles: List[Dict[str, Any]], Ni: int) -> Optional[np.ndarray]:
+    """The participation factors (Ni x Nm) the poles carry from the diagram, when every pole has one of the right size
+    (several references only); else None, and the residues are fitted free."""
+    if Ni < 2:
+        return None
+    cols = []
+    for q in poles:
+        v = q.get("participation")
+        try:
+            a = np.array([complex(float(x[0]), float(x[1])) for x in v]) if v else None
+        except (TypeError, ValueError, IndexError):
+            a = None
+        if a is None or a.shape != (Ni,) or not np.all(np.isfinite(a)) or np.linalg.norm(a) == 0:
+            return None
+        cols.append(a)
+    return np.array(cols).T
+
+
+UNSUGGESTED_PROMINENCE_DB = 10.0   # an indicator peak this prominent ...
+UNSUGGESTED_RANGE_DB = 30.0        # ... and within this of the highest one, with no suggested pole, is named (#246)
+UNSUGGESTED_ALONE_DB = 15.0        # a peak this prominent is named even with no pole of the diagram near it
+
+
+def unsuggested_peaks(f: np.ndarray, H: np.ndarray, W: Optional[np.ndarray], suggested: List[Dict[str, Any]],
+                      orders: List[Dict[str, Any]], receptance: bool) -> List[float]:
+    """Clear peaks of the mode indicator with no suggested pole near them (2 % or 3 lines) but with poles of the diagram
+    there in at least 3 of the 5 highest orders: modes the suggestion missed, most often because their poles still drift
+    at the highest order (#246). The indicator is the sum of |H|^2 as mobility (a receptance times omega^2, so the modes
+    of a wide band stand at like heights and the noise near 0 Hz does not), times W, the median coherence. A peak of
+    UNSUGGESTED_ALONE_DB or more is named even with no pole there: the order is too low to hold it."""
+    if len(f) < 8:
+        return []
+    df = float(f[1] - f[0])
+    HW = H if W is None else H * W[None, None, :]
+    p2 = np.sum(np.abs(HW) ** 2, axis=(0, 1)) * ((2 * np.pi * f) ** 2 if receptance else 1.0)
+    mif = 10 * np.log10(np.maximum(p2, 1e-300))
+    last = orders[-5:]
+    pk, pp = sps.find_peaks(mif, prominence=UNSUGGESTED_PROMINENCE_DB, distance=3)
+    top = float(np.max(mif[pk])) if len(pk) else 0.0
+    out = []
+    for q, prom in zip(pk, pp["prominences"]):
+        fq = float(f[q])
+        if mif[q] < top - UNSUGGESTED_RANGE_DB or q < 2 or q > len(f) - 3:
+            continue
+        tol = max(0.02 * fq, 3 * df)
+        seen = sum(any(abs(v - fq) < tol for v in o["fn_hz"]) for o in last)
+        if (seen >= min(3, len(last)) or prom >= UNSUGGESTED_ALONE_DB) and not any(abs(s["fn_hz"] - fq) < tol for s in suggested):
+            out.append(fq)
+    return out
 
 
 def modal_stabilization(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
@@ -1140,6 +1352,8 @@ def modal_stabilization(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
     m = p.get("modal") or {}
     max_order = int(min(max(int(m.get("max_order", 32)), 2), MAX_MODAL_ORDER))
     f, H = _thin(mx["f"], mx["H"])
+    # the poles come from unit weights: frf_weights made the pLSCF lose the lowest modes of a wide band (they hold few
+    # lines); the residues, shapes and the screening of the suggestion use the weights (#243)
     st = md.stabilization(f, H, max_order)
     k = mx["exp_decay"]
     if k > 0:                      # undo the damping the exponential window added: lambda_re + k
@@ -1153,6 +1367,21 @@ def modal_stabilization(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
     warnings = list(mx["warnings"])
     sug = _screen_suggested(mx, md.suggest(st["orders"], st["participation"]), k)
     df = float(mx["f"][1] - mx["f"][0]) if len(mx["f"]) > 1 else 0.0
+    missed = unsuggested_peaks(mx["f"], mx["H"], mx.get("coh_w"), sug, st["orders"], mx["resp_type"] != "none")
+    if missed:
+        hz = ", ".join(f"{v:.1f}" for v in missed[:8]) + (" …" if len(missed) > 8 else "")
+        more = max_order < MAX_MODAL_ORDER
+        nxt = min(MAX_MODAL_ORDER, 2 * max_order)
+        head_pt = "Nenhum polo sugerido" if not sug else f"{len(missed)} pico(s) do indicador sem polo sugerido"
+        head_en = "No pole suggested" if not sug else f"{len(missed)} peak(s) of the indicator with no suggested pole"
+        do_pt = (f"suba a ordem máxima (por exemplo para {nxt}) ou estreite a banda em volta dos picos" if more
+                 else "estreite a banda em volta dos picos (a ordem já está no máximo)")
+        do_en = (f"raise the maximum order (to {nxt}, say) or narrow the band around the peaks" if more
+                 else "narrow the band around the peaks (the order is already at its maximum)")
+        warnings.append(msg(f"{head_pt} ({hz} Hz): os polos desses modos ainda mudam de uma ordem para a outra, ou aparecem "
+                            f"em poucas ordens. Para vê-los estáveis, {do_pt}; ou escolha os polos no diagrama.",
+                            f"{head_en} ({hz} Hz): the poles of these modes still move from one order to the next, or appear "
+                            f"in few orders. To see them stable, {do_en}; or pick the poles in the diagram."))
     coarse = [s for s in sug if df > 0 and resolution_lines(s["fn_hz"], s["zeta"], df, k) < min_lines(k)]
     if coarse:
         hz = ", ".join(f"{s['fn_hz']:.1f}" for s in coarse)
@@ -1174,6 +1403,21 @@ def modal_stabilization(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+def duplicate_poles(fn: np.ndarray, zeta: np.ndarray, share: np.ndarray, df: float) -> Dict[int, int]:
+    """Pairs of poles that are one mode fitted twice (#247): inside a half-power band of the pair (or a line apart), and
+    either one explains little (under the suggestion's floor: the other has taken the mode), or one term overshoots the
+    FRF while the other explains under half, or both overshoot (they cancel). Maps the weaker pole to the other."""
+    out: Dict[int, int] = {}
+    lo, hi = SUGGEST_CONTRIBUTION
+    for m in range(len(fn)):
+        for n in range(len(fn)):
+            if m == n or abs(fn[m] - fn[n]) >= max(zeta[m] * fn[m], zeta[n] * fn[n], df):
+                continue
+            if share[m] < share[n] and (share[m] < lo or (share[n] > 1.2 and share[m] < 0.5) or share[m] > hi):
+                out.setdefault(m, n)
+    return out
+
+
 def modal_fit(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
     from processing import modal as md
     mx = _matrix(session_id, p)
@@ -1183,7 +1427,7 @@ def modal_fit(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
     k = mx["exp_decay"]
     # the fit runs on the windowed FRFs, so it uses the poles as they are there (lambda_re - k)
     lam = np.array([complex(float(q["lambda_re"]) - k, float(q["lambda_im"])) for q in poles])
-    mm = md.modal_model(mx["f"], mx["H"], lam)
+    mm = md.modal_model(mx["f"], mx["H"], lam, W=mx["W"], L=_participation(poles, mx["H"].shape[1]))
     lam_true = mm["lambda"] + k
     fn, z = md.fn_zeta(lam_true)
     No, Ni = mx["H"].shape[:2]
@@ -1193,10 +1437,26 @@ def modal_fit(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
     modes = []
     df = float(mx["f"][1] - mx["f"][0]) if len(mx["f"]) > 1 else 0.0
     share = md.contribution(mx["f"], mx["H"], mm["lambda"], mm["residues"])
+    own = md.own_share(mx["f"], mx["H"], mm["lambda"], mm["residues"], mm["synth"])
+    dup = duplicate_poles(fn, z, share, df)
     for m in range(len(lam_true)):
         psi = mm["psi"][:, m]
         mw = [w for w in [resolution_note(float(fn[m]), float(z[m]), df, k) if df > 0 else None] if w]
-        if share[m] < SUGGEST_CONTRIBUTION[0]:
+        if m in dup:
+            n = dup[m]
+            mw.append(msg(f"{fn[m]:.2f} Hz e {fn[n]:.2f} Hz parecem dois polos do mesmo modo: estão a menos de uma banda "
+                          f"de meia potência um do outro e explicam {share[m] * 100:.0f} % e {share[n] * 100:.0f} % das FRFs perto "
+                          f"dali. Retire o de {fn[m]:.2f} Hz e ajuste de novo.",
+                          f"{fn[m]:.2f} Hz and {fn[n]:.2f} Hz look like two poles of one mode: they are less than a "
+                          f"half-power band apart and explain {share[m] * 100:.0f} % and {share[n] * 100:.0f} % of the FRFs there. "
+                          f"Remove the one at {fn[m]:.2f} Hz and fit again."))
+        elif share[m] < SUGGEST_CONTRIBUTION[0] and own[m] >= WEAK_MODE_SHARE:
+            # a weak mode beside a strong one: not a reason to doubt it (#244), only to read its damping with care
+            mw.append(msg(f"{fn[m]:.2f} Hz: modo fraco ao lado de um forte (explica {share[m] * 100:.0f} % das FRFs perto da sua "
+                          "frequência); a frequência e a forma valem, o amortecimento é menos preciso.",
+                          f"{fn[m]:.2f} Hz: a weak mode beside a strong one (it explains {share[m] * 100:.0f} % of the FRFs near "
+                          "its frequency); its frequency and shape hold, its damping is less precise."))
+        elif share[m] < SUGGEST_CONTRIBUTION[0]:
             mw.append(msg(f"{fn[m]:.2f} Hz: este polo explica só {share[m] * 100:.0f} % das FRFs perto da sua frequência; "
                           "pode ser um polo numérico, não um modo.",
                           f"{fn[m]:.2f} Hz: this pole explains only {share[m] * 100:.0f} % of the FRFs near its frequency; "
@@ -1258,7 +1518,7 @@ def export_uff(session_id: str, p: Dict[str, Any]) -> bytes:
     if poles:
         k = mx["exp_decay"]
         lam = np.array([complex(float(q["lambda_re"]) - k, float(q["lambda_im"])) for q in poles])
-        mm = md.modal_model(f, mx["H"], lam)
+        mm = md.modal_model(f, mx["H"], lam, W=mx["W"], L=_participation(poles, mx["H"].shape[1]))
         nodes = sorted({n for n, _ in rows})
         for m in range(len(mm["lambda"])):
             r = {n: [0j, 0j, 0j] for n in nodes}

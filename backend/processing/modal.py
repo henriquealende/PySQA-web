@@ -37,17 +37,45 @@ def _basis(f: np.ndarray, p: int) -> Tuple[np.ndarray, float]:
     return z[:, None] ** np.arange(p + 1)[None, :], dt
 
 
-def normal_equations(f: np.ndarray, H: np.ndarray, pmax: int) -> Tuple[np.ndarray, np.ndarray, np.ndarray, float]:
-    """R (P x P), sum_o S_o^T-ready stack S (No, P, P*Ni) and sum_o T_o (P*Ni x P*Ni), with P = pmax + 1."""
+WEIGHT_OCTAVES = 1.0 / 3.0   # width of the smoothing that sets the frequency weights (#243)
+
+
+def frf_weights(f: np.ndarray, H: np.ndarray, octaves: float = WEIGHT_OCTAVES) -> np.ndarray:
+    """Weights (No, Nf) that give every part of a wide band the same say in the least-squares fits (#243). A receptance
+    falls about 40 dB per decade, so with unit weights the lowest lines decide everything and a mode a decade or two
+    higher is lost (or its shape is wrong) although the FRF shows it clearly. The weight of output o is 1 / its level,
+    the RMS over the references of |H_o| smoothed over `octaves` (a mean of |H|^2 on a log-frequency window): the
+    trend of the FRF goes, while a resonance (a few per cent wide) still stands out of its neighbourhood. This is the
+    1/|H| weighting of the pLSCF literature, smoothed so that antiresonances and noisy lines do not get huge weights."""
     No, Ni, Nf = H.shape
-    Om, dt = _basis(f, pmax)
+    e2 = np.mean(np.abs(H) ** 2, axis=1)                              # (No, Nf)
+    lf = np.log2(np.maximum(f, 1e-12))
+    half = octaves / 2.0
+    lo = np.searchsorted(lf, lf - half, side="left")
+    hi = np.searchsorted(lf, lf + half, side="right")
+    c = np.concatenate([np.zeros((No, 1)), np.cumsum(e2, axis=1)], axis=1)
+    sm = (c[:, hi] - c[:, lo]) / np.maximum(hi - lo, 1)[None, :]
+    # lines are evenly spaced, so the top octave holds half of them: 1/sqrt(f) gives every octave the same total weight
+    W = 1.0 / np.sqrt(np.maximum(sm, 1e-300) * np.maximum(f, f[f > 0][0] if np.any(f > 0) else 1.0)[None, :])
+    W /= np.maximum(np.sqrt(np.mean(W ** 2, axis=1, keepdims=True)), 1e-300)
+    return W
+
+
+def normal_equations(f: np.ndarray, H: np.ndarray, pmax: int, W: Optional[np.ndarray] = None
+                     ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, float]:
+    """R (No, P, P), S (No, P, P*Ni) and sum_o T_o (P*Ni x P*Ni), with P = pmax + 1; W (No, Nf) weights each output's
+    lines (None = unit weights)."""
+    No, Ni, Nf = H.shape
+    Om0, dt = _basis(f, pmax)
     P = pmax + 1
-    R = np.real(Om.conj().T @ Om)
+    R = np.empty((No, P, P))
     S = np.empty((No, P, P * Ni))
     T = np.zeros((P * Ni, P * Ni))
     for o in range(No):
+        Om = Om0 if W is None else Om0 * W[o][:, None]
         Ho = H[o].T                                                  # (Nf, Ni)
-        Y = -(Om[:, :, None] * Ho[:, None, :]).reshape(Nf, P * Ni)   # row k = -kron(Omega_k, H_o(w_k))
+        Y = -(Om[:, :, None] * Ho[:, None, :]).reshape(Nf, P * Ni)   # row k = -w_k kron(Omega_k, H_o(w_k))
+        R[o] = np.real(Om.conj().T @ Om)
         S[o] = np.real(Om.conj().T @ Y)
         T += np.real(Y.conj().T @ Y)
     return R, S, T, dt
@@ -57,11 +85,10 @@ def poles_of_order(R: np.ndarray, S: np.ndarray, T: np.ndarray, dt: float, p: in
                    ) -> Tuple[np.ndarray, np.ndarray]:
     """Physical poles (lambda, rad/s) of model order p and their participation vectors (Ni each)."""
     P, q = p + 1, (p + 1) * Ni
-    Rp = R[:P, :P]
     M = T[:q, :q].copy()
     for o in range(S.shape[0]):
         So = S[o, :P, :q]
-        M -= So.T @ np.linalg.solve(Rp, So)
+        M -= So.T @ np.linalg.solve(R[o, :P, :P], So)
     m = p * Ni
     try:
         alpha = -np.linalg.solve(M[:m, :m], M[:m, m:q])             # (p*Ni, Ni): alpha_0 ... alpha_{p-1}
@@ -96,11 +123,11 @@ def fn_zeta(lam: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
 
 def stabilization(f: np.ndarray, H: np.ndarray, max_order: int, min_order: int = 1, *,
                   tol_f: float = TOL_F, tol_z: float = TOL_Z, tol_mac: float = TOL_MAC,
-                  zeta_max: float = 0.5) -> Dict[str, Any]:
+                  zeta_max: float = 0.5, W: Optional[np.ndarray] = None) -> Dict[str, Any]:
     """Poles for every model order from min_order to max_order, each with its stability code:
     'o' new, 'f' frequency stable, 'd' frequency and damping, 'v' frequency and vector, 's' all of them."""
     No, Ni, Nf = H.shape
-    R, S, T, dt = normal_equations(f, H, max_order)
+    R, S, T, dt = normal_equations(f, H, max_order, W)
     flo, fhi = float(f[0]), float(f[-1])
     orders: List[Dict[str, Any]] = []
     parts: List[np.ndarray] = []
@@ -136,6 +163,7 @@ def stabilization(f: np.ndarray, H: np.ndarray, max_order: int, min_order: int =
             "lambda_re": [float(v) for v in lam.real],
             "lambda_im": [float(v) for v in lam.imag],
             "code": codes,
+            **({"participation": [participation_json(L[:, k]) for k in range(len(fn))]} if Ni > 1 else {}),
         })
         parts.append(L)
         prev = (fn, z, L)
@@ -182,7 +210,8 @@ def suggest(orders: List[Dict[str, Any]], participation: Optional[List[np.ndarra
                 continue
             used_c.add(ci); used_k.add(k)
             ch = chains[ci]
-            ch["members"].append((o["order"], fn[k], z[k], o["lambda_re"][k], o["lambda_im"][k], o["code"][k]))
+            ch["members"].append((o["order"], fn[k], z[k], o["lambda_re"][k], o["lambda_im"][k], o["code"][k],
+                                  None if L is None else L[:, k]))
             ch["last"] = (fn[k], z[k], None if L is None else L[:, k])
             ch["miss"] = 0
             nxt.append(ci)
@@ -193,7 +222,8 @@ def suggest(orders: List[Dict[str, Any]], participation: Optional[List[np.ndarra
                     nxt.append(ci)
         for k in range(len(fn)):
             if k not in used_k:
-                chains.append({"members": [(o["order"], fn[k], z[k], o["lambda_re"][k], o["lambda_im"][k], o["code"][k])],
+                chains.append({"members": [(o["order"], fn[k], z[k], o["lambda_re"][k], o["lambda_im"][k], o["code"][k],
+                                            None if L is None else L[:, k])],
                                "last": (fn[k], z[k], None if L is None else L[:, k]), "miss": 0})
                 nxt.append(len(chains) - 1)
         active = nxt
@@ -218,7 +248,8 @@ def suggest(orders: List[Dict[str, Any]], participation: Optional[List[np.ndarra
             continue
         kept.append((float(best[1]), float(best[2]), Lc))
         out.append({"fn_hz": float(best[1]), "zeta": float(best[2]), "lambda_re": float(best[3]), "lambda_im": float(best[4]),
-                    "order": int(best[0]), "orders_stable": stable, "orders_seen": len(mem), "first_order": int(first)})
+                    "order": int(best[0]), "orders_stable": stable, "orders_seen": len(mem), "first_order": int(first),
+                    **({"participation": participation_json(best[6])} if best[6] is not None and len(best[6]) > 1 else {})})
     out.sort(key=lambda d: d["fn_hz"])
     return out
 
@@ -242,9 +273,110 @@ def contribution(f: np.ndarray, H: np.ndarray, lam: np.ndarray, Rres: np.ndarray
     return out
 
 
-def lsfd(f: np.ndarray, H: np.ndarray, lam: Sequence[complex], residuals: bool = True
-         ) -> Tuple[np.ndarray, np.ndarray]:
-    """Residues (No, Ni, Nm) of the poles `lam` fitted to receptance FRFs H, and the synthesized FRFs (No, Ni, Nf)."""
+def participation_json(L: np.ndarray) -> List[List[float]]:
+    """A participation vector as [[re, im], ...], scaled to unit length (its scale is free: R = psi L^T)."""
+    v = np.asarray(L, complex)
+    n = float(np.linalg.norm(v))
+    v = v / n if n > 0 else v
+    return [[round(float(x.real), 6), round(float(x.imag), 6)] for x in v]
+
+
+def own_share(f: np.ndarray, H: np.ndarray, lam: Sequence[complex], Rres: np.ndarray, synth: np.ndarray) -> np.ndarray:
+    """Share of each mode in what the other terms leave around its frequency (#244): energy of its term over its half-power
+    band divided by the energy of H minus every other term there. A weak mode beside a strong one explains little of the
+    FRF (contribution) but nearly all of what the strong mode leaves; a computational pole fits a fraction of the noise."""
+    w = 2 * np.pi * f
+    df = float(f[1] - f[0]) if len(f) > 1 else 1.0
+    out = np.zeros(len(lam))
+    for m, l in enumerate(lam):
+        R = Rres[:, :, m][:, :, None]
+        fn = abs(l) / (2 * np.pi)
+        bw = max(-l.real / np.pi, 1.5 * df)
+        sel = (f > fn - bw) & (f < fn + bw)
+        if not sel.any():
+            sel = np.arange(len(f)) == int(np.argmin(np.abs(f - fn)))
+        T = R / (1j * w[sel] - l) + np.conj(R) / (1j * w[sel] - np.conj(l))
+        left = H[:, :, sel] - synth[:, :, sel] + T
+        out[m] = float(np.sum(np.abs(T) ** 2) / max(float(np.sum(np.abs(left) ** 2)), 1e-300))
+    return out
+
+
+def repeated_poles(lam: np.ndarray) -> np.ndarray:
+    """Poles with another pole inside their half-power band (|f1 - f2| < the larger zeta * fn): repeated or nearly
+    repeated modes, the ones whose free residues are ill-conditioned."""
+    fn, z = fn_zeta(np.asarray(lam, complex))
+    out = np.zeros(len(fn), bool)
+    for a in range(len(fn)):
+        for b in range(len(fn)):
+            if a != b and abs(fn[a] - fn[b]) < max(z[a] * fn[a], z[b] * fn[b]):
+                out[a] = True
+    return out
+
+
+def _lsfd_tied(f: np.ndarray, H: np.ndarray, lam: np.ndarray, L: np.ndarray, residuals: bool, W: Optional[np.ndarray]
+               ) -> Tuple[np.ndarray, np.ndarray]:
+    """LSFD with the participation factors fixed (R_m = psi_m L_m^T, the PolyMAX way) for the repeated poles
+    (repeated_poles): per output only their shape components psi_om are unknown, fitted to every reference at once; the
+    other poles keep a free residue per FRF (a participation vector estimated by the pLSCF is less accurate than the
+    data where nothing is ill-conditioned), plus residual terms per FRF. Two poles at nearly the
+    same frequency (repeated modes) are told apart by their participation vectors instead of by free residues, which
+    are ill-conditioned there (#248: shapes with MPC 0.3, or two terms cancelling)."""
+    No, Ni, Nf = H.shape
+    w = 2 * np.pi * f
+    jw = 1j * w
+    Nm = len(lam)
+    G = 1.0 / (jw[:, None] - lam[None, :])                      # (Nf, Nm)
+    Gc = 1.0 / (jw[:, None] - np.conj(lam)[None, :])
+    tied = repeated_poles(lam)
+    cols = []                                                   # (Ni*Nf,) each; per mode, tied: Re psi, Im psi
+    owner = []                                                  # (mode, reference or -1 for a tied mode)
+    for m in range(Nm):
+        if tied[m]:
+            a = (L[:, m][:, None] * G[None, :, m] + np.conj(L[:, m])[:, None] * Gc[None, :, m]).reshape(-1)
+            b = (1j * L[:, m][:, None] * G[None, :, m] - 1j * np.conj(L[:, m])[:, None] * Gc[None, :, m]).reshape(-1)
+            cols += [a, b]
+            owner += [(m, -1), (m, -1)]
+        else:
+            for i in range(Ni):                                 # free residue of FRF (o, i): its own two columns
+                a = np.zeros(Ni * Nf, complex); b = np.zeros(Ni * Nf, complex)
+                a[i * Nf:(i + 1) * Nf] = G[:, m] + Gc[:, m]
+                b[i * Nf:(i + 1) * Nf] = 1j * G[:, m] - 1j * Gc[:, m]
+                cols += [a, b]
+                owner += [(m, i), (m, i)]
+    A = np.stack(cols, axis=1)
+    if residuals:
+        rc = np.stack([np.ones(Nf, complex), 1j * np.ones(Nf, complex), -1.0 / w ** 2 + 0j, -1j / w ** 2], axis=1)
+        Rb = np.zeros((Ni * Nf, 4 * Ni), complex)
+        for i in range(Ni):
+            Rb[i * Nf:(i + 1) * Nf, 4 * i:4 * i + 4] = rc
+        A = np.hstack([A, Rb])
+    scale = np.linalg.norm(A, axis=0)
+    scale[scale == 0] = 1.0
+    As = A / scale
+    Rres = np.zeros((No, Ni, Nm), complex)
+    synth = np.zeros((No, Ni, Nf), complex)
+    for o in range(No):
+        y = H[o].reshape(Ni * Nf)
+        wt = np.ones(Ni * Nf) if W is None else np.tile(W[o], Ni)
+        Aw = As * wt[:, None]
+        x = np.linalg.lstsq(np.vstack([Aw.real, Aw.imag]), np.concatenate([(y * wt).real, (y * wt).imag]), rcond=None)[0]
+        x = x / scale
+        for c in range(0, len(owner), 2):
+            m, i = owner[c]
+            v = x[c] + 1j * x[c + 1]
+            if i < 0:
+                Rres[o, :, m] = L[:, m] * v
+            else:
+                Rres[o, i, m] = v
+        synth[o] = (A @ x).reshape(Ni, Nf)
+    return Rres, synth
+
+
+def lsfd(f: np.ndarray, H: np.ndarray, lam: Sequence[complex], residuals: bool = True, W: Optional[np.ndarray] = None,
+         L: Optional[np.ndarray] = None) -> Tuple[np.ndarray, np.ndarray]:
+    """Residues (No, Ni, Nm) of the poles `lam` fitted to receptance FRFs H, and the synthesized FRFs (No, Ni, Nf). W
+    (No, Nf) weights each output's lines (frf_weights; None = unit weights). L (Ni, Nm): participation factors of the
+    poles (from the pLSCF); with several references the residues are then tied to them (_lsfd_tied)."""
     No, Ni, Nf = H.shape
     w = 2 * np.pi * f
     jw = 1j * w
@@ -263,8 +395,20 @@ def lsfd(f: np.ndarray, H: np.ndarray, lam: Sequence[complex], residuals: bool =
     As = A / scale
     Ar = np.vstack([As.real, As.imag])
     Y = H.reshape(No * Ni, Nf).T                                # (Nf, No*Ni)
-    Yr = np.vstack([Y.real, Y.imag])
-    X = np.linalg.lstsq(Ar, Yr, rcond=None)[0] / scale[:, None]
+    Nm = len(lam)
+    if L is not None and Ni > 1 and np.any(repeated_poles(lam)):
+        return _lsfd_tied(f, H, lam, np.asarray(L, complex), residuals, W)
+    if W is None:
+        Yr = np.vstack([Y.real, Y.imag])
+        X = np.linalg.lstsq(Ar, Yr, rcond=None)[0] / scale[:, None]
+    else:
+        # one weighted least-squares problem per output (its references share the weights)
+        X = np.empty((A.shape[1], No * Ni))
+        for o in range(No):
+            Aw = As * W[o][:, None]
+            Yw = Y[:, o * Ni:(o + 1) * Ni] * W[o][:, None]
+            X[:, o * Ni:(o + 1) * Ni] = np.linalg.lstsq(np.vstack([Aw.real, Aw.imag]), np.vstack([Yw.real, Yw.imag]),
+                                                        rcond=None)[0] / scale[:, None]
     Nm = len(lam)
     Rres = (X[0:2 * Nm:2] + 1j * X[1:2 * Nm:2]).T.reshape(No, Ni, Nm)
     synth = (A @ X).T.reshape(No, Ni, Nf)
@@ -299,15 +443,71 @@ def shapes(Rres: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
     return psi, L
 
 
-def modal_model(f: np.ndarray, H: np.ndarray, lam: Sequence[complex]) -> Dict[str, Any]:
-    """Residues, shapes, participation, MPC, auto-MAC and fit quality of the chosen poles."""
+REAL_BASIS_TOL = 0.1   # a group of repeated modes has a real basis when the next singular value is under this share
+SAME_POLE = 0.02       # poles closer than this share of the half-power band are one repeated pole (#248)
+
+
+def real_repeated(lam: np.ndarray, Rres: np.ndarray) -> np.ndarray:
+    """Residues of repeated modes rotated to real shapes (#248). Repeated poles fix only the plane of their shapes: any
+    combination of them is as good (poles within SAME_POLE of a half-power band), and the fit returns a complex one (MPC 0.06-0.6 for two shakers on two modes at the
+    same frequency). When the plane has a real basis (normal modes, proportional damping: the k-th singular value of
+    [Re psi, Im psi] holds and the next is under REAL_BASIS_TOL of the first), the group's shapes become that basis and
+    its participation follows, so the sum of the group's residues (what the FRFs see) stays the same."""
+    fn, z = fn_zeta(np.asarray(lam, complex))
+    near = lambda b, c: abs(fn[b] - fn[c]) < SAME_POLE * max(z[b] * fn[b], z[c] * fn[c])
+    # only poles at practically the same place: two close modes with poles apart are identified one by one
+    rep = np.array([any(near(a, c) for c in range(len(fn)) if c != a) for a in range(len(fn))], bool)
+    if not rep.any():
+        return Rres
+    R = Rres.copy()
+    seen = np.zeros(len(lam), bool)
+    for a in np.flatnonzero(rep):
+        if seen[a]:
+            continue
+        grp, todo = [a], [a]
+        while todo:                                   # the poles linked by overlapping half-power bands
+            b = todo.pop()
+            for c in np.flatnonzero(rep):
+                if c not in grp and near(b, c):
+                    grp.append(c); todo.append(c)
+        seen[grp] = True
+        k = len(grp)
+        if k > min(R.shape[0], 4):
+            continue
+        S = np.sum(R[:, :, grp], axis=2)               # what the group puts in the FRFs (rank k at most)
+        psi, _ = shapes(R[:, :, grp])
+        M = np.hstack([psi.real, psi.imag])
+        U, s, _ = np.linalg.svd(M, full_matrices=False)
+        if len(s) > k and s[k] > REAL_BASIS_TOL * s[0]:
+            continue                                  # complex modes: no real basis, keep the fit as it is
+        B = U[:, :k]                                  # real basis of the plane
+        # the group's residues as B Lb^T: least squares over the references of every column of S
+        Lb = np.linalg.lstsq(B.astype(complex), S, rcond=None)[0]          # k x Ni
+        # split it so each term keeps its pole: the share of each pole follows its own residue's projection on B
+        P = np.array([np.linalg.lstsq(B.astype(complex), R[:, :, g], rcond=None)[0] for g in grp])   # k(poles) x k x Ni
+        # one basis vector per pole: the assignment that keeps the most of each pole's own residue
+        from itertools import permutations
+        best = max(permutations(range(k)), key=lambda pm: sum(float(np.linalg.norm(P[j][pm[j]])) for j in range(k)))
+        for j, g in enumerate(grp):
+            R[:, :, g] = np.outer(B[:, best[j]], Lb[best[j]])
+    return R
+
+
+def modal_model(f: np.ndarray, H: np.ndarray, lam: Sequence[complex], W: Optional[np.ndarray] = None,
+                L: Optional[np.ndarray] = None) -> Dict[str, Any]:
+    """Residues, shapes, participation, MPC, auto-MAC and fit quality of the chosen poles (L: their participation
+    factors, Ni x Nm, to tie the residues to)."""
     lam = np.asarray(lam, dtype=complex)
     order = np.argsort(np.abs(lam))
     lam = lam[order]
-    Rres, synth = lsfd(f, H, lam)
+    L = None if L is None else np.asarray(L, complex)[:, order]
+    Rres, synth = lsfd(f, H, lam, W=W, L=L)
+    Rres = real_repeated(lam, Rres)
     psi, L = shapes(Rres)
     fn, z = fn_zeta(lam)
-    err = np.linalg.norm(H - synth, axis=2) / np.maximum(np.linalg.norm(H, axis=2), 1e-300)
+    # with weights the error is weighted too: unweighted, a few noisy lines near 0 Hz of a receptance decide it (#243)
+    Wb = np.ones(H.shape[2]) if W is None else W[:, None, :]
+    err = np.linalg.norm(Wb * (H - synth), axis=2) / np.maximum(np.linalg.norm(Wb * H, axis=2), 1e-300)
     return {
         "lambda": lam, "fn_hz": fn, "zeta": z, "residues": Rres, "synth": synth,
         "psi": psi, "participation": L, "mpc": np.array([mpc(psi[:, m]) for m in range(len(lam))]),

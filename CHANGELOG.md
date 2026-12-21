@@ -10,6 +10,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **Modal analysis, second independent review, wave 2** (#243-#249): the residues, the screening of the suggestion and the fit error
+  are weighted so every octave counts the same and lines of low coherence count little (the poles still come from the unweighted
+  pLSCF), so a 10-270 Hz band suggests its four modes and the fit error of a band from 0 Hz is no longer about 100 %. A weak mode beside a
+  strong one, stable over 8 orders and explaining most of what the others leave, is suggested and marked *weak* instead of dropped; a
+  rejected pole is tried again once its neighbours are in the model. A roving hammer recorded as time records (one file per hit point)
+  pairs each response with the force of its own file, and a force paired with another file's responses is flagged. A clear peak with no
+  suggested pole is named with the order or band to change; two poles of one mode are flagged in the fit; a force pulse longer than the
+  force window is flagged with the window that fits; repeated modes with several references are fitted with tied participation
+  (PolyMAX way) and their shapes come out as a real basis of their plane. Peak picking keeps peaks 3 lines apart (was 2 lines or 1 Hz)
+  and looks for peaks of single FRFs beside a peak of the indicator. Eight new cases in `dev-tests/test_modal_truth.py`.
 - **Modal analysis, first independent review, wave 1** (#236-#241, suite #233): the suggested poles follow each column from order to
   order and keep a pole only when, fitted with the others, it explains 20-150 % of the FRFs near its frequency (shown as *Contrib.*,
   with the orders where it was stable); two modes 0.1 % apart stay two, and Shift + click adds a pole as one more mode. A mode whose
@@ -66,6 +76,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   and *Warnings* / *Notes* columns, the report the same, and the verdict's reason repeats the warning text.
 
 ### Results that change
+- **Modal analysis, wave 2** (#243-#249): MDOF residues, shapes, participation, contribution and fit error use the weighted fit (shapes
+  of modes in a wide band and of repeated modes change; the fit error is the weighted one); the first 8 lines of an FRF converted to
+  receptance are left out of the modal fit; the suggestion can add weak modes and the high modes of wide bands; peak picking can find
+  more peaks (closer modes, peaks of single FRFs).
 - **Modal analysis** (#236-#241): the suggested poles change (fewer computational poles, close modes kept apart); impact FRFs no longer
   average double hits or blocks with another impact (the damping they inflated now comes out right); UFF FRFs in g, mm, in or lbf
   units, or of another quantity than the response type chosen, are scaled or converted (they were used with their own numbers).

@@ -8,6 +8,8 @@ export default {
   'md.legend': 'Diagram legend',
   'md.order': 'Order',
   'md.contrib': 'Contrib.',
+  'md.weak': 'weak',
+  'md.weakTitle': 'A weak mode beside a strong one: it explains little of the FRFs but nearly all the other modes leave around its frequency, and it is stable over many orders. Its frequency and shape hold; its damping is less precise.',
   'md.contribTitle': 'Share of the FRFs this mode\'s term explains around its frequency. A pole that explains little (under half) may be computational.',
   'md.why': 'Suggested: stable in {n} orders (seen in {seen}).',
   'md.indicator': 'Sum of the FRFs',

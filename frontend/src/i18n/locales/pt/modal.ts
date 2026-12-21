@@ -8,6 +8,8 @@ export default {
   'md.legend': 'Legenda do diagrama',
   'md.order': 'Ordem',
   'md.contrib': 'Contrib.',
+  'md.weak': 'fraco',
+  'md.weakTitle': 'Modo fraco ao lado de um forte: explica pouco das FRFs, mas quase tudo o que os outros modos deixam perto da sua frequência, e fica estável em muitas ordens. A frequência e a forma valem; o amortecimento é menos preciso.',
   'md.contribTitle': 'Parte das FRFs que o termo deste modo explica perto da sua frequência. Um polo que explica pouco (menos de metade) pode ser numérico.',
   'md.why': 'Sugerido: estável em {n} ordens (visto em {seen}).',
   'md.indicator': 'Soma das FRFs',

@@ -174,7 +174,8 @@ export default function SystemAnalysisDoc() {
           <li><strong>Nível de disparo (padrão 20 % do pico):</strong> um golpe é o primeiro instante em que a força chega a essa fração do maior valor. Os golpes com defeito ficam fora da média, e o aviso conta quantos: <em>batida dupla</em> (o martelo quicou: um segundo pulso, acima de 10 % do golpe, nos primeiros 50 ms) e <em>bloco com outro impacto</em> (o golpe seguinte cai dentro do bloco: espace os golpes ou use um bloco menor). Se todos tiverem defeito, a média usa todos e o aviso diz que o amortecimento não vale.</li>
           <li><strong>Saturação:</strong> um canal que fica parado no seu valor máximo por 5 amostras ou mais parece saturado (clipping), e o PySQA avisa: as FRFs desse canal não valem. Reduza o ganho ou o golpe.</li>
           <li><strong>Pré-disparo (padrão 5 % do bloco):</strong> parte do bloco que vem antes do golpe, para o início do sinal não ser cortado e para estimar o nível de repouso (que é subtraído).</li>
-          <li><strong>Janela de força (padrão 8 ms):</strong> a força vale zero depois desse tempo, o que elimina o ruído de fundo do martelo depois do golpe.</li>
+          <li><strong>Janela de força (padrão 8 ms):</strong> a força vale zero depois desse tempo, o que elimina o ruído de fundo do martelo depois do golpe. Uma ponta macia dá um pulso mais longo:
+            se o pulso (até cair abaixo de 5 % do pico) passa do fim da janela, a força é cortada e as FRFs saem erradas, e o PySQA avisa com a janela que cabe.</li>
           <li><strong>Janela exponencial (padrão 1 %):</strong> uma janela exponencial na resposta que a faz chegar a essa porcentagem no fim do bloco, para que ela termine em zero e não seja cortada.</li>
         </UL>
         <Figure n={4} title="As duas janelas do ensaio de impacto. Mude a janela de força e o fim da exponencial e veja o amortecimento que ela acrescenta."
@@ -219,7 +220,7 @@ export default function SystemAnalysisDoc() {
           </P>
           <UL>
             <li><strong>Proeminência do pico (padrão 6 dB):</strong> o quanto o pico precisa se destacar do vale ao redor. Aumente para ignorar ruído; baixe para ver modos fracos. Um pico que provavelmente não é modo fica cinza, com “?” no número e o motivo ao passar o mouse: amortecimento no limite do ajuste (o pico não tem forma de ressonância), coerência abaixo de 0,5 ou nível mais de 40 dB abaixo do pico mais forte; o erro do ajuste acima de 20 % é citado junto de um desses motivos. Ele continua na tabela e no CSV (coluna <em>Dúvida</em>): confira antes de usar.</li>
-            <li><strong>Espaçamento mín.:</strong> distância mínima entre dois picos (padrão: duas linhas da FFT, no mínimo 1 Hz).</li>
+            <li><strong>Espaçamento mín.:</strong> distância mínima entre dois picos (padrão: três linhas da FFT). Um pico é procurado na soma das FRFs e também em cada FRF perto de um pico da soma: dois modos próximos que a soma junta num pico só aparecem separados.</li>
             <li>No máximo 12 modos, os mais proeminentes. A frequência de cada pico é refinada por interpolação parabólica entre as linhas vizinhas.</li>
           </UL>
           <Figure n={6} title="Indicador de modos do sistema simulado, com os três modos detectados." source="PySQA (cálculo próprio).">
@@ -292,6 +293,8 @@ export default function SystemAnalysisDoc() {
             Com várias entradas o estimador é sempre o H1, e a média de impactos não se aplica. Arquivos UFF com FRFs já medidas trazem o ponto e a referência de cada curva,
             e montam a mesma matriz sem nada a marcar. Com uma resposta fixa e o martelo andando (<em>martelo itinerante</em>, uma resposta × N pontos de impacto), o PySQA usa a
             reciprocidade (H<sub>pq</sub> = H<sub>qp</sub>): os pontos de impacto viram os pontos da forma modal e a resposta fixa a única referência, sem o limite de 8 referências.
+            O martelo itinerante gravado como registros no tempo (um arquivo por ponto, cada um com a sua força e o acelerômetro fixo) funciona do mesmo jeito: marque a força de
+            cada arquivo, e cada resposta é calculada com a força do seu próprio arquivo. Uma força combinada com respostas de outro arquivo só vale se os arquivos foram gravados juntos, e o PySQA avisa.
             Os valores do UFF são passados para o SI (g → m/s², mm → m, lbf → N; o aviso diz o que foi convertido), e uma FRF cuja grandeza (dataset 58: deslocamento,
             velocidade ou aceleração) não é o <K>Tipo de resposta</K> escolhido é convertida para ele, com aviso.
           </P>
@@ -315,7 +318,11 @@ export default function SystemAnalysisDoc() {
             O PySQA já sugere um polo por coluna: a coluna é seguida de ordem em ordem (frequência, amortecimento e, com várias referências, o vetor de participação) e precisa ser estável
             em pelo menos 4 ordens e numa boa parte das ordens acima de onde começou. Depois, cada candidato é ajustado junto com os já aceitos: entra só se o seu termo explica
             de 20 % a 150 % das FRFs perto da sua frequência (um polo que explica pouco é numérico; um que passa muito da FRF se cancela com um vizinho) e não é um segundo
-            polo dentro da banda de meia potência de um modo já aceito. A tabela mostra essa <K>Contrib.</K> e, ao passar o mouse na ordem, em quantas ordens o polo foi estável.
+            polo dentro da banda de meia potência de um modo já aceito. Esse ajuste pondera as linhas para que cada oitava conte igual e as linhas de coerência baixa contem pouco
+            (numa banda larga, os modos altos não somem atrás dos baixos). Um polo que explica menos de 20 % ainda entra, marcado como <strong>fraco</strong>, quando fica estável em
+            8 ordens ou mais e explica quase tudo o que os outros modos deixam perto dele: é um modo fraco ao lado de um forte, com frequência e forma confiáveis e amortecimento menos preciso.
+            Quando um pico claro da soma das FRFs fica sem polo sugerido (o mais comum: a ordem é baixa e os polos ainda mudam de lugar), o aviso nomeia os picos e diz o que fazer:
+            subir a <K>Ordem máx.</K> ou estreitar a faixa. A tabela mostra essa <K>Contrib.</K> e, ao passar o mouse na ordem, em quantas ordens o polo foi estável.
             Clique num polo para escolhê-lo ou tirá-lo; clicar em outro polo do mesmo modo (a menos de 0,1 % em frequência) troca a escolha, e <K>Shift</K> + clique soma o polo
             como um modo a mais, para dois modos muito próximos.
             Limite a <K>Faixa de frequência</K> à região dos modos: abaixo e acima dela o modelo gasta ordens com o que não interessa.
@@ -324,7 +331,11 @@ export default function SystemAnalysisDoc() {
         <Section id="mdof-formas" title="Formas modais, MPC e MAC" level={3}>
           <P>
             Com os polos escolhidos, o PySQA ajusta os <strong>resíduos</strong> de cada modo por mínimos quadrados no domínio da frequência (LSFD), com dois termos residuais
-            (massa e rigidez dos modos fora da faixa) <Cite ids={['peeters2004']} />. O ajuste é feito sobre a receptância, quando a grandeza da resposta é conhecida.
+            (massa e rigidez dos modos fora da faixa) <Cite ids={['peeters2004']} />. O ajuste é feito sobre a receptância, quando a grandeza da resposta é conhecida, com os mesmos pesos
+            por oitava e por coerência da sugestão; o erro de cada FRF também é ponderado. Com várias referências, dois polos praticamente no mesmo lugar (<strong>modos repetidos</strong>,
+            comuns em peças simétricas) são separados pelos seus vetores de participação, como no PolyMAX, e não por resíduos livres, que ali são mal condicionados; as formas saem
+            como uma base real do plano dos dois modos (qualquer combinação deles é igualmente válida). Dois polos escolhidos para o mesmo modo (a menos de uma banda de meia
+            potência, um deles explicando pouco) recebem um aviso para retirar um.
             De cada resíduo saem a forma modal e o fator de participação de cada referência:
           </P>
           <Eq n={8} where={<>H<sub>pq</sub>(ω): FRF do ponto p com a referência q; ψ<sub>p</sub>: forma modal no ponto p; L<sub>q</sub>: participação da referência q; LR, UR: termos residuais; * : conjugado complexo.</>}>
