@@ -256,6 +256,25 @@ FAULTS = [
     {"name": "soft_tip_short_window", "sys": chain(**S3, alpha=2.0, beta=1.5e-5), "rec": lambda s: hammer(*s, 6, 4.0, 19, width=20),
      "req": {"averaging": "impact", "nperseg": 4096}, "words": ("janela de força", "force window")},
 ]
+# #257: 10 % noise on force and response with H2: the coherence is poor over most of the band and H2 reads the noise
+FAULTS.append({"name": "noisy_both_H2", "sys": chain(**S3, alpha=6.0, beta=4e-5),
+               "rec": lambda s: shaker(*s, 60, 22, noise=0.1, force_noise=0.1),
+               "req": {"averaging": "welch", "nperseg": 4096, "estimator": "H2"}, "words": ("h2 com coerência", "h2 with low coherence")})
+# #257: hits 2 s apart on a structure at 0.1 % damping (a decay time of 4 s): each block starts with the last hit ringing
+FAULTS.append({"name": "ringing_hits", "sys": chain(**S3, alpha=0.5, beta=0.0), "rec": lambda s: hammer(*s, 6, 2.0, 23),
+               "req": {"averaging": "impact", "nperseg": 1024}, "words": ("ainda vibra", "still rings")})
+# #257: a bounce 8 ms after the hit with a 20 ms force window: the window holds both pulses, the hit is used and said so
+FAULTS.append({"name": "bounce_inside_window", "sys": chain(**S3, alpha=2.0, beta=1.5e-5),
+               "rec": lambda s: hammer(*s, 5, 4.0, 24, double=(2, 0.008)),
+               "req": {"averaging": "impact", "nperseg": 4096, "impact": {"trigger_pct": 20, "pretrigger_pct": 5, "force_ms": 20,
+                                                                          "exp_end_pct": 1}},
+               "words": ("dentro da janela de força", "inside the force window")})
+# #257: a 20 ms tip (first zero of the force spectrum at 75 Hz) analysed up to 300 Hz: the force spectrum check names it
+FAULTS.append({"name": "soft_tip_force_spectrum", "sys": chain(**S3, alpha=2.0, beta=1.5e-5),
+               "rec": lambda s: hammer(*s, 6, 4.0, 25, width=20),
+               "req": {"averaging": "impact", "nperseg": 4096, "impact": {"trigger_pct": 20, "pretrigger_pct": 5, "force_ms": 40,
+                                                                          "exp_end_pct": 1}},
+               "words": ("espectro da força cai", "force spectrum falls")})
 # the same soft tip with a window that holds the pulse: no such warning
 SOFT_OK = {"impact": {"trigger_pct": 20, "pretrigger_pct": 5, "force_ms": 40, "exp_end_pct": 1}}
 
@@ -264,6 +283,8 @@ def body(force_ids, resp_ids, req, fmax):
     b = {"excitation": force_ids[0] if len(force_ids) == 1 else None, "excitations": force_ids if len(force_ids) > 1 else [],
          "responses": resp_ids, "estimator": req.get("estimator", "H1"), "averaging": req["averaging"], "nperseg": req["nperseg"],
          "response_type": "acceleration", "show_as": "acceleration", "fmin": req.get("fmin", 2.0), "fmax": fmax}
+    if "impact" in req:
+        b["impact"] = req["impact"]
     return b
 
 
@@ -304,6 +325,10 @@ for case in CASES:
         check(f"{name}: peak picking runs", r.status_code == 200, r.text[:200])
         if r.status_code == 200:
             js = r.json()
+            wt = " ".join(js.get("warnings", [])).lower()
+            check(f"{name}: no test fault is called on a sound test (#257)",
+                  not any(w in wt for w in ("ainda vibra", "espectro da força cai", "h2 com coerência", "dentro da janela de força")),
+                  wt[:300])
             got = js.get("modes", [])
             for k, m in zip(range(len(fnb)), match(fnb, got)):
                 if m is None:

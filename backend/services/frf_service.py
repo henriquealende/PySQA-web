@@ -430,12 +430,14 @@ SECOND_PULSE = 0.10   # a second force excursion above this share of the hit's p
 BOUNCE_S = 0.05       # a second pulse this soon after the first is the hammer bouncing; a later one crossing the trigger, another hit
 
 
-def screen_hits(x: np.ndarray, hits: List[int], pre: int, nperseg: int, fs: float, thresh_pct: float
-                ) -> Tuple[List[int], List[int], List[int]]:
+def screen_hits(x: np.ndarray, hits: List[int], pre: int, nperseg: int, fs: float, thresh_pct: float,
+                force_s: Optional[float] = None, inside: Optional[List[int]] = None) -> Tuple[List[int], List[int], List[int]]:
     """Splits the hits into good ones, double hits (a second pulse above 10 % of the first within 50 ms, or a smaller one under
     the trigger: the hammer bounced) and blocks holding another impact (a later pulse that crosses the trigger: find_hits
     skipped it, and the block was averaged with two excitations in it). The main pulse ends where the force first falls under
-    10 % of its peak after the peak."""
+    10 % of its peak after the peak. A second pulse that ends inside the force window (force_s after the trigger), with
+    nothing after it, is part of the excitation the window keeps: the hit is good (#257: a bounce 4 ms after the first
+    pulse gave exact FRFs while every hit was called spoiled); such hits are listed in `inside`."""
     xa = np.abs(x - np.median(x))
     trig = float(xa.max()) * thresh_pct / 100.0
     good, double, other = [], [], []
@@ -450,7 +452,16 @@ def screen_hits(x: np.ndarray, hits: List[int], pre: int, nperseg: int, fs: floa
         rest = seg[end:]
         if not len(rest) or float(rest.max()) < SECOND_PULSE * peak:
             good.append(h)
-        elif (end + int(np.argmax(rest)) - kp) / fs < BOUNCE_S or float(rest.max()) < trig:
+            continue
+        if force_s is not None:
+            wend = k0 + int(round(force_s * fs))
+            second = end + int(np.argmax(rest))
+            if second + (end - kp) <= wend and (wend >= len(seg) or float(seg[wend:].max()) < SECOND_PULSE * peak):
+                good.append(h)
+                if inside is not None:
+                    inside.append(h)
+                continue
+        if (end + int(np.argmax(rest)) - kp) / fs < BOUNCE_S or float(rest.max()) < trig:
             double.append(h)
         else:
             other.append(h)
@@ -463,9 +474,10 @@ def _impact_spectra(x: np.ndarray, y: np.ndarray, fs: float, nperseg: int, thres
     pre = max(1, int(round(nperseg * pre_pct / 100.0)))
     hits = [h for h in find_hits(x, nperseg, thresh_pct) if h - pre >= 0 and h - pre + nperseg <= len(x)]
     if hits:
-        good, double, other = screen_hits(x, hits, pre, nperseg, fs, thresh_pct)
+        inside: List[int] = []
+        good, double, other = screen_hits(x, hits, pre, nperseg, fs, thresh_pct, force_ms * 1e-3, inside)
         if info is not None:
-            info.update(double=len(double), other=len(other), all_bad=not good)
+            info.update(double=len(double), other=len(other), all_bad=not good, inside=len(inside))
         hits = good or hits                                       # every hit spoiled: averaged anyway, and said loudly
     if not hits:
         raise FrfError(msg("Nenhum impacto foi encontrado. Diminua o 'Nível de disparo', confira o canal de excitação ou use "
@@ -481,11 +493,16 @@ def _impact_spectra(x: np.ndarray, y: np.ndarray, fs: float, nperseg: int, thres
     Sxx = Syy = 0.0
     Sxy = 0.0
     ends = []
+    ring = []
     for h in hits:
         xb = x[h - pre:h - pre + nperseg]
         yb = y[h - pre:h - pre + nperseg]
         x0 = xb - np.mean(xb[: max(2, pre // 2)])
         ends.append(pulse_end(x0, pre))
+        if pre >= 8:
+            # the response before the trigger, against its peak after it: still ringing from the hit before (#257)
+            y0 = yb - np.median(yb)
+            ring.append(float(np.sqrt(np.mean(y0[:pre] ** 2))) / max(float(np.max(np.abs(y0[pre:]))), 1e-300))
         xb = x0 * wf
         yb = (yb - np.mean(yb[: max(2, pre // 2)])) * wr
         X, Y = np.fft.rfft(xb), np.fft.rfft(yb)
@@ -494,12 +511,28 @@ def _impact_spectra(x: np.ndarray, y: np.ndarray, fs: float, nperseg: int, thres
         Sxy = Sxy + np.conj(X) * Y
     f = np.fft.rfftfreq(nperseg, 1.0 / fs)
     n = len(hits)
+    if info is not None and ring:
+        info["ring"] = max(info.get("ring", 0.0), float(np.median(ring)))
+    if info is not None and n:
+        # where the force spectrum falls 10 and 20 dB under its level at the lowest lines (#257): above that the hammer
+        # hardly excites the structure (a 12 ms tip: -32 dB at 230 Hz, and the whole band lost even the modes at 40 and 110 Hz)
+        Fx = Sxx / n
+        m = max(3, len(Fx) // 50)
+        ref = float(np.median(Fx[1:1 + m]))
+        if ref > 0:
+            lv = 10 * np.log10(np.maximum(Fx, 1e-300) / ref)
+            for key, db in (("force_10", -10.0), ("force_20", -20.0)):
+                under = np.flatnonzero(lv[1:] < db)
+                if len(under):
+                    fq = float(np.fft.rfftfreq(nperseg, 1.0 / fs)[1 + under[0]])
+                    info[key] = min(info.get(key, fq), fq)
     if info is not None and ends:
         # the pulse, from the trigger: a window that ends before it cuts the force and spoils the FRF (#249)
         info["pulse_ms"] = max(info.get("pulse_ms", 0.0), float(np.median(ends)) / fs * 1000.0 - t_hit * 1000.0)
     return f, Sxx / n, Syy / n, Sxy / n, n, float(k)
 
 
+RING_SHARE = 0.03      # a response whose RMS before the trigger is this share of its peak still rings from the hit before
 PULSE_END_PCT = 5.0   # the force pulse ends where it falls under this share of its peak (#249)
 
 
@@ -835,6 +868,7 @@ def _curves(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
     time_resp = [c for c in resp_chs if c.kind == "time" and c.id not in exc_ids]
     frf_resp = [c for c in resp_chs if c.kind == "frf"]
     df = None
+    hit_info: Dict[str, Any] = {}
     n_avg = 0
     hits = None
     exp_decay = 0.0
@@ -870,7 +904,6 @@ def _curves(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
             w = clipping_note(c.name, c.data[:n])
             if w:
                 warnings.append(w)
-        hit_info: Dict[str, Any] = {}
         # one excitation per file, several files (roving hammer or roving accelerometer, #245): each response goes with the
         # excitation of its own file, and every file is a point of the same reference (one column of the matrix)
         exc_files = [_file_key(e) for e in excs]
@@ -979,6 +1012,29 @@ def _curves(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
                                 f"The force pulse lasts about {hit_info['pulse_ms']:.1f} ms after the trigger and the force window "
                                 f"ends at {force_ms:g} ms: the force is cut and the FRFs come out wrong. Raise 'Force window' "
                                 f"to {need} ms or more."))
+        if mode == "impact" and hit_info.get("inside"):
+            warnings.append(msg(f"{hit_info['inside']} impacto(s) com um segundo pulso dentro da janela de força: foram usados, "
+                                "porque a janela pega os dois pulsos. Um rebote deixa vales no espectro da força; confira a coerência.",
+                                f"{hit_info['inside']} impact(s) with a second pulse inside the force window: they were used, as "
+                                "the window holds both pulses. A bounce leaves dips in the force spectrum; check the coherence."))
+        if mode == "impact" and hit_info.get("ring", 0.0) > RING_SHARE:
+            r = hit_info["ring"] * 100
+            warnings.append(msg(f"A resposta ainda vibra do golpe anterior: antes do disparo ela tem {r:.0f} % do seu pico. A FRF e "
+                                "sobretudo o amortecimento saem errados. Espere a vibração acabar entre os golpes (menos de 1 % do "
+                                "pico) ou aumente o pré-disparo para ver isso melhor.",
+                                f"The response still rings from the previous hit: before the trigger it holds {r:.0f} % of its peak. "
+                                "The FRF and above all the damping come out wrong. Let the vibration die out between hits (under 1 % "
+                                "of the peak) or raise the pretrigger to see it better."))
+        f20 = hit_info.get("force_20")
+        fmax_req = float(p.get("fmax") or grid_f[-1])
+        if mode == "impact" and f20 is not None and fmax_req > f20:
+            f10 = hit_info.get("force_10", f20)
+            warnings.append(msg(f"O espectro da força cai 20 dB até {f20:.0f} Hz (10 dB em {f10:.0f} Hz): acima disso o martelo "
+                                "quase não excita a estrutura e as FRFs são ruído. Limite a 'Faixa de frequência' a cerca de "
+                                f"{f10:.0f} Hz ou use uma ponta mais dura.",
+                                f"The force spectrum falls 20 dB by {f20:.0f} Hz (10 dB at {f10:.0f} Hz): above that the hammer "
+                                "hardly excites the structure and the FRFs are noise. Limit the 'Frequency range' to about "
+                                f"{f10:.0f} Hz or use a harder tip."))
         if mode == "impact" and (hit_info.get("double") or hit_info.get("other")):
             nd, no = hit_info.get("double", 0), hit_info.get("other", 0)
             if hit_info.get("all_bad"):
@@ -1035,6 +1091,7 @@ def _curves(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
         df = float(f_all[1] - f_all[0]) if len(f_all) > 1 else 1.0
     return {"f_all": f_all, "H": H_list, "C": C_list, "names": names, "pairs": pairs, "df": df, "n_avg": n_avg,
             "coh_valid": coh_valid, "exp_decay": exp_decay, "warnings": warnings, "estimator": estimator, "mode": mode,
+            "force_hz": hit_info.get("force_20") if mode == "impact" else None,
             "channels": {c.id: c for c in resp_chs + excs}}
 
 
@@ -1098,6 +1155,10 @@ def analyse(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
         "exp_decay_rate": round(exp_decay, 4),
         "warnings": warnings,
     }
+    if coh_arr is not None and coh_valid and len(f):
+        note = h2_note(f, np.median(coh_arr, axis=0), cv["estimator"])
+        if note:
+            warnings.append(note)
 
     mp = p.get("modes")
     if mp and mp.get("enabled", True):
@@ -1120,12 +1181,34 @@ def analyse(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
 # ── MDOF modal analysis (issue #50): processing/modal.py on the FRF matrix ────────────────────────────────────────────
 
 MAX_MODAL_ORDER = 80          # pLSCF model order
+H2_LOW_COHERENCE_SHARE = 0.2  # H2 is called into doubt when the coherence is under 0.5 over this share of the band
 MAX_MODAL_LINES = 4000        # spectral lines used by the fit (a finer FRF is thinned evenly)
 MAX_MODAL_ROWS = 64
 MAX_MODAL_REFS = 8
 
 
 MODAL_SKIP_LINES = 8   # lines from 0 Hz left out of a modal analysis on a converted FRF (#243)
+
+
+def h2_note(f: np.ndarray, coh: np.ndarray, estimator: str) -> Optional[str]:
+    """Warning for H2 where the coherence is poor (#257): H2 = H1 / γ², so under γ² = 0.5 the output noise lifts H2 more
+    than 3 dB over H1 (with 10 % noise on force and response the modal analysis lost two of three modes in silence)."""
+    if estimator != "H2" or not len(coh):
+        return None
+    low = coh < 0.5
+    if float(np.mean(low)) <= H2_LOW_COHERENCE_SHARE:
+        return None
+    good = np.flatnonzero(~low)
+    band_pt = band_en = ""
+    if len(good):
+        band_pt = f" A coerência passa de 0,5 entre {f[good[0]]:.0f} e {f[good[-1]]:.0f} Hz."
+        band_en = f" The coherence is above 0.5 from {f[good[0]]:.0f} to {f[good[-1]]:.0f} Hz."
+    return msg(f"H2 com coerência baixa: em {np.mean(low) * 100:.0f} % da faixa a coerência é menor que 0,5, e ali H2 fica mais "
+               "de 3 dB acima de H1 (H2 = H1/γ²: o ruído da resposta entra na FRF). Compare com H1 ou use Hv, e limite a faixa "
+               f"onde a coerência é boa.{band_pt}",
+               f"H2 with low coherence: over {np.mean(low) * 100:.0f} % of the range the coherence is under 0.5, and there H2 "
+               "stands more than 3 dB above H1 (H2 = H1/γ²: the response noise enters the FRF). Compare with H1 or use Hv, and "
+               f"limit the range to where the coherence is good.{band_en}")
 
 
 def _matrix(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
@@ -1190,6 +1273,9 @@ def _matrix(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
         cm = np.convolve(np.median(np.array(coh), axis=0), np.ones(5) / 5, mode="same")[keep]
         cw = np.clip(cm, 0.01, 1.0)
         W = W * cw[None, :]
+        note = h2_note(f, cm, cv["estimator"])
+        if note:
+            warnings.append(note)
     return {"f": f, "H": H, "W": W, "coh_w": cw, "rows": rows, "refs": refs, "nodes": nodes, "exp_decay": cv["exp_decay"],
             "warnings": warnings, "roving": roving, "resp_type": resp_type, "fmin": fmin, "fmax": fmax}
 
@@ -1461,6 +1547,8 @@ def unsuggested_peaks(f: np.ndarray, H: np.ndarray, W: Optional[np.ndarray], sug
     last = orders[-5:]
     out = []
     for fq, prom in indicator_peaks(f, H, W, receptance, UNSUGGESTED_PROMINENCE_DB, UNSUGGESTED_RANGE_DB):
+        if W is not None and W[min(int(np.searchsorted(f, fq)), len(f) - 1)] < 0.5:
+            continue           # a peak where the coherence is poor is noise in the FRF, not a mode the order missed (#257)
         tol = max(0.02 * fq, 3 * df)
         seen = sum(any(abs(v - fq) < tol for v in o["fn_hz"]) for o in last)
         if (seen >= min(3, len(last)) or prom >= UNSUGGESTED_ALONE_DB) and not any(abs(s["fn_hz"] - fq) < tol for s in suggested):
