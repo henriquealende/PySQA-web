@@ -623,8 +623,26 @@ def find_modes(f: np.ndarray, H_disp: np.ndarray, H_show: np.ndarray, coh: Optio
     modes: List[Dict[str, Any]] = []
     if len(idx_range) >= 5:
         seg = mif_db[idx_range]
-        peaks, props = sps.find_peaks(seg, prominence=prominence_db, distance=max(1, int(round(min_sep_hz / df))))
-        order = np.argsort(props["prominences"])[::-1][:max_modes]
+        dist = max(1, int(round(min_sep_hz / df)))
+        peaks, props = sps.find_peaks(seg, prominence=prominence_db, distance=dist)
+        prom = list(props["prominences"])
+        peaks = list(peaks)
+        # a peak of one FRF that the indicator (the sum of the FRFs) smooths over: two close modes seen apart by one
+        # response only (modal ground-truth suite, close modes 2 % apart: the sum had one peak)
+        fr = f[idx_range]
+        mif_peaks = list(peaks)
+        if H_show.shape[0] > 1 and mif_peaks:
+            for row in np.abs(H_show[:, idx_range]):
+                rdb = 20 * np.log10(np.maximum(row, 1e-300))
+                pr, pp = sps.find_peaks(rdb, prominence=prominence_db, distance=dist)
+                for q, qp in zip(pr, pp["prominences"]):
+                    # only beside a peak of the indicator (within 5 %): a close mode it merged, not a noise peak of one FRF
+                    if all(abs(q - x) > max(dist, 2) for x in peaks) and \
+                            any(abs(fr[q] - fr[x]) < 0.05 * fr[x] for x in mif_peaks):
+                        peaks.append(int(q))
+                        prom.append(float(qp))
+        peaks, prom = np.array(peaks, int), np.array(prom)
+        order = np.argsort(prom)[::-1][:max_modes]
         peaks = np.sort(peaks[order])
         mif_disp = np.sqrt(np.sum(np.abs(H_disp) ** 2, axis=0))
         for pk in peaks:
@@ -751,6 +769,11 @@ def _mimo_spectra(xs: List[np.ndarray], ys: List[np.ndarray], fs: float, nperseg
     return f, Sxx, Sxy, Syy, navg
 
 
+def _file_key(c: "Channel") -> str:
+    """The upload a channel came from (channel ids are '<file id>_<k>')."""
+    return c.id.rsplit("_", 1)[0]
+
+
 def _curves(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
     """Every FRF of the request on one frequency grid (before the band and the quantity are applied): the curves, their
     coherence, and for each curve its response (row) and reference (column) for the modal matrix."""
@@ -802,28 +825,64 @@ def _curves(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
             if w:
                 warnings.append(w)
         hit_info: Dict[str, Any] = {}
-        if len(excs) == 1:
-            exc = excs[0]
-            x = exc.data[:n]
-            for c in time_resp:
-                y = c.data[:n]
-                if mode == "impact":
-                    imp = p.get("impact") or {}
-                    f, Sxx, Syy, Sxy, navg, exp_decay = _impact_spectra(
-                        x, y, fs, nperseg, float(imp.get("trigger_pct", 20)), float(imp.get("pretrigger_pct", 5)),
-                        float(imp.get("force_ms", 8)), float(imp.get("exp_end_pct", 1)), hit_info)
-                    hits = navg
-                else:
-                    f, Sxx, Syy, Sxy, navg = _welch_spectra(x, y, fs, nperseg, float(p.get("overlap", 50)),
-                                                             str(p.get("window", "hann")), str(p.get("detrend", "constant")))
-                n_avg = navg
-                if navg < 2:
-                    coh_valid = False
-                H_list.append(estimate(Sxx, Syy, Sxy, estimator))
-                C_list.append(coherence(Sxx, Syy, Sxy) if navg >= 2 else None)
-                grid_f = f
-                names.append((c.id, c.name))
-                pairs.append((c.id, c.name, exc.id, exc.name))
+        # one excitation per file, several files (roving hammer or roving accelerometer, #245): each response goes with the
+        # excitation of its own file, and every file is a point of the same reference (one column of the matrix)
+        exc_files = [_file_key(e) for e in excs]
+        by_file = len(excs) > 1 and len(set(exc_files)) == len(excs)
+        if by_file:
+            groups = []
+            for e in excs:
+                mine = [c for c in time_resp if _file_key(c) == _file_key(e)]
+                if mine:
+                    groups.append((e, mine))
+            lost = [c.name for c in time_resp if _file_key(c) not in exc_files]
+            if lost:
+                raise FrfError(msg(f"{', '.join(lost)}: o arquivo não tem excitação marcada. Com uma força por arquivo, cada "
+                                   "resposta usa a força do seu arquivo: marque a força de cada arquivo.",
+                                   f"{', '.join(lost)}: its file has no excitation marked. With one force per file, each "
+                                   "response uses the force of its own file: mark the force of every file."))
+            warnings.append(msg(f"Uma força por arquivo ({len(groups)} arquivos): cada resposta usa a força do seu arquivo, e cada "
+                                "arquivo é um ponto (martelo ou acelerômetro itinerante) da mesma referência.",
+                                f"One force per file ({len(groups)} files): each response uses the force of its own file, and "
+                                "every file is a point (roving hammer or roving accelerometer) of the same reference."))
+        elif len(excs) == 1:
+            groups = [(excs[0], time_resp)]
+            other = [c.name for c in time_resp if _file_key(c) != exc_files[0]]
+            if other:
+                warnings.append(msg(f"{', '.join(other)} é de outro arquivo que a excitação: só vale se os arquivos foram gravados "
+                                    "juntos (mesmo início). Num ensaio com martelo ou acelerômetro itinerante, marque a força de cada arquivo.",
+                                    f"{', '.join(other)} comes from another file than the excitation: valid only if the files were "
+                                    "recorded together (same start). In a roving hammer or roving accelerometer test, mark the force of every file."))
+        file_hits: Dict[str, int] = {}
+        if by_file or len(excs) == 1:
+            for exc, group in groups:
+                ne = min([exc.n] + [c.n for c in group]) if by_file else n
+                x = exc.data[:ne]
+                for c in group:
+                    y = c.data[:ne]
+                    if mode == "impact":
+                        imp = p.get("impact") or {}
+                        f, Sxx, Syy, Sxy, navg, exp_decay = _impact_spectra(
+                            x, y, fs, nperseg, float(imp.get("trigger_pct", 20)), float(imp.get("pretrigger_pct", 5)),
+                            float(imp.get("force_ms", 8)), float(imp.get("exp_end_pct", 1)), hit_info)
+                        hits = navg
+                        file_hits[exc.id] = navg
+                    else:
+                        f, Sxx, Syy, Sxy, navg = _welch_spectra(x, y, fs, nperseg, float(p.get("overlap", 50)),
+                                                                 str(p.get("window", "hann")), str(p.get("detrend", "constant")))
+                    n_avg = navg
+                    if navg < 2:
+                        coh_valid = False
+                    H_list.append(estimate(Sxx, Syy, Sxy, estimator))
+                    C_list.append(coherence(Sxx, Syy, Sxy) if navg >= 2 else None)
+                    grid_f = f
+                    names.append((c.id, c.name))
+                    if by_file:
+                        pairs.append((c.id, c.name, "by-file", msg("força de cada arquivo", "force of each file")))
+                    else:
+                        pairs.append((c.id, c.name, exc.id, exc.name))
+            if by_file and file_hits:
+                hits = int(sum(file_hits.values()))
         else:
             # Several inputs (multi-reference): H1 = Syx Sxx^-1 at every frequency, multiple coherence per output
             if mode == "impact":
@@ -989,7 +1048,7 @@ def analyse(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
     if mp and mp.get("enabled", True):
         md = find_modes(
             f, H_disp, H_show, coh_arr if coh_valid else None,
-            prominence_db=float(mp.get("prominence_db", 6)), min_sep_hz=float(mp.get("min_sep_hz") or max(2 * df, 1.0)),
+            prominence_db=float(mp.get("prominence_db", 6)), min_sep_hz=float(mp.get("min_sep_hz") or 3 * df),
             max_modes=int(mp.get("max_modes", 12)), fmin=max(fmin, f[0]), fmax=fmax, exp_decay=exp_decay,
             method=str(mp.get("method", "both")))
         out["modes"] = md["modes"]

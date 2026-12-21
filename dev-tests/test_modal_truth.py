@@ -478,6 +478,53 @@ if r.status_code == 200:
         i = int(np.argmin(abs(np.asarray(s0["x"]) - fn[band[0]])))
         ratio = abs(s0["data"][i]) / abs(A[0][np.argmin(abs(fu - s0["x"][i]))] / 9.80665)
         check("roving_hammer_uff: exported values are m/s²/N (g/N x 9.80665)", abs(ratio / 9.80665 - 1) < 0.01, ratio)
+# #245: roving hammer from time records, one file per hit point (force + the fixed accelerometer), as a two-channel DAQ
+# gives them: each response must go with the force of its own file
+def roving_records(M, C, K, point, tip, hits, seed):
+    rng = np.random.default_rng(seed)
+    spacing = 4.0
+    n = int(hits * spacing * FS)
+    force = np.zeros(n)
+    pulse = np.sin(np.pi * np.arange(5) / 4)
+    for h in range(hits):
+        k = int((h * spacing + 0.5 + 0.13 * point) * FS)
+        force[k:k + 5] += pulse * (150.0 + 10.0 * h)
+    nfft = n + int(8 * FS)
+    f = np.fft.rfftfreq(nfft, 1 / FS)
+    acc = np.fft.irfft(accelerance(M, C, K, f, point)[tip] * np.fft.rfft(force, nfft), nfft)[:n]
+    out = np.column_stack([force, acc])
+    return out + rng.standard_normal(out.shape) * np.max(np.abs(out), axis=0) * 2e-4
+
+
+M, C, K = chain(**S3, alpha=2.0, beta=1.5e-5)
+fn, zt, V = truth(M, C, K)
+fids, rids = [], []
+for pnt in range(3):
+    a, r = upload(f"rov_hit{pnt + 1}", roving_records(M, C, K, pnt, 2, 5, 20 + pnt), 1)
+    fids += a; rids += r
+print("-- roving_hammer_records: modes " + ", ".join(f"{v:.2f}" for v in fn))
+bt = {**body(fids, rids, {"averaging": "impact", "nperseg": 4096}, 300.0), "excitation": None, "excitations": fids}
+r = client.post(f"/api/frf/{SESS}/modal", json={**bt, "modal": {"max_order": 40}})
+check("roving_hammer_records: one force per file is accepted in impact averaging", r.status_code == 200, r.text[:200])
+if r.status_code == 200:
+    st = r.json()
+    check("roving_hammer_records: every file is a point of one reference (3 x 1)", (st["n_outputs"], st["n_inputs"]) == (3, 1),
+          (st["n_outputs"], st["n_inputs"]))
+    hits = match(fn, st["suggested"])
+    check("roving_hammer_records: every mode is suggested", all(hits), [round(s["fn_hz"], 2) for s in st["suggested"]])
+    poles = [{"lambda_re": m["lambda_re"], "lambda_im": m["lambda_im"]} for m in hits if m is not None]
+    rf = client.post(f"/api/frf/{SESS}/modal/fit", json={**bt, "modal": {"max_order": 40, "poles": poles}})
+    if rf.status_code == 200:
+        for k, fm in enumerate(sorted(rf.json()["modes"], key=lambda m: m["fn_hz"])):
+            psi = np.array(fm["shape_re"]) + 1j * np.array(fm["shape_im"])
+            ef, ez = abs(fm["fn_hz"] / fn[k] - 1), abs(fm["zeta"] / zt[k] - 1)
+            check(f"roving_hammer_records: {fn[k]:.2f} Hz within 0.3 % / damping 15 %, shape MAC > 0.98",
+                  ef < 0.003 and ez < 0.15 and mac(psi, V[:, k]) > 0.98, (round(ef * 100, 3), round(ez * 100, 1), round(mac(psi, V[:, k]), 4)))
+# the mistake: the force of file 1 with the responses of every file (the hits are at other instants): it must be said
+r1 = client.post(f"/api/frf/{SESS}/compute", json={**bt, "excitation": fids[0], "excitations": []})
+check("roving_hammer_records: a force paired with responses of other files is flagged",
+      r1.status_code != 200 or any("outro arquivo" in w or "another file" in w for w in r1.json().get("warnings", [])), r1.text[:300])
+
 # a mobility UFF (ordinate type 11) read with the page's default response type, acceleration (#241)
 Vm = A[[tip]] / (1j * 2 * np.pi * fu)
 ids_m, _ = load_uff("mobility", write_uff(fu, [(tip + 1, tip + 1, Vm[0], "m/s", 11)]))
