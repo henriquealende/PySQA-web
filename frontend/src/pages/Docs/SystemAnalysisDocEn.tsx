@@ -143,7 +143,8 @@ export default function SystemAnalysisDocEn() {
             note="The dashed line is the true FRF. H1 is almost 4 dB below it, because the noise on the input inflates the denominator; H2 and Hv stay very close to the true curve.">
             <EstimatorsChart />
           </Figure>
-          <Callout kind="tip">A good routine is to compute H1 and H2 and compare them. If they are nearly equal, the noise is small; if they differ a lot, be suspicious of the measurement.</Callout>
+          <Callout kind="tip">A good routine is to compute H1 and H2 and compare them. If they are nearly equal, the noise is small; if they differ a lot, be suspicious of the measurement.
+            As H2 = H1/γ², where the coherence is under 0.5 H2 stands more than 3 dB above H1: with H2, when this happens over more than 20 % of the range, PySQA warns and says where the coherence is good.</Callout>
         </Section>
 
         <Section id="e-coerencia" title="Coherence: the confidence meter" level={3}>
@@ -171,7 +172,9 @@ export default function SystemAnalysisDocEn() {
           as in the impact mobility standard <Cite ids={['iso76265', 'ewins2000']} />.
         </P>
         <UL>
-          <li><strong>Trigger level (default 20% of the peak):</strong> a hit is the first instant at which the force reaches this fraction of its maximum value. Faulty hits are left out of the average, and the notice counts them: a <em>double hit</em> (the hammer bounced: a second pulse, above 10 % of the hit, within 50 ms) and a <em>block holding another impact</em> (the next hit falls inside the block: space the hits further apart or use a shorter block). If every hit is faulty, the average uses them all and the notice says the damping is not valid.</li>
+          <li><strong>Trigger level (default 20% of the peak):</strong> a hit is the first instant at which the force reaches this fraction of its maximum value. Faulty hits are left out of the average, and the notice counts them: a <em>double hit</em> (the hammer bounced: a second pulse, above 10 % of the hit, within 50 ms) and a <em>block holding another impact</em> (the next hit falls inside the block: space the hits further apart or use a shorter block). If every hit is faulty, the average uses them all and the notice says the damping is not valid. A second pulse that ends inside the <K>Force window</K>, with nothing after it, is part of the excitation the window keeps: the hit is used, and a note says to check the coherence (a bounce leaves dips in the force spectrum).</li>
+          <li><strong>Response still ringing:</strong> when, before the trigger, the response still holds more than 3 % of its peak (RMS), it comes from the previous hit, and the FRF and above all the damping come out wrong. The notice asks to let the vibration die out between hits.</li>
+          <li><strong>Force spectrum:</strong> the hammer excites well only where its force spectrum has not fallen much. When it falls 20 dB (against the first lines) before the end of the analysed range, PySQA warns with the frequencies of −10 and −20 dB: limit the range to about the first or use a harder tip.</li>
           <li><strong>Clipping:</strong> a channel that sits at its maximum value for 5 samples or more looks clipped (overload), and PySQA warns: the FRFs of that channel are not valid. Lower the gain or the hit.</li>
           <li><strong>Pre-trigger (default 5% of the block):</strong> the part of the block that comes before the hit, so the start of the signal is not cut off and the rest level (which is subtracted) can be estimated.</li>
           <li><strong>Force window (default 8 ms):</strong> the force is set to zero after this time, which removes the hammer's background noise after the hit. A soft tip gives a longer pulse:
@@ -221,7 +224,7 @@ export default function SystemAnalysisDocEn() {
           <UL>
             <li><strong>Peak prominence (default 6 dB):</strong> how much the peak must stand out from the surrounding valley. Raise it to ignore noise; lower it to see weak modes. A peak that is probably not a mode turns grey, with “?” for its number and the reason on hover: damping at the bound of the fit (the peak has no resonance shape), coherence under 0.5, or a level more than 40 dB under the strongest peak; a fit error above 20 % is named beside one of these reasons. It stays in the table and the CSV (column <em>Doubt</em>): check it before using it.</li>
             <li><strong>Min. spacing:</strong> minimum distance between two peaks (default: three FFT lines). Peaks are sought in the sum of the FRFs and also in each FRF near a peak of the sum: two close modes that the sum merges into one peak show up apart.</li>
-            <li>At most 12 modes, the most prominent ones. The frequency of each peak is refined by parabolic interpolation between the neighboring lines.</li>
+            <li>At most 12 modes, the most prominent ones. The frequency of each peak is refined by parabolic interpolation between the neighboring lines. Two peaks the fit takes to the same pole (within half a half-power band) are one mode: the stronger stays, and when the other peak stood far away, the notice says there is a close mode peak picking does not separate.</li>
           </UL>
           <Figure n={6} title="Mode indicator of the simulated system, with the three detected modes." source="PySQA (own calculation).">
             <ModesFoundChart />
@@ -326,6 +329,19 @@ export default function SystemAnalysisDocEn() {
             one more mode, for two very close modes.
             Limit the <K>Frequency range</K> to the region of the modes: below and above it the model spends orders on what does not matter.
           </P>
+          <P>
+            With <K>Auto band and order</K> (on by default), PySQA does this itself. The peaks of the indicator (the sum of the FRFs as mobility, weighted by the coherence: 6 dB of
+            prominence within 40 dB of the highest, or 10 dB at any level where the coherence is above 0.5) say where the modes are. The range ends 2 times above the last peak
+            when it went beyond 2.5 times (1.5 times when the FRF has more lines than the diagram uses), and the order goes up, if needed, to 4 per mode and reference + 8 + 12 per
+            decade spanned, up to 80. The same range holds for the diagram, the fit and the export; a badge shows the range and order used. Turn it off to use exactly the range and order chosen.
+          </P>
+          <P>
+            The suggested pole of each column is the one of <strong>the last long stretch where it stands still</strong> (from order to order, under 0.1 % in frequency and 10 % in
+            damping): at low orders one pole can stand for two close modes, and at high orders a mode can split and wander; the highest stable stretch is the converged one.
+            The screening of the candidates uses the lines near them and stops after 20 s, saying how many columns were not tested. The diagram uses up to 4000 lines: with more, it
+            takes 1 line in n, and a mode whose half-power band is narrower than that step is named in a notice (the shape fit uses every line). The diagram, the fit and the UFF
+            export use the same compute slot as the metrics: a request waits for the previous one to finish.
+          </P>
         </Section>
         <Section id="mdof-formas" title="Mode shapes, MPC and MAC" level={3}>
           <P>
@@ -344,8 +360,13 @@ export default function SystemAnalysisDocEn() {
             <li><strong>Mode shapes:</strong> the real part of each shape, scaled so its largest component is 1. With no geometry, each bar is one measurement point.</li>
             <li><strong>MPC</strong> (modal phase collinearity) <Cite ids={['pappa1993']} />: 1 for a real mode (all points in phase or in opposition); low values point to a complex or poorly estimated mode.</li>
             <li><strong>MAC</strong> <Cite ids={['allemang2003']} /> between the chosen modes: 1 on the diagonal and near 0 off it. Values above 0.9 off the diagonal point to one mode chosen twice or too few measurement points.</li>
-            <li><strong>Measured × synthesized FRF:</strong> the FRF rebuilt from the model, for each response–reference pair, with the difference in %. Where the curves part, a mode is missing.</li>
+            <li><strong>Measured × synthesized FRF:</strong> the FRF rebuilt from the model, for each response–reference pair. The difference in % is measured near the modes (within 3 half-power bands), where the coherence is above 0.5: it tells about the model. The difference over the whole range, which includes the noise of antiresonances and of the first lines, shows on hover. Where the curves part, a mode is missing.</li>
           </UL>
+          <P>
+            Notices per mode: a clear peak of the indicator with no pole in the fit (the modes on each side are told their shape may take part of it); complex shapes (MPC under
+            0.8) of two modes inside each other's half-power bands (the shapes may be mixed); and MPC under 0.5 for a lightly damped mode (it may be mixed with a mode the model
+            lacks, or be a numerical pole). A weak mode joins the suggestion only with an MPC of 0.5 or more.
+          </P>
           <Callout kind="info" title="Impact testing">
             The poles and damping values shown already remove the exponential window (λ + k); the shape fit uses the FRFs as measured, with the windowed poles.
           </Callout>

@@ -46,7 +46,7 @@ export default function ModalPanel({ xLog, settingsKey, ready }: { xLog: boolean
   const tc = useThemeColor()
   const theme = useTheme()
   const modal = useFrfStore((s) => s.modal)
-  const { runStabilization, runFit, pickPole, setPicked, setMaxOrder } = useFrfStore.getState()
+  const { runStabilization, runFit, pickPole, setPicked, setMaxOrder, setModalAuto } = useFrfStore.getState()
   const { stab, picked, fit } = modal
   const [curve, setCurve] = useState(0)
   const [exporting, setExporting] = useState(false)
@@ -58,7 +58,7 @@ export default function ModalPanel({ xLog, settingsKey, ready }: { xLog: boolean
     const tm = window.setTimeout(() => { void runStabilization() }, 400)
     return () => window.clearTimeout(tm)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settingsKey, modal.maxOrder, ready])
+  }, [settingsKey, modal.maxOrder, modal.auto, ready])
   const pickedKey = picked.map((p) => `${p.lambda_re},${p.lambda_im}`).join(';')
   useEffect(() => {
     if (!stab) return
@@ -153,6 +153,15 @@ export default function ModalPanel({ xLog, settingsKey, ready }: { xLog: boolean
             <input type="number" className={num} min={4} max={80} value={modal.maxOrder} aria-label={t('md.maxOrder')}
               onChange={(e) => { const v = parseFloat(e.target.value); if (!isNaN(v)) setMaxOrder(v) }} />
           </label>
+          <label className="flex items-center gap-1.5 text-muted" title={t('md.autoTitle')}>
+            <input type="checkbox" checked={modal.auto} onChange={(e) => setModalAuto(e.target.checked)} aria-label={t('md.auto')} data-testid="md-auto" />
+            {t('md.auto')}
+          </label>
+          {stab.auto && (stab.auto.cut || stab.auto.order_used > stab.auto.order_asked) && (
+            <Chip tone="accent" title={t('md.autoUsedTitle')}>
+              {t('md.autoUsed', { f: stab.auto.fmax_hz.toFixed(0), n: stab.auto.order_used })}
+            </Chip>
+          )}
           <InfoTip label={t('md.title')}>{t('md.help')}</InfoTip>
         </>
       }>
@@ -277,7 +286,13 @@ export default function ModalPanel({ xLog, settingsKey, ready }: { xLog: boolean
       {fit && cv && (
         <Card title={t('md.synth')} testId="card-mdof-synth" right={
           <>
-            <Chip tone={cv.error_pct > 20 ? 'warn' : 'neutral'}>{t('md.fitError', { e: cv.error_pct.toFixed(1) })}</Chip>
+            {cv.error_modes_pct != null ? (
+              <span title={t('md.fitErrorAll', { e: cv.error_pct.toFixed(1) })}>
+                <Chip tone={cv.error_modes_pct > 20 ? 'warn' : 'neutral'}>{t('md.fitErrorModes', { e: cv.error_modes_pct.toFixed(1) })}</Chip>
+              </span>
+            ) : (
+              <Chip tone={cv.error_pct > 20 ? 'warn' : 'neutral'}>{t('md.fitError', { e: cv.error_pct.toFixed(1) })}</Chip>
+            )}
             <select className="bg-panel border border-field rounded px-2 py-0.5 text-xs text-fg max-w-[16rem]" value={curve}
               onChange={(e) => setCurve(Number(e.target.value))} aria-label={t('md.curve')}>
               {fit.curves.map((c, i) => <option key={i} value={i}>{`${c.row} ← ${c.ref}`}</option>)}

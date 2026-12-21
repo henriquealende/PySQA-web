@@ -233,6 +233,11 @@ CASES += [
     {"name": "weak_mode_1ref", "sys": modal_sys((40.0, 100.0, 101.0, 160.0), (0.01, 0.008, 0.008, 0.01), PHI_WEAK),
      "rec": lambda s: shaker(*s, 240, 17), "req": {"averaging": "welch", "nperseg": 16384, "fmin": 10.0}, "tol_f_md": 0.003,
      "tol_z_md": 0.25, "mac": 0.98, "sdof": False},
+    # #252: twelve modes in the lowest quarter of a band up to Nyquist, one shaker (the page's default band): the
+    # pLSCF spent its order on the empty part and found none
+    {"name": "twelve_modes_nyquist", "sys": chain((1.0,) * 12, (1.2e5,) * 12, alpha=1.5, beta=2e-5),
+     "rec": lambda s: shaker(*s, 120, 21), "req": {"averaging": "welch", "nperseg": 8192, "fmax": "nyquist"},
+     "tol_f_md": 0.003, "tol_z_md": 0.15, "mac": 0.98, "sdof": False},
     # #248: two modes at exactly the same frequency, two shakers: both must be suggested, their shapes span the right plane
     {"name": "repeated_exact_2refs", "sys": modal_sys((40.0, 100.0, 100.0, 160.0), (0.01, 0.008, 0.008, 0.01), PHI4),
      "rec": lambda s: shaker(*s, 300, 18, inputs=(0, 1)), "inputs": 2, "req": {"averaging": "welch", "nperseg": 8192, "fmin": 10.0},
@@ -251,6 +256,25 @@ FAULTS = [
     {"name": "soft_tip_short_window", "sys": chain(**S3, alpha=2.0, beta=1.5e-5), "rec": lambda s: hammer(*s, 6, 4.0, 19, width=20),
      "req": {"averaging": "impact", "nperseg": 4096}, "words": ("janela de força", "force window")},
 ]
+# #257: 10 % noise on force and response with H2: the coherence is poor over most of the band and H2 reads the noise
+FAULTS.append({"name": "noisy_both_H2", "sys": chain(**S3, alpha=6.0, beta=4e-5),
+               "rec": lambda s: shaker(*s, 60, 22, noise=0.1, force_noise=0.1),
+               "req": {"averaging": "welch", "nperseg": 4096, "estimator": "H2"}, "words": ("h2 com coerência", "h2 with low coherence")})
+# #257: hits 2 s apart on a structure at 0.1 % damping (a decay time of 4 s): each block starts with the last hit ringing
+FAULTS.append({"name": "ringing_hits", "sys": chain(**S3, alpha=0.5, beta=0.0), "rec": lambda s: hammer(*s, 6, 2.0, 23),
+               "req": {"averaging": "impact", "nperseg": 1024}, "words": ("ainda vibra", "still rings")})
+# #257: a bounce 8 ms after the hit with a 20 ms force window: the window holds both pulses, the hit is used and said so
+FAULTS.append({"name": "bounce_inside_window", "sys": chain(**S3, alpha=2.0, beta=1.5e-5),
+               "rec": lambda s: hammer(*s, 5, 4.0, 24, double=(2, 0.008)),
+               "req": {"averaging": "impact", "nperseg": 4096, "impact": {"trigger_pct": 20, "pretrigger_pct": 5, "force_ms": 20,
+                                                                          "exp_end_pct": 1}},
+               "words": ("dentro da janela de força", "inside the force window")})
+# #257: a 20 ms tip (first zero of the force spectrum at 75 Hz) analysed up to 300 Hz: the force spectrum check names it
+FAULTS.append({"name": "soft_tip_force_spectrum", "sys": chain(**S3, alpha=2.0, beta=1.5e-5),
+               "rec": lambda s: hammer(*s, 6, 4.0, 25, width=20),
+               "req": {"averaging": "impact", "nperseg": 4096, "impact": {"trigger_pct": 20, "pretrigger_pct": 5, "force_ms": 40,
+                                                                          "exp_end_pct": 1}},
+               "words": ("espectro da força cai", "force spectrum falls")})
 # the same soft tip with a window that holds the pulse: no such warning
 SOFT_OK = {"impact": {"trigger_pct": 20, "pretrigger_pct": 5, "force_ms": 40, "exp_end_pct": 1}}
 
@@ -259,6 +283,8 @@ def body(force_ids, resp_ids, req, fmax):
     b = {"excitation": force_ids[0] if len(force_ids) == 1 else None, "excitations": force_ids if len(force_ids) > 1 else [],
          "responses": resp_ids, "estimator": req.get("estimator", "H1"), "averaging": req["averaging"], "nperseg": req["nperseg"],
          "response_type": "acceleration", "show_as": "acceleration", "fmin": req.get("fmin", 2.0), "fmax": fmax}
+    if "impact" in req:
+        b["impact"] = req["impact"]
     return b
 
 
@@ -275,6 +301,7 @@ def match(fn_true, found):
 
 
 SYNTH = {}
+NEAR = {}
 STAB = {}
 for case in CASES:
     name = case["name"]
@@ -284,7 +311,8 @@ for case in CASES:
     n_in = case.get("inputs", 1)
     fids, rids = upload(name, data, n_in)
     req = case["req"]
-    fmax = float((fn[1] + fn[2]) / 2) if req.get("fmax") == "between_2_3" else float(min(fn[-1] * 1.6, FS / 2.2))
+    fmax = float((fn[1] + fn[2]) / 2) if req.get("fmax") == "between_2_3" else FS / 2 if req.get("fmax") == "nyquist" \
+        else float(min(fn[-1] * 1.6, FS / 2.2))
     band = [k for k in range(len(fn)) if req.get("fmin", 2.0) < fn[k] < fmax]
     fnb, ztb = fn[band], zt[band]
     print(f"-- {name}: exact modes " + ", ".join(f"{a:.2f} Hz / {b * 100:.2f} %" for a, b in zip(fnb, ztb)))
@@ -297,6 +325,10 @@ for case in CASES:
         check(f"{name}: peak picking runs", r.status_code == 200, r.text[:200])
         if r.status_code == 200:
             js = r.json()
+            wt = " ".join(js.get("warnings", [])).lower()
+            check(f"{name}: no test fault is called on a sound test (#257)",
+                  not any(w in wt for w in ("ainda vibra", "espectro da força cai", "h2 com coerência", "dentro da janela de força")),
+                  wt[:300])
             got = js.get("modes", [])
             for k, m in zip(range(len(fnb)), match(fnb, got)):
                 if m is None:
@@ -312,6 +344,9 @@ for case in CASES:
             spurious = [m for m in got if all(abs(m["fn_hz"] / f0 - 1) > 0.03 for f0 in fn) and not m.get("doubtful")]
             TALLY["noise peaks shown as modes"] += len(spurious)
             check(f"{name}: peak picking flags every peak that is not a mode", not spurious, [m["fn_hz"] for m in spurious])
+            twice = [float(round(f0, 2)) for f0, z0 in zip(fn, zt) if sum(abs(m["fn_hz"] - f0) <= 0.5 * z0 * f0 and not m.get("doubtful")
+                                                                     for m in got) > 1]
+            check(f"{name}: peak picking lists each mode once (#255)", not twice, twice)
             if case.get("peak_db"):
                 # the FRF at each resonance against the exact accelerance (dB)
                 f = np.array(js["freqs"])
@@ -323,7 +358,7 @@ for case in CASES:
                           abs(meas - ex) < case["peak_db"], f"{meas:.2f} vs {ex:.2f} dB")
 
     # ── MDOF: stabilization, suggested poles, fit
-    r = client.post(f"/api/frf/{SESS}/modal", json={**b, "modal": {"max_order": 40}})
+    r = client.post(f"/api/frf/{SESS}/modal", json={**b, "modal": {"max_order": case.get("order", 40)}})
     check(f"{name}: stabilization runs", r.status_code == 200, r.text[:200])
     if r.status_code != 200:
         continue
@@ -393,7 +428,13 @@ for case in CASES:
                   f"{fm['mpc']} vs {mpc(vt):.4f}")
     worst = max(c["error_pct"] for c in fit["curves"]) / 100
     SYNTH[name] = worst
-    print(f"   synthesis error (worst FRF): {worst * 100:.2f} %")
+    near = [c.get("error_modes_pct") for c in fit["curves"]]
+    NEAR[name] = None if None in near else max(near) / 100
+    print(f"   synthesis error (worst FRF): {worst * 100:.2f} %, near the modes {NEAR[name] if NEAR[name] is None else round(NEAR[name] * 100, 2)} %")
+    if name == "shaker_clean":
+        # the difference near the modes leaves out the noise of the antiresonances: it tells about the model (#258)
+        check("shaker_clean: the fit's difference near the modes is under 5 % and under the one over the whole range (#258)",
+              NEAR[name] is not None and NEAR[name] < min(0.05, worst), (NEAR[name], worst))
     if case.get("synth_like"):
         # a band that cuts a mode out must fit as well as the full band (the residual terms take the mode outside)
         ref = SYNTH[case["synth_like"]]
@@ -414,9 +455,29 @@ for case in FAULTS:
         check(f"{name}: with a 40 ms window the pulse is whole and nothing is said", r.status_code == 200 and
               not any(w in text for w in case["words"]), text[:300])
 
+# #253: the pole suggested for a column is the converged one. Two columns of a diagram, written by hand: a pole shared by
+# two close modes at low orders (100.30 Hz, 14 orders) that moves to 100.00 as the order grows, beside the second mode
+# (101.00 Hz) from order 20 (13 orders); and a mode stable from order 5 that splits and wanders at high orders (44.2-44.3 Hz)
+from processing import modal as md_
+def _order(n, poles):
+    return {"order": n, "fn_hz": [p[0] for p in poles], "zeta": [p[1] for p in poles],
+            "lambda_re": [-2 * np.pi * p[0] * p[1] for p in poles], "lambda_im": [2 * np.pi * p[0] for p in poles],
+            "code": ["s"] * len(poles)}
+merged = [_order(n, [(100.30 + 0.002 * (n % 3), 0.005)]) for n in range(6, 20)] + \
+         [_order(n, [(100.00 + 0.001 * (n % 2), 0.005), (101.00 + 0.001 * (n % 2), 0.005)]) for n in range(20, 33)]
+sg = md_.suggest(merged)
+check("suggest_converged: the pole of a column comes from its converged orders, not from the merged low ones (#253)",
+      any(abs(q["fn_hz"] - 100.0) < 0.01 for q in sg) and not any(abs(q["fn_hz"] - 100.3) < 0.05 for q in sg),
+      [round(q["fn_hz"], 3) for q in sg])
+split = [_order(n, [(44.38 + 0.001 * (n % 2), 0.0165)]) for n in range(5, 25)] + \
+        [_order(n, [(44.30 - 0.02 * (n % 4), 0.017 + 0.001 * (n % 3))]) for n in range(25, 40)]
+sg = md_.suggest(split)
+check("suggest_converged: a mode that wanders at high orders keeps the pole of its long stable stretch (#253)",
+      len(sg) == 1 and abs(sg[0]["fn_hz"] - 44.38) < 0.005, [round(q["fn_hz"], 3) for q in sg])
+
 # #246: an order too low for the band: the modes are not suggested, and the stabilization must say which and what to do
 b, st, hits, fnb = STAB["wide_band"]
-r = client.post(f"/api/frf/{SESS}/modal", json={**b, "modal": {"max_order": 8}})
+r = client.post(f"/api/frf/{SESS}/modal", json={**b, "modal": {"max_order": 8, "auto": False}})
 if r.status_code == 200:
     lo = r.json()
     got = match(fnb, lo["suggested"])
@@ -427,6 +488,30 @@ if r.status_code == 200:
                        and len(named) == sum(m is None for m in got)), (text[:300], [m is not None for m in got]))
 else:
     check("wide_band at order 8: stabilization runs", False, r.text[:200])
+
+# #255: peak picking on exact FRFs of heavily damped modes: the peaks of single FRFs beside the indicator's peak were fitted
+# onto the same pole and listed as four modes at 99.9 Hz
+from services.frf_service import find_modes
+Mh, Ch, Kh = modal_sys((40.0, 100.0, 170.0, 300.0), (0.06, 0.08, 0.10, 0.08), PHI4)
+fh = np.arange(0, 400.0, 0.25)
+Ah = accelerance(Mh, Ch, Kh, fh, 0)
+Rh = Ah / np.where(fh > 0, -(2 * np.pi * fh) ** 2, -1.0)
+fm = find_modes(fh, Rh, Ah, None, prominence_db=6.0, min_sep_hz=0.5, max_modes=12, fmin=10.0, fmax=390.0, exp_decay=0.0, method="both")
+near100 = [m["fn_hz"] for m in fm["modes"] if abs(m["fn_hz"] - 100.0) < 8.0]
+check("peak picking at 8 % damping lists the 100 Hz mode once (#255)", len(near100) == 1, [m["fn_hz"] for m in fm["modes"]])
+
+# #258: a block so long that the diagram thins the lines: a lightly damped low mode whose half-power band is narrower than
+# the step must be named in a warning (it was lost, or found by chance, in silence)
+Mt, Ct, Kt = modal_sys((5.0, 60.0, 200.0, 450.0), (0.005, 0.01, 0.01, 0.01), PHI4)
+fi, ri = upload("thinned", shaker(Mt, Ct, Kt, 320, 41), 1)
+bt = {**body(fi, ri, {"averaging": "welch", "nperseg": 65536, "fmin": 1.0}, None), "modal": {"max_order": 32, "auto": False}}
+r = client.post(f"/api/frf/{SESS}/modal", json=bt)
+if r.status_code == 200:
+    tw = " ".join(r.json().get("warnings", [])).lower()
+    check("thinned: the diagram thinned the lines and the warning names the 5 Hz mode and the band to use (#258)",
+          ("1 de cada" in tw or "1 line in" in tw) and "5.0" in tw, tw[:400])
+else:
+    check("thinned: stabilization runs", False, r.text[:200])
 
 # #247: one mode fitted with two poles (the user picks a second pole of the same column): the fit must say so
 b, st, hits, fnb = STAB["shaker_clean"]
@@ -439,6 +524,22 @@ if r.status_code == 200:
     check("duplicate_pole: two poles for one mode are flagged in the fit (#247)", "mesmo modo" in ws or "one mode" in ws, ws[:300])
 else:
     check("duplicate_pole: the fit runs", False, r.text[:200])
+
+
+# #254: a fit that leaves out a clear mode: the modes beside it are told their shapes may take part of it
+b, st, hits, fnb = STAB["shaker_clean"]
+part = [m for m in hits if m is not None][::2]          # the first and the third mode; the second is left out
+r = client.post(f"/api/frf/{SESS}/modal/fit", json={**b, "modal": {"max_order": 40, "poles": [
+    {"lambda_re": m["lambda_re"], "lambda_im": m["lambda_im"]} for m in part]}})
+if r.status_code == 200:
+    js = r.json()
+    ws = [" ".join(m.get("warnings", [])).lower() for m in js["modes"]]
+    f_out = f"{int(fnb[1])}."                               # 98.7 Hz is named from the indicator's peak line (98.9)
+    check("missing_mode: both modes beside a peak left out of the fit say their shape may take part of it (#254)",
+          len(ws) == 2 and all("polo no modelo" in w or "pole in the model" in w for w in ws)
+          and f_out in " ".join(js.get("warnings", [])), (ws, js.get("warnings")))
+else:
+    check("missing_mode: the fit runs", False, r.text[:200])
 
 
 # ── FRFs read from a UFF file written by other software (#239, #241)

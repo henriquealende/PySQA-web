@@ -10,6 +10,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **Modal analysis, third independent review, wave 3** (#252-#258): *Auto band and order* (on by default) ends the modal range 2 times
+  above the last clear peak of the indicator (1.5 times for an FRF finer than the diagram's 4000 lines) and raises the order to fit the
+  peaks and decades (a 12-mode chain to Nyquist: 12 of 12 modes at the default order, was 1); the suggested pole of a column is the one
+  of its last long stable stretch, not the first; the screening of the suggestion fits on the lines near the candidates with a time
+  budget (a 64 × 4 test: 166 s → 3 s) and the modal routes run in the compute slot. Peak picking lists each mode once. New notices: H2
+  at low coherence, a force spectrum that falls 20 dB inside the range, a response still ringing from the previous hit, a mode lost to
+  the diagram's thinning, a peak left out of the fit (on the modes beside it), mixed shapes of close modes and scattered phases; a
+  bounce inside the force window is used, not called a double hit. The fit's difference is shown near the modes (where the coherence
+  is good), the whole-range one on hover. Eleven new checks in `dev-tests/test_modal_truth.py`, each failing on the previous version.
 - **Modal analysis, second independent review, wave 2** (#243-#249): the residues, the screening of the suggestion and the fit error
   are weighted so every octave counts the same and lines of low coherence count little (the poles still come from the unweighted
   pLSCF), so a 10-270 Hz band suggests its four modes and the fit error of a band from 0 Hz is no longer about 100 %. A weak mode beside a
@@ -76,6 +85,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   and *Warnings* / *Notes* columns, the report the same, and the verdict's reason repeats the warning text.
 
 ### Results that change
+- **Modal analysis, wave 3** (#252-#258): with the automatic band and order (default) the MDOF range and order can differ from the ones
+  set (both are shown); suggested poles of columns that move at high orders change slightly (the converged pole); a weak mode needs an
+  MPC of 0.5 to be suggested; peak picking merges entries of one mode (fewer rows); impact hits with a bounce inside the force window are
+  now averaged; the difference shown for the fit is the one near the modes.
 - **Modal analysis, wave 2** (#243-#249): MDOF residues, shapes, participation, contribution and fit error use the weighted fit (shapes
   of modes in a wide band and of repeated modes change; the fit error is the weighted one); the first 8 lines of an FRF converted to
   receptance are left out of the modal fit; the suggestion can add weak modes and the high modes of wide bands; peak picking can find

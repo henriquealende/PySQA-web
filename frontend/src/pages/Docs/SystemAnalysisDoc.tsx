@@ -143,7 +143,8 @@ export default function SystemAnalysisDoc() {
             note="A linha tracejada é a FRF verdadeira. H1 fica quase 4 dB abaixo dela, porque o ruído na entrada infla o denominador; H2 e Hv ficam muito perto da curva verdadeira.">
             <EstimatorsChart />
           </Figure>
-          <Callout kind="tip">Uma boa rotina é calcular H1 e H2 e compará-los. Se forem quase iguais, o ruído é pequeno; se forem muito diferentes, desconfie da medição.</Callout>
+          <Callout kind="tip">Uma boa rotina é calcular H1 e H2 e compará-los. Se forem quase iguais, o ruído é pequeno; se forem muito diferentes, desconfie da medição.
+            Como H2 = H1/γ², onde a coerência fica abaixo de 0,5 o H2 está mais de 3 dB acima do H1: com H2, quando isso acontece em mais de 20 % da faixa, o PySQA avisa e diz onde a coerência é boa.</Callout>
         </Section>
 
         <Section id="e-coerencia" title="Coerência: o medidor de confiança" level={3}>
@@ -171,7 +172,9 @@ export default function SystemAnalysisDoc() {
           como na norma de mobilidade por impacto <Cite ids={['iso76265', 'ewins2000']} />.
         </P>
         <UL>
-          <li><strong>Nível de disparo (padrão 20 % do pico):</strong> um golpe é o primeiro instante em que a força chega a essa fração do maior valor. Os golpes com defeito ficam fora da média, e o aviso conta quantos: <em>batida dupla</em> (o martelo quicou: um segundo pulso, acima de 10 % do golpe, nos primeiros 50 ms) e <em>bloco com outro impacto</em> (o golpe seguinte cai dentro do bloco: espace os golpes ou use um bloco menor). Se todos tiverem defeito, a média usa todos e o aviso diz que o amortecimento não vale.</li>
+          <li><strong>Nível de disparo (padrão 20 % do pico):</strong> um golpe é o primeiro instante em que a força chega a essa fração do maior valor. Os golpes com defeito ficam fora da média, e o aviso conta quantos: <em>batida dupla</em> (o martelo quicou: um segundo pulso, acima de 10 % do golpe, nos primeiros 50 ms) e <em>bloco com outro impacto</em> (o golpe seguinte cai dentro do bloco: espace os golpes ou use um bloco menor). Se todos tiverem defeito, a média usa todos e o aviso diz que o amortecimento não vale. Um segundo pulso que termina dentro da <K>Janela de força</K>, sem nada depois dele, faz parte da excitação que a janela guarda: o golpe é usado, e uma nota lembra de conferir a coerência (o rebote deixa vales no espectro da força).</li>
+          <li><strong>Resposta que ainda vibra:</strong> se, antes do disparo, a resposta ainda tem mais de 3 % do seu pico (em RMS), ela vem do golpe anterior, e a FRF e sobretudo o amortecimento saem errados. O aviso pede para esperar a vibração acabar entre os golpes.</li>
+          <li><strong>Espectro da força:</strong> o martelo só excita bem até onde o espectro da força não caiu muito. Quando ele cai 20 dB (em relação às primeiras linhas) antes do fim da faixa analisada, o PySQA avisa com as frequências de −10 e −20 dB: limite a faixa a cerca da primeira ou use uma ponta mais dura.</li>
           <li><strong>Saturação:</strong> um canal que fica parado no seu valor máximo por 5 amostras ou mais parece saturado (clipping), e o PySQA avisa: as FRFs desse canal não valem. Reduza o ganho ou o golpe.</li>
           <li><strong>Pré-disparo (padrão 5 % do bloco):</strong> parte do bloco que vem antes do golpe, para o início do sinal não ser cortado e para estimar o nível de repouso (que é subtraído).</li>
           <li><strong>Janela de força (padrão 8 ms):</strong> a força vale zero depois desse tempo, o que elimina o ruído de fundo do martelo depois do golpe. Uma ponta macia dá um pulso mais longo:
@@ -221,7 +224,7 @@ export default function SystemAnalysisDoc() {
           <UL>
             <li><strong>Proeminência do pico (padrão 6 dB):</strong> o quanto o pico precisa se destacar do vale ao redor. Aumente para ignorar ruído; baixe para ver modos fracos. Um pico que provavelmente não é modo fica cinza, com “?” no número e o motivo ao passar o mouse: amortecimento no limite do ajuste (o pico não tem forma de ressonância), coerência abaixo de 0,5 ou nível mais de 40 dB abaixo do pico mais forte; o erro do ajuste acima de 20 % é citado junto de um desses motivos. Ele continua na tabela e no CSV (coluna <em>Dúvida</em>): confira antes de usar.</li>
             <li><strong>Espaçamento mín.:</strong> distância mínima entre dois picos (padrão: três linhas da FFT). Um pico é procurado na soma das FRFs e também em cada FRF perto de um pico da soma: dois modos próximos que a soma junta num pico só aparecem separados.</li>
-            <li>No máximo 12 modos, os mais proeminentes. A frequência de cada pico é refinada por interpolação parabólica entre as linhas vizinhas.</li>
+            <li>No máximo 12 modos, os mais proeminentes. A frequência de cada pico é refinada por interpolação parabólica entre as linhas vizinhas. Dois picos que o ajuste leva ao mesmo polo (a menos de meia banda de meia potência) são um modo só: fica o mais forte, e se o outro pico estava longe, o aviso diz que há um modo próximo que a escolha de picos não separa.</li>
           </UL>
           <Figure n={6} title="Indicador de modos do sistema simulado, com os três modos detectados." source="PySQA (cálculo próprio).">
             <ModesFoundChart />
@@ -327,6 +330,19 @@ export default function SystemAnalysisDoc() {
             como um modo a mais, para dois modos muito próximos.
             Limite a <K>Faixa de frequência</K> à região dos modos: abaixo e acima dela o modelo gasta ordens com o que não interessa.
           </P>
+          <P>
+            Com <K>Banda e ordem auto.</K> (ligado por padrão), o PySQA faz isso sozinho. Os picos do indicador (a soma das FRFs como mobilidade, ponderada pela coerência: 6 dB de
+            proeminência a até 40 dB do mais alto, ou 10 dB em qualquer nível onde a coerência passa de 0,5) dizem onde estão os modos. A faixa termina 2 vezes acima do último pico
+            quando ia além de 2,5 vezes (1,5 vez quando a FRF tem mais linhas do que o diagrama usa), e a ordem sobe, se preciso, para 4 por modo e referência + 8 + 12 por década
+            ocupada, até 80. A mesma faixa vale no diagrama, no ajuste e na exportação; um selo mostra a faixa e a ordem usadas. Desligue para usar exatamente a faixa e a ordem escolhidas.
+          </P>
+          <P>
+            O polo sugerido de cada coluna é o do <strong>último trecho longo em que ela fica parada</strong> (de ordem a ordem, menos de 0,1 % em frequência e 10 % em amortecimento):
+            em ordens baixas um polo pode representar dois modos próximos, e em ordens altas um modo pode se dividir e vagar; o trecho estável mais alto é o que convergiu.
+            A triagem dos candidatos usa as linhas perto deles e para depois de 20 s, dizendo quantas colunas ficaram sem teste. O diagrama usa até 4000 linhas: com mais, ele toma
+            1 linha a cada n, e um modo cuja banda de meia potência é menor que esse passo é citado num aviso (o ajuste das formas usa todas as linhas). O diagrama, o ajuste e a
+            exportação UFF usam a mesma vaga de cálculo das métricas: um pedido espera o anterior terminar.
+          </P>
         </Section>
         <Section id="mdof-formas" title="Formas modais, MPC e MAC" level={3}>
           <P>
@@ -345,8 +361,13 @@ export default function SystemAnalysisDoc() {
             <li><strong>Formas modais:</strong> a parte real de cada forma, escalada para que o maior componente seja 1. Sem geometria, cada barra é um ponto de medição.</li>
             <li><strong>MPC</strong> (colinearidade de fase) <Cite ids={['pappa1993']} />: 1 para um modo real (todos os pontos em fase ou em oposição); valores baixos indicam modo complexo ou mal estimado.</li>
             <li><strong>MAC</strong> <Cite ids={['allemang2003']} /> entre os modos escolhidos: 1 na diagonal e perto de 0 fora dela. Valores acima de 0,9 fora da diagonal indicam o mesmo modo escolhido duas vezes ou pontos de medição de menos.</li>
-            <li><strong>FRF medida × sintetizada:</strong> a FRF refeita com o modelo, para cada par resposta–referência, com a diferença em %. Onde as curvas se separam, falta um modo.</li>
+            <li><strong>FRF medida × sintetizada:</strong> a FRF refeita com o modelo, para cada par resposta–referência. A diferença em % é medida perto dos modos (até 3 bandas de meia potência), onde a coerência passa de 0,5: ela fala do modelo. A diferença na faixa toda, que inclui o ruído das antirressonâncias e das primeiras linhas, aparece ao passar o mouse. Onde as curvas se separam, falta um modo.</li>
           </UL>
+          <P>
+            Avisos por modo: um pico claro do indicador sem polo no ajuste (os modos de cada lado são avisados de que a forma pode levar parte dele); formas complexas (MPC abaixo
+            de 0,8) de dois modos dentro das bandas de meia potência um do outro (as formas podem estar misturadas); e MPC abaixo de 0,5 num modo pouco amortecido (pode ser um
+            modo misturado com outro que falta, ou um polo numérico). Um modo fraco só é aceito na sugestão com MPC de 0,5 ou mais.
+          </P>
           <Callout kind="info" title="Ensaio de impacto">
             Os polos e os amortecimentos mostrados já descontam a janela exponencial (λ + k); o ajuste das formas usa as FRFs como foram medidas, com os polos janelados.
           </Callout>
