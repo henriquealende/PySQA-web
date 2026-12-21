@@ -1194,7 +1194,7 @@ MODAL_SKIP_LINES = 8   # lines from 0 Hz left out of a modal analysis on a conve
 def h2_note(f: np.ndarray, coh: np.ndarray, estimator: str) -> Optional[str]:
     """Warning for H2 where the coherence is poor (#257): H2 = H1 / γ², so under γ² = 0.5 the output noise lifts H2 more
     than 3 dB over H1 (with 10 % noise on force and response the modal analysis lost two of three modes in silence)."""
-    if estimator != "H2" or not len(coh):
+    if estimator not in ("H1", "H2") or not len(coh):
         return None
     low = coh < 0.5
     if float(np.mean(low)) <= H2_LOW_COHERENCE_SHARE:
@@ -1204,6 +1204,16 @@ def h2_note(f: np.ndarray, coh: np.ndarray, estimator: str) -> Optional[str]:
     if len(good):
         band_pt = f" A coerência passa de 0,5 entre {f[good[0]]:.0f} e {f[good[-1]]:.0f} Hz."
         band_en = f" The coherence is above 0.5 from {f[good[0]]:.0f} to {f[good[-1]]:.0f} Hz."
+    if estimator == "H1":
+        # H1 too (#265): ruído na força puxa H1 para baixo (H1 = H·Gff/(Gff+Gnn)); ruído na resposta só espalha a estimativa
+        return msg(f"Coerência baixa: em {np.mean(low) * 100:.0f} % da faixa a coerência é menor que 0,5. Se o ruído está na "
+                   "força, H1 sai baixo nos picos e o amortecimento alto; se está na resposta, H1 fica certo em média mas "
+                   "espalhado: use mais médias, mais nível de excitação, compare com H2 e limite a faixa onde a coerência é "
+                   f"boa.{band_pt}",
+                   f"Low coherence: over {np.mean(low) * 100:.0f} % of the range the coherence is under 0.5. With noise on "
+                   "the force, H1 reads low at the peaks and the damping high; with noise on the response, H1 is right on "
+                   "average but scattered: use more averages, more excitation level, compare with H2 and limit the range to "
+                   f"where the coherence is good.{band_en}")
     return msg(f"H2 com coerência baixa: em {np.mean(low) * 100:.0f} % da faixa a coerência é menor que 0,5, e ali H2 fica mais "
                "de 3 dB acima de H1 (H2 = H1/γ²: o ruído da resposta entra na FRF). Compare com H1 ou use Hv, e limite a faixa "
                f"onde a coerência é boa.{band_pt}",
@@ -1514,6 +1524,57 @@ AUTO_ORDER_EXTRA = 8
 AUTO_ORDER_PER_DECADE = 12      # and this many more per decade the peaks span (a 50 Hz - 5 kHz band needed 48 for 4 modes)
 
 
+def peak_width_lines(f: np.ndarray, H: np.ndarray, W: Optional[np.ndarray], fp: float, receptance: bool) -> int:
+    """Lines of the indicator peak at fp within 3 dB of its top (the line itself counts)."""
+    lv = indicator_level(f, H, W, receptance)
+    i = int(np.argmin(np.abs(f - fp)))
+    lo = hi = i
+    while lo > 0 and lv[lo - 1] >= lv[i] - 3.0:
+        lo -= 1
+    while hi + 1 < len(lv) and lv[hi + 1] >= lv[i] - 3.0:
+        hi += 1
+    return hi - lo + 1
+
+
+def cmif_db(f: np.ndarray, H: np.ndarray, W: Optional[np.ndarray], receptance: bool) -> np.ndarray:
+    """Complex mode indicator function (#263): the singular values of the FRF matrix (rows x references) at each line,
+    squared, in dB, as mobility and times the coherence weight like the indicator. (min(No, Ni), Nf), largest first.
+    Two modes at one frequency give a peak in the first and in the second curve; the sum of |H|^2 shows one."""
+    HW = H if W is None else H * W[None, None, :]
+    if receptance:
+        HW = HW * (2 * np.pi * f)[None, None, :]
+    s = np.linalg.svd(np.moveaxis(HW, 2, 0), compute_uv=False)          # (Nf, min(No, Ni))
+    return 10 * np.log10(np.maximum(s.T ** 2, 1e-300))
+
+
+def cmif_missed(f: np.ndarray, cm: np.ndarray, W: Optional[np.ndarray], suggested: List[Dict[str, Any]]) -> List[Tuple[float, int, int]]:
+    """Frequencies where the CMIF shows more modes than the suggestion has (#263): a peak of the k-th singular value
+    (k >= 2) at least CMIF_PROMINENCE_DB prominent, within CMIF_RANGE_DB of the first curve there, where the coherence
+    is 0.5 or more, with fewer than k suggested poles within max(2 %, 3 lines). (frequency, modes seen, poles there)."""
+    if cm.shape[0] < 2 or len(f) < 8:
+        return []
+    df = float(f[1] - f[0])
+    out: List[Tuple[float, int, int]] = []
+    for k in range(1, cm.shape[0]):
+        pk, pp = sps.find_peaks(cm[k], prominence=CMIF_PROMINENCE_DB, distance=3)
+        for q, pr in zip(pk, pp["prominences"]):
+            if not 2 <= q <= len(f) - 3 or cm[k][q] < cm[0][q] - CMIF_RANGE_DB or cm[k][q] < float(np.max(cm[0])) - CMIF_TOP_DB:
+                continue
+            if W is not None and W[q] < 0.5:
+                continue
+            fq = float(f[q])
+            tol = max(0.02 * fq, 3 * df)
+            have = sum(abs(s["fn_hz"] - fq) < tol for s in suggested)
+            if have < k + 1 and not any(abs(fq - o[0]) < tol for o in out):
+                out.append((fq, k + 1, have))
+    return sorted(out)
+
+
+CMIF_PROMINENCE_DB = 12.0   # a peak of a lower singular value this prominent ...
+CMIF_RANGE_DB = 25.0        # ... within this of the first one at its line ...
+CMIF_TOP_DB = 30.0          # ... and of the highest peak of the first one is one more mode there
+
+
 def indicator_level(f: np.ndarray, H: np.ndarray, W: Optional[np.ndarray], receptance: bool) -> np.ndarray:
     """The mode indicator in dB: sum of |H W|^2 as mobility (a receptance times omega^2)."""
     HW = H if W is None else H * W[None, None, :]
@@ -1672,10 +1733,30 @@ def modal_stabilization(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
         blo, bhi = max(float(mx["f"][0]), 0.7 * min(missed)), min(float(mx["f"][-1]), 1.5 * max(missed))
         do_pt = (f"estreite a 'Faixa de frequência' para cerca de {blo:.0f}–{bhi:.0f} Hz" + (f" ou suba a ordem máxima (por exemplo para {nxt})" if more else ""))
         do_en = (f"narrow the 'Frequency range' to about {blo:.0f}-{bhi:.0f} Hz" + (f" or raise the maximum order (to {nxt}, say)" if more else ""))
+        # a peak one or two lines wide is a mode the block cannot resolve: then the advice is a longer block (#265: with
+        # Δf = 6.25 Hz and ζ = 1 % the advice to narrow the band did nothing)
+        sharp = [v for v in missed if peak_width_lines(mx["f"], mx["H"], mx.get("coh_w"), v, mx["resp_type"] != "none") <= 2]
+        if sharp:
+            hzs = ", ".join(f"{v:.1f}" for v in sharp[:8])
+            do_pt = f"use um bloco pelo menos 4× maior (Δf = {df:.3g} Hz agora: os picos em {hzs} Hz ocupam 1 ou 2 linhas); ou {do_pt}"
+            do_en = f"use a block at least 4× longer (Δf = {df:.3g} Hz now: the peaks at {hzs} Hz take 1 or 2 lines); or {do_en}"
         warnings.append(msg(f"{head_pt} ({hz} Hz): os polos desses modos ainda mudam de uma ordem para a outra, ou aparecem "
                             f"em poucas ordens. Para vê-los estáveis, {do_pt}; ou escolha os polos no diagrama.",
                             f"{head_en} ({hz} Hz): the poles of these modes still move from one order to the next, or appear "
                             f"in few orders. To see them stable, {do_en}; or pick the poles in the diagram."))
+    cm = cmif_db(mx["f"], mx["H"], mx.get("coh_w"), mx["resp_type"] != "none") if mx["H"].shape[1] >= 2 else None
+    extra = cmif_missed(mx["f"], cm, mx.get("coh_w"), sug) if cm is not None else []
+    if extra:
+        # with several references the CMIF counts the modes at a frequency (#263): two modes 0.06 % apart made one peak of
+        # the indicator and one suggested pole, and the second curve of the CMIF peaked there by 44 dB
+        hz = ", ".join(f"{fq:.1f} Hz ({n} modos, {h} polo(s))" for fq, n, h in extra[:6])
+        hz_en = ", ".join(f"{fq:.1f} Hz ({n} modes, {h} pole(s))" for fq, n, h in extra[:6])
+        warnings.append(msg(f"O CMIF mostra mais modos do que a sugestão tem em {hz}: um valor singular abaixo do primeiro faz pico ali, o "
+                            "sinal de dois modos quase na mesma frequência (repetidos ou muito próximos). Escolha no diagrama os dois "
+                            "polos dessa coluna (Shift+clique) ou estreite a faixa em torno deles e suba a ordem.",
+                            f"The CMIF shows more modes than the suggestion has at {hz_en}: a singular value below the first peaks there, "
+                            "the sign of two modes at almost one frequency (repeated or very close). Pick both poles of that column in "
+                            "the diagram (Shift+click) or narrow the range around them and raise the order."))
     if len(f) < len(mx["f"]):
         # the diagram ran on every n-th line (#258): a mode whose half-power band is narrower than that step is seen by
         # chance (10 Hz of a 10 Hz - 5 kHz chain came and went with the band edge); say so, with the band that keeps it
@@ -1696,10 +1777,15 @@ def modal_stabilization(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
     coarse = [s for s in sug if df > 0 and resolution_lines(s["fn_hz"], s["zeta"], df, k) < min_lines(k)]
     if coarse:
         hz = ", ".join(f"{s['fn_hz']:.1f}" for s in coarse)
+        # how much longer (#265): the worst mode to min_lines lines, as a power of two
+        need = max(min_lines(k) / max(resolution_lines(s["fn_hz"], s["zeta"], df, k), 1e-6) for s in coarse)
+        times = int(2 ** np.ceil(np.log2(max(need, 1.0001))))
         warnings.append(msg(f"Resolução grossa para {len(coarse)} modo(s) ({hz} Hz): poucas linhas na banda de meia potência, "
-                            "o amortecimento sai alto e um modo pode aparecer partido em dois polos. Use um bloco mais longo.",
+                            f"o amortecimento sai alto e um modo pode aparecer partido em dois polos. Use um bloco {times}× maior "
+                            f"(Δf = {df:.3g} Hz agora, {df / times:.3g} Hz com ele).",
                             f"Coarse resolution for {len(coarse)} mode(s) ({hz} Hz): few lines in the half-power band, the damping "
-                            "comes out high and a mode can show as two poles. Use a longer block."))
+                            f"comes out high and a mode can show as two poles. Use a block {times}× longer (Δf = {df:.3g} Hz "
+                            f"now, {df / times:.3g} Hz with it)."))
     a = mx["auto"]
     if a and a["cut"] and a.get("near_top"):
         # the automatic band is said, with how to undo it (#260)
@@ -1722,6 +1808,8 @@ def modal_stabilization(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
         "freqs": np.round(mx["f"], 4).tolist(), "indicator_db": np.round(10 * np.log10(np.maximum(mif, 1e-300)), 3).tolist(),
         "rows": [r[1] for r in mx["rows"]], "refs": [c[1] for c in mx["refs"]],
         "exp_decay_rate": round(k, 4), "lines_used": int(len(f)), "warnings": warnings,
+        "cmif_db": [] if cm is None else np.round(cm[:min(cm.shape[0], 4)], 2).tolist(),
+        "cmif_extra_hz": [round(fq, 3) for fq, _, _ in extra],
         "auto": None if not mx["auto"] else {**mx["auto"], "order_used": max_order, "order_asked": asked_order},
     }
 

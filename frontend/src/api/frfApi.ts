@@ -146,6 +146,10 @@ export interface ModalStab {
   n_outputs: number
   freqs: number[]
   indicator_db: number[]
+  /** CMIF (#263): the singular values of the FRF matrix per line, in dB, largest first (up to 4; empty with one reference) */
+  cmif_db?: number[][]
+  /** frequencies where the CMIF shows more modes than the suggestion */
+  cmif_extra_hz?: number[]
   rows: string[]
   refs: string[]
   exp_decay_rate: number

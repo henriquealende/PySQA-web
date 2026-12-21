@@ -50,6 +50,8 @@ export default function ModalPanel({ xLog, settingsKey, ready }: { xLog: boolean
   const { stab, picked, fit } = modal
   const [curve, setCurve] = useState(0)
   const [exporting, setExporting] = useState(false)
+  // background of the diagram: the sum of the FRFs or, with several references, the CMIF (#263)
+  const [useCmif, setUseCmif] = useState(true)
   useBusyWhile(exporting, t('md.busyExport'))
 
   // the diagram follows the settings (a moment after the last change), the fit follows the chosen poles
@@ -104,7 +106,13 @@ export default function ModalPanel({ xLog, settingsKey, ready }: { xLog: boolean
 
   // ── stabilization diagram ──
   const traces: any[] = []
-  if (stab.indicator_db.length) {
+  const cmif = stab.cmif_db ?? []
+  const showCmif = useCmif && cmif.length >= 2
+  if (showCmif) {
+    cmif.forEach((y, k) => traces.push({ x: stab.freqs, y, yaxis: 'y2', type: 'scatter', mode: 'lines', name: `σ${k + 1}`,
+      line: { color: k === 0 ? 'rgba(138,180,201,0.55)' : 'rgba(138,180,201,0.35)', width: k === 0 ? 1.2 : 1, dash: k === 0 ? 'solid' : 'dot' },
+      hoverinfo: 'skip' }))
+  } else if (stab.indicator_db.length) {
     traces.push({ x: stab.freqs, y: stab.indicator_db, yaxis: 'y2', type: 'scatter', mode: 'lines', name: t('md.indicator'),
       line: { color: 'rgba(138,180,201,0.45)', width: 1.2 }, hoverinfo: 'skip' })
   }
@@ -129,7 +137,7 @@ export default function ModalPanel({ xLog, settingsKey, ready }: { xLog: boolean
     shapes: picked.map((p) => ({ type: 'line', xref: 'x', yref: 'paper', x0: p.fn_hz, x1: p.fn_hz, y0: 0, y1: 1, line: { color: 'rgba(255,169,77,0.5)', width: 1, dash: 'dot' } })),
     xaxis: { ...AXIS, type: xLog ? 'log' : 'linear', title: { text: t('sa.plots.frequency') } },
     yaxis: { ...AXIS, title: { text: t('md.order') }, rangemode: 'tozero' },
-    yaxis2: { ...AXIS, overlaying: 'y', side: 'right', showgrid: false, title: { text: t('md.indicatorDb') } },
+    yaxis2: { ...AXIS, overlaying: 'y', side: 'right', showgrid: false, title: { text: t(showCmif ? 'md.cmifDb' : 'md.indicatorDb') } },
   }
   const onClick = (ev: any) => {
     const pt = ev?.points?.[0]
@@ -177,7 +185,15 @@ export default function ModalPanel({ xLog, settingsKey, ready }: { xLog: boolean
             </li>
           ))}
           <li className="flex items-center gap-1"><span className="font-bold text-amber" aria-hidden>◯</span>{t('md.chosen')}</li>
-          <li className="flex items-center gap-1"><span className="inline-block w-4 h-px bg-muted" aria-hidden />{t('md.indicator')}</li>
+          <li className="flex items-center gap-1"><span className="inline-block w-4 h-px bg-muted" aria-hidden />{t(showCmif ? 'md.cmif' : 'md.indicator')}</li>
+          {cmif.length >= 2 && (
+            <li>
+              <button className="underline decoration-dotted hover:text-fg" onClick={() => setUseCmif(!useCmif)}
+                title={t('md.cmifTitle')} data-testid="md-cmif">
+                {t(showCmif ? 'md.showSum' : 'md.showCmif')}
+              </button>
+            </li>
+          )}
         </ul>
         <div className="flex flex-wrap items-center gap-2 px-3 pb-2 text-[11px] text-muted">
           <span>{t('md.clickHint')}</span>

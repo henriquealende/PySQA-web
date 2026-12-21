@@ -611,6 +611,27 @@ if sc:
 else:
     check("close_distinct_2refs: stabilization runs", False)
 
+# #263: two modes 0.06 % apart (80.0 and 80.05 Hz) with two references make one peak of the indicator: the CMIF must
+# say that there are two
+Mr5, Cr5, Kr5 = modal_sys((30.0, 80.0, 80.05, 150.0, 210.0), (0.01, 0.006, 0.006, 0.01, 0.012), PHI5)
+_, sr = stab_of("cmif_close_2refs", (Mr5, Cr5, Kr5), lambda s: shaker(*s, 240, 32, inputs=(0, 3)),
+                {"averaging": "welch", "nperseg": 16384, "inputs": (0, 3)}, modal={"max_order": 40})
+if sr:
+    two = sum(abs(q["fn_hz"] - 80.02) < 0.5 for q in sr["suggested"]) >= 2
+    told = any("CMIF" in w and "80.0" in w for w in sr.get("warnings", []))
+    check("cmif_close_2refs: two modes at 80.0/80.05 Hz are suggested, or the CMIF warning names them (#263)", two or told,
+          ([round(q["fn_hz"], 2) for q in sr["suggested"]], sr.get("warnings")))
+    check("cmif_close_2refs: the stabilization returns the CMIF curves (one per reference)", len(sr.get("cmif_db") or []) == 2,
+          len(sr.get("cmif_db") or []))
+else:
+    check("cmif_close_2refs: stabilization runs", False)
+# no CMIF alarm on a plain test with two references
+Mp5, Cp5, Kp5 = modal_sys((30.0, 80.0, 150.0, 210.0, 300.0), (0.01,) * 5, PHI5)
+_, sp = stab_of("cmif_plain_2refs", (Mp5, Cp5, Kp5), lambda s: shaker(*s, 120, 35, inputs=(0, 3), noise=0.1),
+                {"averaging": "welch", "nperseg": 8192, "inputs": (0, 3)})
+check("cmif_plain_2refs: no CMIF warning on five separate modes with noise (#263)",
+      sp is not None and not any("CMIF" in w for w in sp.get("warnings", [])), sp and sp.get("warnings"))
+
 # #262: a coarse block (Δf = 4 Hz) with a mode at 20 Hz: the lines left out at the start of a converted receptance must not
 # take the mode away in silence (8 lines = 32 Hz did)
 Ml, Cl, Kl = modal_sys((20.0, 60.0, 150.0, 300.0), (0.03, 0.02, 0.02, 0.02), PHI4)
