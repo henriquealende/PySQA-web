@@ -316,14 +316,19 @@ def own_share(f: np.ndarray, H: np.ndarray, lam: Sequence[complex], Rres: np.nda
     return out
 
 
+TIE_FRACTION = 0.3     # poles closer than this share of the half-power half-width (zeta * fn) are tied to their participation
+
+
 def repeated_poles(lam: np.ndarray) -> np.ndarray:
-    """Poles with another pole inside their half-power band (|f1 - f2| < the larger zeta * fn): repeated or nearly
-    repeated modes, the ones whose free residues are ill-conditioned."""
+    """Poles with another pole within TIE_FRACTION of their half-power half-width (|f1 - f2| < 0.3 x the larger
+    zeta * fn): repeated or nearly repeated modes, the ones whose free residues are ill-conditioned. Two close but
+    distinct modes (80.0 and 80.4 Hz at 0.6 %: 0.83 of it) keep free residues: tied to participation vectors that
+    barely tell them apart, their shapes mixed (MAC 0.64-0.79 against 0.95-1.00 free, #261)."""
     fn, z = fn_zeta(np.asarray(lam, complex))
     out = np.zeros(len(fn), bool)
     for a in range(len(fn)):
         for b in range(len(fn)):
-            if a != b and abs(fn[a] - fn[b]) < max(z[a] * fn[a], z[b] * fn[b]):
+            if a != b and abs(fn[a] - fn[b]) < TIE_FRACTION * max(z[a] * fn[a], z[b] * fn[b]):
                 out[a] = True
     return out
 

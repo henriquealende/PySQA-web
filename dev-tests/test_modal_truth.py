@@ -542,6 +542,88 @@ else:
     check("missing_mode: the fit runs", False, r.text[:200])
 
 
+# ── Fourth review (#260-#262)
+PHI5 = np.array([[0.9, 0.7, -0.5, 0.6, 0.4], [0.6, -0.8, 0.9, -0.4, 0.7], [0.4, 0.5, 0.6, 0.9, -0.8],
+                 [-0.7, 0.4, -0.8, 0.5, 0.9], [0.5, -0.6, -0.4, -0.8, -0.6]])
+# references (points 0 and 3) that barely tell modes 2 and 3 apart: their participation vectors have a MAC near 1
+PHI5_REF = PHI5.copy()
+PHI5_REF[3, 1:3] = [0.68, -0.47]
+
+
+def stab_of(name, sysm, rec, req, fmax=None, modal=None):
+    fi, ri = upload(name, rec(sysm), len(req.get("inputs", (0,))))
+    b = {**body(fi, ri, req, fmax), "modal": modal or {"max_order": 32}}
+    r = client.post(f"/api/frf/{SESS}/modal", json=b)
+    return b, (r.json() if r.status_code == 200 else None)
+
+
+# #260: heavily damped modes (10-15 %) hardly make a peak: the automatic band must not cut them off in silence, and a
+# typed range is kept
+Mh5, Ch5, Kh5 = modal_sys((15.0, 40.0, 75.0, 105.0, 150.0), (0.12, 0.15, 0.10, 0.12, 0.15), PHI5)
+fh5 = truth(Mh5, Ch5, Kh5)[0]
+bh, sh = stab_of("heavy_auto", (Mh5, Ch5, Kh5), lambda s: shaker(*s, 240, 31), {"averaging": "welch", "nperseg": 4096})
+if sh:
+    a = sh.get("auto") or {}
+    said = any("banda automática" in w or "automatic band" in w for w in sh.get("warnings", []))
+    lost = [f0 for f0, m in zip(fh5, match(fh5, sh["suggested"])) if m is None]
+    # a mode the method misses at 10-15 % inside the band is the method's limit; one cut off by the band must be said
+    cut_off = [f0 for f0 in lost if a.get("cut") and f0 > a.get("fmax_hz", 1e9) * 0.9]
+    check("heavy_auto: no mode at 10-15 % damping is cut off by the automatic band in silence (#260)",
+          not cut_off or said, (lost, a, sh.get("warnings")))
+    check("heavy_auto: at least four of the five modes are suggested with the automatic band (#260)", len(lost) <= 1,
+          ([round(q["fn_hz"], 1) for q in sh["suggested"]], a))
+    r = client.post(f"/api/frf/{SESS}/modal", json={**bh, "fmax": 250.0})
+    a = r.json().get("auto") if r.status_code == 200 else None
+    check("heavy_auto: a typed end of the range (250 Hz) is kept by the automatic band (#260)",
+          a is not None and abs(a["fmax_hz"] - 250.0) < 1.0 and not a["cut"], a)
+else:
+    check("heavy_auto: stabilization runs", False)
+
+# #261: two close but distinct modes (80.0 and 80.4 Hz, 0.6 %) with two references: free residues, right shapes, no
+# advice to remove one of them
+Mc5, Cc5, Kc5 = modal_sys((30.0, 80.0, 80.4, 150.0, 210.0), (0.01, 0.006, 0.006, 0.01, 0.012), PHI5_REF)
+fc5, zc5, Vc5 = truth(Mc5, Cc5, Kc5)
+bc, sc = stab_of("close_distinct_2refs", (Mc5, Cc5, Kc5), lambda s: shaker(*s, 240, 32, inputs=(0, 3)),
+                 {"averaging": "welch", "nperseg": 16384, "inputs": (0, 3)}, modal={"max_order": 40})
+if sc:
+    # the exact poles, each with the participation the diagram would give it: with references that barely tell the two
+    # modes apart, the pLSCF gives both nearly the same vector (here: the mean of the two exact ones)
+    n5 = len(Mc5)
+    A5 = np.block([[np.zeros((n5, n5)), np.eye(n5)], [-np.linalg.solve(Mc5, Kc5), -np.linalg.solve(Mc5, Cc5)]])
+    lam5 = np.linalg.eigvals(A5)
+    lam5 = lam5[lam5.imag > 0][np.argsort(lam5[lam5.imag > 0].imag)]
+    Lr = [PHI5_REF[[0, 3], i].astype(complex) for i in range(5)]
+    mean23 = (Lr[1] / np.linalg.norm(Lr[1]) + Lr[2] / np.linalg.norm(Lr[2])) / 2
+    Lr[1] = Lr[2] = mean23
+    pick = [{"lambda_re": float(l.real), "lambda_im": float(l.imag), "participation": [[float(v.real), float(v.imag)] for v in Lr[i]]}
+            for i, l in enumerate(lam5)]
+    r = client.post(f"/api/frf/{SESS}/modal/fit", json={**bc, "modal": {"max_order": 40, "poles": pick}})
+    if r.status_code == 200:
+        ms = r.json()["modes"]
+        macs = [mac(np.array(m["shape_re"]) + 1j * np.array(m["shape_im"]), Vc5[:, i]) for i, m in enumerate(ms)]
+        ws = " ".join(w for m in ms for w in m.get("warnings", [])).lower()
+        check("close_distinct_2refs: the shapes of 80.0 and 80.4 Hz come out right (MAC > 0.95) (#261)",
+              len(ms) == 5 and min(macs[1], macs[2]) > 0.95, [round(float(v), 3) for v in macs])
+        check("close_distinct_2refs: no advice to remove one of two distinct close modes (#261)",
+              "mesmo modo" not in ws and "one mode" not in ws, ws[:300])
+    else:
+        check("close_distinct_2refs: the fit runs", False, r.text[:200])
+else:
+    check("close_distinct_2refs: stabilization runs", False)
+
+# #262: a coarse block (Δf = 4 Hz) with a mode at 20 Hz: the lines left out at the start of a converted receptance must not
+# take the mode away in silence (8 lines = 32 Hz did)
+Ml, Cl, Kl = modal_sys((20.0, 60.0, 150.0, 300.0), (0.03, 0.02, 0.02, 0.02), PHI4)
+bl, sl = stab_of("low_skip", (Ml, Cl, Kl), lambda s: shaker(*s, 60, 33), {"averaging": "welch", "nperseg": 256, "fmin": 0.0})
+if sl:
+    tl = " ".join(sl.get("warnings", []))
+    got = match((20.0,), sl["suggested"])
+    check("low_skip: the 20 Hz mode is in the modal band or named in a warning (#262)",
+          sl["freqs"][0] < 16.0 and (got[0] is not None or "19." in tl or "20." in tl), (sl["freqs"][0], [round(q["fn_hz"], 1) for q in sl["suggested"]], tl[:300]))
+else:
+    check("low_skip: stabilization runs", False)
+
+
 # ── FRFs read from a UFF file written by other software (#239, #241)
 def write_uff(f, sets):
     """UFF 58 type 4 FRFs: sets = (response node, reference node, H, unit label, ordinate data type)."""

@@ -1187,6 +1187,7 @@ MAX_MODAL_ROWS = 64
 MAX_MODAL_REFS = 8
 
 
+MODAL_SKIP_MIN = 2     # ... at least this many (0 Hz and the next)
 MODAL_SKIP_LINES = 8   # lines from 0 Hz left out of a modal analysis on a converted FRF (#243)
 
 
@@ -1217,12 +1218,42 @@ def _matrix(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
     cv = _curves(session_id, p)
     keep, fmin, fmax = _band(cv, p)
     resp_type = str(p.get("response_type", "none"))
+    skip_note = None
     if resp_type != "none" and keep.sum() > 64:
         # the first lines of a velocity or acceleration turned into receptance are noise divided by ω²: a band from
-        # 0 Hz lets them dominate the fit and its error (#243). They are left out of the modal analysis.
-        low = MODAL_SKIP_LINES * cv["df"]
+        # 0 Hz lets them dominate the fit and its error (#243). They are left out of the modal analysis: the lines from
+        # 0 Hz where the coherence is under 0.5, at least MODAL_SKIP_MIN and at most MODAL_SKIP_LINES (#262: 8 lines at
+        # Δf = 6.25 Hz started the analysis at 50 Hz and a mode at 45 Hz was gone in silence)
+        nskip = MODAL_SKIP_LINES
+        coh = [c for c in cv["C"] if c is not None]
+        if coh:
+            cm = np.median(np.array(coh), axis=0)
+            good = np.flatnonzero(cm[1:] >= 0.5)
+            nskip = int(min(MODAL_SKIP_LINES, max(MODAL_SKIP_MIN, (good[0] + 1) if len(good) else MODAL_SKIP_LINES)))
+        low = nskip * cv["df"]
+        before = keep.copy()
         keep = keep & (cv["f_all"] >= low)
+        fmin_req = fmin
         fmin = max(fmin, float(cv["f_all"][keep][0]))
+        gone = before & ~keep
+        if fmin > fmin_req + 0.5 * cv["df"] and gone.sum() >= 3:
+            # a peak of the FRFs in the lines left out: say so, with the block that would keep it
+            mag = np.sum([np.abs(_convert(Hc, cv["f_all"], resp_type, "velocity")) ** 2 for Hc in cv["H"]], axis=0)
+            seg = np.flatnonzero(gone)
+            cm0 = np.median(np.array(coh), axis=0) if coh else None
+            # a real peak: 3 dB over both ends of the stretch left out, where the coherence (when known) is 0.5 or more
+            pk_i = [i for i in seg[1:-1] if i + 1 < len(mag) and mag[i] > mag[i - 1] and mag[i] >= mag[i + 1]
+                    and mag[i] > 2 * max(mag[seg[0]], mag[seg[-1] + 1 if seg[-1] + 1 < len(mag) else seg[-1]])
+                    and (cm0 is None or cm0[i] >= 0.5)]
+            if pk_i:
+                fp = float(cv["f_all"][max(pk_i, key=lambda i: mag[i])])
+                need = int(np.ceil(nskip * cv["df"] / max(fp / 2, 1e-9)))
+                skip_note = msg(f"A análise modal começa em {fmin:.1f} Hz: as primeiras {nskip} linhas (Δf = {cv['df']:.3g} Hz) de uma "
+                                f"receptância convertida são ruído e ficam de fora, e com elas o pico em {fp:.1f} Hz. Use um bloco "
+                                f"{need}× maior (Δf menor) para analisá-lo.",
+                                f"The modal analysis starts at {fmin:.1f} Hz: the first {nskip} lines (Δf = {cv['df']:.3g} Hz) of a "
+                                f"converted receptance are noise and are left out, and with them the peak at {fp:.1f} Hz. Use a block "
+                                f"{need}× longer (smaller Δf) to analyse it.")
     f = cv["f_all"][keep]
     rows: List[Tuple[str, str]] = []
     refs: List[Tuple[str, str]] = []
@@ -1257,7 +1288,7 @@ def _matrix(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
     for k, (rk, rn) in enumerate(rows):
         ch = cv["channels"].get(rk)
         nodes.append(ch.node if ch is not None and ch.node else (rk if ":" in rk else ""))
-    warnings = list(cv["warnings"])
+    warnings = list(cv["warnings"]) + ([skip_note] if skip_note else [])
     if roving:
         warnings.append(msg(f"Martelo itinerante: uma resposta fixa e {len(rows)} pontos de impacto. Pela reciprocidade (H_pq = H_qp) "
                             "os pontos de impacto são os pontos da forma modal e a resposta fixa é a referência.",
@@ -1276,7 +1307,7 @@ def _matrix(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
         note = h2_note(f, cm, cv["estimator"])
         if note:
             warnings.append(note)
-    return {"f": f, "H": H, "W": W, "coh_w": cw, "rows": rows, "refs": refs, "nodes": nodes, "exp_decay": cv["exp_decay"],
+    return {"force_hz": cv.get("force_hz"), "f_nyq": float(cv["f_all"][-1]), "f": f, "H": H, "W": W, "coh_w": cw, "rows": rows, "refs": refs, "nodes": nodes, "exp_decay": cv["exp_decay"],
             "warnings": warnings, "roving": roving, "resp_type": resp_type, "fmin": fmin, "fmax": fmax}
 
 
@@ -1378,8 +1409,11 @@ def _screen_suggested(mx: Dict[str, Any], sug: List[Dict[str, Any]], k: float) -
         Ps, Lp = md.shapes(Rres)
         for t in range(nk, len(trial)):
             s = trial[t]
+            # ... or with the same shape (#264: four references gave 98.231 + 98.243 Hz different participations)
             if any(abs(s["fn_hz"] - q["fn_hz"]) < max(s["zeta"] * s["fn_hz"], q["zeta"] * q["fn_hz"])
-                   and (Lp.shape[0] == 1 or md.mac(Lp[:, t], Lp[:, j])[0, 0] > 0.9) for j, q in enumerate(trial[:t])):
+                   and (Lp.shape[0] == 1 or md.mac(Lp[:, t], Lp[:, j])[0, 0] > 0.9
+                        or (Ps.shape[0] >= 3 and md.mac(Ps[:, t], Ps[:, j])[0, 0] > DUP_SAME_MAC))
+                   for j, q in enumerate(trial[:t])):
                 return None, c
         out = list(kept)
         own = None
@@ -1473,9 +1507,18 @@ AUTO_BAND_MARGIN = 2.0          # the automatic band ends this far above the las
                                 # can hide in the skirt of the one below it: 140 Hz at 5.5 % beside 98.7 Hz) ...
 AUTO_BAND_CUT_FROM = 2.5        # ... and is cut only when the band reaches past this many times that peak
 AUTO_BAND_MARGIN_THIN = 1.5     # a band with more lines than MAX_MODAL_LINES ends this far above it
+AUTO_CUT_WARN_DB = 30.0        # a cut is said when the indicator above it comes within this of the top
+AUTO_WEAK_PEAK_DB = 1.0        # ... or above a bump this small where the coherence is 0.8 or more (a heavily damped mode)
 AUTO_ORDER_PER_MODE = 4         # and the order is at least this many per mode and reference, plus AUTO_ORDER_EXTRA
 AUTO_ORDER_EXTRA = 8
 AUTO_ORDER_PER_DECADE = 12      # and this many more per decade the peaks span (a 50 Hz - 5 kHz band needed 48 for 4 modes)
+
+
+def indicator_level(f: np.ndarray, H: np.ndarray, W: Optional[np.ndarray], receptance: bool) -> np.ndarray:
+    """The mode indicator in dB: sum of |H W|^2 as mobility (a receptance times omega^2)."""
+    HW = H if W is None else H * W[None, None, :]
+    p2 = np.sum(np.abs(HW) ** 2, axis=(0, 1)) * ((2 * np.pi * f) ** 2 if receptance else 1.0)
+    return 10 * np.log10(np.maximum(p2, 1e-300))
 
 
 def indicator_peaks(f: np.ndarray, H: np.ndarray, W: Optional[np.ndarray], receptance: bool,
@@ -1487,9 +1530,7 @@ def indicator_peaks(f: np.ndarray, H: np.ndarray, W: Optional[np.ndarray], recep
     more (the noise floor above the last mode of a 12-mode chain had peaks of 10 dB at coherence 0.05-0.1)."""
     if len(f) < 8:
         return []
-    HW = H if W is None else H * W[None, None, :]
-    p2 = np.sum(np.abs(HW) ** 2, axis=(0, 1)) * ((2 * np.pi * f) ** 2 if receptance else 1.0)
-    mif = 10 * np.log10(np.maximum(p2, 1e-300))
+    mif = indicator_level(f, H, W, receptance)
     pk, pp = sps.find_peaks(mif, prominence=prominence_db, distance=3)
     if not len(pk):
         return []
@@ -1516,12 +1557,31 @@ def _modal_band(mx: Dict[str, Any], p: Dict[str, Any]) -> Dict[str, Any]:
         return out
     df = float(mx["f"][1] - mx["f"][0])
     fhi = float(mx["f"][-1])
-    if fhi > AUTO_BAND_CUT_FROM * pk[-1][0]:
+    # a range the user typed is kept; one typed at the Nyquist frequency (or above) is no limit
+    user_fmax = p.get("fmax") is not None and float(p["fmax"]) < 0.99 * float(mx.get("f_nyq", fhi))
+    if user_fmax:
+        pass    # a range the user typed is kept (#260): only the order is raised
+    elif fhi > AUTO_BAND_CUT_FROM * pk[-1][0]:
         fhi = max(AUTO_BAND_MARGIN * pk[-1][0], pk[-1][0] + 20 * df)
     elif len(mx["f"]) > MAX_MODAL_LINES and fhi > AUTO_BAND_MARGIN_THIN * pk[-1][0]:
         # a band thinned for the diagram: every line above the modes widens the step at the modes (10 and 50 Hz of a
         # 10 Hz - 5 kHz chain were lost with the band to 7.8 kHz, found with it to 7.5 kHz)
         fhi = max(AUTO_BAND_MARGIN_THIN * pk[-1][0], pk[-1][0] + 20 * df)
+    reason = "peaks"
+    anchor = float(pk[-1][0])
+    if not user_fmax and mx.get("force_hz") and pk[-1][0] < mx["force_hz"] < fhi:
+        fhi, reason = float(mx["force_hz"]), "force"      # the hammer hardly excites above its -20 dB frequency
+    if not user_fmax and fhi < float(mx["f"][-1]) - df and reason == "peaks":
+        # heavily damped modes stand out little in the indicator: with 10-15 % damping the band was cut at 60 Hz and 4
+        # of 5 modes were lost (#260). A bump of AUTO_WEAK_PEAK_DB where the coherence is good also counts for the band
+        coh = mx.get("coh_w")
+        weak = [q for q in indicator_peaks(mx["f"], mx["H"], coh, mx["resp_type"] != "none", AUTO_WEAK_PEAK_DB, 1e9)
+                if q[0] > pk[-1][0] and (coh is None or coh[min(int(np.searchsorted(mx["f"], q[0])), len(coh) - 1)] >= 0.8)]
+        if weak:
+            last = weak[-1][0]
+            anchor = last
+            fhi = min(float(mx["f"][-1]), max(AUTO_BAND_MARGIN * last, last + 20 * df))
+            reason = "weak"
     n_peaks = len(pk)
     decades = float(np.log10(pk[-1][0] / pk[0][0])) if pk[0][0] > 0 else 0.0
     order = AUTO_ORDER_PER_MODE * int(np.ceil(n_peaks / max(mx["H"].shape[1], 1))) + AUTO_ORDER_EXTRA \
@@ -1531,7 +1591,15 @@ def _modal_band(mx: Dict[str, Any], p: Dict[str, Any]) -> Dict[str, Any]:
         sel = mx["f"] <= fhi
         out.update(f=mx["f"][sel], H=mx["H"][:, :, sel], W=mx["W"][:, sel],
                    coh_w=None if mx.get("coh_w") is None else mx["coh_w"][sel], fmax=float(mx["f"][sel][-1]))
-    out["auto"] = {"fmax_hz": float(out["f"][-1]), "cut": bool(cut), "peaks": n_peaks, "order": int(order)}
+    near_top = False
+    if cut:
+        # the response left out still matters when the indicator above the cut comes within AUTO_CUT_WARN_DB of the
+        # strongest peak: then a heavily damped mode may hide there and the cut is said (#260)
+        lv = indicator_level(mx["f"], mx["H"], mx.get("coh_w"), mx["resp_type"] != "none")
+        hi_part = lv[mx["f"] > fhi]
+        near_top = bool(len(hi_part) and float(np.max(hi_part)) >= float(np.max(lv)) - AUTO_CUT_WARN_DB)
+    out["auto"] = {"fmax_hz": float(out["f"][-1]), "cut": bool(cut), "peaks": n_peaks, "order": int(order), "reason": reason,
+                   "last_peak_hz": float(anchor), "near_top": near_top}
     return out
 
 
@@ -1632,6 +1700,17 @@ def modal_stabilization(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
                             "o amortecimento sai alto e um modo pode aparecer partido em dois polos. Use um bloco mais longo.",
                             f"Coarse resolution for {len(coarse)} mode(s) ({hz} Hz): few lines in the half-power band, the damping "
                             "comes out high and a mode can show as two poles. Use a longer block."))
+    a = mx["auto"]
+    if a and a["cut"] and a.get("near_top"):
+        # the automatic band is said, with how to undo it (#260)
+        why_pt = (f"até onde o espectro da força caiu 20 dB" if a["reason"] == "force"
+                  else f"a {a['fmax_hz'] / a['last_peak_hz']:.1f}× o último pico do indicador ({a['last_peak_hz']:.1f} Hz)")
+        why_en = (f"up to where the force spectrum fell 20 dB" if a["reason"] == "force"
+                  else f"at {a['fmax_hz'] / a['last_peak_hz']:.1f}× the indicator's last peak ({a['last_peak_hz']:.1f} Hz)")
+        warnings.append(msg(f"A banda automática terminou a análise modal em {a['fmax_hz']:.0f} Hz, {why_pt}. Modos muito amortecidos "
+                            "quase não fazem pico: se há modos acima, digite o fim da 'Faixa de frequência' ou desligue 'Banda e ordem auto.'.",
+                            f"The automatic band ended the modal analysis at {a['fmax_hz']:.0f} Hz, {why_en}. Heavily damped modes "
+                            "hardly make a peak: if there are modes above, type the end of the 'Frequency range' or turn off 'Auto band and order'."))
     if mx["resp_type"] == "none":
         warnings.append(msg("O tipo de resposta é 'Não especificado': as formas modais usam a FRF como ela está. Escolha "
                             "aceleração, velocidade ou deslocamento para ajustar sobre a receptância.",
@@ -1660,19 +1739,32 @@ def modes_mask(f: np.ndarray, fn: np.ndarray, zeta: np.ndarray, coh: Optional[np
     return near
 
 
-def duplicate_poles(fn: np.ndarray, zeta: np.ndarray, share: np.ndarray, df: float) -> Dict[int, int]:
-    """Pairs of poles that are one mode fitted twice (#247): inside a half-power band of the pair (or a line apart), and
-    either one explains little (under the suggestion's floor: the other has taken the mode), or one term overshoots the
-    FRF while the other explains under half, or both overshoot (they cancel). Maps the weaker pole to the other."""
+def duplicate_poles(fn: np.ndarray, zeta: np.ndarray, share: np.ndarray, df: float,
+                    automac: Optional[np.ndarray] = None, n_points: int = 1) -> Dict[int, int]:
+    """Pairs of poles that are one mode fitted twice (#247): inside a half-power band of the pair (or a line apart), with
+    like shapes (MAC over DUP_SHAPE_MAC with 3 points or more: two close modes with different shapes are two modes,
+    #261), and either one explains little (under the suggestion's floor: the other has taken the mode), or one term
+    overshoots the FRF while the other explains under half, or both overshoot (they cancel), or, with 3 points or
+    more, their shapes are the same (MAC over DUP_SAME_MAC) however they share the FRF (#264: 31.929 + 31.936 Hz
+    explaining 0.4-0.6 each). Maps the weaker pole to the other."""
     out: Dict[int, int] = {}
     lo, hi = SUGGEST_CONTRIBUTION
+    shapes_tell = automac is not None and n_points >= 3
     for m in range(len(fn)):
         for n in range(len(fn)):
             if m == n or abs(fn[m] - fn[n]) >= max(zeta[m] * fn[m], zeta[n] * fn[n], df):
                 continue
-            if share[m] < share[n] and (share[m] < lo or (share[n] > 1.2 and share[m] < 0.5) or share[m] > hi):
+            like = float(automac[m, n]) if shapes_tell else 1.0
+            if like < DUP_SHAPE_MAC:
+                continue
+            if share[m] < share[n] and (share[m] < lo or (share[n] > 1.2 and share[m] < 0.5) or share[m] > hi
+                                        or (shapes_tell and like > DUP_SAME_MAC)):
                 out.setdefault(m, n)
     return out
+
+
+DUP_SHAPE_MAC = 0.9    # two poles of one mode have like shapes ...
+DUP_SAME_MAC = 0.95    # ... and with shapes this alike they are one mode however they share the FRF
 
 
 def modal_fit(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
@@ -1699,7 +1791,7 @@ def modal_fit(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
     df = float(mx["f"][1] - mx["f"][0]) if len(mx["f"]) > 1 else 0.0
     share = md.contribution(mx["f"], mx["H"], mm["lambda"], mm["residues"])
     own = md.own_share(mx["f"], mx["H"], mm["lambda"], mm["residues"], mm["synth"])
-    dup = duplicate_poles(fn, z, share, df)
+    dup = duplicate_poles(fn, z, share, df, np.asarray(mm["automac"]), mx["H"].shape[0])
     for m in range(len(lam_true)):
         psi = mm["psi"][:, m]
         mw = [w for w in [resolution_note(float(fn[m]), float(z[m]), df, k) if df > 0 else None] if w]
