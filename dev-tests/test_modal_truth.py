@@ -632,6 +632,18 @@ _, sp = stab_of("cmif_plain_2refs", (Mp5, Cp5, Kp5), lambda s: shaker(*s, 120, 3
 check("cmif_plain_2refs: no CMIF warning on five separate modes with noise (#263)",
       sp is not None and not any("CMIF" in w for w in sp.get("warnings", [])), sp and sp.get("warnings"))
 
+# #264: two modes 0.5 % apart (80.0 and 80.4 Hz) with one reference: both stable columns must be suggested (the second
+# was dropped as a twin of the first: with one reference only the shapes tell them apart)
+Mt5, Ct5, Kt5 = modal_sys((30.0, 80.0, 80.4, 150.0, 210.0), (0.01, 0.006, 0.006, 0.01, 0.012), PHI5)
+_, s1 = stab_of("close_1ref", (Mt5, Ct5, Kt5), lambda s: shaker(*s, 240, 36), {"averaging": "welch", "nperseg": 16384},
+                modal={"max_order": 64})
+if s1:
+    got = match(truth(Mt5, Ct5, Kt5)[0], s1["suggested"])
+    check("close_1ref: both modes 0.5 % apart are suggested with one reference (#264)", all(got),
+          [round(q["fn_hz"], 3) for q in s1["suggested"]])
+else:
+    check("close_1ref: stabilization runs", False)
+
 # #262: a coarse block (Δf = 4 Hz) with a mode at 20 Hz: the lines left out at the start of a converted receptance must not
 # take the mode away in silence (8 lines = 32 Hz did)
 Ml, Cl, Kl = modal_sys((20.0, 60.0, 150.0, 300.0), (0.03, 0.02, 0.02, 0.02), PHI4)
@@ -771,6 +783,42 @@ if r.status_code == 200:
 r1 = client.post(f"/api/frf/{SESS}/compute", json={**bt, "excitation": fids[0], "excitations": []})
 check("roving_hammer_records: a force paired with responses of other files is flagged",
       r1.status_code != 200 or any("outro arquivo" in w or "another file" in w for w in r1.json().get("warnings", [])), r1.text[:300])
+
+# #266: roving hammer with two fixed accelerometers (masses 0 and 2) in every file: a 3 x 2 matrix (hit points x sensors),
+# two references of one model, and shapes over the hit points
+def roving_records_multi(M, C, K, point, tips, hits, seed):
+    base = roving_records(M, C, K, point, tips[0], hits, seed)
+    force = base[:, 0]
+    n = len(force)
+    nfft = n + int(8 * FS)
+    f = np.fft.rfftfreq(nfft, 1 / FS)
+    accs = [np.fft.irfft(accelerance(M, C, K, f, point)[t] * np.fft.rfft(force, nfft), nfft)[:n] for t in tips]
+    out = np.column_stack([force] + accs)
+    return out + np.random.default_rng(seed + 100).standard_normal(out.shape) * np.max(np.abs(out), axis=0) * 2e-4
+
+
+fm2, rm2 = [], []
+for pnt in range(3):
+    a, r = upload(f"rov2_hit{pnt + 1}", roving_records_multi(M, C, K, pnt, (0, 2), 5, 40 + pnt), 1)
+    fm2 += a; rm2 += r
+bm = {**body(fm2, rm2, {"averaging": "impact", "nperseg": 4096}, 300.0), "excitation": None, "excitations": fm2}
+r = client.post(f"/api/frf/{SESS}/modal", json={**bm, "modal": {"max_order": 40}})
+if r.status_code == 200:
+    st = r.json()
+    check("roving_fixed_sensors: 3 hit points x 2 fixed sensors make a 3 x 2 matrix (#266)", (st["n_outputs"], st["n_inputs"]) == (3, 2),
+          (st["n_outputs"], st["n_inputs"]))
+    hits = match(fn, st["suggested"])
+    poles = [{"lambda_re": m["lambda_re"], "lambda_im": m["lambda_im"]} for m in hits if m is not None]
+    rf = client.post(f"/api/frf/{SESS}/modal/fit", json={**bm, "modal": {"max_order": 40, "poles": poles}})
+    if rf.status_code == 200 and len(poles) == len(fn):
+        macs = [mac(np.array(fm["shape_re"]) + 1j * np.array(fm["shape_im"]), V[:, k])
+                for k, fm in enumerate(sorted(rf.json()["modes"], key=lambda m: m["fn_hz"]))]
+        check("roving_fixed_sensors: the shapes over the 3 hit points have MAC > 0.98 (#266)", min(macs) > 0.98,
+              [round(v, 4) for v in macs])
+    else:
+        check("roving_fixed_sensors: every mode is suggested and fitted", False, ([round(s["fn_hz"], 2) for s in st["suggested"]], rf.text[:200]))
+else:
+    check("roving_fixed_sensors: stabilization runs", False, r.text[:200])
 
 # a mobility UFF (ordinate type 11) read with the page's default response type, acceleration (#241)
 Vm = A[[tip]] / (1j * 2 * np.pi * fu)

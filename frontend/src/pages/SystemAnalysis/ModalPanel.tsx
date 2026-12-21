@@ -104,6 +104,9 @@ export default function ModalPanel({ xLog, settingsKey, ready }: { xLog: boolean
     )
   }
 
+  // the diagram's warnings and those only the fit gives (#267: the fit's were never shown)
+  const allWarnings = [...stab.warnings, ...(fit?.warnings ?? []).filter((w) => !stab.warnings.includes(w))]
+
   // ── stabilization diagram ──
   const traces: any[] = []
   const cmif = stab.cmif_db ?? []
@@ -205,9 +208,9 @@ export default function ModalPanel({ xLog, settingsKey, ready }: { xLog: boolean
         </div>
       </Card>
 
-      {(stab.warnings.length > 0 || modal.error) && (
-        <Notice id="md.warnings" signature={[...stab.warnings, modal.error].join('\n')} tone="warn">
-          <div className="space-y-0.5">{[...stab.warnings, modal.error].filter(Boolean).map((w, i) => <p key={i}>{w}</p>)}</div>
+      {(allWarnings.length > 0 || modal.error) && (
+        <Notice id="md.warnings" signature={[...allWarnings, modal.error].join('\n')} tone="warn">
+          <div className="space-y-0.5">{[...allWarnings, modal.error].filter(Boolean).map((w, i) => <p key={i}>{w}</p>)}</div>
         </Notice>
       )}
 

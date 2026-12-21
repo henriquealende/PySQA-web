@@ -19,6 +19,7 @@ import re
 import tempfile
 import threading
 import time
+from collections import OrderedDict
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -664,8 +665,9 @@ MODAL_OVERLAP = 0.25
 
 def find_modes(f: np.ndarray, H_disp: np.ndarray, H_show: np.ndarray, coh: Optional[np.ndarray], *,
                prominence_db: float, min_sep_hz: float, max_modes: int, fmin: float, fmax: float,
-               exp_decay: float, method: str) -> Dict[str, Any]:
-    """Peak-pick the mode indicator function and estimate damping.
+               exp_decay: float, method: str, force_hz: Optional[float] = None) -> Dict[str, Any]:
+    """Peak-pick the mode indicator function and estimate damping. force_hz: with impact averaging, where the force
+    spectrum fell 20 dB; peaks above it are doubtful and take the slots left (#267).
 
     H_disp: receptance-like FRFs (rows = responses) used for damping.  H_show: the FRFs as displayed (peak picking).
     """
@@ -696,7 +698,10 @@ def find_modes(f: np.ndarray, H_disp: np.ndarray, H_show: np.ndarray, coh: Optio
                         peaks.append(int(q))
                         prom.append(float(qp))
         peaks, prom = np.array(peaks, int), np.array(prom)
-        order = np.argsort(prom)[::-1][:max_modes]
+        # the most prominent max_modes; with a hammer, peaks above its -20 dB force frequency come last (#267: 12 slots
+        # taken by the noise above a soft tip, 800-2000 Hz with the force down 20 dB at 215 Hz, left out the mode at 40 Hz)
+        above = np.array([force_hz is not None and fr[q] > force_hz for q in peaks], bool) if len(peaks) else np.zeros(0, bool)
+        order = np.lexsort((-prom, above))[:max_modes]
         peaks = np.sort(peaks[order])
         mif_disp = np.sqrt(np.sum(np.abs(H_disp) ** 2, axis=0))
         for pk in peaks:
@@ -748,6 +753,9 @@ def find_modes(f: np.ndarray, H_disp: np.ndarray, H_show: np.ndarray, coh: Optio
                 doubt.append(msg("amortecimento no limite do ajuste", "damping at the bound of the fit"))
             if c_peak is not None and c_peak < DOUBT_COHERENCE:
                 doubt.append(msg(f"coerência {c_peak:.2f}", f"coherence {c_peak:.2f}"))
+            if force_hz is not None and fn > force_hz:
+                doubt.append(msg(f"acima de onde a força do martelo caiu 20 dB ({force_hz:.0f} Hz)",
+                                 f"above where the hammer's force fell 20 dB ({force_hz:.0f} Hz)"))
             if doubt and fit_err is not None and fit_err > DOUBT_FIT_ERROR:
                 # a poor fit alone is no proof (a real mode in a noisy FRF fits at 30 %); it is named beside a stronger reason
                 doubt.append(msg(f"erro do ajuste de {fit_err:.0%}", f"fit error of {fit_err:.0%}"))
@@ -787,6 +795,7 @@ def find_modes(f: np.ndarray, H_disp: np.ndarray, H_show: np.ndarray, coh: Optio
             if m["doubt"]:
                 m["warnings"].append(msg("Provavelmente não é um modo: " + ", ".join(m["doubt"]) + ". Confira antes de usar.",
                                          "Probably not a mode: " + ", ".join(m["doubt"]) + ". Check it before using it."))
+
     return {"modes": modes, "mif_db": np.round(mif_db, 2).tolist()}
 
 
@@ -1166,7 +1175,7 @@ def analyse(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
             f, H_disp, H_show, coh_arr if coh_valid else None,
             prominence_db=float(mp.get("prominence_db", 6)), min_sep_hz=float(mp.get("min_sep_hz") or 3 * df),
             max_modes=int(mp.get("max_modes", 12)), fmin=max(fmin, f[0]), fmax=fmax, exp_decay=exp_decay,
-            method=str(mp.get("method", "both")))
+            method=str(mp.get("method", "both")), force_hz=cv.get("force_hz"))
         out["modes"] = md["modes"]
         out["mif_db"] = md["mif_db"]
         if resp_type == "none":
@@ -1222,6 +1231,32 @@ def h2_note(f: np.ndarray, coh: np.ndarray, estimator: str) -> Optional[str]:
                f"limit the range to where the coherence is good.{band_en}")
 
 
+def _roving_fixed_sensors(cv: Dict[str, Any]):
+    """(rows, refs, pairs) of a roving hammer test with several fixed sensors (#266), else None: one force per file
+    with impact averaging, and every file with the same M >= 2 response columns (same column positions). Rows are the
+    files (hit points), references the sensors (named after the first file's channel)."""
+    if cv.get("mode") != "impact" or not cv["pairs"] or any(ck != "by-file" for _, _, ck, _ in cv["pairs"]):
+        return None
+    files: Dict[str, List[Tuple[str, str]]] = {}
+    for rk, rn, _, _ in cv["pairs"]:
+        files.setdefault(rk.rsplit("_", 1)[0], []).append((rk, rn))
+    cols = [tuple(sorted(rk.rsplit("_", 1)[1] for rk, _ in v)) for v in files.values()]
+    if len(files) < 2 or len(set(cols)) != 1 or len(cols[0]) < 2:
+        return None
+    first = next(iter(files.values()))
+    sensor_name = {rk.rsplit("_", 1)[1]: (rn.rsplit(" · ", 1)[-1] if " · " in rn else rn) for rk, rn in first}
+    rows = []
+    pairs = []
+    for fk, v in files.items():
+        fname = v[0][1].rsplit(" · ", 1)[0] if " · " in v[0][1] else fk
+        rows.append((fk, fname))
+        for rk, rn in v:
+            col = rk.rsplit("_", 1)[1]
+            pairs.append((fk, fname, f"sensor:{col}", sensor_name[col]))
+    refs = [(f"sensor:{col}", sensor_name[col]) for col in sorted(sensor_name, key=lambda c: int(c) if c.isdigit() else c)]
+    return rows, refs, pairs
+
+
 def _matrix(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
     """The FRF matrix (No, Ni, Nf) in the chosen band as receptance (when the response quantity is known), with its row
     and reference labels."""
@@ -1273,7 +1308,14 @@ def _matrix(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
         if ck not in [c[0] for c in refs]:
             refs.append((ck, cn))
     roving = len(rows) == 1 and len(refs) > 1
-    if roving:
+    fixed_many = _roving_fixed_sensors(cv) if not roving else None
+    if fixed_many:
+        # roving hammer with several fixed sensors (#266): the hammer moved over N points (one file each) and the same M
+        # sensors recorded every hit. By reciprocity the N hit points are the shape's points and the M sensors the
+        # references: an N x M matrix, so the M sensors are M references of one consistent model (the N·M x 1 column
+        # mixed sensor and hit point in its rows)
+        rows, refs, pairs_in = fixed_many
+    elif roving:
         # roving hammer (#239): one fixed response, the hammer moved over N points. By reciprocity (H_pq = H_qp) the N
         # hit points are the shape's points and the fixed response is the one reference, so the shape has N points and
         # the limit of 8 references does not apply.
@@ -1299,6 +1341,15 @@ def _matrix(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
         ch = cv["channels"].get(rk)
         nodes.append(ch.node if ch is not None and ch.node else (rk if ":" in rk else ""))
     warnings = list(cv["warnings"]) + ([skip_note] if skip_note else [])
+    if fixed_many:
+        warnings.append(msg(f"Martelo itinerante com {len(refs)} sensores fixos: {len(rows)} pontos de impacto (um arquivo cada). "
+                            "Pela reciprocidade os pontos de impacto são os pontos da forma modal e cada sensor fixo é uma referência "
+                            f"({', '.join(c[1] for c in refs)}). Num ensaio com acelerômetros itinerantes (força fixa), use 'Aleatório / contínuo' "
+                            "ou marque uma só força.",
+                            f"Roving hammer with {len(refs)} fixed sensors: {len(rows)} hit points (one file each). By reciprocity "
+                            "the hit points are the points of the mode shape and each fixed sensor is a reference "
+                            f"({', '.join(c[1] for c in refs)}). In a roving accelerometer test (fixed force), use 'Random / "
+                            "continuous' or mark a single force."))
     if roving:
         warnings.append(msg(f"Martelo itinerante: uma resposta fixa e {len(rows)} pontos de impacto. Pela reciprocidade (H_pq = H_qp) "
                             "os pontos de impacto são os pontos da forma modal e a resposta fixa é a referência.",
@@ -1414,14 +1465,16 @@ def _screen_suggested(mx: Dict[str, Any], sug: List[Dict[str, Any]], k: float) -
         Rres, synth = md.lsfd(f, H, lam, W=Wl, L=_participation(trial, H.shape[1]))
         c = md.contribution(f, H, lam, Rres)
         nk = len(kept)
-        # inside the half-power band of a kept pole with the same participation: a second pole for the same mode (with one
-        # reference always; several references tell close modes apart by their participation vectors)
+        # inside the half-power band of a kept pole with the same participation: a second pole for the same mode. With one
+        # reference the participation tells nothing, and the shapes decide (#264: 80.0 and 80.4 Hz, 0.5 % apart, two stable
+        # columns, the second left out): a second pole of one mode has its shape (MAC over DUP_SHAPE_MAC)
         Ps, Lp = md.shapes(Rres)
         for t in range(nk, len(trial)):
             s = trial[t]
             # ... or with the same shape (#264: four references gave 98.231 + 98.243 Hz different participations)
             if any(abs(s["fn_hz"] - q["fn_hz"]) < max(s["zeta"] * s["fn_hz"], q["zeta"] * q["fn_hz"])
-                   and (Lp.shape[0] == 1 or md.mac(Lp[:, t], Lp[:, j])[0, 0] > 0.9
+                   and (((Lp.shape[0] == 1 or md.mac(Lp[:, t], Lp[:, j])[0, 0] > 0.9)
+                         and (Ps.shape[0] < 3 or md.mac(Ps[:, t], Ps[:, j])[0, 0] > DUP_SHAPE_MAC))
                         or (Ps.shape[0] >= 3 and md.mac(Ps[:, t], Ps[:, j])[0, 0] > DUP_SAME_MAC))
                    for j, q in enumerate(trial[:t])):
                 return None, c
@@ -1714,7 +1767,7 @@ def modal_stabilization(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
             o["lambda_re"] = [float(v) for v in lam.real]
     mif = np.sum(np.abs(mx["H"]) ** 2, axis=(0, 1))
     warnings = list(mx["warnings"])
-    sug = _screen_suggested(mx, md.suggest(st["orders"], st["participation"]), k)
+    sug = _screen_suggested(mx, md.suggest(st["orders"], st["participation"], twins=True), k)
     df = float(mx["f"][1] - mx["f"][0]) if len(mx["f"]) > 1 else 0.0
     if mx.get("screen_untried"):
         warnings.append(msg(f"A triagem da sugestão parou depois de {SCREEN_MAX_S:g} s: {len(mx['screen_untried'])} coluna(s) "
@@ -1864,7 +1917,7 @@ def modal_fit(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
     k = mx["exp_decay"]
     # the fit runs on the windowed FRFs, so it uses the poles as they are there (lambda_re - k)
     lam = np.array([complex(float(q["lambda_re"]) - k, float(q["lambda_im"])) for q in poles])
-    mm = md.modal_model(mx["f"], mx["H"], lam, W=mx["W"], L=_participation(poles, mx["H"].shape[1]))
+    mm = _modal_model_cached(mx["f"], mx["H"], lam, mx["W"], _participation(poles, mx["H"].shape[1]))
     lam_true = mm["lambda"] + k
     fn, z = md.fn_zeta(lam_true)
     No, Ni = mx["H"].shape[:2]
@@ -1966,6 +2019,32 @@ def _node_dir(label: str, k: int, base: int = 1) -> Tuple[int, int]:
         return base + k, 3
 
 
+_MM_CACHE: "OrderedDict[str, Dict[str, Any]]" = OrderedDict()
+_MM_LOCK = threading.Lock()
+_MM_CACHE_N = 2           # entries hold the synthesized FRFs too (64 x 8 x 4000 lines = 33 MB)
+
+
+def _modal_model_cached(f, H, lam, W, L) -> Dict[str, Any]:
+    """md.modal_model, remembered for the last few inputs (#267): the export after a fit reuses its residues instead of
+    solving the LSFD again. The key is a hash of every input, so a change of band, poles or data misses it."""
+    from processing import modal as md
+    import hashlib
+    h = hashlib.blake2b(digest_size=16)
+    for a in (f, H, lam, W, L):
+        h.update(b"|" if a is None else np.ascontiguousarray(a).tobytes())
+    key = h.hexdigest()
+    with _MM_LOCK:
+        if key in _MM_CACHE:
+            _MM_CACHE.move_to_end(key)
+            return _MM_CACHE[key]
+    mm = md.modal_model(f, H, lam, W=W, L=L)
+    with _MM_LOCK:
+        _MM_CACHE[key] = mm
+        while len(_MM_CACHE) > _MM_CACHE_N:
+            _MM_CACHE.popitem(last=False)
+    return mm
+
+
 def export_uff(session_id: str, p: Dict[str, Any]) -> bytes:
     """UFF file: dataset 58 for every FRF of the matrix (as shown: accelerance, mobility or receptance) and, when poles are
     given, dataset 55 with the complex mode shapes. Points without a UFF node (WAV and CSV channels) are numbered 1, 2,
@@ -1979,6 +2058,8 @@ def export_uff(session_id: str, p: Dict[str, Any]) -> bytes:
     rows = [_node_dir(mx["nodes"][k] or r[0], k) for k, r in enumerate(mx["rows"])]
     refs = [_node_dir(c[0], k, 1001) for k, c in enumerate(mx["refs"])]
     sets: List[Dict[str, Any]] = []
+    # text by default (every reader takes it); `uff_binary` in the request writes binary 58b
+    binary = int(bool(p.get("uff_binary", False)))
     unit = {"acceleration": "m/s2/N", "velocity": "m/s/N", "displacement": "m/N"}.get(show_as, "")
     _UFF58 = dict(abscissa_spec_data_type=18, ordinate_spec_data_type={"acceleration": 12, "velocity": 11, "displacement": 8}.get(show_as, 0),
                   orddenom_spec_data_type=13, z_axis_spec_data_type=0, orddenom_axis_units_lab="N", z_axis_axis_units_lab="",
@@ -1992,7 +2073,7 @@ def export_uff(session_id: str, p: Dict[str, Any]) -> bytes:
             if resp_type != "none":
                 H = _convert(H, f, "displacement", show_as)
             ds = pyuff.prepare_58(
-                binary=0, func_type=4, rsp_node=rn, rsp_dir=rd, ref_node=cn, ref_dir=cd, data=np.asarray(H, dtype=complex),
+                binary=binary, func_type=4, rsp_node=rn, rsp_dir=rd, ref_node=cn, ref_dir=cd, data=np.asarray(H, dtype=complex),
                 x=np.asarray(f, dtype=float), id1=f"{mx['rows'][o][1]} / {mx['refs'][i][1]}"[:80], id2="PySQA Web",
                 ord_data_type=6, ordinate_axis_units_lab=unit, abscissa_axis_units_lab="Hz", **_UFF58)
             sets.append(ds)
@@ -2001,7 +2082,7 @@ def export_uff(session_id: str, p: Dict[str, Any]) -> bytes:
         k = mx["exp_decay"]
         lam = np.array([complex(float(q["lambda_re"]) - k, float(q["lambda_im"])) for q in poles])
         mb = _modal_band(mx, p)            # the band the diagram and the fit used (#252)
-        mm = md.modal_model(mb["f"], mb["H"], lam, W=mb["W"], L=_participation(poles, mx["H"].shape[1]))
+        mm = _modal_model_cached(mb["f"], mb["H"], lam, mb["W"], _participation(poles, mx["H"].shape[1]))
         nodes = sorted({n for n, _ in rows})
         for m in range(len(mm["lambda"])):
             r = {n: [0j, 0j, 0j] for n in nodes}
@@ -2019,7 +2100,11 @@ def export_uff(session_id: str, p: Dict[str, Any]) -> bytes:
     try:
         os.remove(path)
         uf = pyuff.UFF(path)
-        uf.write_sets(sets, mode="add")
+        # pyuff reads the whole file again after every dataset it writes (refresh): 512 FRFs took 17 s, nearly all of it
+        # there (#267). The index is not needed while writing, so each set is written without it
+        uf.refresh = lambda: None
+        for ds in sets:
+            uf._write_set(ds, "add")
         with open(path, "rb") as fh:
             return fh.read()
     finally:

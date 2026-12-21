@@ -144,7 +144,7 @@ export default function SystemAnalysisDoc() {
             <EstimatorsChart />
           </Figure>
           <Callout kind="tip">Uma boa rotina é calcular H1 e H2 e compará-los. Se forem quase iguais, o ruído é pequeno; se forem muito diferentes, desconfie da medição.
-            Como H2 = H1/γ², onde a coerência fica abaixo de 0,5 o H2 está mais de 3 dB acima do H1: com H2, quando isso acontece em mais de 20 % da faixa, o PySQA avisa e diz onde a coerência é boa.</Callout>
+            Como H2 = H1/γ², onde a coerência fica abaixo de 0,5 o H2 está mais de 3 dB acima do H1: com H2, quando isso acontece em mais de 20 % da faixa, o PySQA avisa e diz onde a coerência é boa. Com H1 a coerência baixa também gera aviso: se o ruído está na força, H1 sai baixo nos picos; se está na resposta, sai certo em média, mas espalhado.</Callout>
         </Section>
 
         <Section id="e-coerencia" title="Coerência: o medidor de confiança" level={3}>
@@ -224,7 +224,7 @@ export default function SystemAnalysisDoc() {
           <UL>
             <li><strong>Proeminência do pico (padrão 6 dB):</strong> o quanto o pico precisa se destacar do vale ao redor. Aumente para ignorar ruído; baixe para ver modos fracos. Um pico que provavelmente não é modo fica cinza, com “?” no número e o motivo ao passar o mouse: amortecimento no limite do ajuste (o pico não tem forma de ressonância), coerência abaixo de 0,5 ou nível mais de 40 dB abaixo do pico mais forte; o erro do ajuste acima de 20 % é citado junto de um desses motivos. Ele continua na tabela e no CSV (coluna <em>Dúvida</em>): confira antes de usar.</li>
             <li><strong>Espaçamento mín.:</strong> distância mínima entre dois picos (padrão: três linhas da FFT). Um pico é procurado na soma das FRFs e também em cada FRF perto de um pico da soma: dois modos próximos que a soma junta num pico só aparecem separados.</li>
-            <li>No máximo 12 modos, os mais proeminentes. A frequência de cada pico é refinada por interpolação parabólica entre as linhas vizinhas. Dois picos que o ajuste leva ao mesmo polo (a menos de meia banda de meia potência) são um modo só: fica o mais forte, e se o outro pico estava longe, o aviso diz que há um modo próximo que a escolha de picos não separa.</li>
+            <li>No máximo 12 modos, os mais proeminentes; com o martelo, os picos acima de onde a força caiu 20 dB ficam por último e são marcados como duvidosos. A frequência de cada pico é refinada por interpolação parabólica entre as linhas vizinhas. Dois picos que o ajuste leva ao mesmo polo (a menos de meia banda de meia potência) são um modo só: fica o mais forte, e se o outro pico estava longe, o aviso diz que há um modo próximo que a escolha de picos não separa.</li>
           </UL>
           <Figure n={6} title="Indicador de modos do sistema simulado, com os três modos detectados." source="PySQA (cálculo próprio).">
             <ModesFoundChart />
@@ -297,7 +297,8 @@ export default function SystemAnalysisDoc() {
             e montam a mesma matriz sem nada a marcar. Com uma resposta fixa e o martelo andando (<em>martelo itinerante</em>, uma resposta × N pontos de impacto), o PySQA usa a
             reciprocidade (H<sub>pq</sub> = H<sub>qp</sub>): os pontos de impacto viram os pontos da forma modal e a resposta fixa a única referência, sem o limite de 8 referências.
             O martelo itinerante gravado como registros no tempo (um arquivo por ponto, cada um com a sua força e o acelerômetro fixo) funciona do mesmo jeito: marque a força de
-            cada arquivo, e cada resposta é calculada com a força do seu próprio arquivo. Uma força combinada com respostas de outro arquivo só vale se os arquivos foram gravados juntos, e o PySQA avisa.
+            cada arquivo, e cada resposta é calculada com a força do seu próprio arquivo. Com vários acelerômetros fixos (os mesmos canais em todos os arquivos, média de impactos), cada
+            arquivo vira um ponto da forma e cada acelerômetro uma referência: uma matriz de N pontos × M referências, ajustada como um ensaio com várias referências. Uma força combinada com respostas de outro arquivo só vale se os arquivos foram gravados juntos, e o PySQA avisa.
             Os valores do UFF são passados para o SI (g → m/s², mm → m, lbf → N; o aviso diz o que foi convertido), e uma FRF cuja grandeza (dataset 58: deslocamento,
             velocidade ou aceleração) não é o <K>Tipo de resposta</K> escolhido é convertida para ele, com aviso.
           </P>
@@ -315,17 +316,22 @@ export default function SystemAnalysisDoc() {
             Um modo físico reaparece no mesmo lugar em todas as ordens e forma uma coluna no diagrama; polos que mudam de lugar de uma ordem para a outra são numéricos (ruído, vazamento).
             Cada polo recebe um símbolo conforme a ordem anterior: <strong>○ novo</strong>; <strong>△ frequência estável</strong> (muda menos de 1 %); <strong>□ frequência e amortecimento estáveis</strong> (menos de 5 %);
             <strong> ◇ frequência e forma estáveis</strong> (MAC do vetor de participação acima de 0,98); <strong>+ estável</strong> (as três coisas). Com uma só referência, frequência e
-            amortecimento estáveis já valem como estável. A curva clara ao fundo é a soma das FRFs.
+            amortecimento estáveis já valem como estável. A curva clara ao fundo é a soma das FRFs; com várias referências é o <strong>CMIF</strong> (os valores singulares
+            da matriz de FRFs em cada linha, o maior em linha cheia), e o botão da legenda troca entre os dois. Dois modos na mesma frequência fazem um pico só na soma, mas um pico
+            em duas curvas do CMIF: quando um valor singular abaixo do primeiro faz um pico claro (12 dB de proeminência, a até 25 dB do primeiro ali) onde a sugestão tem menos
+            polos, um aviso diz a frequência.
           </P>
           <P>
             O PySQA já sugere um polo por coluna: a coluna é seguida de ordem em ordem (frequência, amortecimento e, com várias referências, o vetor de participação) e precisa ser estável
             em pelo menos 4 ordens e numa boa parte das ordens acima de onde começou. Depois, cada candidato é ajustado junto com os já aceitos: entra só se o seu termo explica
             de 20 % a 150 % das FRFs perto da sua frequência (um polo que explica pouco é numérico; um que passa muito da FRF se cancela com um vizinho) e não é um segundo
-            polo dentro da banda de meia potência de um modo já aceito. Esse ajuste pondera as linhas para que cada oitava conte igual e as linhas de coerência baixa contem pouco
+            polo dentro da banda de meia potência de um modo já aceito (com participação e forma parecidas, MAC acima de 0,9, ou com a mesma forma, MAC acima de 0,95: com uma
+            só referência, só a forma separa dois modos próximos, e as duas colunas de dois modos a 0,5 % entram). Esse ajuste pondera as linhas para que cada oitava conte igual e as linhas de coerência baixa contem pouco
             (numa banda larga, os modos altos não somem atrás dos baixos). Um polo que explica menos de 20 % ainda entra, marcado como <strong>fraco</strong>, quando fica estável em
             8 ordens ou mais e explica quase tudo o que os outros modos deixam perto dele: é um modo fraco ao lado de um forte, com frequência e forma confiáveis e amortecimento menos preciso.
             Quando um pico claro da soma das FRFs fica sem polo sugerido (o mais comum: a ordem é baixa e os polos ainda mudam de lugar), o aviso nomeia os picos e diz o que fazer:
-            subir a <K>Ordem máx.</K> ou estreitar a faixa. A tabela mostra essa <K>Contrib.</K> e, ao passar o mouse na ordem, em quantas ordens o polo foi estável.
+            subir a <K>Ordem máx.</K> ou estreitar a faixa; quando o pico ocupa só uma ou duas linhas, a causa é a resolução e o aviso pede um bloco maior.
+            O aviso de <strong>resolução grossa</strong> diz quantas vezes maior deve ser o bloco. A tabela mostra essa <K>Contrib.</K> e, ao passar o mouse na ordem, em quantas ordens o polo foi estável.
             Clique num polo para escolhê-lo ou tirá-lo; clicar em outro polo do mesmo modo (a menos de 0,1 % em frequência) troca a escolha, e <K>Shift</K> + clique soma o polo
             como um modo a mais, para dois modos muito próximos.
             Limite a <K>Faixa de frequência</K> à região dos modos: abaixo e acima dela o modelo gasta ordens com o que não interessa.
@@ -334,7 +340,12 @@ export default function SystemAnalysisDoc() {
             Com <K>Banda e ordem auto.</K> (ligado por padrão), o PySQA faz isso sozinho. Os picos do indicador (a soma das FRFs como mobilidade, ponderada pela coerência: 6 dB de
             proeminência a até 40 dB do mais alto, ou 10 dB em qualquer nível onde a coerência passa de 0,5) dizem onde estão os modos. A faixa termina 2 vezes acima do último pico
             quando ia além de 2,5 vezes (1,5 vez quando a FRF tem mais linhas do que o diagrama usa), e a ordem sobe, se preciso, para 4 por modo e referência + 8 + 12 por década
-            ocupada, até 80. A mesma faixa vale no diagrama, no ajuste e na exportação; um selo mostra a faixa e a ordem usadas. Desligue para usar exatamente a faixa e a ordem escolhidas.
+            ocupada, até 80. Modos muito amortecidos quase não fazem pico: uma elevação de 1 dB onde a coerência passa de 0,8 também conta como pico para o fim da faixa. Com o
+            martelo, a faixa não passa de onde o espectro da força caiu 20 dB. Um fim de faixa digitado é mantido (só a ordem sobe), e quando a faixa é cortada com resposta
+            relevante acima, um aviso diz onde e por quê. A mesma faixa vale no diagrama, no ajuste e na exportação; um selo mostra a faixa e a ordem usadas. Desligue para usar
+            exatamente a faixa e a ordem escolhidas.
+            Com a resposta convertida em receptância, as primeiras linhas a partir de 0 Hz são ruído dividido por ω² e ficam fora da análise modal: as linhas com coerência
+            abaixo de 0,5, de 2 a 8. Se um pico das FRFs fica nessas linhas, um aviso diz a frequência e quanto maior deve ser o bloco.
           </P>
           <P>
             O polo sugerido de cada coluna é o do <strong>último trecho longo em que ela fica parada</strong> (de ordem a ordem, menos de 0,1 % em frequência e 10 % em amortecimento):
@@ -348,10 +359,11 @@ export default function SystemAnalysisDoc() {
           <P>
             Com os polos escolhidos, o PySQA ajusta os <strong>resíduos</strong> de cada modo por mínimos quadrados no domínio da frequência (LSFD), com dois termos residuais
             (massa e rigidez dos modos fora da faixa) <Cite ids={['peeters2004']} />. O ajuste é feito sobre a receptância, quando a grandeza da resposta é conhecida, com os mesmos pesos
-            por oitava e por coerência da sugestão; o erro de cada FRF também é ponderado. Com várias referências, dois polos praticamente no mesmo lugar (<strong>modos repetidos</strong>,
+            por oitava e por coerência da sugestão; o erro de cada FRF também é ponderado. Com várias referências, dois polos praticamente no mesmo lugar (a menos de 30 % da meia largura de banda, ζ·f<sub>n</sub>: <strong>modos repetidos</strong>,
             comuns em peças simétricas) são separados pelos seus vetores de participação, como no PolyMAX, e não por resíduos livres, que ali são mal condicionados; as formas saem
-            como uma base real do plano dos dois modos (qualquer combinação deles é igualmente válida). Dois polos escolhidos para o mesmo modo (a menos de uma banda de meia
-            potência, um deles explicando pouco) recebem um aviso para retirar um.
+            como uma base real do plano dos dois modos (qualquer combinação deles é igualmente válida). Modos próximos, mas não repetidos, têm resíduos livres, que separam as
+            suas formas. Dois polos escolhidos para o mesmo modo (a menos de uma banda de meia potência, com formas parecidas, MAC acima de 0,9, e um deles explicando pouco,
+            ou formas iguais, MAC acima de 0,95) recebem um aviso para retirar um.
             De cada resíduo saem a forma modal e o fator de participação de cada referência:
           </P>
           <Eq n={8} where={<>H<sub>pq</sub>(ω): FRF do ponto p com a referência q; ψ<sub>p</sub>: forma modal no ponto p; L<sub>q</sub>: participação da referência q; LR, UR: termos residuais; * : conjugado complexo.</>}>
@@ -382,7 +394,7 @@ export default function SystemAnalysisDoc() {
         <UL>
           <li><strong>FRF CSV:</strong> uma linha por frequência, com, para cada resposta, módulo (dB), fase (°), parte real, parte imaginária e coerência.</li>
           <li><strong>Modos (CSV)</strong> da vista Modal (MDOF): frequência, amortecimento, MPC e, para cada ponto, módulo e fase da forma modal.</li>
-          <li><strong>UFF</strong> da vista Modal (MDOF): arquivo universal com cada FRF da matriz (dataset 58) e as formas modais complexas dos modos escolhidos (dataset 55), para outros programas de análise modal. Pontos sem nó UFF (registros WAV e CSV) são numerados 1, 2, … na direção +Z; referências sem nó, 1001, 1002, …</li>
+          <li><strong>UFF</strong> da vista Modal (MDOF): arquivo universal com cada FRF da matriz (dataset 58, em texto) e as formas modais complexas dos modos escolhidos (dataset 55), para outros programas de análise modal. A exportação reaproveita o último ajuste. Pontos sem nó UFF (registros WAV e CSV) são numerados 1, 2, … na direção +Z; referências sem nó, 1001, 1002, …</li>
           <li><strong>Modos CSV:</strong> uma linha por modo: frequência, amortecimento (%) total, pela meia-potência e pelo ajuste, Q, largura de −3 dB, coerência no pico e nível.</li>
         </UL>
       </Section>

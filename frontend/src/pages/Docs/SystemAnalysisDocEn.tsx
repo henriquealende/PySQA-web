@@ -144,7 +144,7 @@ export default function SystemAnalysisDocEn() {
             <EstimatorsChart />
           </Figure>
           <Callout kind="tip">A good routine is to compute H1 and H2 and compare them. If they are nearly equal, the noise is small; if they differ a lot, be suspicious of the measurement.
-            As H2 = H1/γ², where the coherence is under 0.5 H2 stands more than 3 dB above H1: with H2, when this happens over more than 20 % of the range, PySQA warns and says where the coherence is good.</Callout>
+            As H2 = H1/γ², where the coherence is under 0.5 H2 stands more than 3 dB above H1: with H2, when this happens over more than 20 % of the range, PySQA warns and says where the coherence is good. With H1 a low coherence is flagged too: with noise on the force H1 reads low at the peaks; with noise on the response it is right on average, but scattered.</Callout>
         </Section>
 
         <Section id="e-coerencia" title="Coherence: the confidence meter" level={3}>
@@ -224,7 +224,7 @@ export default function SystemAnalysisDocEn() {
           <UL>
             <li><strong>Peak prominence (default 6 dB):</strong> how much the peak must stand out from the surrounding valley. Raise it to ignore noise; lower it to see weak modes. A peak that is probably not a mode turns grey, with “?” for its number and the reason on hover: damping at the bound of the fit (the peak has no resonance shape), coherence under 0.5, or a level more than 40 dB under the strongest peak; a fit error above 20 % is named beside one of these reasons. It stays in the table and the CSV (column <em>Doubt</em>): check it before using it.</li>
             <li><strong>Min. spacing:</strong> minimum distance between two peaks (default: three FFT lines). Peaks are sought in the sum of the FRFs and also in each FRF near a peak of the sum: two close modes that the sum merges into one peak show up apart.</li>
-            <li>At most 12 modes, the most prominent ones. The frequency of each peak is refined by parabolic interpolation between the neighboring lines. Two peaks the fit takes to the same pole (within half a half-power band) are one mode: the stronger stays, and when the other peak stood far away, the notice says there is a close mode peak picking does not separate.</li>
+            <li>At most 12 modes, the most prominent ones; with the hammer, peaks above where the force fell 20 dB come last and are marked doubtful. The frequency of each peak is refined by parabolic interpolation between the neighboring lines. Two peaks the fit takes to the same pole (within half a half-power band) are one mode: the stronger stays, and when the other peak stood far away, the notice says there is a close mode peak picking does not separate.</li>
           </UL>
           <Figure n={6} title="Mode indicator of the simulated system, with the three detected modes." source="PySQA (own calculation).">
             <ModesFoundChart />
@@ -296,7 +296,8 @@ export default function SystemAnalysisDocEn() {
             and build the same matrix with nothing to mark. With one fixed response and the hammer moved around (<em>roving hammer</em>, one response × N hit points), PySQA uses
             reciprocity (H<sub>pq</sub> = H<sub>qp</sub>): the hit points become the points of the mode shape and the fixed response the one reference, without the limit of 8 references.
             A roving hammer recorded as time records (one file per point, each with its force and the fixed accelerometer) works the same way: mark the force of every file, and
-            each response is computed with the force of its own file. A force paired with responses of another file holds only if the files were recorded together, and PySQA says so.
+            each response is computed with the force of its own file. With several fixed accelerometers (the same channels in every file, impact averaging) every
+            file becomes a point of the shape and every accelerometer a reference: a matrix of N points × M references, fitted as a multi-reference test. A force paired with responses of another file holds only if the files were recorded together, and PySQA says so.
             UFF values are brought to SI (g → m/s², mm → m, lbf → N; the notice says what was converted), and an FRF whose quantity (dataset 58: displacement,
             velocity or acceleration) is not the chosen <K>Response type</K> is converted to it, with a notice.
           </P>
@@ -314,17 +315,22 @@ export default function SystemAnalysisDocEn() {
             A physical mode comes back at the same place at every order and forms a column in the diagram; poles that move from one order to the next are numerical (noise, leakage).
             Each pole gets a symbol from the previous order: <strong>○ new</strong>; <strong>△ stable frequency</strong> (changes less than 1 %); <strong>□ stable frequency and damping</strong> (less than 5 %);
             <strong> ◇ stable frequency and shape</strong> (MAC of the participation vector above 0.98); <strong>+ stable</strong> (all three). With a single reference, stable frequency and
-            damping already count as stable. The light curve behind is the sum of the FRFs.
+            damping already count as stable. The light curve behind is the sum of the FRFs; with several references it is the <strong>CMIF</strong> (the singular values of the FRF
+            matrix at each line, the largest one solid), and the legend button switches between the two. Two modes at one frequency make one peak in the sum but a peak in two
+            curves of the CMIF: when a singular value below the first makes a clear peak (12 dB of prominence, within 25 dB of the first there) where the suggestion has fewer
+            poles, a notice gives the frequency.
           </P>
           <P>
             PySQA suggests one pole per column: the column is followed from order to order (frequency, damping and, with several references, the participation vector) and must be
             stable in at least 4 orders and in a good share of the orders above where it began. Each candidate is then fitted together with the ones already accepted: it joins only if
             its term explains 20 % to 150 % of the FRFs near its frequency (a pole that explains little is computational; one that goes far past the FRF cancels against a neighbour)
-            and is not a second pole inside the half-power band of a mode already accepted. This fit weights the lines so that every octave counts the same and lines of low coherence
+            and is not a second pole inside the half-power band of a mode already accepted (with a like participation and shape, MAC over 0.9, or the same shape,
+            MAC over 0.95: with one reference only the shape tells two close modes apart, and both columns of two modes 0.5 % apart join). This fit weights the lines so that every octave counts the same and lines of low coherence
             count little (in a wide band the high modes do not vanish behind the low ones). A pole that explains under 20 % still joins, marked <strong>weak</strong>, when it is stable in
             8 orders or more and explains nearly all the other modes leave around it: a weak mode beside a strong one, with a reliable frequency and shape and a less precise damping.
             When a clear peak of the sum of the FRFs has no suggested pole (most often: the order is low and the poles still move), the notice names the peaks and says what to do:
-            raise <K>Max. order</K> or narrow the range. The table shows this <K>Contrib.</K> and, on hovering the order, in how many orders the pole was stable.
+            raise <K>Max. order</K> or narrow the range; when the peak takes only one or two lines the cause is the resolution and the notice asks for a longer block.
+            The <strong>coarse resolution</strong> notice says how many times longer the block should be. The table shows this <K>Contrib.</K> and, on hovering the order, in how many orders the pole was stable.
             Click a pole to choose or remove it; clicking another pole of the same mode (within 0.1 % in frequency) replaces the choice, and <K>Shift</K> + click adds the pole as
             one more mode, for two very close modes.
             Limit the <K>Frequency range</K> to the region of the modes: below and above it the model spends orders on what does not matter.
@@ -333,7 +339,12 @@ export default function SystemAnalysisDocEn() {
             With <K>Auto band and order</K> (on by default), PySQA does this itself. The peaks of the indicator (the sum of the FRFs as mobility, weighted by the coherence: 6 dB of
             prominence within 40 dB of the highest, or 10 dB at any level where the coherence is above 0.5) say where the modes are. The range ends 2 times above the last peak
             when it went beyond 2.5 times (1.5 times when the FRF has more lines than the diagram uses), and the order goes up, if needed, to 4 per mode and reference + 8 + 12 per
-            decade spanned, up to 80. The same range holds for the diagram, the fit and the export; a badge shows the range and order used. Turn it off to use exactly the range and order chosen.
+            decade spanned, up to 80. Heavily damped modes hardly make a peak: a rise of 1 dB where the coherence is above 0.8 also counts as a peak for the end of the range. With
+            the hammer, the range stops where the force spectrum fell 20 dB. A typed end of the range is kept (only the order goes up), and when the range is cut with relevant
+            response above, a notice says where and why. The same range holds for the diagram, the fit and the export; a badge shows the range and order used. Turn it off to use
+            exactly the range and order chosen.
+            With the response turned into receptance, the first lines from 0 Hz are noise divided by ω² and are left out of the modal analysis: the lines with coherence under
+            0.5, from 2 to 8. If a peak of the FRFs lies in those lines, a notice gives its frequency and how much longer the block should be.
           </P>
           <P>
             The suggested pole of each column is the one of <strong>the last long stretch where it stands still</strong> (from order to order, under 0.1 % in frequency and 10 % in
@@ -348,9 +359,10 @@ export default function SystemAnalysisDocEn() {
             With the chosen poles, PySQA fits the <strong>residues</strong> of each mode by least squares in the frequency domain (LSFD), with two residual terms
             (mass and stiffness of the modes outside the band) <Cite ids={['peeters2004']} />. The fit runs on the receptance when the response quantity is known, with the same
             per-octave and coherence weights as the suggestion; the error of each FRF is weighted too. With several references, two poles at practically the same place
-            (<strong>repeated modes</strong>, common in symmetric parts) are told apart by their participation vectors, the PolyMAX way, not by free residues, which are ill-conditioned
-            there; their shapes come out as a real basis of the plane of the two modes (any combination of them is equally valid). Two poles chosen for one mode (less than a
-            half-power band apart, one of them explaining little) get a notice to remove one.
+            (within 30 % of the half bandwidth, ζ·f<sub>n</sub>: <strong>repeated modes</strong>, common in symmetric parts) are told apart by their participation vectors, the PolyMAX way, not by free residues, which are ill-conditioned
+            there; their shapes come out as a real basis of the plane of the two modes (any combination of them is equally valid). Close but not repeated modes have free residues,
+            which keep their shapes apart. Two poles chosen for one mode (less than a half-power band apart, with like shapes, MAC over 0.9, and one of them explaining little,
+            or the same shape, MAC over 0.95) get a notice to remove one.
             Each residue gives the mode shape and the participation factor of each reference:
           </P>
           <Eq n={8} where={<>H<sub>pq</sub>(ω): FRF of point p with reference q; ψ<sub>p</sub>: mode shape at point p; L<sub>q</sub>: participation of reference q; LR, UR: residual terms; * : complex conjugate.</>}>
@@ -381,7 +393,7 @@ export default function SystemAnalysisDocEn() {
         <UL>
           <li><strong>FRF CSV:</strong> one row per frequency, with, for each response, magnitude (dB), phase (°), real part, imaginary part and coherence.</li>
           <li><strong>Modes (CSV)</strong> of the Modal (MDOF) view: frequency, damping, MPC and, for each point, magnitude and phase of the mode shape.</li>
-          <li><strong>UFF</strong> of the Modal (MDOF) view: universal file with every FRF of the matrix (dataset 58) and the complex mode shapes of the chosen modes (dataset 55), for other modal analysis programs. Points without a UFF node (WAV and CSV records) are numbered 1, 2, … in +Z; references without one, 1001, 1002, …</li>
+          <li><strong>UFF</strong> of the Modal (MDOF) view: universal file with every FRF of the matrix (dataset 58, as text) and the complex mode shapes of the chosen modes (dataset 55), for other modal analysis programs. Points without a UFF node (WAV and CSV records) are numbered 1, 2, … in +Z; references without one, 1001, 1002, … The export reuses the last fit.</li>
           <li><strong>Modes CSV:</strong> one row per mode: frequency, damping (%) total, from the half-power and from the fit, Q, −3 dB bandwidth, coherence at the peak and level.</li>
         </UL>
       </Section>
