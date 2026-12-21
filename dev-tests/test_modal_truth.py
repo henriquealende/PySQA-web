@@ -62,6 +62,15 @@ def chain(masses, springs, extra_c=None, alpha=0.0, beta=0.0, ground=None):
     return M, C, K
 
 
+def twin_chain(eps, alpha=3.0, beta=2e-5):
+    """Two copies of the 3-mass chain, the second eps stiffer: each mode comes twice, eps/2 apart (repeated modes)."""
+    M1, _, K1 = chain((1.2, 0.9, 0.6), (4.0e5, 2.5e5, 1.5e5))
+    Z = np.zeros((3, 3))
+    M = np.block([[M1, Z], [Z, M1]])
+    K = np.block([[K1, Z], [Z, K1 * (1 + eps)]])
+    return M, alpha * M + beta * K, K
+
+
 def truth(M, C, K):
     """Natural frequencies (Hz), damping ratios and complex shapes (columns, largest component 1) from the state-space poles."""
     n = len(M)
@@ -197,10 +206,17 @@ CASES = [
      "req": {"averaging": "welch", "nperseg": 4096, "modes": {"prominence_db": 2.0, "max_modes": 12}}, "tol_f": 0.01, "tol_z": 0.30,
      "tol_f_md": 0.005, "tol_z_md": 0.20, "mac": 0.98},
 ]
+CASES.append(
+    # #236: three pairs of modes 0.2 % apart, two shakers (one on each copy): the references tell each pair apart
+    {"name": "repeated_modes_2refs", "sys": twin_chain(0.004), "rec": lambda s: shaker(*s, 240, 13, inputs=(2, 5)), "inputs": 2,
+     "req": {"averaging": "welch", "nperseg": 16384, "fmin": 10.0}, "tol_f_md": 0.003, "tol_z_md": 0.15, "mac": 0.98, "sdof": False})
 # Faults of the test itself: the analysis must say so (a warning naming it)
 FAULTS = [
     {"name": "hammer_double_hit", "sys": chain(**S3, alpha=2.0, beta=1.5e-5), "rec": lambda s: hammer(*s, 5, 5.0, 11, double=(2, 0.012)),
      "req": {"averaging": "impact", "nperseg": 4096}, "words": ("dupl", "double", "rebote", "bounce")},
+    # #240: hits every 0.8 s with a 1 s block: the next hit falls inside each block
+    {"name": "hits_inside_block", "sys": chain(**S3, alpha=2.0, beta=1.5e-5), "rec": lambda s: hammer(*s, 8, 0.8, 14),
+     "req": {"averaging": "impact", "nperseg": 1024}, "words": ("outro impacto", "another impact")},
     {"name": "overloaded_accelerometer", "sys": chain(**S3, alpha=6.0, beta=4e-5), "rec": lambda s: shaker(*s, 60, 12, clip_ch=2, clip_at=0.5),
      "req": {"averaging": "welch", "nperseg": 4096}, "words": ("satur", "clip", "sobrecarga", "overload")},
 ]
@@ -281,9 +297,22 @@ for case in CASES:
         if m is None:
             TALLY["modes missed"] += 1
             check(f"{name}: MDOF suggests the mode at {fnb[k]:.2f} Hz", False, [round(x["fn_hz"], 2) for x in sug])
-    spurious = [s for s in sug if all(abs(s["fn_hz"] / f0 - 1) > 0.03 for f0 in fn)]
-    TALLY["noise peaks shown as modes"] += len(spurious)
-    check(f"{name}: MDOF suggests no pole that is not a mode", not spurious, [round(s["fn_hz"], 2) for s in spurious])
+    # a suggestion that is not the best match of a mode is extra: a noise pole, or a second pole beside a mode (#238)
+    best = {id(m) for m in hits if m is not None}
+    spurious = [s for s in sug if id(s) not in best]
+    coarse40 = "resol" in " ".join(st.get("warnings", [])).lower()      # the resolution warning says a mode may show as two poles
+    TALLY["flagged" if coarse40 else "noise peaks shown as modes"] += len(spurious)
+    check(f"{name}: MDOF suggests no pole that is not a mode (or warns about the resolution)", not spurious or coarse40,
+          [round(s["fn_hz"], 2) for s in spurious])
+    # the highest order the page offers (#238: 14 noise poles were suggested at order 80)
+    r80 = client.post(f"/api/frf/{SESS}/modal", json={**b, "modal": {"max_order": 80}})
+    if r80.status_code == 200:
+        s80 = r80.json()
+        h80 = match(fnb, s80["suggested"])
+        extra = [s for s in s80["suggested"] if id(s) not in {id(m) for m in h80 if m is not None}]
+        coarse = "resol" in " ".join(s80.get("warnings", [])).lower()
+        check(f"{name}: at order 80 every mode is suggested once and nothing else", all(h80) and (not extra or coarse),
+              ([round(s["fn_hz"], 2) for s in extra], [m is not None for m in h80]))
     poles = [m for m in hits if m is not None]
     if not poles:
         continue
@@ -300,7 +329,7 @@ for case in CASES:
         fm = min(fit["modes"], key=lambda x: abs(x["fn_hz"] - m["fn_hz"]))
         ef, ez = abs(fm["fn_hz"] / fnb[k] - 1), abs(fm["zeta"] / ztb[k] - 1)
         right = ef < case["tol_f_md"] and ez < case["tol_z_md"]
-        flagged = bool(fit.get("warnings"))
+        flagged = bool(fm.get("warnings"))                      # this mode's own warning (#237), not any warning of the fit
         TALLY["modes right" if right else "flagged" if flagged else "wrong and not flagged"] += 1
         check(f"{name}: MDOF {fnb[k]:.2f} Hz: frequency {ef * 100:.3f} %, damping {ez * 100:.1f} % (or a warning)", right or flagged,
               f"fn {fm['fn_hz']:.4f} zeta {fm['zeta']:.5f} vs {ztb[k]:.5f}")
@@ -328,6 +357,102 @@ for case in FAULTS:
     text = " ".join(r.json().get("warnings", []) + [w for m in r.json().get("modes", []) for w in m.get("warnings", [])]).lower() \
         if r.status_code == 200 else r.text.lower()
     check(f"{name}: the analysis says the test is faulty", any(w in text for w in case["words"]), text[:300])
+
+
+# ── FRFs read from a UFF file written by other software (#239, #241)
+def write_uff(f, sets):
+    """UFF 58 type 4 FRFs: sets = (response node, reference node, H, unit label, ordinate data type)."""
+    import pyuff
+    fd, path = tempfile.mkstemp(suffix=".uff")
+    os.close(fd)
+    os.remove(path)
+    pyuff.UFF(path).write_sets([pyuff.prepare_58(
+        binary=0, func_type=4, rsp_node=rn, rsp_dir=3, ref_node=cn, ref_dir=3, data=np.asarray(H, complex), x=f,
+        id1=f"pt{rn} / ref{cn}", ord_data_type=5, abscissa_spacing=1, abscissa_min=float(f[0]), abscissa_inc=float(f[1] - f[0]),
+        ordinate_axis_units_lab=unit, abscissa_axis_units_lab="Hz", abscissa_spec_data_type=18, ordinate_spec_data_type=qt,
+        orddenom_spec_data_type=13, orddenom_axis_units_lab="N") for rn, cn, H, unit, qt in sets], mode="add")
+    data = open(path, "rb").read()
+    os.remove(path)
+    return data
+
+
+def load_uff(name, data):
+    r = client.post(f"/api/frf/{SESS}/load", files={"files": (name + ".uff", data, "application/octet-stream")}, data={"file_ids": name})
+    assert r.status_code == 200, r.text[:300]
+    return [c["id"] for c in r.json()["channels"]], r.json()
+
+
+def uff_body(ids, fmax, resp="acceleration"):
+    return {"excitation": None, "excitations": [], "responses": ids, "estimator": "H1", "averaging": "welch", "nperseg": 4096,
+            "response_type": resp, "show_as": resp, "fmin": 2.0, "fmax": fmax}
+
+
+NR = 10
+M, C, K = chain([1.0] * NR, [2.0e5] * NR, alpha=3.0, beta=2e-5)
+fn, zt, V = truth(M, C, K)
+fu = np.arange(0.25, 200.0, 0.125)
+tip = NR - 1
+A = np.array([accelerance(M, C, K, fu, j)[tip] for j in range(NR)])     # fixed accelerometer at the tip, hammer at every mass
+rng = np.random.default_rng(15)
+A = A * (1 + 0.005 * (rng.standard_normal(A.shape) + 1j * rng.standard_normal(A.shape)))
+fmax_u = 160.0
+band = [k for k in range(NR) if 2.0 < fn[k] < fmax_u]
+print(f"-- roving_hammer_uff: {NR} hit points, modes " + ", ".join(f"{fn[k]:.2f}" for k in band))
+# accelerance in g/N, as some software writes it (#241)
+ids, js = load_uff("roving", write_uff(fu, [(tip + 1, j + 1, A[j] / 9.80665, "g", 12) for j in range(NR)]))
+check("roving_hammer_uff: the UFF in g is read in SI (m/s²) with a note", all(c["unit"].startswith("m/s²") for c in js["channels"])
+      and any("SI" in str(e) for e in js.get("errors", [])), ([c["unit"] for c in js["channels"]], js.get("errors")))
+b = uff_body(ids, fmax_u)
+r = client.post(f"/api/frf/{SESS}/modal", json={**b, "modal": {"max_order": 40}})
+check("roving_hammer_uff: 1 response x 10 hit points is accepted (reciprocity, #239)", r.status_code == 200, r.text[:200])
+if r.status_code == 200:
+    st = r.json()
+    check("roving_hammer_uff: the hit points become the shape's points (10 x 1)", (st["n_outputs"], st["n_inputs"]) == (NR, 1),
+          (st["n_outputs"], st["n_inputs"]))
+    check("roving_hammer_uff: the analysis says it used reciprocity", any("recipro" in w.lower() for w in st.get("warnings", [])),
+          st.get("warnings"))
+    hits = match(fn[band], st["suggested"])
+    check("roving_hammer_uff: every mode in the band is suggested", all(hits), [round(s["fn_hz"], 2) for s in st["suggested"]])
+    poles = [{"lambda_re": m["lambda_re"], "lambda_im": m["lambda_im"]} for m in hits if m is not None]
+    rf = client.post(f"/api/frf/{SESS}/modal/fit", json={**b, "modal": {"max_order": 40, "poles": poles}})
+    check("roving_hammer_uff: modal fit runs", rf.status_code == 200, rf.text[:200])
+    if rf.status_code == 200:
+        for k, fm in zip(band, sorted(rf.json()["modes"], key=lambda m: m["fn_hz"])):
+            psi = np.array(fm["shape_re"]) + 1j * np.array(fm["shape_im"])
+            check(f"roving_hammer_uff: shape of {fn[k]:.2f} Hz has {NR} points, MAC with the exact shape > 0.98",
+                  len(psi) == NR and mac(psi, V[:, k]) > 0.98, (len(psi), round(mac(psi, V[:, k]), 4) if len(psi) == NR else None))
+    ru = client.post(f"/api/frf/{SESS}/export/uff", json={**b, "modal": {"max_order": 40, "poles": poles}})
+    check("roving_hammer_uff: UFF export runs", ru.status_code == 200, ru.text[:200])
+    if ru.status_code == 200:
+        import pyuff
+        fd, path = tempfile.mkstemp(suffix=".uff")
+        os.write(fd, ru.content)
+        os.close(fd)
+        back = pyuff.UFF(path).read_sets()
+        os.remove(path)
+        t58 = [s for s in back if s["type"] == 58]
+        t55 = [s for s in back if s["type"] == 55]
+        check("roving_hammer_uff: dataset 55 has the 10 hit points", bool(t55) and len(t55[0]["node_nums"]) == NR,
+              [len(s["node_nums"]) for s in t55])
+        # the exported accelerance is in m/s²/N: the g/N values x 9.80665 (#241: it carried the g numbers under an SI label)
+        s0 = next(s for s in t58 if int(s["rsp_node"]) == 1)
+        i = int(np.argmin(abs(np.asarray(s0["x"]) - fn[band[0]])))
+        ratio = abs(s0["data"][i]) / abs(A[0][np.argmin(abs(fu - s0["x"][i]))] / 9.80665)
+        check("roving_hammer_uff: exported values are m/s²/N (g/N x 9.80665)", abs(ratio / 9.80665 - 1) < 0.01, ratio)
+# a mobility UFF (ordinate type 11) read with the page's default response type, acceleration (#241)
+Vm = A[[tip]] / (1j * 2 * np.pi * fu)
+ids_m, _ = load_uff("mobility", write_uff(fu, [(tip + 1, tip + 1, Vm[0], "m/s", 11)]))
+ids_a, _ = load_uff("accel", write_uff(fu, [(tip + 1, tip + 1, A[tip], "m/s2", 12)]))
+ra = client.post(f"/api/frf/{SESS}/compute", json=uff_body(ids_a, fmax_u))
+rm = client.post(f"/api/frf/{SESS}/compute", json=uff_body(ids_m, fmax_u))
+if ra.status_code == 200 and rm.status_code == 200:
+    da, dm = np.array(ra.json()["responses"][0]["mag_db"]), np.array(rm.json()["responses"][0]["mag_db"])
+    check("mobility_uff: a mobility file is converted to accelerance (same curve within 0.1 dB)",
+          float(np.nanmax(abs(da - dm)[5:])) < 0.1, float(np.nanmax(abs(da - dm)[5:])))
+    check("mobility_uff: and the analysis says so", any("mobili" in w.lower() for w in rm.json().get("warnings", [])),
+          rm.json().get("warnings"))
+else:
+    check("mobility_uff: compute runs", False, (ra.text[:200], rm.text[:200]))
 
 print("TALLY", TALLY)
 check("no mode wrong without a warning, no noise peak shown as a mode",

@@ -28,19 +28,21 @@ export function byCode(orders: ModalOrder[]): Record<StabCode, ModalPole[]> {
   return out
 }
 
-/** Relative frequency distance under which a clicked pole counts as one already chosen (the same mode). */
-export const SAME_MODE = 0.005
+/** A clicked pole counts as the same mode as a chosen one within this relative frequency distance and SAME_ZETA in damping.
+ *  It was 0.5 % in frequency alone, which made two modes 0.2 % apart impossible to choose together (#236): the same mode at
+ *  another order moves by hundredths of a per cent. */
+export const SAME_MODE = 0.001
+export const SAME_ZETA = 0.25
 
-/** A click on a pole: removes the chosen pole of the same mode, or adds the clicked one (kept sorted by frequency). */
-export function togglePole(picked: ModalPole[], pole: ModalPole, tol = SAME_MODE): ModalPole[] {
-  const k = picked.findIndex((q) => Math.abs(q.fn_hz / pole.fn_hz - 1) < tol)
-  if (k >= 0) {
-    // the same pole clicked again: remove it; another pole of the same mode (other order): take it instead
-    const same = Math.abs(picked[k].lambda_re - pole.lambda_re) < 1e-9 && Math.abs(picked[k].lambda_im - pole.lambda_im) < 1e-9
-    const rest = picked.filter((_, i) => i !== k)
-    return same ? rest : [...rest, pole].sort((a, b) => a.fn_hz - b.fn_hz)
-  }
-  return [...picked, pole].sort((a, b) => a.fn_hz - b.fn_hz)
+/** A click on a pole: the same pole again removes it; a pole of a chosen mode at another order takes its place; any other
+ *  pole is added (kept sorted by frequency). `add` (Shift + click) always adds, for modes closer than SAME_MODE. */
+export function togglePole(picked: ModalPole[], pole: ModalPole, tol = SAME_MODE, add = false): ModalPole[] {
+  const exact = picked.findIndex((q) => Math.abs(q.lambda_re - pole.lambda_re) < 1e-9 && Math.abs(q.lambda_im - pole.lambda_im) < 1e-9)
+  if (exact >= 0) return picked.filter((_, i) => i !== exact)
+  const k = add ? -1 : picked.findIndex((q) => Math.abs(q.fn_hz / pole.fn_hz - 1) < tol
+    && Math.abs(q.zeta - pole.zeta) / Math.max(q.zeta, pole.zeta, 1e-12) < SAME_ZETA)
+  const rest = k >= 0 ? picked.filter((_, i) => i !== k) : picked
+  return [...rest, pole].sort((a, b) => a.fn_hz - b.fn_hz)
 }
 
 /** MAC value -> label colour: diagonal and values near 1 dark text on bright cells. */

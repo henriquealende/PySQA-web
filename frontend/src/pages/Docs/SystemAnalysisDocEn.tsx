@@ -171,7 +171,8 @@ export default function SystemAnalysisDocEn() {
           as in the impact mobility standard <Cite ids={['iso76265', 'ewins2000']} />.
         </P>
         <UL>
-          <li><strong>Trigger level (default 20% of the peak):</strong> a hit is the first instant at which the force reaches this fraction of its maximum value. Hits less than one block apart (double hits) are ignored.</li>
+          <li><strong>Trigger level (default 20% of the peak):</strong> a hit is the first instant at which the force reaches this fraction of its maximum value. Faulty hits are left out of the average, and the notice counts them: a <em>double hit</em> (the hammer bounced: a second pulse, above 10 % of the hit, within 50 ms) and a <em>block holding another impact</em> (the next hit falls inside the block: space the hits further apart or use a shorter block). If every hit is faulty, the average uses them all and the notice says the damping is not valid.</li>
+          <li><strong>Clipping:</strong> a channel that sits at its maximum value for 5 samples or more looks clipped (overload), and PySQA warns: the FRFs of that channel are not valid. Lower the gain or the hit.</li>
           <li><strong>Pre-trigger (default 5% of the block):</strong> the part of the block that comes before the hit, so the start of the signal is not cut off and the rest level (which is subtracted) can be estimated.</li>
           <li><strong>Force window (default 8 ms):</strong> the force is set to zero after this time, which removes the hammer's background noise after the hit.</li>
           <li><strong>Exponential window (default 1%):</strong> an exponential window on the response that makes it reach this percentage at the end of the block, so that it ends at zero and is not truncated.</li>
@@ -288,7 +289,10 @@ export default function SystemAnalysisDocEn() {
             The coherence shown becomes the <strong>multiple coherence</strong> of each response (the share of the response explained by all forces together).
             When the forces resemble each other, G<sub>xx</sub> is ill-conditioned and PySQA warns: use independent signals in each shaker.
             With several inputs the estimator is always H1, and impact averaging does not apply. UFF files with measured FRFs carry the point and reference of each curve
-            and build the same matrix with nothing to mark.
+            and build the same matrix with nothing to mark. With one fixed response and the hammer moved around (<em>roving hammer</em>, one response × N hit points), PySQA uses
+            reciprocity (H<sub>pq</sub> = H<sub>qp</sub>): the hit points become the points of the mode shape and the fixed response the one reference, without the limit of 8 references.
+            UFF values are brought to SI (g → m/s², mm → m, lbf → N; the notice says what was converted), and an FRF whose quantity (dataset 58: displacement,
+            velocity or acceleration) is not the chosen <K>Response type</K> is converted to it, with a notice.
           </P>
         </Section>
         <Section id="mdof-estabilizacao" title="Stabilization diagram" level={3}>
@@ -307,7 +311,12 @@ export default function SystemAnalysisDocEn() {
             damping already count as stable. The light curve behind is the sum of the FRFs.
           </P>
           <P>
-            PySQA suggests one pole per column that stays stable over several orders in a row. Click a pole to choose or remove it; clicking another pole of the same mode replaces the choice.
+            PySQA suggests one pole per column: the column is followed from order to order (frequency, damping and, with several references, the participation vector) and must be
+            stable in at least 4 orders and in a good share of the orders above where it began. Each candidate is then fitted together with the ones already accepted: it joins only if
+            its term explains 20 % to 150 % of the FRFs near its frequency (a pole that explains little is computational; one that goes far past the FRF cancels against a neighbour)
+            and is not a second pole inside the half-power band of a mode already accepted. The table shows this <K>Contrib.</K> and, on hovering the order, in how many orders the pole was stable.
+            Click a pole to choose or remove it; clicking another pole of the same mode (within 0.1 % in frequency) replaces the choice, and <K>Shift</K> + click adds the pole as
+            one more mode, for two very close modes.
             Limit the <K>Frequency range</K> to the region of the modes: below and above it the model spends orders on what does not matter.
           </P>
         </Section>
@@ -353,6 +362,7 @@ export default function SystemAnalysisDocEn() {
           <li><strong>Clean hits.</strong> Avoid double hits; check the force window. A hard hit excites more high frequencies, a soft one fewer.</li>
           <li><strong>Sensors.</strong> PySQA does not apply the sensors' sensitivity: use signals already in engineering units (N, m/s²) or remember that the FRF is in the units of the file.</li>
           <li><strong>Close modes.</strong> If two peaks merge, the half-power method fails; trust the fit, increase the resolution or use the Modal (MDOF) view, preferably with two references.</li>
+          <li><strong>Resolution and damping.</strong> A mode's half-power band is 2·ζ·f<sub>n</sub> wide. With fewer than 4 spectral lines in it (2 with the exponential window of an impact test), leakage widens the peak and the damping comes out high whatever the method; PySQA warns on the mode and gives the Δf and block needed. A neighbouring mode overlapping the peak is also flagged in peak picking: use the Modal (MDOF) view.</li>
           <li><strong>MDOF analysis.</strong> Up to 64 responses, 8 references and order 80; above 4,000 spectral lines the diagram uses evenly spaced lines (the shape fit uses all of them).</li>
           <li><strong>Server limits.</strong> The server stores a limited number of records per session and reports if they do not fit.</li>
         </UL>

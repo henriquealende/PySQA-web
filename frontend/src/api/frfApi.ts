@@ -123,7 +123,11 @@ export async function computeFrf(
 // ── MDOF modal analysis (#50) ──────────────────────────────────────────────────
 
 /** A pole of the stabilization diagram: lambda = lambda_re + j lambda_im (rad/s), fn and zeta from it. */
-export interface ModalPole { fn_hz: number; zeta: number; lambda_re: number; lambda_im: number; order?: number }
+export interface ModalPole {
+  fn_hz: number; zeta: number; lambda_re: number; lambda_im: number; order?: number
+  /** Suggested poles only (#238): orders where the pole was stable, orders where it was seen, share of the FRFs it explains */
+  orders_stable?: number; orders_seen?: number; contribution?: number
+}
 
 export interface ModalOrder { order: number; fn_hz: number[]; zeta: number[]; lambda_re: number[]; lambda_im: number[]; code: string[] }
 
@@ -146,6 +150,9 @@ export interface ModalMode {
   fn_hz: number; zeta: number; lambda_re: number; lambda_im: number; mpc: number
   shape_mag: number[]; shape_phase_deg: number[]; shape_re: number[]; shape_im: number[]
   participation: [number, number][]
+  /** Share of the FRFs this mode's term explains around its frequency (1 = all), and its own warnings (#237, #238) */
+  contribution?: number
+  warnings?: string[]
 }
 
 export interface ModalFit {
