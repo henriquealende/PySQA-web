@@ -220,7 +220,10 @@ export default function ModalPanel({ xLog, settingsKey, ready }: { xLog: boolean
                       </td>
                       <td className="px-2 py-1 tabular-nums text-teal font-semibold">{((m?.zeta ?? p.zeta) * 100).toFixed(2)}</td>
                       <td className={clsx('px-2 py-1 tabular-nums', m && m.mpc < 0.7 && 'text-amber')}>{m ? m.mpc.toFixed(3) : '—'}</td>
-                      <td className={clsx('px-2 py-1 tabular-nums', share != null && share < 0.5 && 'text-amber')}>{share != null ? `${Math.round(share * 100)} %` : '—'}</td>
+                      <td className={clsx('px-2 py-1 tabular-nums', share != null && share < 0.5 && !p.weak && 'text-amber')}>
+                        {share != null ? `${Math.round(share * 100)} %` : '—'}
+                        {p.weak && <span className="ml-1 text-muted" title={t('md.weakTitle')} data-testid="md-weak">{t('md.weak')}</span>}
+                      </td>
                       <td className="px-2 py-1 tabular-nums text-muted" title={why}>{p.order ?? '—'}{p.orders_stable != null ? ` (${p.orders_stable})` : ''}</td>
                       <td className="px-2 py-1 text-right">
                         <button onClick={() => pickPole(p)} className="text-muted hover:text-red-400" title={t('md.remove', { i: i + 1 })} aria-label={t('md.remove', { i: i + 1 })}><X size={12} /></button>

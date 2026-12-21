@@ -174,7 +174,8 @@ export default function SystemAnalysisDocEn() {
           <li><strong>Trigger level (default 20% of the peak):</strong> a hit is the first instant at which the force reaches this fraction of its maximum value. Faulty hits are left out of the average, and the notice counts them: a <em>double hit</em> (the hammer bounced: a second pulse, above 10 % of the hit, within 50 ms) and a <em>block holding another impact</em> (the next hit falls inside the block: space the hits further apart or use a shorter block). If every hit is faulty, the average uses them all and the notice says the damping is not valid.</li>
           <li><strong>Clipping:</strong> a channel that sits at its maximum value for 5 samples or more looks clipped (overload), and PySQA warns: the FRFs of that channel are not valid. Lower the gain or the hit.</li>
           <li><strong>Pre-trigger (default 5% of the block):</strong> the part of the block that comes before the hit, so the start of the signal is not cut off and the rest level (which is subtracted) can be estimated.</li>
-          <li><strong>Force window (default 8 ms):</strong> the force is set to zero after this time, which removes the hammer's background noise after the hit.</li>
+          <li><strong>Force window (default 8 ms):</strong> the force is set to zero after this time, which removes the hammer's background noise after the hit. A soft tip gives a longer pulse:
+            when the pulse (until it falls under 5 % of its peak) runs past the end of the window, the force is cut and the FRFs come out wrong, and PySQA warns with the window that fits.</li>
           <li><strong>Exponential window (default 1%):</strong> an exponential window on the response that makes it reach this percentage at the end of the block, so that it ends at zero and is not truncated.</li>
         </UL>
         <Figure n={4} title="The two windows of the impact test. Change the force window and the end of the exponential and see the damping it adds."
@@ -291,6 +292,8 @@ export default function SystemAnalysisDocEn() {
             With several inputs the estimator is always H1, and impact averaging does not apply. UFF files with measured FRFs carry the point and reference of each curve
             and build the same matrix with nothing to mark. With one fixed response and the hammer moved around (<em>roving hammer</em>, one response × N hit points), PySQA uses
             reciprocity (H<sub>pq</sub> = H<sub>qp</sub>): the hit points become the points of the mode shape and the fixed response the one reference, without the limit of 8 references.
+            A roving hammer recorded as time records (one file per point, each with its force and the fixed accelerometer) works the same way: mark the force of every file, and
+            each response is computed with the force of its own file. A force paired with responses of another file holds only if the files were recorded together, and PySQA says so.
             UFF values are brought to SI (g → m/s², mm → m, lbf → N; the notice says what was converted), and an FRF whose quantity (dataset 58: displacement,
             velocity or acceleration) is not the chosen <K>Response type</K> is converted to it, with a notice.
           </P>
@@ -314,7 +317,11 @@ export default function SystemAnalysisDocEn() {
             PySQA suggests one pole per column: the column is followed from order to order (frequency, damping and, with several references, the participation vector) and must be
             stable in at least 4 orders and in a good share of the orders above where it began. Each candidate is then fitted together with the ones already accepted: it joins only if
             its term explains 20 % to 150 % of the FRFs near its frequency (a pole that explains little is computational; one that goes far past the FRF cancels against a neighbour)
-            and is not a second pole inside the half-power band of a mode already accepted. The table shows this <K>Contrib.</K> and, on hovering the order, in how many orders the pole was stable.
+            and is not a second pole inside the half-power band of a mode already accepted. This fit weights the lines so that every octave counts the same and lines of low coherence
+            count little (in a wide band the high modes do not vanish behind the low ones). A pole that explains under 20 % still joins, marked <strong>weak</strong>, when it is stable in
+            8 orders or more and explains nearly all the other modes leave around it: a weak mode beside a strong one, with a reliable frequency and shape and a less precise damping.
+            When a clear peak of the sum of the FRFs has no suggested pole (most often: the order is low and the poles still move), the notice names the peaks and says what to do:
+            raise <K>Max. order</K> or narrow the range. The table shows this <K>Contrib.</K> and, on hovering the order, in how many orders the pole was stable.
             Click a pole to choose or remove it; clicking another pole of the same mode (within 0.1 % in frequency) replaces the choice, and <K>Shift</K> + click adds the pole as
             one more mode, for two very close modes.
             Limit the <K>Frequency range</K> to the region of the modes: below and above it the model spends orders on what does not matter.
@@ -323,7 +330,11 @@ export default function SystemAnalysisDocEn() {
         <Section id="mdof-formas" title="Mode shapes, MPC and MAC" level={3}>
           <P>
             With the chosen poles, PySQA fits the <strong>residues</strong> of each mode by least squares in the frequency domain (LSFD), with two residual terms
-            (mass and stiffness of the modes outside the band) <Cite ids={['peeters2004']} />. The fit runs on the receptance when the response quantity is known.
+            (mass and stiffness of the modes outside the band) <Cite ids={['peeters2004']} />. The fit runs on the receptance when the response quantity is known, with the same
+            per-octave and coherence weights as the suggestion; the error of each FRF is weighted too. With several references, two poles at practically the same place
+            (<strong>repeated modes</strong>, common in symmetric parts) are told apart by their participation vectors, the PolyMAX way, not by free residues, which are ill-conditioned
+            there; their shapes come out as a real basis of the plane of the two modes (any combination of them is equally valid). Two poles chosen for one mode (less than a
+            half-power band apart, one of them explaining little) get a notice to remove one.
             Each residue gives the mode shape and the participation factor of each reference:
           </P>
           <Eq n={8} where={<>H<sub>pq</sub>(ω): FRF of point p with reference q; ψ<sub>p</sub>: mode shape at point p; L<sub>q</sub>: participation of reference q; LR, UR: residual terms; * : complex conjugate.</>}>

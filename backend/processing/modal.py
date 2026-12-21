@@ -443,6 +443,56 @@ def shapes(Rres: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
     return psi, L
 
 
+REAL_BASIS_TOL = 0.1   # a group of repeated modes has a real basis when the next singular value is under this share
+SAME_POLE = 0.02       # poles closer than this share of the half-power band are one repeated pole (#248)
+
+
+def real_repeated(lam: np.ndarray, Rres: np.ndarray) -> np.ndarray:
+    """Residues of repeated modes rotated to real shapes (#248). Repeated poles fix only the plane of their shapes: any
+    combination of them is as good (poles within SAME_POLE of a half-power band), and the fit returns a complex one (MPC 0.06-0.6 for two shakers on two modes at the
+    same frequency). When the plane has a real basis (normal modes, proportional damping: the k-th singular value of
+    [Re psi, Im psi] holds and the next is under REAL_BASIS_TOL of the first), the group's shapes become that basis and
+    its participation follows, so the sum of the group's residues (what the FRFs see) stays the same."""
+    fn, z = fn_zeta(np.asarray(lam, complex))
+    near = lambda b, c: abs(fn[b] - fn[c]) < SAME_POLE * max(z[b] * fn[b], z[c] * fn[c])
+    # only poles at practically the same place: two close modes with poles apart are identified one by one
+    rep = np.array([any(near(a, c) for c in range(len(fn)) if c != a) for a in range(len(fn))], bool)
+    if not rep.any():
+        return Rres
+    R = Rres.copy()
+    seen = np.zeros(len(lam), bool)
+    for a in np.flatnonzero(rep):
+        if seen[a]:
+            continue
+        grp, todo = [a], [a]
+        while todo:                                   # the poles linked by overlapping half-power bands
+            b = todo.pop()
+            for c in np.flatnonzero(rep):
+                if c not in grp and near(b, c):
+                    grp.append(c); todo.append(c)
+        seen[grp] = True
+        k = len(grp)
+        if k > min(R.shape[0], 4):
+            continue
+        S = np.sum(R[:, :, grp], axis=2)               # what the group puts in the FRFs (rank k at most)
+        psi, _ = shapes(R[:, :, grp])
+        M = np.hstack([psi.real, psi.imag])
+        U, s, _ = np.linalg.svd(M, full_matrices=False)
+        if len(s) > k and s[k] > REAL_BASIS_TOL * s[0]:
+            continue                                  # complex modes: no real basis, keep the fit as it is
+        B = U[:, :k]                                  # real basis of the plane
+        # the group's residues as B Lb^T: least squares over the references of every column of S
+        Lb = np.linalg.lstsq(B.astype(complex), S, rcond=None)[0]          # k x Ni
+        # split it so each term keeps its pole: the share of each pole follows its own residue's projection on B
+        P = np.array([np.linalg.lstsq(B.astype(complex), R[:, :, g], rcond=None)[0] for g in grp])   # k(poles) x k x Ni
+        # one basis vector per pole: the assignment that keeps the most of each pole's own residue
+        from itertools import permutations
+        best = max(permutations(range(k)), key=lambda pm: sum(float(np.linalg.norm(P[j][pm[j]])) for j in range(k)))
+        for j, g in enumerate(grp):
+            R[:, :, g] = np.outer(B[:, best[j]], Lb[best[j]])
+    return R
+
+
 def modal_model(f: np.ndarray, H: np.ndarray, lam: Sequence[complex], W: Optional[np.ndarray] = None,
                 L: Optional[np.ndarray] = None) -> Dict[str, Any]:
     """Residues, shapes, participation, MPC, auto-MAC and fit quality of the chosen poles (L: their participation
@@ -452,6 +502,7 @@ def modal_model(f: np.ndarray, H: np.ndarray, lam: Sequence[complex], W: Optiona
     lam = lam[order]
     L = None if L is None else np.asarray(L, complex)[:, order]
     Rres, synth = lsfd(f, H, lam, W=W, L=L)
+    Rres = real_repeated(lam, Rres)
     psi, L = shapes(Rres)
     fn, z = fn_zeta(lam)
     # with weights the error is weighted too: unweighted, a few noisy lines near 0 Hz of a receptance decide it (#243)
