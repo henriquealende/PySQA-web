@@ -1320,6 +1320,11 @@ WEAK_MODE_ORDERS = 8     # a pole under the contribution floor is still suggeste
 WEAK_MODE_SHARE = 0.7    # ... when its term explains this share of what the other terms leave around it (#244)   # share of the FRFs a suggested pole must explain around its own frequency (#238)
 
 
+WEAK_MODE_MPC = 0.5      # ... and its shape is not a scatter of phases (MPC 0.04 for a noise pole in a 64 x 4 test)
+LOW_MPC = 0.5            # under this, a lightly damped mode's shape is called doubtful even with no close neighbour
+CLOSE_MODE_MPC = 0.8     # a shape this complex beside a mode inside the half-power bands is called mixed (#254)
+
+
 SCREEN_MAX_LINES = 1200   # the screening of the suggestion fits on at most about this many lines (#256)
 SCREEN_MAX_S = 20.0       # ... and stops trying candidates after this long, saying so
 
@@ -1370,7 +1375,7 @@ def _screen_suggested(mx: Dict[str, Any], sug: List[Dict[str, Any]], k: float) -
         nk = len(kept)
         # inside the half-power band of a kept pole with the same participation: a second pole for the same mode (with one
         # reference always; several references tell close modes apart by their participation vectors)
-        _, Lp = md.shapes(Rres)
+        Ps, Lp = md.shapes(Rres)
         for t in range(nk, len(trial)):
             s = trial[t]
             if any(abs(s["fn_hz"] - q["fn_hz"]) < max(s["zeta"] * s["fn_hz"], q["zeta"] * q["fn_hz"])
@@ -1388,7 +1393,8 @@ def _screen_suggested(mx: Dict[str, Any], sug: List[Dict[str, Any]], k: float) -
                 # long stable column. Kept, and flagged as weak. Not inside another pole's half-power band: there a second
                 # pole of the same mode fits what the first leaves just as well (#247, beam: 19.95 beside 20 Hz)
                 own = md.own_share(f, H, lam, Rres, synth) if own is None else own
-                weak = bool(own[t] >= WEAK_MODE_SHARE)
+                # and a shape, not a scatter of phases (#254: noise poles of a 64 x 4 test read MPC 0.04, MAC 0.007)
+                weak = bool(own[t] >= WEAK_MODE_SHARE and md.mpc(Ps[:, t]) >= WEAK_MODE_MPC)
             if not (lo <= c[t] <= hi or weak):
                 return None, c
             reach = 3 * s["zeta"] * s["fn_hz"]
@@ -1705,7 +1711,7 @@ def modal_fit(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
                           f"{fn[m]:.2f} Hz and {fn[n]:.2f} Hz look like two poles of one mode: they are less than a "
                           f"half-power band apart and explain {share[m] * 100:.0f} % and {share[n] * 100:.0f} % of the FRFs there. "
                           f"Remove the one at {fn[m]:.2f} Hz and fit again."))
-        elif share[m] < SUGGEST_CONTRIBUTION[0] and own[m] >= WEAK_MODE_SHARE:
+        elif share[m] < SUGGEST_CONTRIBUTION[0] and own[m] >= WEAK_MODE_SHARE and mm["mpc"][m] >= WEAK_MODE_MPC:
             # a weak mode beside a strong one: not a reason to doubt it (#244), only to read its damping with care
             mw.append(msg(f"{fn[m]:.2f} Hz: modo fraco ao lado de um forte (explica {share[m] * 100:.0f} % das FRFs perto da sua "
                           "frequência); a frequência e a forma valem, o amortecimento é menos preciso.",
@@ -1725,9 +1731,50 @@ def modal_fit(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
             "shape_re": [float(f"{v:.6g}") for v in psi.real], "shape_im": [float(f"{v:.6g}") for v in psi.imag],
             "participation": [[float(f"{v.real:.6g}"), float(f"{v.imag:.6g}")] for v in mm["participation"][:, m]],
         })
+    warnings = list(mx["warnings"])
+    for m in range(len(modes)):
+        # #254: a complex shape beside a mode inside the half-power bands of the two: the pair's shapes may be mixed
+        nb = [n for n in range(len(modes)) if n != m and abs(fn[m] - fn[n]) < z[m] * fn[m] + z[n] * fn[n]]
+        n = min(nb, key=lambda q: abs(fn[q] - fn[m])) if nb else None
+        if n is not None and min(mm["mpc"][m], mm["mpc"][n]) < CLOSE_MODE_MPC:
+            # either shape complex: the pair is mixed, and both are named
+            modes[m]["warnings"].append(msg(
+                f"{fn[m]:.2f} Hz: formas complexas (MPC {mm['mpc'][m]:.2f} e {mm['mpc'][n]:.2f}) com o modo de {fn[n]:.2f} Hz dentro "
+                "da banda de meia potência: as formas dos dois podem estar misturadas. Use mais referências (ou outra referência) e confira o MAC.",
+                f"{fn[m]:.2f} Hz: complex shapes (MPC {mm['mpc'][m]:.2f} and {mm['mpc'][n]:.2f}) with the mode at {fn[n]:.2f} Hz "
+                "inside the half-power band: the shapes of the two may be mixed. Use more references (or another one) and check the MAC."))
+        elif mm["mpc"][m] < LOW_MPC and z[m] < 0.05:
+            # lightly damped modes have nearly real shapes even with non-proportional damping; a scatter of phases is a
+            # mode mixed with one the model lacks, or a numerical pole (#254: 206 Hz of a 64 x 4 test, MPC 0.32, MAC 0.45)
+            modes[m]["warnings"].append(msg(
+                f"{fn[m]:.2f} Hz: forma muito complexa (MPC {mm['mpc'][m]:.2f}) para um modo pouco amortecido: pode estar "
+                "misturada com um modo que falta no modelo, ou ser um polo numérico. Confira o diagrama perto daqui.",
+                f"{fn[m]:.2f} Hz: a very complex shape (MPC {mm['mpc'][m]:.2f}) for a lightly damped mode: it may be mixed "
+                "with a mode the model lacks, or be a numerical pole. Check the diagram near it."))
+    # #254: a clear peak of the indicator with no pole in the model: the residues of the modes beside it take part of it
+    tol = lambda fq: max(0.02 * fq, 3 * df)
+    out = [fq for fq, _ in indicator_peaks(mx["f"], mx["H"], mx.get("coh_w"), mx["resp_type"] != "none",
+                                           UNSUGGESTED_PROMINENCE_DB, UNSUGGESTED_RANGE_DB)
+           if (mx.get("coh_w") is None or mx["coh_w"][min(int(np.searchsorted(mx["f"], fq)), len(mx["f"]) - 1)] >= 0.5)
+           and not any(abs(fq - v) < tol(fq) for v in fn)]
+    for fq in out:
+        side = [n for n in (max((q for q in range(len(fn)) if fn[q] < fq), key=lambda q: fn[q], default=None),
+                            min((q for q in range(len(fn)) if fn[q] > fq), key=lambda q: fn[q], default=None)) if n is not None]
+        for n in side:
+            modes[n]["warnings"].append(msg(
+                f"{fn[n]:.2f} Hz: o pico de {fq:.1f} Hz do indicador não tem polo no modelo; a forma deste modo pode levar parte "
+                f"dele. Escolha um polo perto de {fq:.1f} Hz e ajuste de novo.",
+                f"{fn[n]:.2f} Hz: the indicator's peak at {fq:.1f} Hz has no pole in the model; this mode's shape may take part "
+                f"of it. Pick a pole near {fq:.1f} Hz and fit again."))
+    if out:
+        hz = ", ".join(f"{v:.1f}" for v in out[:8])
+        warnings.append(msg(f"Pico(s) do indicador sem polo no modelo ({hz} Hz): as formas dos modos vizinhos não são confiáveis "
+                            "enquanto eles não entrarem no ajuste.",
+                            f"Peak(s) of the indicator with no pole in the model ({hz} Hz): the shapes of the modes beside them "
+                            "are not reliable until they are in the fit."))
     return {"modes": modes, "automac": np.round(mm["automac"], 4).tolist(), "rows": [r[1] for r in mx["rows"]],
             "refs": [c[1] for c in mx["refs"]], "nodes": mx["nodes"], "freqs": np.round(mx["f"], 4).tolist(), "curves": curves,
-            "warnings": mx["warnings"]}
+            "warnings": warnings}
 
 
 def _node_dir(label: str, k: int, base: int = 1) -> Tuple[int, int]:

@@ -526,6 +526,22 @@ else:
     check("duplicate_pole: the fit runs", False, r.text[:200])
 
 
+# #254: a fit that leaves out a clear mode: the modes beside it are told their shapes may take part of it
+b, st, hits, fnb = STAB["shaker_clean"]
+part = [m for m in hits if m is not None][::2]          # the first and the third mode; the second is left out
+r = client.post(f"/api/frf/{SESS}/modal/fit", json={**b, "modal": {"max_order": 40, "poles": [
+    {"lambda_re": m["lambda_re"], "lambda_im": m["lambda_im"]} for m in part]}})
+if r.status_code == 200:
+    js = r.json()
+    ws = [" ".join(m.get("warnings", [])).lower() for m in js["modes"]]
+    f_out = f"{int(fnb[1])}."                               # 98.7 Hz is named from the indicator's peak line (98.9)
+    check("missing_mode: both modes beside a peak left out of the fit say their shape may take part of it (#254)",
+          len(ws) == 2 and all("polo no modelo" in w or "pole in the model" in w for w in ws)
+          and f_out in " ".join(js.get("warnings", [])), (ws, js.get("warnings")))
+else:
+    check("missing_mode: the fit runs", False, r.text[:200])
+
+
 # ── FRFs read from a UFF file written by other software (#239, #241)
 def write_uff(f, sets):
     """UFF 58 type 4 FRFs: sets = (response node, reference node, H, unit label, ordinate data type)."""
