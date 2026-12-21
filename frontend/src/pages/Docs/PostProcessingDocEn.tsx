@@ -306,6 +306,11 @@ export default function PostProcessingDocEn() {
             broadband level by less than 0.1 dB. A tone at the edge between two bands reads about −3.4 dB in each, and the energy sum of the two gives the true level
             within 0.4 dB. The previous version (4th-order two-pass Butterworth, base-2 edges) lost 0.45 dB on white noise and 1.9 dB on a tone at an edge.
           </P>
+          <P>
+            <strong>Start and end of the file.</strong> A recording starts and ends abruptly, and a filter rings at those edges. Before filtering, each end is
+            continued by linear prediction (Burg, order 32): a tone goes on as itself and noise fades out smoothly. The same is done for the A/C weighting.
+            Without it, a 1 kHz tone at 94 dB could read 41–65 dB(A) in the 20 to 63 Hz bands, depending on the phase of the first sample; now it stays under 24 dB.
+          </P>
           <Figure n={3} title="1/3-octave levels of a white noise and a pink noise, both with 70 dB SPL overall."
             note="White noise has the same energy per hertz, so it rises 3 dB per octave across the bands; pink noise has the same energy per octave and stays flat.">
             <OctaveChart />

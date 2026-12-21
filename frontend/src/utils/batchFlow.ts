@@ -222,8 +222,15 @@ export function validateFlow(flow: BatchFlow): { key: string; vars?: Record<stri
     if (b.type === 'limit' && b.params.limit_mode === 'golden' && !String(b.params.golden ?? '').trim()) errs.push({ key: 'flow.err.noGolden' })
     if (b.type === 'limit' && b.params.limit_mode === 'value' && (!String(b.params.on_value ?? '') || (parseBound(b.params.v_up) == null && parseBound(b.params.v_lo) == null)))
       errs.push({ key: 'flow.err.noValue' })
+    if (b.type === 'limit' && b.params.limit_mode === 'value' && (badBound(b.params.v_up) || badBound(b.params.v_lo)))
+      errs.push({ key: 'flow.err.badBound' })
   }
   return errs.filter((e, i) => errs.findIndex(x => x.key === e.key) === i)
+}
+
+/** A bound typed but not a number ("3 dB", "10%"): refused, never read as no bound (a silent missing side passed wrongly). */
+export function badBound(v: unknown): boolean {
+  return String(v ?? '').trim() !== '' && parseBound(v) == null
 }
 
 /** A bound of a value limit typed as text: a number (decimal comma accepted) or null when empty. */

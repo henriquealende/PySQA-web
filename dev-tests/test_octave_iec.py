@@ -161,6 +161,22 @@ entry = AudioEntry(audio_id="x", name="x", sample_rate=sr, channels=1, duration_
 res = svc.compute_octave_bands(entry, "Z")
 v = res["levels_db"][res["centres_hz"].index(1000)]
 check("calibrated service output: 1 Pa tone reads 93.98 dB SPL in the 1 kHz band", abs(v - 93.98) < 0.1, f"{v} dB")
+
+# flow review 6: the same tone starting at another phase, A and Z. A file starts abruptly: the edges of the zero-phase weighting
+# and the band filters' lead-in read 41-65 dB(A) in the 20-63 Hz bands. Those bands are 4 octaves away (class 1: 70 dB or more of
+# attenuation) and A weighting lowers them further, so all must stay under 24 dB.
+worst = {}
+for ph in (0.3, 1.2, 2.5):
+    t_ = np.arange(int(2.0 * sr)) / sr
+    xx = 0.5 * np.sqrt(2) * np.sin(2 * np.pi * 1000.0 * t_ + ph)
+    e2 = AudioEntry(audio_id="y", name="y", sample_rate=sr, channels=1, duration_s=2.0, data=xx.reshape(-1, 1), raw_path=Path("y"), calibration_pa=2.0)
+    for wt in ("Z", "A", "C"):
+        r2 = svc.compute_octave_bands(e2, wt)
+        low = [lv for c, lv in zip(r2["centres_hz"], r2["levels_db"]) if c <= 63 and lv is not None]
+        worst[(ph, wt)] = round(max(low), 1)
+        k1 = r2["levels_db"][r2["centres_hz"].index(1000)]
+        assert abs(k1 - 93.98) < 0.1, (ph, wt, k1)
+check("a 1 kHz tone at any start phase: the 20-63 Hz bands stay under 24 dB (Z, A, C)", max(worst.values()) < 24, worst)
 check("service keeps the nominal labels and the calibration flag", res["calibrated"] and res["centres_hz"][2] == 31.5
       and len(res["levels_db"]) == 31)
 

@@ -224,6 +224,7 @@ export default {
   'flow.err.noMask': 'The mask of the Limit block has no points (lines x; upper; lower).',
   'flow.err.noGolden': 'Name the golden unit of the Limit block (the file name).',
   'flow.err.noValue': 'Choose the value of the Limit block and type a maximum or a minimum.',
+  'flow.err.badBound': 'A maximum or minimum of a Limit block is not a number (type 3 or 2.5, without the unit): fix it or leave it empty.',
   'flow.st.meanAll': 'Batch mean', 'flow.st.meanOf': 'Mean · {g}', 'flow.st.sheet': 'statistics',
   'flow.st.excluded': 'Left out of the statistics (another unit or calibration): {files}.', 'flow.st.excludedN': '{n} file(s) left out: another unit or calibration.',
   'flow.st.warned': 'Left out of the statistics (configuration warning in the analysis): {files}.', 'flow.st.warnedN': '{n} file(s) left out: configuration warning.',

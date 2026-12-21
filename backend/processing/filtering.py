@@ -438,13 +438,23 @@ def apply_weighting(
     if curve not in ('A', 'C'):
         raise ValueError(msg(f"Curva de ponderação desconhecida: {curve!r}. Use 'A' ou 'C'.", f"Unknown weighting curve: {curve!r}. Use 'A' or 'C'."))
 
+    from processing.edges import extend
+
     x = np.asarray(data, dtype=float)
     n = x.shape[0]
-    nfft = next_fast_len(n + int(fs))            # one second of padding keeps the end of the signal from wrapping onto the start
+    # Half a second of lead-in and tail continued by linear prediction (processing.edges): zero-phase weighting of the
+    # bare ends rang into the start and end of the result (up to a quarter of the amplitude in the first 50 ms), which
+    # read as false levels in the low bands of an A-weighted 1/3 octave.
+    pad = min(int(fs) // 2, max(n - 2, 0))
+    nfft = next_fast_len(n + 2 * pad + int(fs))  # one more second of zeros keeps the end from wrapping onto the start
     gain = 10.0 ** (weighting_gain_db(rfftfreq(nfft, 1.0 / fs), curve) / 20.0)
+
+    def one(v: np.ndarray) -> np.ndarray:
+        return irfft(rfft(extend(v, pad), nfft) * gain, nfft)[pad:pad + n]
+
     if x.ndim == 1:
-        return irfft(rfft(x, nfft) * gain, nfft)[:n]
+        return one(x)
     out = np.empty_like(x)
     for ch in range(x.shape[1]):
-        out[:, ch] = irfft(rfft(x[:, ch], nfft) * gain, nfft)[:n]
+        out[:, ch] = one(x[:, ch])
     return out

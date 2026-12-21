@@ -224,6 +224,7 @@ export default {
   'flow.err.noMask': 'A máscara do bloco Limite não tem nenhum ponto (linhas x; máximo; mínimo).',
   'flow.err.noGolden': 'Indique a unidade de referência do bloco Limite (o nome do arquivo).',
   'flow.err.noValue': 'Escolha o valor do bloco Limite e digite um máximo ou um mínimo.',
+  'flow.err.badBound': 'Um máximo ou mínimo de um bloco Limite não é um número (digite 3 ou 2,5, sem a unidade): corrija ou deixe vazio.',
   'flow.st.meanAll': 'Média do lote', 'flow.st.meanOf': 'Média · {g}', 'flow.st.sheet': 'estatística',
   'flow.st.excluded': 'Fora da estatística (outra unidade ou calibração): {files}.', 'flow.st.excludedN': '{n} arquivo(s) fora: outra unidade ou calibração.',
   'flow.st.noteEnergy': 'Média energética dos níveis; σ dos valores em dB.', 'flow.st.noteArith': 'Média aritmética; σ amostral.',

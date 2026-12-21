@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-19 19:26:53 UTC",
+ "generated": "2026-12-21 01:13:27 UTC",
  "app_version": "0.6.0",
  "libraries": {
   "python": "3.13.18",
@@ -437,7 +437,7 @@
     "en": "Sines at the table frequencies up to 0.4 fs, 3 s; worst deviation at 31.5 Hz"
    },
    "expected": 0.0,
-   "obtained": 0.12499432599760496,
+   "obtained": 0.12499432599744864,
    "mode": "abs",
    "tolerance": 0.2,
    "tolerance_text": "±0.2 dB (inside every class 1 tolerance)",
@@ -457,7 +457,7 @@
     "en": "Sines at the table frequencies up to 0.4 fs, 3 s; worst deviation at 31.5 Hz"
    },
    "expected": 0.0,
-   "obtained": 0.12499432599760496,
+   "obtained": 0.12499432599749838,
    "mode": "abs",
    "tolerance": 0.2,
    "tolerance_text": "±0.2 dB (inside every class 1 tolerance)",
@@ -477,7 +477,7 @@
     "en": "Sines at the table frequencies up to 0.4 fs, 3 s; worst deviation at 31.5 Hz"
    },
    "expected": 0.0,
-   "obtained": 0.12499432599760496,
+   "obtained": 0.12499432599759785,
    "mode": "abs",
    "tolerance": 0.2,
    "tolerance_text": "±0.2 dB (inside every class 1 tolerance)",
@@ -697,7 +697,7 @@
     "en": "Sines at the table frequencies up to 0.4 fs, 3 s; worst deviation at 16000 Hz"
    },
    "expected": 0.0,
-   "obtained": 0.13459685730244075,
+   "obtained": 0.13459685730236792,
    "mode": "abs",
    "tolerance": 0.2,
    "tolerance_text": "±0.2 dB (inside every class 1 tolerance)",
@@ -717,7 +717,7 @@
     "en": "Sines at the table frequencies up to 0.4 fs, 3 s; worst deviation at 16000 Hz"
    },
    "expected": 0.0,
-   "obtained": 0.13459685730239812,
+   "obtained": 0.13459685730236437,
    "mode": "abs",
    "tolerance": 0.2,
    "tolerance_text": "±0.2 dB (inside every class 1 tolerance)",
@@ -757,7 +757,7 @@
     "en": "1 kHz sine, 0.5 RMS (-6.02 dBFS), 3 s"
    },
    "expected": -6.020599913279624,
-   "obtained": -6.021342104916946,
+   "obtained": -6.020605600878854,
    "mode": "abs",
    "tolerance": 0.1,
    "tolerance_text": "±0.1 dBFS",
@@ -777,7 +777,7 @@
     "en": "Sine at each exact mid-band frequency (base 10), 0.5 RMS; worst deviation over the bands"
    },
    "expected": 0.0,
-   "obtained": 0.02300637652811499,
+   "obtained": 0.041489399419606166,
    "mode": "abs",
    "tolerance": 0.1,
    "tolerance_text": "±0.1 dB",
@@ -817,7 +817,7 @@
     "en": "Gaussian white noise, sigma = 0.1, 60 s; level of the sum of the bands against the variance over the span of the bands"
    },
    "expected": -20.30556351164011,
-   "obtained": -20.24491595393456,
+   "obtained": -20.245139908473412,
    "mode": "abs",
    "tolerance": 0.2,
    "tolerance_text": "±0.2 dB",
@@ -837,7 +837,7 @@
     "en": "Sine at the upper edge of each band, 1 RMS; worst deviation of the sum of the two neighbouring bands from 0 dB"
    },
    "expected": 0.0,
-   "obtained": 0.38552083517199864,
+   "obtained": 0.408495598390875,
    "mode": "abs",
    "tolerance": 0.5,
    "tolerance_text": "±0.5 dB",
@@ -877,7 +877,7 @@
     "en": "Tones through the whole chain at 48 kHz in every band; limit: -0.3 to 0.4 dB; the smallest margin between the measured attenuation and the limit is shown"
    },
    "expected": 0.0,
-   "obtained": 0.3008424073493922,
+   "obtained": 0.3008423545222224,
    "mode": "min",
    "tolerance": 0.0,
    "tolerance_text": "margin ≥ 0 dB",
@@ -897,7 +897,7 @@
     "en": "Tones through the whole chain at 48 kHz in every band; limit: -0.3 to 0.6 dB; the smallest margin between the measured attenuation and the limit is shown"
    },
    "expected": 0.0,
-   "obtained": 0.3672039708138984,
+   "obtained": 0.3672038682469686,
    "mode": "min",
    "tolerance": 0.0,
    "tolerance_text": "margin ≥ 0 dB",
@@ -917,7 +917,7 @@
     "en": "Tones through the whole chain at 48 kHz in every band; limit: -0.4 to 1.3 dB; the smallest margin between the measured attenuation and the limit is shown"
    },
    "expected": 0.0,
-   "obtained": 0.4831935647996255,
+   "obtained": 0.48311685737166044,
    "mode": "min",
    "tolerance": 0.0,
    "tolerance_text": "margin ≥ 0 dB",
@@ -937,7 +937,7 @@
     "en": "Tones through the whole chain at 48 kHz in every band; limit: 2 to 5 dB; the smallest margin between the measured attenuation and the limit is shown"
    },
    "expected": 0.0,
-   "obtained": 1.3666475159609037,
+   "obtained": 1.3666893130530764,
    "mode": "min",
    "tolerance": 0.0,
    "tolerance_text": "margin ≥ 0 dB",
@@ -957,7 +957,7 @@
     "en": "Tones through the whole chain at 48 kHz in every band; limit: at least 16.6 dB; the smallest margin between the measured attenuation and the limit is shown"
    },
    "expected": 0.0,
-   "obtained": 3.4609366811735356,
+   "obtained": 3.4609368476261473,
    "mode": "min",
    "tolerance": 0.0,
    "tolerance_text": "margin ≥ 0 dB",
@@ -981,7 +981,7 @@
     "en": "Tones through the whole chain at 48 kHz in every band; limit: at least 40.5 dB; the smallest margin between the measured attenuation and the limit is shown"
    },
    "expected": 0.0,
-   "obtained": 3.0203844490986,
+   "obtained": 3.020384447036072,
    "mode": "min",
    "tolerance": 0.0,
    "tolerance_text": "margin ≥ 0 dB",
@@ -1005,7 +1005,7 @@
     "en": "Tones through the whole chain at 48 kHz in every band; limit: at least 60.5 dB; the smallest margin between the measured attenuation and the limit is shown"
    },
    "expected": 0.0,
-   "obtained": 2.105117712040041,
+   "obtained": 2.105117786488215,
    "mode": "min",
    "tolerance": 0.0,
    "tolerance_text": "margin ≥ 0 dB",
@@ -1029,7 +1029,7 @@
     "en": "Tones through the whole chain at 48 kHz in every band; limit: at least 70 dB; the smallest margin between the measured attenuation and the limit is shown"
    },
    "expected": 0.0,
-   "obtained": 10.835586491923593,
+   "obtained": 10.835587506234333,
    "mode": "min",
    "tolerance": 0.0,
    "tolerance_text": "margin ≥ 0 dB",
@@ -1193,7 +1193,7 @@
     "en": "1 kHz sine of 1 Pa RMS, 3 s"
    },
    "expected": 93.97940008672037,
-   "obtained": 93.97912541614055,
+   "obtained": 93.97940115284223,
    "mode": "abs",
    "tolerance": 0.1,
    "tolerance_text": "±0.1 dB",
@@ -1213,7 +1213,7 @@
     "en": "100 Hz sine of 1 Pa RMS, 3 s"
    },
    "expected": 74.87940008672038,
-   "obtained": 74.83570271056894,
+   "obtained": 74.83653270326613,
    "mode": "abs",
    "tolerance": 0.2,
    "tolerance_text": "±0.2 dB",
@@ -3510,7 +3510,7 @@
     "en": "Library file pysqa_ref_pink.wav (32-bit float WAV, full scale = 10 Pa), opened with 100 mV/Pa"
    },
    "expected": 55.08638306165727,
-   "obtained": 55.45,
+   "obtained": 55.18,
    "mode": "abs",
    "tolerance": 0.5,
    "tolerance_text": "±0.5 dB",
