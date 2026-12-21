@@ -71,6 +71,20 @@ def twin_chain(eps, alpha=3.0, beta=2e-5):
     return M, alpha * M + beta * K, K
 
 
+def modal_sys(fn, zeta, Phi):
+    """M, C, K of a system with the given modes (Hz), damping ratios and real mass-normalized shapes (columns of Phi)."""
+    Phi = np.asarray(Phi, float)
+    w = 2 * np.pi * np.asarray(fn, float)
+    M = np.linalg.inv(Phi @ Phi.T)
+    K = M @ Phi @ np.diag(w ** 2) @ Phi.T @ M
+    C = M @ Phi @ np.diag(2 * np.asarray(zeta, float) * w) @ Phi.T @ M
+    return M, C, K
+
+
+PHI4 = np.array([[1.0, 0.9, 0.8, 0.7], [0.8, 0.2, -0.6, -1.0], [0.5, -0.7, -0.4, 0.9], [0.2, -0.9, 1.0, -0.5]])
+PHI_WEAK = np.array([[1.0, 1.0, 0.3, 0.8], [0.6, -0.4, 1.0, -0.9], [-0.5, 0.8, 0.7, 0.4], [0.3, -0.9, -0.6, 1.0]])
+
+
 def truth(M, C, K):
     """Natural frequencies (Hz), damping ratios and complex shapes (columns, largest component 1) from the state-space poles."""
     n = len(M)
@@ -210,6 +224,20 @@ CASES.append(
     # #236: three pairs of modes 0.2 % apart, two shakers (one on each copy): the references tell each pair apart
     {"name": "repeated_modes_2refs", "sys": twin_chain(0.004), "rec": lambda s: shaker(*s, 240, 13, inputs=(2, 5)), "inputs": 2,
      "req": {"averaging": "welch", "nperseg": 16384, "fmin": 10.0}, "tol_f_md": 0.003, "tol_z_md": 0.15, "mac": 0.98, "sdof": False})
+CASES += [
+    # #243: modes over a decade and a half (10-270 Hz): with unit weights on the receptance the top modes were lost
+    {"name": "wide_band", "sys": modal_sys((10.0, 30.0, 90.0, 270.0), (0.02, 0.02, 0.02, 0.02), PHI4),
+     "rec": lambda s: shaker(*s, 180, 16), "req": {"averaging": "welch", "nperseg": 16384}, "tol_f_md": 0.003, "tol_z_md": 0.15,
+     "mac": 0.98, "sdof": False},
+    # #244: a weak mode (101 Hz, 30 % at the reference) 1 % above a strong one, one reference: it was screened out
+    {"name": "weak_mode_1ref", "sys": modal_sys((40.0, 100.0, 101.0, 160.0), (0.01, 0.008, 0.008, 0.01), PHI_WEAK),
+     "rec": lambda s: shaker(*s, 240, 17), "req": {"averaging": "welch", "nperseg": 16384, "fmin": 10.0}, "tol_f_md": 0.003,
+     "tol_z_md": 0.25, "mac": 0.98, "sdof": False},
+    # #248: two modes at exactly the same frequency, two shakers: both must be suggested, their shapes span the right plane
+    {"name": "repeated_exact_2refs", "sys": modal_sys((40.0, 100.0, 100.0, 160.0), (0.01, 0.008, 0.008, 0.01), PHI4),
+     "rec": lambda s: shaker(*s, 300, 18, inputs=(0, 1)), "inputs": 2, "req": {"averaging": "welch", "nperseg": 8192, "fmin": 10.0},
+     "tol_f_md": 0.003, "tol_z_md": 0.15, "mac": 0.98, "sdof": False, "repeated": True},
+]
 # Faults of the test itself: the analysis must say so (a warning naming it)
 FAULTS = [
     {"name": "hammer_double_hit", "sys": chain(**S3, alpha=2.0, beta=1.5e-5), "rec": lambda s: hammer(*s, 5, 5.0, 11, double=(2, 0.012)),
@@ -230,11 +258,14 @@ def body(force_ids, resp_ids, req, fmax):
 
 
 def match(fn_true, found):
-    """The estimate nearest each true frequency (within 3 %), or None."""
-    out = []
+    """The estimate nearest each true frequency (within 3 %), or None; an estimate answers one mode only (repeated modes)."""
+    out, used = [], set()
     for f0 in fn_true:
-        best = min(found, key=lambda m: abs(m["fn_hz"] - f0), default=None)
-        out.append(best if best is not None and abs(best["fn_hz"] / f0 - 1) < 0.03 else None)
+        best = min((m for m in found if id(m) not in used), key=lambda m: abs(m["fn_hz"] - f0), default=None)
+        ok = best is not None and abs(best["fn_hz"] / f0 - 1) < 0.03
+        out.append(best if ok else None)
+        if ok:
+            used.add(id(best))
     return out
 
 
@@ -317,7 +348,7 @@ for case in CASES:
     if not poles:
         continue
     r = client.post(f"/api/frf/{SESS}/modal/fit", json={**b, "modal": {"max_order": 40, "poles": [
-        {"lambda_re": m["lambda_re"], "lambda_im": m["lambda_im"]} for m in poles]}})
+        {"lambda_re": m["lambda_re"], "lambda_im": m["lambda_im"], **({"participation": m["participation"]} if m.get("participation") else {})} for m in poles]}})
     check(f"{name}: modal fit runs", r.status_code == 200, r.text[:200])
     if r.status_code != 200:
         continue
@@ -335,8 +366,16 @@ for case in CASES:
               f"fn {fm['fn_hz']:.4f} zeta {fm['zeta']:.5f} vs {ztb[k]:.5f}")
         psi = np.array(fm["shape_re"]) + 1j * np.array(fm["shape_im"])
         vt = V[:, band[k]]
-        check(f"{name}: MDOF shape of {fnb[k]:.2f} Hz: MAC with the exact complex shape > {case['mac']}", mac(psi, vt) > case["mac"],
-              round(mac(psi, vt), 4))
+        same = [j for j in band if abs(fn[j] / fnb[k] - 1) < 1e-6]
+        if case.get("repeated") and len(same) > 1:
+            # a repeated mode's shape is any vector of its plane: the share of psi inside the span of the exact shapes
+            Q, _ = np.linalg.qr(V[:, same])
+            inside = float(np.linalg.norm(Q.conj().T @ psi) ** 2 / np.linalg.norm(psi) ** 2)
+            check(f"{name}: MDOF shape of {fnb[k]:.2f} Hz lies in the plane of the repeated mode (> {case['mac']})", inside > case["mac"],
+                  round(inside, 4))
+        else:
+            check(f"{name}: MDOF shape of {fnb[k]:.2f} Hz: MAC with the exact complex shape > {case['mac']}", mac(psi, vt) > case["mac"],
+                  round(mac(psi, vt), 4))
         if case.get("complex"):
             check(f"{name}: MDOF MPC of {fnb[k]:.2f} Hz matches the exact complexity (± 0.05)", abs(fm["mpc"] - mpc(vt)) < 0.05,
                   f"{fm['mpc']} vs {mpc(vt):.4f}")
@@ -413,7 +452,7 @@ if r.status_code == 200:
           st.get("warnings"))
     hits = match(fn[band], st["suggested"])
     check("roving_hammer_uff: every mode in the band is suggested", all(hits), [round(s["fn_hz"], 2) for s in st["suggested"]])
-    poles = [{"lambda_re": m["lambda_re"], "lambda_im": m["lambda_im"]} for m in hits if m is not None]
+    poles = [{"lambda_re": m["lambda_re"], "lambda_im": m["lambda_im"], **({"participation": m["participation"]} if m.get("participation") else {})} for m in hits if m is not None]
     rf = client.post(f"/api/frf/{SESS}/modal/fit", json={**b, "modal": {"max_order": 40, "poles": poles}})
     check("roving_hammer_uff: modal fit runs", rf.status_code == 200, rf.text[:200])
     if rf.status_code == 200:

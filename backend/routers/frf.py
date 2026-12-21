@@ -6,7 +6,7 @@ from typing import Dict, List, Optional
 import anyio
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 import services.frf_service as frf
 from services.session_store import check_session_id, usable_audio_id
@@ -34,6 +34,9 @@ class ModeParams(BaseModel):
 class ModalPole(BaseModel):
     lambda_re: float
     lambda_im: float
+    # participation vector from the diagram ([re, im] per reference, several references only): the fit ties the
+    # residues to it (#248)
+    participation: Optional[List[List[float]]] = Field(default=None, max_length=64)
 
 
 class ModalParams(BaseModel):

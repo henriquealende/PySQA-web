@@ -103,7 +103,7 @@ function frfBody(excitations: string[], responses: string[], p: FrfParams, modal
   return JSON.stringify({
     excitations, responses, ...p,
     modes: p.modes.enabled ? { ...p.modes, min_sep_hz: p.modes.min_sep_hz ?? undefined } : null,
-    ...(modal ? { modal: { max_order: modal.maxOrder, poles: modal.poles.map((q) => ({ lambda_re: q.lambda_re, lambda_im: q.lambda_im })) } } : {}),
+    ...(modal ? { modal: { max_order: modal.maxOrder, poles: modal.poles.map((q) => ({ lambda_re: q.lambda_re, lambda_im: q.lambda_im, ...(q.participation ? { participation: q.participation } : {}) })) } } : {}),
   })
 }
 
@@ -127,9 +127,16 @@ export interface ModalPole {
   fn_hz: number; zeta: number; lambda_re: number; lambda_im: number; order?: number
   /** Suggested poles only (#238): orders where the pole was stable, orders where it was seen, share of the FRFs it explains */
   orders_stable?: number; orders_seen?: number; contribution?: number
+  /** Participation vector [re, im] per reference (several references): the fit ties the residues to it (#248) */
+  participation?: [number, number][]
+  /** Suggested pole explaining little of the FRFs but most of what a strong neighbour leaves (#244) */
+  weak?: boolean
 }
 
-export interface ModalOrder { order: number; fn_hz: number[]; zeta: number[]; lambda_re: number[]; lambda_im: number[]; code: string[] }
+export interface ModalOrder {
+  order: number; fn_hz: number[]; zeta: number[]; lambda_re: number[]; lambda_im: number[]; code: string[]
+  participation?: [number, number][][]
+}
 
 export interface ModalStab {
   orders: ModalOrder[]
