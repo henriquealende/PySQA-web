@@ -136,7 +136,7 @@ export default function ModalPanel({ xLog, settingsKey, ready }: { xLog: boolean
     const c = pt?.data?.meta as StabCode | undefined
     if (!c || !groups) return
     const p = groups[c][pt.pointIndex]
-    if (p) pickPole(p)
+    if (p) pickPole(p, !!ev?.event?.shiftKey)
   }
 
   const similar = fit ? similarPairs(fit.automac) : []
@@ -202,6 +202,7 @@ export default function ModalPanel({ xLog, settingsKey, ready }: { xLog: boolean
                   <th className="px-2 py-1 font-medium">{t('sa.page.thFrequency')}</th>
                   <th className="px-2 py-1 font-medium">{t('sa.page.thDamping')}</th>
                   <th className="px-2 py-1 font-medium" title={t('md.mpcTitle')}>MPC</th>
+                  <th className="px-2 py-1 font-medium" title={t('md.contribTitle')}>{t('md.contrib')}</th>
                   <th className="px-2 py-1 font-medium">{t('md.order')}</th>
                   <th className="px-2 py-1" />
                 </tr>
@@ -209,13 +210,18 @@ export default function ModalPanel({ xLog, settingsKey, ready }: { xLog: boolean
               <tbody>
                 {picked.map((p, i) => {
                   const m = fit?.modes[i]
+                  const share = m?.contribution ?? p.contribution
+                  const why = p.orders_stable != null ? t('md.why', { n: p.orders_stable, seen: p.orders_seen ?? p.orders_stable }) : undefined
                   return (
                     <tr key={`${p.lambda_re},${p.lambda_im}`} className="border-b border-border/50">
                       <td className="px-2 py-1 font-semibold" style={{ color: tc(CURVE_COLORS[i % CURVE_COLORS.length]) }}>{i + 1}</td>
-                      <td className="px-2 py-1 tabular-nums">{(m?.fn_hz ?? p.fn_hz).toFixed(2)}</td>
+                      <td className={clsx('px-2 py-1 tabular-nums', m?.warnings?.length && 'text-amber')} title={m?.warnings?.join('\n') || undefined}>
+                        {(m?.fn_hz ?? p.fn_hz).toFixed(2)}{m?.warnings?.length ? ' !' : ''}
+                      </td>
                       <td className="px-2 py-1 tabular-nums text-teal font-semibold">{((m?.zeta ?? p.zeta) * 100).toFixed(2)}</td>
                       <td className={clsx('px-2 py-1 tabular-nums', m && m.mpc < 0.7 && 'text-amber')}>{m ? m.mpc.toFixed(3) : '—'}</td>
-                      <td className="px-2 py-1 tabular-nums text-muted">{p.order ?? '—'}</td>
+                      <td className={clsx('px-2 py-1 tabular-nums', share != null && share < 0.5 && 'text-amber')}>{share != null ? `${Math.round(share * 100)} %` : '—'}</td>
+                      <td className="px-2 py-1 tabular-nums text-muted" title={why}>{p.order ?? '—'}{p.orders_stable != null ? ` (${p.orders_stable})` : ''}</td>
                       <td className="px-2 py-1 text-right">
                         <button onClick={() => pickPole(p)} className="text-muted hover:text-red-400" title={t('md.remove', { i: i + 1 })} aria-label={t('md.remove', { i: i + 1 })}><X size={12} /></button>
                       </td>
@@ -224,6 +230,11 @@ export default function ModalPanel({ xLog, settingsKey, ready }: { xLog: boolean
                 })}
               </tbody>
             </table>
+            {fit && fit.modes.some((m) => m.warnings?.length) && (
+              <div className="mt-2 px-2 space-y-0.5 text-[11px] text-amber" data-testid="md-mode-warnings">
+                {fit.modes.flatMap((m, i) => (m.warnings ?? []).map((w, k) => <p key={`${i}-${k}`}>{i + 1}: {w}</p>))}
+              </div>
+            )}
             {similar.length > 0 && fit && (
               <p className="mt-2 px-2 text-[11px] text-amber">{t('md.similar', { pairs: similar.map(([a, b]) => `${a + 1}–${b + 1} (${fit.automac[a][b].toFixed(2)})`).join(', ') })}</p>
             )}

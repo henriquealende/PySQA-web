@@ -61,7 +61,7 @@ interface FrfState {
   compute: () => Promise<void>
   setMaxOrder: (n: number) => void
   runStabilization: () => Promise<void>
-  pickPole: (p: ModalPole) => void
+  pickPole: (p: ModalPole, add?: boolean) => void
   setPicked: (p: ModalPole[]) => void
   runFit: () => Promise<void>
   exportUff: () => Promise<Blob>
@@ -193,7 +193,7 @@ export const useFrfStore = create<FrfState>((set, get) => ({
     }
   },
 
-  pickPole: (p) => set((s) => ({ modal: { ...s.modal, picked: togglePole(s.modal.picked, p) } })),
+  pickPole: (p, add) => set((s) => ({ modal: { ...s.modal, picked: togglePole(s.modal.picked, p, undefined, add) } })),
   setPicked: (p) => set((s) => ({ modal: { ...s.modal, picked: p } })),
 
   runFit: async () => {

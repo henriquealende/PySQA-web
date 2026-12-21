@@ -103,6 +103,7 @@ def stabilization(f: np.ndarray, H: np.ndarray, max_order: int, min_order: int =
     R, S, T, dt = normal_equations(f, H, max_order)
     flo, fhi = float(f[0]), float(f[-1])
     orders: List[Dict[str, Any]] = []
+    parts: List[np.ndarray] = []
     prev: Optional[Tuple[np.ndarray, np.ndarray, np.ndarray]] = None
     for p in range(max(1, min_order), max_order + 1):
         lam, L = poles_of_order(R, S, T, dt, p, Ni)
@@ -136,33 +137,108 @@ def stabilization(f: np.ndarray, H: np.ndarray, max_order: int, min_order: int =
             "lambda_im": [float(v) for v in lam.imag],
             "code": codes,
         })
+        parts.append(L)
         prev = (fn, z, L)
-    return {"orders": orders, "n_inputs": Ni, "n_outputs": No, "dt": dt}
+    # participation: the participation vector (Ni, poles) of every order, for suggest(); not JSON, the service drops it
+    return {"orders": orders, "participation": parts, "n_inputs": Ni, "n_outputs": No, "dt": dt}
 
 
-def suggest(orders: List[Dict[str, Any]], min_hits: int = 4, merge_rel: float = 0.005) -> List[Dict[str, float]]:
-    """A starting choice of poles the user can change: poles stable in frequency and damping ('d' or 's') are grouped by
-    frequency; a group seen in at least `min_hits` orders gives one pole: of the poles with nearly the most neighbours in the group
-    (within 0.1 % in frequency and 2 % in damping: the pole that keeps coming back), the one of the highest order."""
-    pts = [(o["order"], fn, z, lr, li) for o in orders for fn, z, lr, li, c in
-           zip(o["fn_hz"], o["zeta"], o["lambda_re"], o["lambda_im"], o["code"]) if c in ("s", "d")]
-    pts.sort(key=lambda t: t[1])
-    clusters: List[List[Tuple]] = []
-    for pt in pts:
-        if clusters and abs(pt[1] - clusters[-1][-1][1]) / pt[1] < merge_rel:
-            clusters[-1].append(pt)
-        else:
-            clusters.append([pt])
+def suggest(orders: List[Dict[str, Any]], participation: Optional[List[np.ndarray]] = None, min_hits: int = 4,
+            persist: float = 0.3, share: float = 0.25, tol_f: float = 0.005, tol_z: float = 0.25, tol_mac: float = 0.9) -> List[Dict[str, Any]]:
+    """A starting choice of poles the user can change. Each pole is followed from order to order (one-to-one, frequency within
+    tol_f and damping within tol_z, the cheapest link first; with several references a participation MAC under tol_mac makes
+    a link dearer, which keeps close modes apart; a chain survives two orders without its pole): a physical
+    mode makes one chain that comes back at every order once it appears, so two modes 0.2 % apart keep two chains (they
+    were merged by a 0.5 % frequency grouping, #236). A chain is suggested when it holds at least `min_hits` poles and is
+    present in at least `persist` of the orders from its first one to the highest and in more than `share` of all orders, as
+    often with the diagram's code 's' or 'd' (#238: noise poles come and go, or appear only at high orders). The
+    pole given is the chain's most typical one (nearest the chain's median frequency and damping, then the highest order),
+    with `orders_stable` (how many orders hold it) and `first_order`. A shorter chain inside the half-power band of a kept
+    one is left out unless its participation vector differs (MAC under tol_mac)."""
+    if not orders:
+        return []
+    top = max(o["order"] for o in orders)
+    chains: List[Dict[str, Any]] = []
+    active: List[int] = []
+    for oi, o in enumerate(orders):
+        fn, z = np.asarray(o["fn_hz"], float), np.asarray(o["zeta"], float)
+        L = participation[oi] if participation is not None else None
+        cand = []
+        for ci in active:
+            last = chains[ci]["last"]
+            for k in range(len(fn)):
+                df = abs(fn[k] - last[0]) / fn[k]
+                dz = abs(z[k] - last[1]) / max(z[k], last[1], 1e-12)
+                if df >= tol_f or dz >= tol_z:
+                    continue
+                cost = df / tol_f + dz / tol_z
+                if L is not None and L.shape[0] > 1 and last[2] is not None:
+                    cost += (1.0 - mac(L[:, k], last[2])[0, 0]) / (1.0 - tol_mac)
+                cand.append((cost, ci, k))
+        cand.sort()
+        used_c, used_k, nxt = set(), set(), []
+        for cost, ci, k in cand:
+            if ci in used_c or k in used_k:
+                continue
+            used_c.add(ci); used_k.add(k)
+            ch = chains[ci]
+            ch["members"].append((o["order"], fn[k], z[k], o["lambda_re"][k], o["lambda_im"][k], o["code"][k]))
+            ch["last"] = (fn[k], z[k], None if L is None else L[:, k])
+            ch["miss"] = 0
+            nxt.append(ci)
+        for ci in active:                                   # a chain survives up to 2 orders without a pole
+            if ci not in used_c:
+                chains[ci]["miss"] = chains[ci].get("miss", 0) + 1
+                if chains[ci]["miss"] <= 2:
+                    nxt.append(ci)
+        for k in range(len(fn)):
+            if k not in used_k:
+                chains.append({"members": [(o["order"], fn[k], z[k], o["lambda_re"][k], o["lambda_im"][k], o["code"][k])],
+                               "last": (fn[k], z[k], None if L is None else L[:, k]), "miss": 0})
+                nxt.append(len(chains) - 1)
+        active = nxt
     out = []
-    for cl in clusters:
-        if len({c[0] for c in cl}) < min_hits:
+    kept: List[Tuple[float, float, Optional[np.ndarray]]] = []
+    for ch in sorted(chains, key=lambda c: -sum(1 for m in c["members"] if m[5] in ("s", "d"))):
+        mem = ch["members"]
+        first = mem[0][0]
+        stable = sum(1 for m in mem if m[5] in ("s", "d"))
+        need = max(min_hits, persist * (top - first + 1), share * top)
+        if len(mem) < need or stable < max(min_hits, share * top):
             continue
-        def hits(c):
-            return sum(1 for d in cl if abs(d[1] - c[1]) / c[1] < 0.001 and abs(d[2] - c[2]) / max(c[2], 1e-12) < 0.02)
-        counts = [hits(c) for c in cl]
-        top = max(counts)
-        best = max((c for c, n in zip(cl, counts) if n >= 0.8 * top), key=lambda c: c[0])   # of the well supported, the highest order
-        out.append({"fn_hz": best[1], "zeta": best[2], "lambda_re": best[3], "lambda_im": best[4], "order": best[0]})
+        mf = float(np.median([m[1] for m in mem]))
+        mz = float(np.median([m[2] for m in mem]))
+        near = [m for m in mem if abs(m[1] - mf) / mf < 0.001 and abs(m[2] - mz) / max(mz, 1e-12) < 0.05]
+        best = max(near, key=lambda m: m[0]) if near else min(mem, key=lambda m: abs(m[1] - mf) / mf + abs(m[2] - mz) / max(mz, 1e-12))
+        # a second chain inside the half-power band of a longer one is the same mode (several references give a pole per
+        # reference at high orders), unless the participation vectors tell two modes apart
+        Lc = ch["last"][2]
+        if any(abs(best[1] - kf) < max(best[2], kz) * kf and (Lc is None or kL is None or len(Lc) < 2 or mac(Lc, kL)[0, 0] > tol_mac)
+               for kf, kz, kL in kept):
+            continue
+        kept.append((float(best[1]), float(best[2]), Lc))
+        out.append({"fn_hz": float(best[1]), "zeta": float(best[2]), "lambda_re": float(best[3]), "lambda_im": float(best[4]),
+                    "order": int(best[0]), "orders_stable": stable, "orders_seen": len(mem), "first_order": int(first)})
+    out.sort(key=lambda d: d["fn_hz"])
+    return out
+
+
+def contribution(f: np.ndarray, H: np.ndarray, lam: np.ndarray, Rres: np.ndarray) -> np.ndarray:
+    """Share of each mode in the measured FRFs around its own frequency (#238): energy of its term over its half-power
+    band (at least one line each side) divided by the energy of the FRFs there. A physical mode explains most of it
+    (0.4-1, less when modes overlap); a computational pole a few per cent or nothing."""
+    w = 2 * np.pi * f
+    df = float(f[1] - f[0]) if len(f) > 1 else 1.0
+    out = np.zeros(len(lam))
+    for m, l in enumerate(lam):
+        R = Rres[:, :, m][:, :, None]
+        fn = abs(l) / (2 * np.pi)
+        bw = max(-l.real / np.pi, 1.5 * df)
+        sel = (f > fn - bw) & (f < fn + bw)
+        if not sel.any():
+            sel = np.arange(len(f)) == int(np.argmin(np.abs(f - fn)))
+        T = R / (1j * w[sel] - l) + np.conj(R) / (1j * w[sel] - np.conj(l))
+        out[m] = float(np.sum(np.abs(T) ** 2) / max(float(np.sum(np.abs(H[:, :, sel]) ** 2)), 1e-300))
     return out
 
 

@@ -76,7 +76,7 @@ check("wrong byte count: 3200 Hz, m/s2, nodes kept", len(m1) == 4 and all(c.fs =
 
 # 8-byte binary values
 b8 = read("binary8byte.uff")
-check("8-byte binary: one record at 100 Hz in g", len(b8) == 1 and b8[0].fs == 100.0 and b8[0].unit == "g" and b8[0].n == 250,
+check("8-byte binary: one record at 100 Hz in g, read in m/s² (#241)", len(b8) == 1 and b8[0].fs == 100.0 and b8[0].unit == "m/s²" and b8[0].n == 250,
       [(c.fs, c.unit, c.n) for c in b8])
 
 # One FRF in every form

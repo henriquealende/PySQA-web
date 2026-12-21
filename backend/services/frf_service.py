@@ -48,6 +48,7 @@ class Channel:
     unit: str = ""
     node: str = ""                              # UFF: the response point "node:dir" (dataset 58), for the modal export
     ref: str = ""                               # UFF FRF: the reference (excitation) point "node:dir"
+    quantity: str = ""                          # UFF: displacement / velocity / acceleration (ordinate data type, #241)
 
     @property
     def n(self) -> int:
@@ -68,6 +69,8 @@ class Channel:
             out["node"] = self.node
         if self.ref:
             out["ref"] = self.ref
+        if self.quantity:
+            out["quantity"] = self.quantity
         return out
 
 
@@ -222,6 +225,33 @@ def _uff_label(label: str, raw: bytes) -> str:
     return out
 
 
+_UFF_QUANTITY = {8: "displacement", 11: "velocity", 12: "acceleration"}     # ordinate_spec_data_type of dataset 58
+_UNIT_NUM = {"g": (9.80665, "m/s²"), "m/s2": (1.0, "m/s²"), "m/s^2": (1.0, "m/s²"), "m/s²": (1.0, "m/s²"), "m/s**2": (1.0, "m/s²"),
+             "mm/s2": (1e-3, "m/s²"), "mm/s^2": (1e-3, "m/s²"), "mm/s²": (1e-3, "m/s²"), "in/s2": (0.0254, "m/s²"),
+             "in/s^2": (0.0254, "m/s²"), "m/s": (1.0, "m/s"), "mm/s": (1e-3, "m/s"), "in/s": (0.0254, "m/s"),
+             "m": (1.0, "m"), "mm": (1e-3, "m"), "um": (1e-6, "m"), "µm": (1e-6, "m"), "in": (0.0254, "m")}
+_UNIT_DEN = {"n": (1.0, "N"), "kn": (1e3, "N"), "lbf": (4.4482216, "N"), "lb": (4.4482216, "N")}
+
+
+def si_unit(label: str) -> Tuple[float, str]:
+    """Scale to SI and the SI label of a response unit, alone or over a force ('g', 'g/N', 'in/s/lbf', 'm/s^2/N'); (1, label)
+    when unknown. A UFF accelerance in g/N was exported as m/s²/N with the same numbers (#241)."""
+    s = label.strip().replace(" ", "")
+    if not s:
+        return 1.0, label
+    low = s.lower()
+    for den, (dk, dl) in _UNIT_DEN.items():
+        if low.endswith("/" + den):
+            num = s[: -len(den) - 1]
+            if num.lower() in _UNIT_NUM:
+                nk, nl = _UNIT_NUM[num.lower()]
+                return nk / dk, f"{nl}/{dl}"
+    if low in _UNIT_NUM:
+        nk, nl = _UNIT_NUM[low]
+        return nk, nl
+    return 1.0, label
+
+
 def read_uff(file_id: str, filename: str, raw: bytes, notes: Optional[List[str]] = None) -> List[Channel]:
     """Time records (function types 0 and 1) and FRFs (type 4) of the dataset-58 sets of a UFF file. Other function types (spectra,
     PSD, coherence...) are left out and named in *notes*."""
@@ -248,6 +278,7 @@ def read_uff(file_id: str, filename: str, raw: bytes, notes: Optional[List[str]]
     base = os.path.splitext(_clean_name(filename))[0]
     out: List[Channel] = []
     left_out: Dict[str, int] = {}
+    converted: Dict[str, float] = {}
     for s in sets or []:
         if not isinstance(s, dict) or s.get("type") != 58:
             continue
@@ -273,6 +304,12 @@ def read_uff(file_id: str, filename: str, raw: bytes, notes: Optional[List[str]]
         name = f"{base} · {label or len(out) + 1}{ref}"
         unit = _uff_label(str(s.get("ordinate_axis_units_lab") or s.get("ord_axis_units_lab") or "").strip(), raw)
         unit = "" if unit.upper() == "NONE" else unit
+        k_si, si = si_unit(unit)
+        if k_si != 1.0:
+            y = y * k_si
+            converted[f"{unit} → {si}"] = k_si
+            unit = si                                                # an SI label stays as the file wrote it
+        quantity = _UFF_QUANTITY.get(int(s.get("ordinate_spec_data_type") or 0), "")
         node = f"{s.get('rsp_node')}:{s.get('rsp_dir')}" if s.get("rsp_node") is not None else ""
         refpt = f"{s.get('ref_node')}:{s.get('ref_dir')}" if ftype == 4 and s.get("ref_node") is not None else ""
         if ftype == 4:
@@ -286,7 +323,8 @@ def read_uff(file_id: str, filename: str, raw: bytes, notes: Optional[List[str]]
                 if x.size < 4:
                     continue
             out.append(Channel(f"{file_id}_{len(out)}", name, _clean_name(filename), "frf",
-                               np.ascontiguousarray(y.astype(complex)), freqs=x.astype(float), unit=unit, node=node, ref=refpt))
+                               np.ascontiguousarray(y.astype(complex)), freqs=x.astype(float), unit=unit, node=node, ref=refpt,
+                               quantity=quantity))
         else:
             step = float(np.median(np.diff(x))) if len(x) > 1 else 0.0
             if step <= 0:
@@ -300,7 +338,8 @@ def read_uff(file_id: str, filename: str, raw: bytes, notes: Optional[List[str]]
             if abs(fs_uff - round(fs_uff)) <= 5e-6 * fs_uff:
                 fs_uff = float(round(fs_uff))
             out.append(Channel(f"{file_id}_{len(out)}", name, _clean_name(filename), "time",
-                               np.ascontiguousarray(np.asarray(y, dtype=float)), fs=fs_uff, unit=unit, node=node))
+                               np.ascontiguousarray(np.asarray(y.real if np.iscomplexobj(y) else y, dtype=float)), fs=fs_uff, unit=unit,
+                               node=node, quantity=quantity))
     skipped = ", ".join(f"{n}× {k}" if n > 1 else k for k, n in left_out.items())
     if not out:
         extra = msg(f" Ele tem: {skipped}.", f" It has: {skipped}.") if skipped else ""
@@ -311,6 +350,9 @@ def read_uff(file_id: str, filename: str, raw: bytes, notes: Optional[List[str]]
     if skipped and notes is not None:
         notes.append(msg(f"Ficaram de fora {skipped}: a Análise de Sistemas lê registros no tempo e FRFs.",
                          f"Left out {skipped}: System Analysis reads time records and FRFs."))
+    if converted and notes is not None:
+        conv = ", ".join(f"{k} (× {v:g})" for k, v in converted.items())
+        notes.append(msg(f"Unidades convertidas para o SI: {conv}.", f"Units converted to SI: {conv}."))
     return out
 
 
@@ -345,6 +387,28 @@ def _welch_spectra(x: np.ndarray, y: np.ndarray, fs: float, nperseg: int, overla
     return f, Sxx, Syy, Sxy, navg
 
 
+CLIP_RUN = 5   # this many samples at exactly the channel's extreme value: a flat top, the sensor or the input clipped (#240)
+
+
+def clipping_note(name: str, x: np.ndarray) -> Optional[str]:
+    """Warning when a time channel looks clipped: at least CLIP_RUN samples sit at exactly its largest magnitude (a random
+    or decaying signal reaches it once). An overloaded accelerometer or input stage lost a mode in the ground-truth suite
+    without a word."""
+    if len(x) < 64:
+        return None
+    a = np.abs(np.asarray(x, dtype=float) - float(np.median(x)))
+    top = float(a.max())
+    if top <= 0:
+        return None
+    n = int(np.count_nonzero(a >= top * (1 - 1e-6)))
+    if n < CLIP_RUN:
+        return None
+    return msg(f"'{name}' parece saturado (clipping): {n} amostras no valor máximo. As FRFs com este canal não valem; "
+               "diminua o ganho ou use um sensor de faixa maior e repita a medição.",
+               f"'{name}' looks clipped (overload): {n} samples at the maximum value. FRFs with this channel are not valid; "
+               "lower the gain or use a sensor with a larger range and measure again.")
+
+
 def find_hits(x: np.ndarray, nperseg: int, thresh_pct: float) -> List[int]:
     """Sample numbers where the excitation first crosses the threshold, at least one block apart."""
     xa = np.abs(x - np.median(x))
@@ -362,10 +426,47 @@ def find_hits(x: np.ndarray, nperseg: int, thresh_pct: float) -> List[int]:
     return hits
 
 
+SECOND_PULSE = 0.10   # a second force excursion above this share of the hit's peak, inside its block, spoils the hit (#240)
+BOUNCE_S = 0.05       # a second pulse this soon after the first is the hammer bouncing; a later one crossing the trigger, another hit
+
+
+def screen_hits(x: np.ndarray, hits: List[int], pre: int, nperseg: int, fs: float, thresh_pct: float
+                ) -> Tuple[List[int], List[int], List[int]]:
+    """Splits the hits into good ones, double hits (a second pulse above 10 % of the first within 50 ms, or a smaller one under
+    the trigger: the hammer bounced) and blocks holding another impact (a later pulse that crosses the trigger: find_hits
+    skipped it, and the block was averaged with two excitations in it). The main pulse ends where the force first falls under
+    10 % of its peak after the peak."""
+    xa = np.abs(x - np.median(x))
+    trig = float(xa.max()) * thresh_pct / 100.0
+    good, double, other = [], [], []
+    for h in hits:
+        seg = xa[h - pre:h - pre + nperseg]
+        k0 = pre
+        span = seg[k0:k0 + max(4, int(0.02 * fs))]                  # the peak of this hit: within 20 ms of the trigger
+        kp = k0 + int(np.argmax(span))
+        peak = float(seg[kp])
+        below = np.flatnonzero(seg[kp:] < SECOND_PULSE * peak)
+        end = kp + (int(below[0]) if len(below) else len(seg) - kp)
+        rest = seg[end:]
+        if not len(rest) or float(rest.max()) < SECOND_PULSE * peak:
+            good.append(h)
+        elif (end + int(np.argmax(rest)) - kp) / fs < BOUNCE_S or float(rest.max()) < trig:
+            double.append(h)
+        else:
+            other.append(h)
+    return good, double, other
+
+
 def _impact_spectra(x: np.ndarray, y: np.ndarray, fs: float, nperseg: int, thresh_pct: float, pre_pct: float,
-                    force_ms: float, exp_end_pct: float) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, int, float]:
+                    force_ms: float, exp_end_pct: float, info: Optional[Dict[str, Any]] = None
+                    ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, int, float]:
     pre = max(1, int(round(nperseg * pre_pct / 100.0)))
     hits = [h for h in find_hits(x, nperseg, thresh_pct) if h - pre >= 0 and h - pre + nperseg <= len(x)]
+    if hits:
+        good, double, other = screen_hits(x, hits, pre, nperseg, fs, thresh_pct)
+        if info is not None:
+            info.update(double=len(double), other=len(other), all_bad=not good)
+        hits = good or hits                                       # every hit spoiled: averaged anyway, and said loudly
     if not hits:
         raise FrfError(msg("Nenhum impacto foi encontrado. Diminua o 'Nível de disparo', confira o canal de excitação ou use "
                            "a média 'Aleatório / contínuo'.",
@@ -504,6 +605,7 @@ DOUBT_ZETA_HP = 0.30
 DOUBT_FIT_ERROR = 0.20
 DOUBT_COHERENCE = 0.5
 DOUBT_LEVEL_DB = 40.0
+MODAL_OVERLAP = 0.25
 
 
 def find_modes(f: np.ndarray, H_disp: np.ndarray, H_show: np.ndarray, coh: Optional[np.ndarray], *,
@@ -591,6 +693,17 @@ def find_modes(f: np.ndarray, H_disp: np.ndarray, H_show: np.ndarray, coh: Optio
                 "warnings": warn,
                 "doubt": doubt,
             })
+        # modal overlap with the nearest real neighbour (#240 review): (ζ1·f1 + ζ2·f2) / |f2 - f1| above MODAL_OVERLAP means the
+        # neighbour's skirt bends this peak, and a one-mode method reads the damping wrong (+33 % at 5 % damping in the suite)
+        real = [m for m in modes if m["zeta"]]
+        for m in real:
+            ov = max(((m["zeta"] * m["fn_hz"] + q["zeta"] * q["fn_hz"]) / abs(q["fn_hz"] - m["fn_hz"])
+                      for q in real if q is not m and q["fn_hz"] != m["fn_hz"]), default=0.0)
+            if ov > MODAL_OVERLAP:
+                m["warnings"].append(msg(f"Um modo vizinho se sobrepõe a este (sobreposição modal {ov:.2f}): o amortecimento da escolha "
+                                         "de picos tem viés. Use a análise modal MDOF.",
+                                         f"A neighbouring mode overlaps this one (modal overlap {ov:.2f}): the peak-picking damping is "
+                                         "biased. Use the MDOF modal analysis."))
         # a peak far below the strongest one is in the noise floor more often than not
         top = max((m["level_db"] for m in modes), default=None)
         for m in modes:
@@ -684,6 +797,11 @@ def _curves(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
             warnings.append(msg(f"O tamanho do bloco foi reduzido de {nperseg} para {n} amostras (o tamanho do registro).",
                                 f"The block length was reduced from {nperseg} to {n} samples (the record length)."))
             nperseg = n
+        for c in excs + time_resp:
+            w = clipping_note(c.name, c.data[:n])
+            if w:
+                warnings.append(w)
+        hit_info: Dict[str, Any] = {}
         if len(excs) == 1:
             exc = excs[0]
             x = exc.data[:n]
@@ -693,7 +811,7 @@ def _curves(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
                     imp = p.get("impact") or {}
                     f, Sxx, Syy, Sxy, navg, exp_decay = _impact_spectra(
                         x, y, fs, nperseg, float(imp.get("trigger_pct", 20)), float(imp.get("pretrigger_pct", 5)),
-                        float(imp.get("force_ms", 8)), float(imp.get("exp_end_pct", 1)))
+                        float(imp.get("force_ms", 8)), float(imp.get("exp_end_pct", 1)), hit_info)
                     hits = navg
                 else:
                     f, Sxx, Syy, Sxy, navg = _welch_spectra(x, y, fs, nperseg, float(p.get("overlap", 50)),
@@ -747,6 +865,22 @@ def _curves(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
                                 "ou mais impactos.",
                                 "Only one average: coherence cannot be estimated. Use a longer record, a shorter block "
                                 "length, or more impacts."))
+        if mode == "impact" and (hit_info.get("double") or hit_info.get("other")):
+            nd, no = hit_info.get("double", 0), hit_info.get("other", 0)
+            if hit_info.get("all_bad"):
+                warnings.append(msg(f"Todos os impactos estão com defeito ({nd} batida(s) dupla(s), {no} bloco(s) com outro impacto): "
+                                    "as FRFs e o amortecimento não valem. Repita o ensaio com golpes limpos, espaçados de mais de um bloco.",
+                                    f"Every impact is faulty ({nd} double hit(s), {no} block(s) holding another impact): the FRFs and "
+                                    "the damping are not valid. Repeat the test with clean hits, spaced more than one block apart."))
+            else:
+                if nd:
+                    warnings.append(msg(f"{nd} batida(s) dupla(s) (o martelo quicou: um segundo pulso no mesmo bloco) ficaram fora da média.",
+                                        f"{nd} double hit(s) (the hammer bounced: a second pulse in the same block) were left out of the average."))
+                if no:
+                    warnings.append(msg(f"{no} bloco(s) com outro impacto dentro (golpes a menos de um bloco) ficaram fora da média. "
+                                        "Espace os golpes ou use um bloco menor.",
+                                        f"{no} block(s) holding another impact (hits less than a block apart) were left out of the average. "
+                                        "Space the hits further apart or use a shorter block."))
         if mode == "impact":
             warnings.append(msg(
                 f"Média de impactos: {hits} impacto{'s' if hits != 1 else ''} usado{'s' if hits != 1 else ''}. A janela exponencial soma "
@@ -756,15 +890,30 @@ def _curves(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
 
     f_all = grid_f
     # Measured FRFs from files: bring them onto the computed grid, or use their own if there is no time data
+    resp_type = str(p.get("response_type", "none"))
+    other_q: Dict[str, int] = {}
     for c in frf_resp:
         if f_all is None:
             f_all = c.freqs
         H = np.interp(f_all, c.freqs, c.data.real) + 1j * np.interp(f_all, c.freqs, c.data.imag)
+        if c.quantity and resp_type != "none" and c.quantity != resp_type:
+            # a mobility read as an accelerance would put every shape and residue off by jω (#241): converted to the chosen type
+            H = _convert(H, f_all, c.quantity, resp_type)
+            H[~np.isfinite(H)] = 0                                   # the line at 0 Hz of a division by jω
+            other_q[c.quantity] = other_q.get(c.quantity, 0) + 1
         H_list.append(H)
         C_list.append(None)
         names.append((c.id, c.name))
         row = c.node or c.id
         pairs.append((row, c.name.split(" ← ")[0], c.ref or "ref", c.ref or "ref"))
+    for q, nq in other_q.items():
+        names_q = {"displacement": ("deslocamento (receptância)", "displacement (receptance)"), "velocity": ("velocidade (mobilidade)", "velocity (mobility)"),
+                   "acceleration": ("aceleração (acelerância)", "acceleration (accelerance)")}
+        a, b = names_q.get(q, (q, q)), names_q.get(resp_type, (resp_type, resp_type))
+        warnings.append(msg(f"{nq} FRF(s) do arquivo são de {a[0]}; foram convertidas para {b[0]}, o tipo de resposta escolhido. "
+                            "Se o arquivo estiver certo, escolha esse tipo de resposta.",
+                            f"{nq} FRF(s) of the file are {a[1]}; they were converted to {b[1]}, the response type chosen. "
+                            "If the file is right, choose that response type."))
     if f_all is None:
         raise FrfError(msg("Não há nada para analisar. Carregue um arquivo e marque a entrada e ao menos uma saída.",
                            "Nothing to analyse. Load a file and mark the input and at least one output."))
@@ -876,13 +1025,22 @@ def _matrix(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
             rows.append((rk, rn))
         if ck not in [c[0] for c in refs]:
             refs.append((ck, cn))
+    roving = len(rows) == 1 and len(refs) > 1
+    if roving:
+        # roving hammer (#239): one fixed response, the hammer moved over N points. By reciprocity (H_pq = H_qp) the N
+        # hit points are the shape's points and the fixed response is the one reference, so the shape has N points and
+        # the limit of 8 references does not apply.
+        pairs_in = [(ck, cn, rk, rn) for rk, rn, ck, cn in cv["pairs"]]
+        rows, refs = refs, rows
+    else:
+        pairs_in = list(cv["pairs"])
     if len(rows) > MAX_MODAL_ROWS or len(refs) > MAX_MODAL_REFS:
         raise FrfError(msg(f"A análise modal aceita até {MAX_MODAL_ROWS} respostas e {MAX_MODAL_REFS} referências. Escolha menos canais.",
                            f"Modal analysis takes up to {MAX_MODAL_ROWS} responses and {MAX_MODAL_REFS} references. Choose fewer channels."))
     H = np.full((len(rows), len(refs), len(f)), np.nan + 0j)
     rindex = {r[0]: k for k, r in enumerate(rows)}
     cindex = {c[0]: k for k, c in enumerate(refs)}
-    for (rk, _, ck, _), Hc in zip(cv["pairs"], cv["H"]):
+    for (rk, _, ck, _), Hc in zip(pairs_in, cv["H"]):
         H[rindex[rk], cindex[ck]] = _convert(Hc, cv["f_all"], resp_type, "displacement")[keep] if resp_type != "none" else Hc[keep]
     if np.isnan(H.real).any():
         raise FrfError(msg("A matriz de FRFs está incompleta: cada resposta precisa de uma FRF para cada referência. "
@@ -893,13 +1051,87 @@ def _matrix(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
     for k, (rk, rn) in enumerate(rows):
         ch = cv["channels"].get(rk)
         nodes.append(ch.node if ch is not None and ch.node else (rk if ":" in rk else ""))
+    warnings = list(cv["warnings"])
+    if roving:
+        warnings.append(msg(f"Martelo itinerante: uma resposta fixa e {len(rows)} pontos de impacto. Pela reciprocidade (H_pq = H_qp) "
+                            "os pontos de impacto são os pontos da forma modal e a resposta fixa é a referência.",
+                            f"Roving hammer: one fixed response and {len(rows)} hit points. By reciprocity (H_pq = H_qp) the hit "
+                            "points are the points of the mode shape and the fixed response is the reference."))
     return {"f": f, "H": H, "rows": rows, "refs": refs, "nodes": nodes, "exp_decay": cv["exp_decay"],
-            "warnings": cv["warnings"], "resp_type": resp_type, "fmin": fmin, "fmax": fmax}
+            "warnings": warnings, "roving": roving, "resp_type": resp_type, "fmin": fmin, "fmax": fmax}
 
 
 def _thin(f: np.ndarray, H: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
     step = int(np.ceil(len(f) / MAX_MODAL_LINES))
     return (f[::step], H[:, :, ::step]) if step > 1 else (f, H)
+
+
+RESOLUTION_MIN_LINES = 4.0      # spectral lines a mode's half-power band needs for its damping to hold (#237), Welch + Hann
+RESOLUTION_MIN_LINES_EXP = 2.0  # with an exponential window (impact) the response has died out inside the block: no leakage,
+                                # only enough lines across the windowed peak are needed
+
+
+def min_lines(k: float) -> float:
+    return RESOLUTION_MIN_LINES_EXP if k > 0 else RESOLUTION_MIN_LINES
+
+
+def resolution_lines(fn: float, zeta: float, df: float, k: float = 0.0) -> float:
+    """Spectral lines inside a mode's half-power band as the FRF shows it: 2·ζ·fn wide, plus k/π with an exponential window
+    of decay rate k (1/s)."""
+    return (2.0 * zeta * fn + max(k, 0.0) / np.pi) / max(df, 1e-12)
+
+
+def resolution_note(fn: float, zeta: float, df: float, k: float = 0.0) -> Optional[str]:
+    """Warning for a mode whose half-power band holds under min_lines(k) lines: leakage and the window widen the peak, so the
+    fitted damping comes out too high (+30 % to +600 % in the modal ground-truth suite), whatever the method."""
+    n = resolution_lines(fn, zeta, df, k)
+    need = min_lines(k)
+    if n >= need:
+        return None
+    df_need = (2.0 * zeta * fn + max(k, 0.0) / np.pi) / need
+    t_need = 1.0 / max(df_need, 1e-12)
+    return msg(f"{fn:.2f} Hz: a banda de meia potência tem só {n:.1f} linhas (Δf = {df:.3g} Hz); o amortecimento sai alto. "
+               f"Use Δf ≤ {df_need:.2g} Hz, um bloco de pelo menos {t_need:.3g} s.",
+               f"{fn:.2f} Hz: the half-power band holds only {n:.1f} lines (Δf = {df:.3g} Hz); the damping comes out high. "
+               f"Use Δf ≤ {df_need:.2g} Hz, a block of at least {t_need:.3g} s.")
+
+
+SUGGEST_CONTRIBUTION = (0.2, 1.5)   # share of the FRFs a suggested pole must explain around its own frequency (#238)
+
+
+def _screen_suggested(mx: Dict[str, Any], sug: List[Dict[str, Any]], k: float) -> List[Dict[str, Any]]:
+    """Drops computational poles from the suggestion (#238), keeping the reason of each pole that stays. The chains are taken
+    from the longest (the most orders) down; a pole joins when, fitted together with the poles already kept, its term
+    explains 20-150 % of the measured FRFs around its frequency and no kept pole leaves that range. A pole that adds nothing
+    (a few per cent) is computational; a pole whose term goes far past the FRF cancels against a neighbour (two poles for one
+    mode); so does a pole inside a kept pole's half-power band with the same participation vector. A pole whose response (fn ± 3·ζ·fn) reaches past the analysis band with more than 10 % damping or under half of
+    the FRFs explained only bends the band's edge. Every pole stays in the diagram; the user can still pick it."""
+    from processing import modal as md
+    lo, hi = SUGGEST_CONTRIBUTION
+    f, H = mx["f"], mx["H"]
+    kept: List[Dict[str, Any]] = []
+    share: List[float] = []
+    for s in sorted(sug, key=lambda d: -d["orders_stable"]):
+        trial = kept + [s]
+        lam = np.array([complex(q["lambda_re"] - k, q["lambda_im"]) for q in trial])
+        Rres, _ = md.lsfd(f, H, lam)
+        c = md.contribution(f, H, lam, Rres)
+        # inside the half-power band of a kept pole with the same participation: a second pole for the same mode (with one
+        # reference always; several references tell close modes apart by their participation vectors)
+        if kept:
+            _, Lp = md.shapes(Rres)
+            if any(abs(s["fn_hz"] - q["fn_hz"]) < max(s["zeta"] * s["fn_hz"], q["zeta"] * q["fn_hz"])
+                   and (Lp.shape[0] == 1 or md.mac(Lp[:, -1], Lp[:, j])[0, 0] > 0.9) for j, q in enumerate(kept)):
+                continue
+        if not (lo <= c[-1] <= hi) or (len(kept) and (np.any(c[:-1] < lo) or np.any(c[:-1] > hi))):
+            continue
+        reach = 3 * s["zeta"] * s["fn_hz"]
+        edge = s["fn_hz"] - reach < mx["fmin"] or s["fn_hz"] + reach > mx["fmax"]
+        if edge and (s["zeta"] > 0.1 or c[-1] < 0.5):
+            continue
+        kept, share = trial, [float(v) for v in c]
+    out = [{**q, "contribution": round(v, 3)} for q, v in zip(kept, share)]
+    return sorted(out, key=lambda d: d["fn_hz"])
 
 
 def modal_stabilization(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
@@ -919,13 +1151,22 @@ def modal_stabilization(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
             o["lambda_re"] = [float(v) for v in lam.real]
     mif = np.sum(np.abs(mx["H"]) ** 2, axis=(0, 1))
     warnings = list(mx["warnings"])
+    sug = _screen_suggested(mx, md.suggest(st["orders"], st["participation"]), k)
+    df = float(mx["f"][1] - mx["f"][0]) if len(mx["f"]) > 1 else 0.0
+    coarse = [s for s in sug if df > 0 and resolution_lines(s["fn_hz"], s["zeta"], df, k) < min_lines(k)]
+    if coarse:
+        hz = ", ".join(f"{s['fn_hz']:.1f}" for s in coarse)
+        warnings.append(msg(f"Resolução grossa para {len(coarse)} modo(s) ({hz} Hz): poucas linhas na banda de meia potência, "
+                            "o amortecimento sai alto e um modo pode aparecer partido em dois polos. Use um bloco mais longo.",
+                            f"Coarse resolution for {len(coarse)} mode(s) ({hz} Hz): few lines in the half-power band, the damping "
+                            "comes out high and a mode can show as two poles. Use a longer block."))
     if mx["resp_type"] == "none":
         warnings.append(msg("O tipo de resposta é 'Não especificado': as formas modais usam a FRF como ela está. Escolha "
                             "aceleração, velocidade ou deslocamento para ajustar sobre a receptância.",
                             "Response type is 'Not specified': the mode shapes use the FRF as it is. Pick acceleration, "
                             "velocity or displacement to fit on the receptance."))
     return {
-        "orders": st["orders"], "suggested": md.suggest(st["orders"]), "max_order": max_order,
+        "orders": st["orders"], "suggested": sug, "max_order": max_order,
         "n_inputs": st["n_inputs"], "n_outputs": st["n_outputs"],
         "freqs": np.round(mx["f"], 4).tolist(), "indicator_db": np.round(10 * np.log10(np.maximum(mif, 1e-300)), 3).tolist(),
         "rows": [r[1] for r in mx["rows"]], "refs": [c[1] for c in mx["refs"]],
@@ -950,9 +1191,18 @@ def modal_fit(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
     curves = [{"row": mx["rows"][o][1], "ref": mx["refs"][i][1], "measured_db": db(mx["H"][o, i]), "synth_db": db(mm["synth"][o, i]),
                "error_pct": round(float(mm["fit_error"][o, i]) * 100, 2)} for o in range(No) for i in range(Ni)]
     modes = []
+    df = float(mx["f"][1] - mx["f"][0]) if len(mx["f"]) > 1 else 0.0
+    share = md.contribution(mx["f"], mx["H"], mm["lambda"], mm["residues"])
     for m in range(len(lam_true)):
         psi = mm["psi"][:, m]
+        mw = [w for w in [resolution_note(float(fn[m]), float(z[m]), df, k) if df > 0 else None] if w]
+        if share[m] < SUGGEST_CONTRIBUTION[0]:
+            mw.append(msg(f"{fn[m]:.2f} Hz: este polo explica só {share[m] * 100:.0f} % das FRFs perto da sua frequência; "
+                          "pode ser um polo numérico, não um modo.",
+                          f"{fn[m]:.2f} Hz: this pole explains only {share[m] * 100:.0f} % of the FRFs near its frequency; "
+                          "it may be a numerical pole, not a mode."))
         modes.append({
+            "warnings": mw, "contribution": round(float(share[m]), 3),
             "fn_hz": float(fn[m]), "zeta": float(z[m]), "lambda_re": float(lam_true[m].real), "lambda_im": float(lam_true[m].imag),
             "mpc": round(float(mm["mpc"][m]), 4),
             "shape_mag": [round(float(v), 5) for v in np.abs(psi)],

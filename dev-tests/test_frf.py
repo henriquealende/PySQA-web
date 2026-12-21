@@ -208,7 +208,7 @@ try:
     ff = np.arange(1, 1200) * 0.5
     s_frf = pyuff.prepare_58(binary=0, func_type=4, rsp_node=2, rsp_dir=3, ref_node=1, ref_dir=3,
                              data=truth(ff), x=ff, id1="frf", ord_data_type=6,
-                             abscissa_axis_units_lab="Hz", **UFF_EXTRA)
+                             abscissa_axis_units_lab="Hz", **{**UFF_EXTRA, "ordinate_spec_data_type": 12})   # an accelerance (#241)
     uf = pyuff.UFF(tmp)
     uf.write_sets([s_time, s_frf], "add")
     chs = frf.read_any("u", "t.uff", open(tmp, "rb").read())

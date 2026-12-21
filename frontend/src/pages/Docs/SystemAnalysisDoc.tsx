@@ -171,7 +171,8 @@ export default function SystemAnalysisDoc() {
           como na norma de mobilidade por impacto <Cite ids={['iso76265', 'ewins2000']} />.
         </P>
         <UL>
-          <li><strong>Nível de disparo (padrão 20 % do pico):</strong> um golpe é o primeiro instante em que a força chega a essa fração do maior valor. Golpes a menos de um bloco de distância (duplos) são ignorados.</li>
+          <li><strong>Nível de disparo (padrão 20 % do pico):</strong> um golpe é o primeiro instante em que a força chega a essa fração do maior valor. Os golpes com defeito ficam fora da média, e o aviso conta quantos: <em>batida dupla</em> (o martelo quicou: um segundo pulso, acima de 10 % do golpe, nos primeiros 50 ms) e <em>bloco com outro impacto</em> (o golpe seguinte cai dentro do bloco: espace os golpes ou use um bloco menor). Se todos tiverem defeito, a média usa todos e o aviso diz que o amortecimento não vale.</li>
+          <li><strong>Saturação:</strong> um canal que fica parado no seu valor máximo por 5 amostras ou mais parece saturado (clipping), e o PySQA avisa: as FRFs desse canal não valem. Reduza o ganho ou o golpe.</li>
           <li><strong>Pré-disparo (padrão 5 % do bloco):</strong> parte do bloco que vem antes do golpe, para o início do sinal não ser cortado e para estimar o nível de repouso (que é subtraído).</li>
           <li><strong>Janela de força (padrão 8 ms):</strong> a força vale zero depois desse tempo, o que elimina o ruído de fundo do martelo depois do golpe.</li>
           <li><strong>Janela exponencial (padrão 1 %):</strong> uma janela exponencial na resposta que a faz chegar a essa porcentagem no fim do bloco, para que ela termine em zero e não seja cortada.</li>
@@ -289,7 +290,10 @@ export default function SystemAnalysisDoc() {
             A coerência mostrada passa a ser a <strong>coerência múltipla</strong> de cada resposta (a fração da resposta explicada por todas as forças juntas).
             Se as forças forem parecidas entre si, a matriz G<sub>xx</sub> fica mal condicionada e o PySQA avisa: use sinais independentes em cada excitador.
             Com várias entradas o estimador é sempre o H1, e a média de impactos não se aplica. Arquivos UFF com FRFs já medidas trazem o ponto e a referência de cada curva,
-            e montam a mesma matriz sem nada a marcar.
+            e montam a mesma matriz sem nada a marcar. Com uma resposta fixa e o martelo andando (<em>martelo itinerante</em>, uma resposta × N pontos de impacto), o PySQA usa a
+            reciprocidade (H<sub>pq</sub> = H<sub>qp</sub>): os pontos de impacto viram os pontos da forma modal e a resposta fixa a única referência, sem o limite de 8 referências.
+            Os valores do UFF são passados para o SI (g → m/s², mm → m, lbf → N; o aviso diz o que foi convertido), e uma FRF cuja grandeza (dataset 58: deslocamento,
+            velocidade ou aceleração) não é o <K>Tipo de resposta</K> escolhido é convertida para ele, com aviso.
           </P>
         </Section>
         <Section id="mdof-estabilizacao" title="Diagrama de estabilização" level={3}>
@@ -308,7 +312,12 @@ export default function SystemAnalysisDoc() {
             amortecimento estáveis já valem como estável. A curva clara ao fundo é a soma das FRFs.
           </P>
           <P>
-            O PySQA já sugere um polo por coluna que fica estável em várias ordens seguidas. Clique num polo para escolhê-lo ou tirá-lo; clicar em outro polo do mesmo modo troca a escolha.
+            O PySQA já sugere um polo por coluna: a coluna é seguida de ordem em ordem (frequência, amortecimento e, com várias referências, o vetor de participação) e precisa ser estável
+            em pelo menos 4 ordens e numa boa parte das ordens acima de onde começou. Depois, cada candidato é ajustado junto com os já aceitos: entra só se o seu termo explica
+            de 20 % a 150 % das FRFs perto da sua frequência (um polo que explica pouco é numérico; um que passa muito da FRF se cancela com um vizinho) e não é um segundo
+            polo dentro da banda de meia potência de um modo já aceito. A tabela mostra essa <K>Contrib.</K> e, ao passar o mouse na ordem, em quantas ordens o polo foi estável.
+            Clique num polo para escolhê-lo ou tirá-lo; clicar em outro polo do mesmo modo (a menos de 0,1 % em frequência) troca a escolha, e <K>Shift</K> + clique soma o polo
+            como um modo a mais, para dois modos muito próximos.
             Limite a <K>Faixa de frequência</K> à região dos modos: abaixo e acima dela o modelo gasta ordens com o que não interessa.
           </P>
         </Section>
@@ -354,6 +363,7 @@ export default function SystemAnalysisDoc() {
           <li><strong>Golpes limpos.</strong> Evite golpes duplos; confira a janela de força. Um golpe duro excita mais altas frequências, um macio, menos.</li>
           <li><strong>Sensores.</strong> O PySQA não aplica a sensibilidade dos sensores: use sinais já em unidades de engenharia (N, m/s²) ou lembre-se de que a FRF está em unidades do arquivo.</li>
           <li><strong>Modos próximos.</strong> Se dois picos se fundem, a meia-potência falha; confie no ajuste, aumente a resolução ou use a vista Modal (MDOF), de preferência com duas referências.</li>
+          <li><strong>Resolução e amortecimento.</strong> A banda de meia potência de um modo tem 2·ζ·f<sub>n</sub> de largura. Com menos de 4 linhas espectrais nela (2 com a janela exponencial do impacto), o vazamento alarga o pico e o amortecimento sai alto em qualquer método; o PySQA avisa no modo e diz o Δf e o bloco necessários. Um modo vizinho que se sobrepõe ao pico também é avisado na escolha de picos: use a vista Modal (MDOF).</li>
           <li><strong>Análise MDOF.</strong> Até 64 respostas, 8 referências e ordem 80; acima de 4 000 linhas espectrais o diagrama usa linhas espaçadas por igual (o ajuste das formas usa todas).</li>
           <li><strong>Limites do servidor.</strong> O servidor guarda uma quantidade limitada de registros por sessão e informa se não couber.</li>
         </UL>

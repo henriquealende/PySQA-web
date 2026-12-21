@@ -21,6 +21,14 @@ picked = M.togglePole(picked, a)
 check('picked poles sorted by frequency', picked.map((p) => p.fn_hz).join() === '38.9,101.8')
 check('another pole of the same mode replaces the choice', M.togglePole(picked, b).length === 2 && M.togglePole(picked, b)[0] === b)
 check('the same pole clicked again is removed', M.togglePole(picked, a).length === 1 && M.togglePole(picked, a)[0] === c)
+// #236: two modes 0.2 % apart (evaluation 1: 44.385 and 44.473 Hz) are both chosen; the same mode at another order still swaps
+const p1 = { fn_hz: 44.385, zeta: 0.00818, lambda_re: -2.28, lambda_im: 278.88, order: 40 }
+const p2 = { fn_hz: 44.473, zeta: 0.00820, lambda_re: -2.29, lambda_im: 279.43, order: 40 }
+const p1b = { fn_hz: 44.3862, zeta: 0.00815, lambda_re: -2.273, lambda_im: 278.887, order: 39 }
+check('#236: a mode 0.2 % away from a chosen one is added, not swapped', M.togglePole([p1], p2).length === 2)
+check('#236: the same mode at another order (0.003 %) still replaces the choice', (() => { const r = M.togglePole([p1, p2], p1b); return r.length === 2 && r.includes(p1b) && !r.includes(p1) })())
+check('#236: Shift + click always adds', M.togglePole([p1], p1b, undefined, true).length === 2)
+check('#236: a pole as close in frequency but with another damping is another mode', M.togglePole([p1], { ...p1b, zeta: 0.02, lambda_re: -5.6 }).length === 2)
 
 check('similar pairs above 0.9', JSON.stringify(M.similarPairs([[1, 0.95, 0.1], [0.95, 1, 0.2], [0.1, 0.2, 1]])) === '[[0,1]]')
 check('MAC label colour readable', M.macTextColor(1) !== M.macTextColor(0))

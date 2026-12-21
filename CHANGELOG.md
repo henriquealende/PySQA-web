@@ -10,6 +10,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **Modal analysis, first independent review, wave 1** (#236-#241, suite #233): the suggested poles follow each column from order to
+  order and keep a pole only when, fitted with the others, it explains 20-150 % of the FRFs near its frequency (shown as *Contrib.*,
+  with the orders where it was stable); two modes 0.1 % apart stay two, and Shift + click adds a pole as one more mode. A mode whose
+  half-power band holds fewer than 4 lines (2 with an exponential window) is flagged with the Δf and block it needs, in MDOF and in
+  peak picking, which also flags an overlapping neighbour. Impact tests leave double hits and blocks holding another impact out of
+  the average and say so; a clipped channel is flagged. A roving hammer (one response × N hit points) is turned round by reciprocity,
+  so the shapes have N points and more than 8 hit points are accepted. UFF values are read in SI (g, mm, lbf...) and an FRF of
+  another quantity (mobility, receptance) is converted to the chosen response type. New `dev-tests/test_modal_truth.py`: simulated
+  tests whose modes are known exactly, run in CI.
 - **Batch flow, fifth NVH review, wave 8** (#226-#230): a limit with a reference group judges only that group's parts (*Apply to
   groups*; `*` = all), the golden can be one per group, and a value limit relative to the median uses its group's median; a file no
   limit applies to is not passed. Warnings about the recording (clipping, tachometer RPM, analysed channel = tachometer, dead channel,
@@ -57,6 +66,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   and *Warnings* / *Notes* columns, the report the same, and the verdict's reason repeats the warning text.
 
 ### Results that change
+- **Modal analysis** (#236-#241): the suggested poles change (fewer computational poles, close modes kept apart); impact FRFs no longer
+  average double hits or blocks with another impact (the damping they inflated now comes out right); UFF FRFs in g, mm, in or lbf
+  units, or of another quantity than the response type chosen, are scaled or converted (they were used with their own numbers).
 - **1/3 octave low bands and A/C weighting at the ends of a file** (#234): a recording starts and ends abruptly, and the filters rang
   there. A 94 dB tone at 1 kHz read 41-65 dB(A) in the 20-63 Hz bands (Post-Processing, Batch flow, Batch), depending only on the
   tone's phase at the first sample; now under 24 dB in Z, A and C. Each end is now continued by linear prediction (Burg, order 32,
