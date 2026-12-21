@@ -1355,6 +1355,7 @@ AUTO_PEAK_CLEAR_DB = 10.0       # a peak this prominent counts at any level (a 5
 AUTO_BAND_MARGIN = 2.0          # the automatic band ends this far above the last such peak (a heavily damped mode
                                 # can hide in the skirt of the one below it: 140 Hz at 5.5 % beside 98.7 Hz) ...
 AUTO_BAND_CUT_FROM = 2.5        # ... and is cut only when the band reaches past this many times that peak
+AUTO_BAND_MARGIN_THIN = 1.5     # a band with more lines than MAX_MODAL_LINES ends this far above it
 AUTO_ORDER_PER_MODE = 4         # and the order is at least this many per mode and reference, plus AUTO_ORDER_EXTRA
 AUTO_ORDER_EXTRA = 8
 AUTO_ORDER_PER_DECADE = 12      # and this many more per decade the peaks span (a 50 Hz - 5 kHz band needed 48 for 4 modes)
@@ -1400,6 +1401,10 @@ def _modal_band(mx: Dict[str, Any], p: Dict[str, Any]) -> Dict[str, Any]:
     fhi = float(mx["f"][-1])
     if fhi > AUTO_BAND_CUT_FROM * pk[-1][0]:
         fhi = max(AUTO_BAND_MARGIN * pk[-1][0], pk[-1][0] + 20 * df)
+    elif len(mx["f"]) > MAX_MODAL_LINES and fhi > AUTO_BAND_MARGIN_THIN * pk[-1][0]:
+        # a band thinned for the diagram: every line above the modes widens the step at the modes (10 and 50 Hz of a
+        # 10 Hz - 5 kHz chain were lost with the band to 7.8 kHz, found with it to 7.5 kHz)
+        fhi = max(AUTO_BAND_MARGIN_THIN * pk[-1][0], pk[-1][0] + 20 * df)
     n_peaks = len(pk)
     decades = float(np.log10(pk[-1][0] / pk[0][0])) if pk[0][0] > 0 else 0.0
     order = AUTO_ORDER_PER_MODE * int(np.ceil(n_peaks / max(mx["H"].shape[1], 1))) + AUTO_ORDER_EXTRA \
@@ -1475,14 +1480,32 @@ def modal_stabilization(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
         nxt = min(MAX_MODAL_ORDER, 2 * max_order)
         head_pt = "Nenhum polo sugerido" if not sug else f"{len(missed)} pico(s) do indicador sem polo sugerido"
         head_en = "No pole suggested" if not sug else f"{len(missed)} peak(s) of the indicator with no suggested pole"
-        do_pt = (f"suba a ordem máxima (por exemplo para {nxt}) ou estreite a banda em volta dos picos" if more
-                 else "estreite a banda em volta dos picos (a ordem já está no máximo)")
-        do_en = (f"raise the maximum order (to {nxt}, say) or narrow the band around the peaks" if more
-                 else "narrow the band around the peaks (the order is already at its maximum)")
+        # a band around the peaks left out: the advice that works (#252: raising the order alone did not, for a 12-mode
+        # chain in a band four times too wide)
+        blo, bhi = max(float(mx["f"][0]), 0.7 * min(missed)), min(float(mx["f"][-1]), 1.5 * max(missed))
+        do_pt = (f"estreite a 'Faixa de frequência' para cerca de {blo:.0f}–{bhi:.0f} Hz" + (f" ou suba a ordem máxima (por exemplo para {nxt})" if more else ""))
+        do_en = (f"narrow the 'Frequency range' to about {blo:.0f}-{bhi:.0f} Hz" + (f" or raise the maximum order (to {nxt}, say)" if more else ""))
         warnings.append(msg(f"{head_pt} ({hz} Hz): os polos desses modos ainda mudam de uma ordem para a outra, ou aparecem "
                             f"em poucas ordens. Para vê-los estáveis, {do_pt}; ou escolha os polos no diagrama.",
                             f"{head_en} ({hz} Hz): the poles of these modes still move from one order to the next, or appear "
                             f"in few orders. To see them stable, {do_en}; or pick the poles in the diagram."))
+    if len(f) < len(mx["f"]):
+        # the diagram ran on every n-th line (#258): a mode whose half-power band is narrower than that step is seen by
+        # chance (10 Hz of a 10 Hz - 5 kHz chain came and went with the band edge); say so, with the band that keeps it
+        step = int(round((f[1] - f[0]) / df)) if df > 0 else 1
+        dft = float(f[1] - f[0])
+        thin = sorted({round(s["fn_hz"], 1) for s in sug if resolution_lines(s["fn_hz"], s["zeta"], dft, k) < 1.0}
+                      | {round(v, 1) for v in (missed or []) if v < 50 * dft})
+        if thin:
+            hz = ", ".join(f"{v:.1f}" for v in thin[:8]) + (" …" if len(thin) > 8 else "")
+            width = MAX_MODAL_LINES * df
+            warnings.append(msg(f"O diagrama usou 1 de cada {step} linhas (Δf = {dft:.3g} Hz) para caber em {MAX_MODAL_LINES} linhas; "
+                                f"os modos em {hz} Hz têm banda de meia potência menor que esse passo e podem sumir ou mudar com a "
+                                f"faixa. Para vê-los com todas as linhas, use uma faixa de até {width:.0f} Hz de largura em torno deles "
+                                "(o ajuste usa todas as linhas).",
+                                f"The diagram used 1 line in {step} (Δf = {dft:.3g} Hz) to fit in {MAX_MODAL_LINES} lines; the modes "
+                                f"at {hz} Hz have a half-power band narrower than that step and may vanish or change with the range. "
+                                f"To see them on every line, use a range at most {width:.0f} Hz wide around them (the fit uses every line)."))
     coarse = [s for s in sug if df > 0 and resolution_lines(s["fn_hz"], s["zeta"], df, k) < min_lines(k)]
     if coarse:
         hz = ", ".join(f"{s['fn_hz']:.1f}" for s in coarse)
@@ -1503,6 +1526,19 @@ def modal_stabilization(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
         "exp_decay_rate": round(k, 4), "lines_used": int(len(f)), "warnings": warnings,
         "auto": None if not mx["auto"] else {**mx["auto"], "order_used": max_order, "order_asked": asked_order},
     }
+
+
+def modes_mask(f: np.ndarray, fn: np.ndarray, zeta: np.ndarray, coh: Optional[np.ndarray]) -> np.ndarray:
+    """Lines where the fit error tells about the model (#258): within 3 half-power bands (at least 3 lines) of a fitted
+    mode, where the coherence is 0.5 or more. Elsewhere the difference is mostly the noise of the measured FRF (an
+    antiresonance, the first lines of a receptance), which the model is not meant to follow."""
+    df = float(np.min(np.diff(f))) if len(f) > 1 else 1.0
+    near = np.zeros(len(f), bool)
+    for a, b in zip(np.atleast_1d(fn), np.atleast_1d(zeta)):
+        near |= np.abs(f - a) <= max(3.0 * b * a, 3.0 * df)
+    if coh is not None:
+        near &= coh >= 0.5
+    return near
 
 
 def duplicate_poles(fn: np.ndarray, zeta: np.ndarray, share: np.ndarray, df: float) -> Dict[int, int]:
@@ -1534,8 +1570,12 @@ def modal_fit(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
     fn, z = md.fn_zeta(lam_true)
     No, Ni = mx["H"].shape[:2]
     db = lambda a: np.round(20 * np.log10(np.maximum(np.abs(a), 1e-300)), 3).tolist()
+    near = modes_mask(mx["f"], fn, z, mx.get("coh_w"))
+    err_near = md.fit_error(mx["H"], mm["synth"], mx["W"], near)
     curves = [{"row": mx["rows"][o][1], "ref": mx["refs"][i][1], "measured_db": db(mx["H"][o, i]), "synth_db": db(mm["synth"][o, i]),
-               "error_pct": round(float(mm["fit_error"][o, i]) * 100, 2)} for o in range(No) for i in range(Ni)]
+               "error_pct": round(float(mm["fit_error"][o, i]) * 100, 2),
+               "error_modes_pct": None if err_near is None else round(float(err_near[o, i]) * 100, 2)}
+              for o in range(No) for i in range(Ni)]
     modes = []
     df = float(mx["f"][1] - mx["f"][0]) if len(mx["f"]) > 1 else 0.0
     share = md.contribution(mx["f"], mx["H"], mm["lambda"], mm["residues"])
@@ -1620,7 +1660,8 @@ def export_uff(session_id: str, p: Dict[str, Any]) -> bytes:
     if poles:
         k = mx["exp_decay"]
         lam = np.array([complex(float(q["lambda_re"]) - k, float(q["lambda_im"])) for q in poles])
-        mm = md.modal_model(f, mx["H"], lam, W=mx["W"], L=_participation(poles, mx["H"].shape[1]))
+        mb = _modal_band(mx, p)            # the band the diagram and the fit used (#252)
+        mm = md.modal_model(mb["f"], mb["H"], lam, W=mb["W"], L=_participation(poles, mx["H"].shape[1]))
         nodes = sorted({n for n, _ in rows})
         for m in range(len(mm["lambda"])):
             r = {n: [0j, 0j, 0j] for n in nodes}

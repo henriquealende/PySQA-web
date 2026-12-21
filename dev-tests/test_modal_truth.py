@@ -233,6 +233,11 @@ CASES += [
     {"name": "weak_mode_1ref", "sys": modal_sys((40.0, 100.0, 101.0, 160.0), (0.01, 0.008, 0.008, 0.01), PHI_WEAK),
      "rec": lambda s: shaker(*s, 240, 17), "req": {"averaging": "welch", "nperseg": 16384, "fmin": 10.0}, "tol_f_md": 0.003,
      "tol_z_md": 0.25, "mac": 0.98, "sdof": False},
+    # #252: twelve modes in the lowest quarter of a band up to Nyquist, one shaker (the page's default band): the
+    # pLSCF spent its order on the empty part and found none
+    {"name": "twelve_modes_nyquist", "sys": chain((1.0,) * 12, (1.2e5,) * 12, alpha=1.5, beta=2e-5),
+     "rec": lambda s: shaker(*s, 120, 21), "req": {"averaging": "welch", "nperseg": 8192, "fmax": "nyquist"},
+     "tol_f_md": 0.003, "tol_z_md": 0.15, "mac": 0.98, "sdof": False},
     # #248: two modes at exactly the same frequency, two shakers: both must be suggested, their shapes span the right plane
     {"name": "repeated_exact_2refs", "sys": modal_sys((40.0, 100.0, 100.0, 160.0), (0.01, 0.008, 0.008, 0.01), PHI4),
      "rec": lambda s: shaker(*s, 300, 18, inputs=(0, 1)), "inputs": 2, "req": {"averaging": "welch", "nperseg": 8192, "fmin": 10.0},
@@ -275,6 +280,7 @@ def match(fn_true, found):
 
 
 SYNTH = {}
+NEAR = {}
 STAB = {}
 for case in CASES:
     name = case["name"]
@@ -284,7 +290,8 @@ for case in CASES:
     n_in = case.get("inputs", 1)
     fids, rids = upload(name, data, n_in)
     req = case["req"]
-    fmax = float((fn[1] + fn[2]) / 2) if req.get("fmax") == "between_2_3" else float(min(fn[-1] * 1.6, FS / 2.2))
+    fmax = float((fn[1] + fn[2]) / 2) if req.get("fmax") == "between_2_3" else FS / 2 if req.get("fmax") == "nyquist" \
+        else float(min(fn[-1] * 1.6, FS / 2.2))
     band = [k for k in range(len(fn)) if req.get("fmin", 2.0) < fn[k] < fmax]
     fnb, ztb = fn[band], zt[band]
     print(f"-- {name}: exact modes " + ", ".join(f"{a:.2f} Hz / {b * 100:.2f} %" for a, b in zip(fnb, ztb)))
@@ -323,7 +330,7 @@ for case in CASES:
                           abs(meas - ex) < case["peak_db"], f"{meas:.2f} vs {ex:.2f} dB")
 
     # ── MDOF: stabilization, suggested poles, fit
-    r = client.post(f"/api/frf/{SESS}/modal", json={**b, "modal": {"max_order": 40}})
+    r = client.post(f"/api/frf/{SESS}/modal", json={**b, "modal": {"max_order": case.get("order", 40)}})
     check(f"{name}: stabilization runs", r.status_code == 200, r.text[:200])
     if r.status_code != 200:
         continue
@@ -393,7 +400,13 @@ for case in CASES:
                   f"{fm['mpc']} vs {mpc(vt):.4f}")
     worst = max(c["error_pct"] for c in fit["curves"]) / 100
     SYNTH[name] = worst
-    print(f"   synthesis error (worst FRF): {worst * 100:.2f} %")
+    near = [c.get("error_modes_pct") for c in fit["curves"]]
+    NEAR[name] = None if None in near else max(near) / 100
+    print(f"   synthesis error (worst FRF): {worst * 100:.2f} %, near the modes {NEAR[name] if NEAR[name] is None else round(NEAR[name] * 100, 2)} %")
+    if name == "shaker_clean":
+        # the difference near the modes leaves out the noise of the antiresonances: it tells about the model (#258)
+        check("shaker_clean: the fit's difference near the modes is under 5 % and under the one over the whole range (#258)",
+              NEAR[name] is not None and NEAR[name] < min(0.05, worst), (NEAR[name], worst))
     if case.get("synth_like"):
         # a band that cuts a mode out must fit as well as the full band (the residual terms take the mode outside)
         ref = SYNTH[case["synth_like"]]
@@ -414,9 +427,29 @@ for case in FAULTS:
         check(f"{name}: with a 40 ms window the pulse is whole and nothing is said", r.status_code == 200 and
               not any(w in text for w in case["words"]), text[:300])
 
+# #253: the pole suggested for a column is the converged one. Two columns of a diagram, written by hand: a pole shared by
+# two close modes at low orders (100.30 Hz, 14 orders) that moves to 100.00 as the order grows, beside the second mode
+# (101.00 Hz) from order 20 (13 orders); and a mode stable from order 5 that splits and wanders at high orders (44.2-44.3 Hz)
+from processing import modal as md_
+def _order(n, poles):
+    return {"order": n, "fn_hz": [p[0] for p in poles], "zeta": [p[1] for p in poles],
+            "lambda_re": [-2 * np.pi * p[0] * p[1] for p in poles], "lambda_im": [2 * np.pi * p[0] for p in poles],
+            "code": ["s"] * len(poles)}
+merged = [_order(n, [(100.30 + 0.002 * (n % 3), 0.005)]) for n in range(6, 20)] + \
+         [_order(n, [(100.00 + 0.001 * (n % 2), 0.005), (101.00 + 0.001 * (n % 2), 0.005)]) for n in range(20, 33)]
+sg = md_.suggest(merged)
+check("suggest_converged: the pole of a column comes from its converged orders, not from the merged low ones (#253)",
+      any(abs(q["fn_hz"] - 100.0) < 0.01 for q in sg) and not any(abs(q["fn_hz"] - 100.3) < 0.05 for q in sg),
+      [round(q["fn_hz"], 3) for q in sg])
+split = [_order(n, [(44.38 + 0.001 * (n % 2), 0.0165)]) for n in range(5, 25)] + \
+        [_order(n, [(44.30 - 0.02 * (n % 4), 0.017 + 0.001 * (n % 3))]) for n in range(25, 40)]
+sg = md_.suggest(split)
+check("suggest_converged: a mode that wanders at high orders keeps the pole of its long stable stretch (#253)",
+      len(sg) == 1 and abs(sg[0]["fn_hz"] - 44.38) < 0.005, [round(q["fn_hz"], 3) for q in sg])
+
 # #246: an order too low for the band: the modes are not suggested, and the stabilization must say which and what to do
 b, st, hits, fnb = STAB["wide_band"]
-r = client.post(f"/api/frf/{SESS}/modal", json={**b, "modal": {"max_order": 8}})
+r = client.post(f"/api/frf/{SESS}/modal", json={**b, "modal": {"max_order": 8, "auto": False}})
 if r.status_code == 200:
     lo = r.json()
     got = match(fnb, lo["suggested"])
@@ -427,6 +460,19 @@ if r.status_code == 200:
                        and len(named) == sum(m is None for m in got)), (text[:300], [m is not None for m in got]))
 else:
     check("wide_band at order 8: stabilization runs", False, r.text[:200])
+
+# #258: a block so long that the diagram thins the lines: a lightly damped low mode whose half-power band is narrower than
+# the step must be named in a warning (it was lost, or found by chance, in silence)
+Mt, Ct, Kt = modal_sys((5.0, 60.0, 200.0, 450.0), (0.005, 0.01, 0.01, 0.01), PHI4)
+fi, ri = upload("thinned", shaker(Mt, Ct, Kt, 320, 41), 1)
+bt = {**body(fi, ri, {"averaging": "welch", "nperseg": 65536, "fmin": 1.0}, None), "modal": {"max_order": 32, "auto": False}}
+r = client.post(f"/api/frf/{SESS}/modal", json=bt)
+if r.status_code == 200:
+    tw = " ".join(r.json().get("warnings", [])).lower()
+    check("thinned: the diagram thinned the lines and the warning names the 5 Hz mode and the band to use (#258)",
+          ("1 de cada" in tw or "1 line in" in tw) and "5.0" in tw, tw[:400])
+else:
+    check("thinned: stabilization runs", False, r.text[:200])
 
 # #247: one mode fitted with two poles (the user picks a second pole of the same column): the fit must say so
 b, st, hits, fnb = STAB["shaker_clean"]

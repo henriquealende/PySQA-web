@@ -44,7 +44,7 @@ interface FrfState {
   loading: boolean
   error: string
   /** MDOF modal analysis (#50): the stabilization diagram, the poles chosen in it and their fit. */
-  modal: { maxOrder: number; stab: ModalStab | null; picked: ModalPole[]; fit: ModalFit | null; busy: boolean; fitting: boolean; error: string }
+  modal: { maxOrder: number; auto: boolean; stab: ModalStab | null; picked: ModalPole[]; fit: ModalFit | null; busy: boolean; fitting: boolean; error: string }
   view: FrfPageView
 
   setView: (v: FrfPageView) => void
@@ -60,6 +60,7 @@ interface FrfState {
   setCsvFs: (v: string) => void
   compute: () => Promise<void>
   setMaxOrder: (n: number) => void
+  setModalAuto: (on: boolean) => void
   runStabilization: () => Promise<void>
   pickPole: (p: ModalPole, add?: boolean) => void
   setPicked: (p: ModalPole[]) => void
@@ -67,7 +68,7 @@ interface FrfState {
   exportUff: () => Promise<Blob>
 }
 
-const MODAL0 = { maxOrder: 32, stab: null, picked: [], fit: null, busy: false, fitting: false, error: '' }
+const MODAL0 = { maxOrder: 32, auto: true, stab: null, picked: [], fit: null, busy: false, fitting: false, error: '' }
 
 let ctrl: AbortController | null = null
 let mctrl: AbortController | null = null
@@ -172,6 +173,7 @@ export const useFrfStore = create<FrfState>((set, get) => ({
   },
 
   setMaxOrder: (n) => set((s) => ({ modal: { ...s.modal, maxOrder: Math.max(4, Math.min(80, Math.round(n))) } })),
+  setModalAuto: (on) => set((s) => ({ modal: { ...s.modal, auto: on } })),
 
   runStabilization: async () => {
     const { excitations, responses, params, modal } = get()
@@ -181,7 +183,7 @@ export const useFrfStore = create<FrfState>((set, get) => ({
     const sessionId = useStore.getState().sessionId
     set((s) => ({ modal: { ...s.modal, busy: true, error: '' } }))
     try {
-      const stab = await withReload(() => modalStabilization(sessionId, excitations, responses, params, modal.maxOrder, mine.signal))
+      const stab = await withReload(() => modalStabilization(sessionId, excitations, responses, params, modal.maxOrder, mine.signal, modal.auto))
       if (mine.signal.aborted) return
       // a new diagram starts from the poles it suggests; the fit follows them
       set((s) => ({ modal: { ...s.modal, stab, picked: stab.suggested, fit: null, busy: false } }))
@@ -205,7 +207,7 @@ export const useFrfStore = create<FrfState>((set, get) => ({
     const sessionId = useStore.getState().sessionId
     set((s) => ({ modal: { ...s.modal, fitting: true, error: '' } }))
     try {
-      const fit = await withReload(() => modalFit(sessionId, excitations, responses, params, { maxOrder: modal.maxOrder, poles: modal.picked }, mine.signal))
+      const fit = await withReload(() => modalFit(sessionId, excitations, responses, params, { maxOrder: modal.maxOrder, poles: modal.picked, auto: modal.auto }, mine.signal))
       if (mine.signal.aborted) return
       set((s) => ({ modal: { ...s.modal, fit, fitting: false } }))
     } catch (e: any) {
@@ -219,6 +221,6 @@ export const useFrfStore = create<FrfState>((set, get) => ({
   exportUff: async () => {
     const { excitations, responses, params, modal } = get()
     const sessionId = useStore.getState().sessionId
-    return withReload(() => modalUff(sessionId, excitations, responses, params, { maxOrder: modal.maxOrder, poles: modal.picked }))
+    return withReload(() => modalUff(sessionId, excitations, responses, params, { maxOrder: modal.maxOrder, poles: modal.picked, auto: modal.auto }))
   },
 }))

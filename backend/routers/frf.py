@@ -42,6 +42,7 @@ class ModalPole(BaseModel):
 class ModalParams(BaseModel):
     max_order: int = 32             # highest pLSCF model order of the stabilization diagram
     poles: List[ModalPole] = []     # the poles chosen in the diagram (for the fit and the UFF export)
+    auto: bool = True               # band and order from the peaks of the indicator (#252)
 
 
 class ComputeRequest(BaseModel):

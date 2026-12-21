@@ -180,7 +180,7 @@ def suggest(orders: List[Dict[str, Any]], participation: Optional[List[np.ndarra
     were merged by a 0.5 % frequency grouping, #236). A chain is suggested when it holds at least `min_hits` poles and is
     present in at least `persist` of the orders from its first one to the highest and in more than `share` of all orders, as
     often with the diagram's code 's' or 'd' (#238: noise poles come and go, or appear only at high orders). The
-    pole given is the most typical one of the chain's longest plateau (nearest its median frequency and damping, then
+    pole given is the most typical one of the chain's last long plateau (nearest its median frequency and damping, then
     the highest order: the converged stretch, #253),
     with `orders_stable` (how many orders hold it) and `first_order`. A shorter chain inside the half-power band of a kept
     one is left out unless its participation vector differs (MAC under tol_mac)."""
@@ -237,11 +237,11 @@ def suggest(orders: List[Dict[str, Any]], participation: Optional[List[np.ndarra
         need = max(min_hits, persist * (top - first + 1), share * top)
         if len(mem) < need or stable < max(min_hits, share * top):
             continue
-        # the representative comes from the chain's longest plateau: the longest run of orders where its pole hardly
-        # moves (0.1 % in frequency, 10 % in damping from one to the next; the later run on a tie). At low orders two
+        # the representative comes from the chain's last long plateau: a run of orders where its pole hardly moves (0.1 %
+        # in frequency, 10 % in damping from one to the next) at least 0.6 times as long as the longest one. At low orders two
         # close modes share one pole that drifts to one of them as the order grows (#253: 100.307 Hz for modes at 100.0
         # and 101.0 Hz, picked by the median of the whole chain); at high orders a mode can split in two poles that
-        # wander (44.04-44.31 Hz for a mode at 44.38): either stretch is shorter than the converged one
+        # wander (44.04-44.31 Hz for a mode at 44.38) in short runs; the converged stretch is the last long one
         runs, cur = [], [mem[0]]
         for a, b in zip(mem[:-1], mem[1:]):
             if abs(b[1] - a[1]) / a[1] < 0.001 and abs(b[2] - a[2]) / max(a[2], 1e-12) < 0.1:
@@ -249,7 +249,8 @@ def suggest(orders: List[Dict[str, Any]], participation: Optional[List[np.ndarra
             else:
                 runs.append(cur); cur = [b]
         runs.append(cur)
-        top_part = max(reversed(runs), key=len)
+        longest = max(len(r) for r in runs)
+        top_part = [r for r in runs if len(r) >= max(min(4, longest), 0.6 * longest)][-1]
         mf = float(np.median([m[1] for m in top_part]))
         mz = float(np.median([m[2] for m in top_part]))
         near = [m for m in top_part if abs(m[1] - mf) / mf < 0.001 and abs(m[2] - mz) / max(mz, 1e-12) < 0.05]
@@ -273,7 +274,7 @@ def contribution(f: np.ndarray, H: np.ndarray, lam: np.ndarray, Rres: np.ndarray
     band (at least one line each side) divided by the energy of the FRFs there. A physical mode explains most of it
     (0.4-1, less when modes overlap); a computational pole a few per cent or nothing."""
     w = 2 * np.pi * f
-    df = float(f[1] - f[0]) if len(f) > 1 else 1.0
+    df = float(np.min(np.diff(f))) if len(f) > 1 else 1.0     # the finest spacing: the lines may be thinned (#258)
     out = np.zeros(len(lam))
     for m, l in enumerate(lam):
         R = Rres[:, :, m][:, :, None]
@@ -300,7 +301,7 @@ def own_share(f: np.ndarray, H: np.ndarray, lam: Sequence[complex], Rres: np.nda
     band divided by the energy of H minus every other term there. A weak mode beside a strong one explains little of the
     FRF (contribution) but nearly all of what the strong mode leaves; a computational pole fits a fraction of the noise."""
     w = 2 * np.pi * f
-    df = float(f[1] - f[0]) if len(f) > 1 else 1.0
+    df = float(np.min(np.diff(f))) if len(f) > 1 else 1.0     # the finest spacing: the lines may be thinned (#258)
     out = np.zeros(len(lam))
     for m, l in enumerate(lam):
         R = Rres[:, :, m][:, :, None]
@@ -537,6 +538,20 @@ def real_repeated(lam: np.ndarray, Rres: np.ndarray) -> np.ndarray:
     return R
 
 
+def fit_error(H: np.ndarray, synth: np.ndarray, W: Optional[np.ndarray] = None,
+              lines: Optional[np.ndarray] = None) -> Optional[np.ndarray]:
+    """Relative difference |W (H - synth)| / |W H| per FRF (No x Ni), over every line or only `lines` (a mask; None when
+    it holds under 4 lines). With weights the error is weighted too: unweighted, a few noisy lines near 0 Hz of a
+    receptance decide it (#243)."""
+    if lines is not None:
+        if int(np.sum(lines)) < 4:
+            return None
+        H, synth = H[:, :, lines], synth[:, :, lines]
+        W = None if W is None else W[:, lines]
+    Wb = np.ones(H.shape[2]) if W is None else W[:, None, :]
+    return np.linalg.norm(Wb * (H - synth), axis=2) / np.maximum(np.linalg.norm(Wb * H, axis=2), 1e-300)
+
+
 def modal_model(f: np.ndarray, H: np.ndarray, lam: Sequence[complex], W: Optional[np.ndarray] = None,
                 L: Optional[np.ndarray] = None) -> Dict[str, Any]:
     """Residues, shapes, participation, MPC, auto-MAC and fit quality of the chosen poles (L: their participation
@@ -549,9 +564,7 @@ def modal_model(f: np.ndarray, H: np.ndarray, lam: Sequence[complex], W: Optiona
     Rres = real_repeated(lam, Rres)
     psi, L = shapes(Rres)
     fn, z = fn_zeta(lam)
-    # with weights the error is weighted too: unweighted, a few noisy lines near 0 Hz of a receptance decide it (#243)
-    Wb = np.ones(H.shape[2]) if W is None else W[:, None, :]
-    err = np.linalg.norm(Wb * (H - synth), axis=2) / np.maximum(np.linalg.norm(Wb * H, axis=2), 1e-300)
+    err = fit_error(H, synth, W)
     return {
         "lambda": lam, "fn_hz": fn, "zeta": z, "residues": Rres, "synth": synth,
         "psi": psi, "participation": L, "mpc": np.array([mpc(psi[:, m]) for m in range(len(lam))]),

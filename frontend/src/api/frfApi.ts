@@ -103,7 +103,7 @@ function frfBody(excitations: string[], responses: string[], p: FrfParams, modal
   return JSON.stringify({
     excitations, responses, ...p,
     modes: p.modes.enabled ? { ...p.modes, min_sep_hz: p.modes.min_sep_hz ?? undefined } : null,
-    ...(modal ? { modal: { max_order: modal.maxOrder, poles: modal.poles.map((q) => ({ lambda_re: q.lambda_re, lambda_im: q.lambda_im, ...(q.participation ? { participation: q.participation } : {}) })) } } : {}),
+    ...(modal ? { modal: { max_order: modal.maxOrder, auto: modal.auto ?? true, poles: modal.poles.map((q) => ({ lambda_re: q.lambda_re, lambda_im: q.lambda_im, ...(q.participation ? { participation: q.participation } : {}) })) } } : {}),
   })
 }
 
@@ -151,6 +151,8 @@ export interface ModalStab {
   exp_decay_rate: number
   lines_used: number
   warnings: string[]
+  /** the automatic band and order (#252): null when off or when the indicator has no clear peak */
+  auto?: { fmax_hz: number; cut: boolean; peaks: number; order: number; order_used: number; order_asked: number } | null
 }
 
 export interface ModalMode {
@@ -169,16 +171,17 @@ export interface ModalFit {
   refs: string[]
   nodes: string[]
   freqs: number[]
-  curves: { row: string; ref: string; measured_db: number[]; synth_db: number[]; error_pct: number }[]
+  curves: { row: string; ref: string; measured_db: number[]; synth_db: number[]; error_pct: number; error_modes_pct?: number | null }[]
   warnings: string[]
 }
 
-export interface ModalRequest { maxOrder: number; poles: ModalPole[] }
+export interface ModalRequest { maxOrder: number; poles: ModalPole[]; auto?: boolean }
 
 export async function modalStabilization(
   sessionId: string, excitations: string[], responses: string[], p: FrfParams, maxOrder: number, signal?: AbortSignal,
+  auto = true,
 ): Promise<ModalStab> {
-  return (await postFrf(`${sessionId}/modal`, frfBody(excitations, responses, p, { maxOrder, poles: [] }), signal)).json()
+  return (await postFrf(`${sessionId}/modal`, frfBody(excitations, responses, p, { maxOrder, poles: [], auto }), signal)).json()
 }
 
 export async function modalFit(
