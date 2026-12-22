@@ -32,8 +32,9 @@ export default function JuryDoc() {
         <P>
           <strong>Estímulos.</strong> Escolha arquivos da lista do Pós-processamento (inclusive o que a Preparação de áudios gerou) ou WAV/FLAC do computador.
           Os sons tocam <strong>como estão</strong>, sem normalização: o nível de cada arquivo é o que o avaliador ouve. A tabela mostra a duração, o RMS em dBFS e,
-          com a calibração da reprodução, o nível na orelha. A página avisa quando as durações ou os níveis diferem muito, quando um som chega a 0 dBFS e quando as
-          taxas de amostragem não são iguais. O avaliador vê só <K>Som 1</K>, <K>Som 2</K>..., nunca o nome do arquivo.
+          com a calibração da reprodução, o nível na orelha. A página avisa quando as durações ou os níveis diferem muito, quando um som chega a 0 dBFS, quando as
+          taxas de amostragem (lidas do cabeçalho do arquivo, não da reprodução, que o navegador reamostra) não são iguais e quando o som mais forte passa de
+          85 dB SPL na orelha; acima de 100 dB SPL a página pede uma confirmação antes de cada sessão. O avaliador vê só <K>Som 1</K>, <K>Som 2</K>..., nunca o nome do arquivo.
         </P>
         <P>
           <strong>Ordem.</strong> A ordem dos ensaios é sorteada para cada avaliador, com uma semente que vai para a exportação (a mesma semente refaz a mesma
@@ -70,7 +71,7 @@ export default function JuryDoc() {
         />
         <P>
           A pergunta padrão é de incômodo, coerente com o SIL e com os modelos de incômodo do Lote; a pareada oferece também preferência e agradabilidade. A
-          escala de 0 a 10 segue a escala numérica da ISO/TS 15666 <Cite ids={['iso15666']} />, com os extremos editáveis ("nada" e "extremamente"). O diferencial
+          escala de 0 a 10 é inspirada na escala numérica da ISO/TS 15666 <Cite ids={['iso15666']} /> (feita para levantamentos de incômodo de longo prazo, não para estímulos de laboratório), com os extremos editáveis ("nada" e "extremamente"). O diferencial
           semântico <Cite ids={['osgood1957']} /> vem com cinco pares (silencioso–ruidoso, suave–áspero, grave–agudo, constante–flutuante, agradável–desagradável),
           que você pode trocar.
         </P>
@@ -84,7 +85,8 @@ export default function JuryDoc() {
           <li>
             <strong>Checagem do fone</strong> <Cite ids={['woods2017']} />: seis rodadas de três tons de 200 Hz, um 6 dB mais fraco e outro com os canais em
             oposição de fase. No fone, o mais fraco é o mais fraco; em caixas de som, o de fase invertida se cancela no ar e parece o mais fraco. Cinco acertos
-            passam. O resultado é registrado e, se não passar, a tela pede para chamar o pesquisador; não exclui ninguém.
+            passam. Todas as tentativas são registradas (uma repetição não apaga a reprovação: Resultados mostra, por exemplo, <K>0/6 → 5/6</K>) e, se não
+            passar, a tela pede para chamar o pesquisador; não exclui ninguém.
           </li>
           <li><strong>Som de referência:</strong> um tom de 1 kHz a −20 dBFS. Com a calibração, a tela diz ao pesquisador o nível desse tom na orelha.</li>
           <li><strong>Treino:</strong> os ensaios de treino (de 0 a 5) não contam.</li>
@@ -106,7 +108,13 @@ export default function JuryDoc() {
         </Eq>
         <P>
           O intervalo de 95 % de cada p<sub>i</sub> vem de 1000 reamostras dos avaliadores, com reposição (bootstrap percentil <Cite ids={['efron1993']} />); ele
-          precisa de pelo menos 3 avaliadores e mede a variação entre pessoas, não só entre escolhas. Um som nunca escolhido tem força 0.
+          precisa de pelo menos 3 avaliadores e mede a variação entre pessoas, não só entre escolhas.
+        </P>
+        <P>
+          Quando um som vence (ou perde) todas as comparações em que entrou, a estimativa de máxima verossimilhança não existe <Cite ids={['hunter2004']} />: o
+          p<sub>i</sub> iria para 1 (ou 0) conforme as iterações. A página detecta isso (o grafo das vitórias não é fortemente conexo), avisa e soma meia
+          vitória a cada lado de cada par comparado antes de estimar; a estimativa e o bootstrap usam o mesmo estimador, e todos os sons ficam com p<sub>i</sub> &gt; 0
+          (também no Lote). Grupos de sons nunca comparados entre si (sessões incompletas) também são avisados.
         </P>
         <P>
           A <strong>consistência de cada avaliador</strong> é o coeficiente ζ de Kendall <Cite ids={['kendall1940']} />, calculado na primeira apresentação de cada par.
@@ -144,11 +152,16 @@ export default function JuryDoc() {
         <UL>
           <li>O avaliador é identificado só pelo código. O termo de consentimento e as perguntas são textos seus; o PySQA não pede mais nada.</li>
           <li>Um teste com pessoas pede a aprovação do comitê de ética da sua instituição (no Brasil, o CEP), e a guarda dos dados segue a LGPD. Isso é responsabilidade do pesquisador.</li>
-          <li>As respostas ficam no navegador deste computador (IndexedDB). Limpar os dados do navegador as apaga: exporte ao fim de cada sessão.</li>
+          <li>
+            As respostas ficam no navegador deste computador (IndexedDB); a página pede ao navegador armazenamento persistente e avisa quando ele não foi
+            concedido. Limpar os dados do navegador as apaga: ao fim de cada sessão use <K>Salvar respostas</K> (arquivo <K>.pysqa-respostas</K>), que
+            <K>Abrir respostas</K> lê de novo aqui ou em outro computador com o mesmo teste, juntando as sessões.
+          </li>
+          <li>As exclusões de avaliadores (caixa <K>Na análise</K>) ficam guardadas com as respostas e valem nos Resultados, nas exportações e no Lote.</li>
           <li>
             <strong>XLSX</strong> (feito no navegador): abas Resultados, Matriz de escolhas (pareada), Avaliadores, Respostas (uma linha por resposta, com o tempo) e
             Metadata (versão do PySQA, data, método, pergunta, sons com níveis, calibração, fone, semente de cada avaliador, termo). <strong>CSV</strong>: as
-            respostas, com os metadados em linhas iniciadas por <K>#</K>.
+            respostas, com os metadados em linhas iniciadas por <K>#</K>. As duas exportações levam todas as sessões, inclusive as incompletas, com a situação de cada uma.
           </li>
         </UL>
       </Section>
@@ -158,7 +171,7 @@ export default function JuryDoc() {
           <li>Só no laboratório: um computador, um avaliador por vez. Coleta pela internet pediria servidor com banco de dados, contas e política de dados.</li>
           <li>Sem multiestímulo (tipo MUSHRA), métodos adaptativos, análise de componentes principais ou ANOVA de medidas repetidas.</li>
           <li>O nível na orelha depende de o volume do computador ficar como na calibração; o PySQA não consegue ler o volume do sistema.</li>
-          <li>Levar os resultados ao Lote como uma coluna "Júri" e ajustar um modelo próprio, como o SIL, é o próximo passo (issue #27).</li>
+          <li>Um arquivo <K>.pysqa-teste</K> é conferido campo a campo ao abrir; um teste corrompido no navegador é nomeado e não impede abrir os outros.</li>
         </UL>
       </Section>
 

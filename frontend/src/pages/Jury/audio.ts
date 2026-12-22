@@ -4,6 +4,7 @@
  * researcher's calibration holds) and the headphone screening of Woods et al. (2017).
  */
 import type { Stimulus } from './model'
+import { headerInfo } from './fileHeader'
 
 export function bytesToBase64(bytes: Uint8Array): string {
   let s = ''
@@ -29,8 +30,12 @@ export function audioContext(): AudioContext {
 
 const db = (x: number) => (x > 0 ? 20 * Math.log10(x) : -Infinity)
 
-/** Decodes a file and measures it: RMS and peak of the loudest channel, dB re full scale. */
+/**
+ * Decodes a file and measures it: RMS and peak of the loudest channel, dB re full scale. The rate and channels are the
+ * file's (its header); the decoded buffer has the rate of the AudioContext, which resamples.
+ */
 export async function describeAudio(bytes: Uint8Array): Promise<Pick<Stimulus, 'durationS' | 'sampleRate' | 'channels' | 'rmsDbfs' | 'peakDbfs'>> {
+  const header = headerInfo(bytes)
   const buf = await audioContext().decodeAudioData(bytes.slice().buffer)
   let rms = 0, peak = 0
   for (let c = 0; c < buf.numberOfChannels; c++) {
@@ -39,7 +44,7 @@ export async function describeAudio(bytes: Uint8Array): Promise<Pick<Stimulus, '
     for (let i = 0; i < x.length; i++) { sum += x[i] * x[i]; const a = Math.abs(x[i]); if (a > peak) peak = a }
     rms = Math.max(rms, Math.sqrt(sum / Math.max(1, x.length)))
   }
-  return { durationS: buf.duration, sampleRate: buf.sampleRate, channels: buf.numberOfChannels, rmsDbfs: db(rms), peakDbfs: db(peak) }
+  return { durationS: buf.duration, sampleRate: header?.sampleRate ?? buf.sampleRate, channels: header?.channels ?? buf.numberOfChannels, rmsDbfs: db(rms), peakDbfs: db(peak) }
 }
 
 /** Every stimulus decoded once, before the first trial. */

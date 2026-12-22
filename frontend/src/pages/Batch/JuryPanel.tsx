@@ -220,7 +220,9 @@ export default function JuryPanel({ reg, statOf }: { reg: JuryRegression; statOf
             <button type="button" onClick={() => setBatchJury(null)} className="btn btn-sm btn-ghost"><X size={13} aria-hidden="true" />{t('bj.remove')}</button>
           </div>
           {showMap && <Matching />}
-          {jury.kind === 'logbt' && jury.items.some(it => it.value == null) && (
+          {jury.regularized && !jury.disconnected && <Notice id="bj-regularized" signature={jury.label} tone="warn">{t('bj.regularized')}</Notice>}
+          {jury.disconnected && <Notice id="bj-disconnected" signature={jury.label} tone="warn">{t('bj.disconnected')}</Notice>}
+          {jury.kind === 'logbt' && !jury.disconnected && jury.items.some(it => it.value == null) && (
             <p className="text-[11px] text-amber-400">{t('bj.neverWon', { list: jury.items.filter(it => it.value == null).map(it => it.name).join(', ') })}</p>
           )}
         </div>

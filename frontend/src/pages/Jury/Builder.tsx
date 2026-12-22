@@ -9,14 +9,13 @@ import { getStreamUrl } from '../../api/audioApi'
 import { analysisFiles } from '../../utils/fileRoles'
 import NumberInput from '../../components/NumberInput'
 import InfoTip from '../../components/ui/InfoTip'
-import { JURY_METHODS, QUESTION_PRESETS, countedTrials, earLevel, estimateMinutes, newId, soundNumber, type JuryMethod, type JuryTest, type Stimulus } from './model'
+import { JURY_METHODS, QUESTION_PRESETS, MAX_STIMULI, countedTrials, earLevel, estimateMinutes, levelRisk, newId, soundNumber, type JuryMethod, type JuryTest, type Stimulus } from './model'
 import { Player, base64ToBytes, bytesToBase64, decodeStimuli, describeAudio } from './audio'
 import { useBusyWhile } from '../../store/useBusy'
 import { useAuralStore } from '../../store/useAuralStore'
 import { fetchHeadphoneLibrary, type HeadphoneLibrary } from '../../api/auralizationApi'
 import { errorText } from '../../api/errors'
 
-const MAX_STIMULI = 24
 const MAX_TEST_MB = 200
 
 function Card({ title, children, step, help }: { title: string; children: React.ReactNode; step: number; help?: string }) {
@@ -120,8 +119,10 @@ export default function Builder({ test, update, locked, onDuplicate }: {
     }
     if (s.some((x) => x.peakDbfs > -0.1)) w.push(t('jury.warn.clip'))
     if (s.some((x) => x.sampleRate !== s[0].sampleRate)) w.push(t('jury.warn.rate'))
+    const risk = levelRisk(test)
+    if (risk?.warn) w.push(t('jury.warn.highLevel', { db: risk.maxDb.toFixed(0) }))
     return w
-  }, [test.stimuli, t])
+  }, [test.stimuli, test.fsDbSpl, t])   // eslint-disable-line react-hooks/exhaustive-deps
 
   const n = test.stimuli.length
   const enough = test.method === 'paired' ? n >= 2 : n >= 1

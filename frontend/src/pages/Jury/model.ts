@@ -87,8 +87,12 @@ export interface JurySession {
   participant: string
   ageBand: string | null
   hearingIssue: 'yes' | 'no' | null
-  /** Correct answers of the headphone check (Woods et al. 2017), out of `of`; null when the test has no check. */
+  /** Correct answers of the headphone check (Woods et al. 2017), out of `of`; null when the test has no check. The last attempt. */
   headphoneScore: { correct: number; of: number } | null
+  /** Every attempt of the headphone check, in order (a retry does not erase a failed one; Woods et al. screen on the first). */
+  headphoneAttempts?: { correct: number; of: number }[]
+  /** Left out of the analysis by the researcher (Results, Batch, exports); kept with the answers. */
+  excluded?: boolean
   seed: number
   started: string
   finished: string | null
@@ -200,19 +204,130 @@ export function nextParticipant(used: string[]): string {
   }
 }
 
-/** Checks a parsed `.pysqa-teste` file; returns the test or a list of what is wrong. */
-export function validateTest(x: any): { test: JuryTest } | { errors: string[] } {
+/** At most this many stimuli (the Builder's limit) and adjective pairs in a test file. */
+export const MAX_STIMULI = 24
+export const MAX_ADJECTIVES = 12
+const SAFE_ID = /^[A-Za-z0-9_-]{1,80}$/
+const OPTIONAL_DEFAULTS = {
+  title: '', created: '', appVersion: null, scaleEnds: ['', ''], adjectives: [], bothOrders: false, presentations: 1, training: 0,
+  pauseEvery: 0, consent: '', askAge: false, askHearing: false, headphoneCheck: false, fsDbSpl: null, headphone: '',
+}
+
+const isNum = (v: unknown, lo = -Infinity, hi = Infinity): v is number => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi
+const isInt = (v: unknown, lo: number, hi: number): v is number => isNum(v, lo, hi) && Number.isInteger(v)
+const isStr = (v: unknown, max = 20000): v is string => typeof v === 'string' && v.length <= max
+const isPair = (v: unknown): v is [string, string] => Array.isArray(v) && v.length === 2 && isStr(v[0], 200) && isStr(v[1], 200)
+
+/**
+ * Checks a parsed `.pysqa-teste` file (also a test read back from this browser), field by field: types and ranges of
+ * everything the page reads. Returns the test or the list of the fields that are wrong; nothing is saved before this.
+ */
+export function validateTest(raw: any): { test: JuryTest } | { errors: string[] } {
   const errors: string[] = []
-  if (!x || typeof x !== 'object') return { errors: ['not an object'] }
-  if (x.format !== JURY_FORMAT) errors.push('format')
-  if (typeof x.formatVersion !== 'number' || x.formatVersion > JURY_FORMAT_VERSION) errors.push('formatVersion')
-  if (!JURY_METHODS.includes(x.method)) errors.push('method')
-  if (!Array.isArray(x.stimuli) || x.stimuli.length < (x.method === 'paired' ? 2 : 1)) errors.push('stimuli')
-  else if (x.stimuli.some((s: any) => typeof s?.data !== 'string' || typeof s?.mime !== 'string')) errors.push('stimuli.data')
-  if (typeof x.question !== 'string') errors.push('question')
-  if (x.method === 'semantic' && (!Array.isArray(x.adjectives) || !x.adjectives.length)) errors.push('adjectives')
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { errors: ['not an object'] }
+  // settings a file may leave out take the value of a plain test; a field that is there must have the right type
+  const x = { ...OPTIONAL_DEFAULTS, ...raw }
+  const bad = (ok: boolean, field: string) => { if (!ok) errors.push(field) }
+  bad(x.format === JURY_FORMAT, 'format')
+  bad(isInt(x.formatVersion, 1, JURY_FORMAT_VERSION), 'formatVersion')
+  bad(isStr(x.id, 80) && SAFE_ID.test(x.id), 'id')
+  bad(isStr(x.title, 300), 'title')
+  bad(isStr(x.created, 40), 'created')
+  bad(x.appVersion == null || isStr(x.appVersion, 40), 'appVersion')
+  bad(JURY_METHODS.includes(x.method), 'method')
+  bad(isStr(x.question, 2000), 'question')
+  bad(isPair(x.scaleEnds), 'scaleEnds')
+  bad(Array.isArray(x.adjectives) && x.adjectives.length <= MAX_ADJECTIVES && x.adjectives.every(isPair)
+    && (x.method !== 'semantic' || x.adjectives.length > 0), 'adjectives')
+  bad(typeof x.bothOrders === 'boolean', 'bothOrders')
+  bad(isInt(x.presentations, 1, 3), 'presentations')
+  bad(isInt(x.training, 0, 5), 'training')
+  bad(isInt(x.pauseEvery, 0, 100), 'pauseEvery')
+  bad(isStr(x.consent), 'consent')
+  bad(typeof x.askAge === 'boolean' && typeof x.askHearing === 'boolean' && typeof x.headphoneCheck === 'boolean', 'askAge/askHearing/headphoneCheck')
+  bad(x.fsDbSpl === null || isNum(x.fsDbSpl, 0, 200), 'fsDbSpl')
+  bad(isStr(x.headphone, 300), 'headphone')
+  if (!Array.isArray(x.stimuli) || x.stimuli.length < (x.method === 'paired' ? 2 : 1) || x.stimuli.length > MAX_STIMULI) errors.push('stimuli')
+  else x.stimuli.forEach((s: any, i: number) => {
+    const ok = s && typeof s === 'object' && isStr(s.id, 80) && isStr(s.name, 300) && isStr(s.mime, 100) && typeof s.data === 'string'
+      && isNum(s.durationS, 0, 3600) && isInt(s.sampleRate, 1, 1_000_000) && isInt(s.channels, 1, 64)
+      && isNum(s.rmsDbfs, -400, 20) && isNum(s.peakDbfs, -400, 20)
+    if (!ok) errors.push(`stimuli[${i + 1}]`)
+  })
   if (errors.length) return { errors }
   return { test: x as JuryTest }
+}
+
+/** Every headphone-check attempt in order ("0/6 → 5/6"); empty without a check. */
+export function headphoneText(s: Pick<JurySession, 'headphoneScore' | 'headphoneAttempts'>): string {
+  const all = s.headphoneAttempts?.length ? s.headphoneAttempts : s.headphoneScore ? [s.headphoneScore] : []
+  return all.map((h) => `${h.correct}/${h.of}`).join(' → ')
+}
+
+// ── Levels at the ear ────────────────────────────────────────────────────────
+/** Above this RMS level at the ear (dB SPL) the page warns; above LEVEL_CONFIRM_DB it asks the researcher to confirm before a session. */
+export const LEVEL_WARN_DB = 85
+export const LEVEL_CONFIRM_DB = 100
+
+/** The loudest stimulus at the ear, and whether it needs a warning or a confirmation (null without a calibration). */
+export function levelRisk(test: Pick<JuryTest, 'fsDbSpl' | 'stimuli'>): { maxDb: number; warn: boolean; confirm: boolean } | null {
+  if (test.fsDbSpl == null || !test.stimuli.length) return null
+  const maxDb = Math.max(...test.stimuli.map((s) => earLevel(test, s) ?? -Infinity))
+  return { maxDb, warn: maxDb >= LEVEL_WARN_DB, confirm: maxDb >= LEVEL_CONFIRM_DB }
+}
+
+// ── Answers file (a copy of the answers that can be opened again, also on another computer) ──
+export const ANSWERS_FORMAT = 'pysqa-jury-answers'
+export const ANSWERS_FORMAT_VERSION = 1
+export const ANSWERS_EXT = '.pysqa-respostas'
+
+/** What identifies the same test made on two computers: method, question and the stimuli (name, length, level). */
+export function testFingerprint(t: Pick<JuryTest, 'method' | 'question' | 'stimuli'>): string {
+  return JSON.stringify([t.method, t.question, t.stimuli.map((s) => [s.name, Math.round(s.durationS * 1000), Math.round(s.rmsDbfs * 10)])])
+}
+
+export function answersFile(test: JuryTest, sessions: JurySession[]) {
+  return { format: ANSWERS_FORMAT, formatVersion: ANSWERS_FORMAT_VERSION, testId: test.id, testTitle: test.title, fingerprint: testFingerprint(test), saved: new Date().toISOString(), sessions }
+}
+
+function validSession(s: any, n: number, method: JuryMethod, adjectives: number): boolean {
+  if (!s || typeof s !== 'object' || !isStr(s.id, 80) || !SAFE_ID.test(s.id) || !isStr(s.participant, 40) || !isInt(s.seed, 0, 2 ** 32)) return false
+  if (!isStr(s.started, 40) || !(s.finished === null || isStr(s.finished, 40)) || !Array.isArray(s.answers)) return false
+  const score = (h: any) => h && isInt(h.of, 1, 100) && isInt(h.correct, 0, h.of)
+  if (!(s.headphoneScore == null || score(s.headphoneScore))) return false
+  if (s.headphoneAttempts != null && !(Array.isArray(s.headphoneAttempts) && s.headphoneAttempts.every(score))) return false
+  return s.answers.every((a: any) => {
+    if (!a || !Array.isArray(a.stimuli) || !a.stimuli.every((k: unknown) => isInt(k, 0, n - 1)) || typeof a.training !== 'boolean' || !isNum(a.rtMs, 0)) return false
+    if (method === 'paired') return a.stimuli.length === 2 && a.stimuli.includes(a.value)
+    if (method === 'scale') return a.stimuli.length === 1 && isNum(a.value, 0, 10)
+    return a.stimuli.length === 1 && Array.isArray(a.value) && a.value.length === adjectives && a.value.every((v: unknown) => isNum(v, 1, 7))
+  })
+}
+
+/**
+ * Reads an answers file for `test`: refused when it belongs to another test (neither the same id nor the same fingerprint)
+ * or when a session is malformed. The sessions come back attached to `test.id`.
+ */
+export function parseAnswersFile(x: any, test: JuryTest): { sessions: JurySession[] } | { errors: string[] } {
+  if (!x || typeof x !== 'object' || x.format !== ANSWERS_FORMAT || !isInt(x.formatVersion, 1, ANSWERS_FORMAT_VERSION)) return { errors: ['format'] }
+  if (x.testId !== test.id && x.fingerprint !== testFingerprint(test)) return { errors: ['test'] }
+  if (!Array.isArray(x.sessions)) return { errors: ['sessions'] }
+  const bad = x.sessions.map((s: any, i: number) => (validSession(s, test.stimuli.length, test.method, test.adjectives.length) ? null : `sessions[${i + 1}]`)).filter(Boolean)
+  if (bad.length) return { errors: bad }
+  return { sessions: x.sessions.map((s: JurySession) => ({ ...s, testId: test.id })) }
+}
+
+/** Joins sessions read from a file with those of this browser, by session id: the one with more answers wins (a finished one over an unfinished one). */
+export function mergeSessions(mine: JurySession[], theirs: JurySession[]): { sessions: JurySession[]; added: number; updated: number } {
+  const byId = new Map(mine.map((s) => [s.id, s]))
+  let added = 0, updated = 0
+  for (const s of theirs) {
+    const cur = byId.get(s.id)
+    if (!cur) { byId.set(s.id, s); added++; continue }
+    const better = (!!s.finished && !cur.finished) || (!!s.finished === !!cur.finished && s.answers.length > cur.answers.length)
+    if (better) { byId.set(s.id, s); updated++ }
+  }
+  return { sessions: [...byId.values()].sort((a, b) => a.started.localeCompare(b.started)), added, updated }
 }
 
 /** Expected level at the ear of a stimulus (dB SPL, unweighted): the full-scale sine level plus the stimulus RMS re a full-scale sine. */

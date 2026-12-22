@@ -120,12 +120,14 @@ export const MODULES: Module[] = [
   },
   {
     id: 'jury', label: 'nav.jury', to: '/listening-test', features: [
-      l('Comparação pareada, escala de incômodo de 0 a 10 (ISO/TS 15666) e diferencial semântico, com estímulos do Pós-processamento ou do computador',
-        'Paired comparison, 0–10 annoyance scale (ISO/TS 15666) and semantic differential, with stimuli from Post-Processing or the computer'),
+      l('Comparação pareada, escala de incômodo de 0 a 10 (inspirada na ISO/TS 15666) e diferencial semântico, com estímulos do Pós-processamento ou do computador',
+        'Paired comparison, 0–10 annoyance scale (modelled on ISO/TS 15666) and semantic differential, with stimuli from Post-Processing or the computer'),
       l('Avaliador em tela cheia: termo de consentimento, checagem do fone, som de referência, treino, ordem sorteada e pausas',
         'Listener full screen: consent form, headphone check, reference sound, practice, randomised order and breaks'),
       l('Escala de Bradley–Terry com intervalo por bootstrap, ζ, u e W de Kendall; XLSX e CSV com metadados, tudo no navegador',
         'Bradley–Terry scale with bootstrap interval, Kendall\'s ζ, u and W; XLSX and CSV with metadata, all in the browser'),
+      l('Arquivo de respostas que junta sessões de vários computadores, armazenamento persistente e aviso de nível alto na orelha',
+        'Answers file that joins sessions from several computers, persistent storage and a warning of high levels at the ear'),
       l('No Lote: as notas viram coluna, regressão múltipla sobre as métricas (p, IC, VIF, Q² deixa-um-fora) e a equação vira modelo próprio',
         'In Batch: the scores become a column, multiple regression on the metrics (p, CI, VIF, leave-one-out Q²) and the equation becomes a user model'),
     ],
@@ -270,6 +272,11 @@ export const PHASES: Phase[] = [
       it('pp-section-stats', 'pp', 'Estatísticas do sinal seguem o trecho', 'Signal statistics follow the section', 282),
       it('pp-signal-warn', 'pp', 'Avisos de DC, saturação e dupla ponderação no cartão de resultado', 'DC, clipping and double-weighting warnings on the result card', 284),
       it('pp-envelope-cal', 'pp', 'Envelope em pascais e dB SPL num arquivo calibrado', 'Envelope in pascals and dB SPL for a calibrated file', 291),
+      // Listening test, independent review (Dec 2026): what the researcher gains
+      it('jury-answers', 'jury', 'Teste de júri: salvar e abrir as respostas, juntando computadores', 'Listening test: save and open the answers, joining computers', 303),
+      it('jury-level', 'jury', 'Teste de júri: aviso e confirmação de nível alto na orelha', 'Listening test: warning and confirmation of high levels at the ear', 301),
+      it('jury-exclude', 'jury', 'Teste de júri: exclusões de avaliadores guardadas e levadas ao Lote', 'Listening test: listener exclusions saved and carried to Batch', 305),
+      it('jury-bt-reg', 'jury', 'Teste de júri: escala de Bradley–Terry também quando um som vence todas', 'Listening test: Bradley–Terry scale also when a sound wins every comparison', 299),
       // Batch processing flow (#174): the stages and what end-of-line checks gained
       it('flow-chain', 'batch', 'Fluxo do Lote: cadeia em série e curvas comparativas', 'Batch flow: a serial chain and overlaid curves', 175),
       it('flow-branches', 'batch', 'Fluxo do Lote: canvas com ramos, salvar e abrir o fluxo', 'Batch flow: canvas with branches, save and open the flow', 176),
