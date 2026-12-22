@@ -8,6 +8,7 @@ export default {
   'cmp.legend': 'Arquivos no gráfico',
   'cmp.show': 'Mostrar {name}',
   'cmp.hide': 'Ocultar {name} (clique para mostrar de novo)',
+  'cmp.mixedDelta': 'Sem Δ para os arquivos numa escala diferente da de A (um calibrado, em dB SPL, e outro não, em dBFS): calibre todos, ou nenhum, para comparar.',
   'cmp.mixedUnits': 'Alguns destes arquivos estão calibrados e outros não: seus níveis estão em unidades diferentes (dB SPL e dBFS), então as curvas e suas diferenças não são comparáveis.',
   'cmp.deltaAxis': 'Δ (X − A) ({unit})',
   'cmp.deltaTip.spectrum': 'Desenha cada arquivo comparado menos A, em dB, no eixo de frequência de A (o outro arquivo é interpolado nele). A linha em 0 dB é o A.',

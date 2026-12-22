@@ -156,17 +156,45 @@ def apply_filter(
         case _:
             raise ValueError(f"Unhandled filter type: {filter_type}")
 
-    # Use second-order sections (SOS) for numerical stability,
-    # especially important at very low or very high normalised frequencies.
+    # Zero phase with the magnitude the name promises (#277): a Butterworth of order N is -3 dB at the cutoff and
+    # falls 6N dB per octave; a Linkwitz-Riley of order N (two Butterworths of order N/2 in cascade) is -6 dB at the
+    # cutoff. Run forward and backward (sosfiltfilt), as before, the magnitude was squared: -6 dB and 12N dB per
+    # octave for the Butterworth, -12 dB for the Linkwitz-Riley.
     if linkwitz:
-        sos = sp.butter(order // 2, wn, btype=btype, output='sos')
-        y = sp.sosfiltfilt(sos, data, axis=0)
-        y = sp.sosfiltfilt(sos, y, axis=0)
-    else:
-        sos = sp.butter(order, wn, btype=btype, output='sos')
-        y = sp.sosfiltfilt(sos, data, axis=0)
+        sos = sp.butter(max(1, order // 2), wn, btype=btype, output='sos')
+        return zero_phase(data, fs, sos, power=2, f_low=_lowest(wn, nyq))
+    sos = sp.butter(order, wn, btype=btype, output='sos')
+    return zero_phase(data, fs, sos, power=1, f_low=_lowest(wn, nyq))
 
-    return y
+
+def _lowest(wn, nyq: float) -> float:
+    return float(np.min(np.atleast_1d(wn))) * nyq
+
+
+def zero_phase(data: np.ndarray, fs: float, sos: np.ndarray, power: int = 1, f_low: float = 20.0,
+               decay: float = 8.0) -> np.ndarray:
+    """Filter *data* (N,) or (N, channels) with the magnitude |H(f)|^power of the sections *sos* and no phase shift.
+
+    Applied in the frequency domain, so the magnitude is exactly the design's (a forward-backward run would square
+    it). The signal is extended at both ends by its odd reflection, as sosfiltfilt does, over about *decay* periods
+    of the lowest frequency of interest *f_low* (the filter's ring), and zero-padded past that, so neither the edges
+    nor the circular convolution leave a transient."""
+    from scipy import fft as sfft
+    x = np.asarray(data, dtype=float)
+    n = x.shape[0]
+    if n < 2:
+        return x.copy()
+    pad = int(min(n - 1, max(64, round(decay * fs / max(f_low, 1e-3)))))
+    first, last = x[:1], x[-1:]
+    ext = np.concatenate([2 * first - x[pad:0:-1], x, 2 * last - x[-2:-pad - 2:-1]], axis=0)
+    m = sfft.next_fast_len(ext.shape[0] + 2 * pad, real=True)
+    f = np.fft.rfftfreq(m, 1.0 / fs)
+    _, h = sp.sosfreqz(sos, worN=f, fs=fs)
+    mag = np.abs(h) ** power
+    if x.ndim == 2:
+        mag = mag[:, None]
+    y = sfft.irfft(sfft.rfft(ext, n=m, axis=0) * mag, n=m, axis=0)
+    return y[pad:pad + n]
 
 
 # ---------------------------------------------------------------------------
@@ -189,9 +217,9 @@ def filter_sos(
     The second-order sections of the filter :func:`apply_filter` would use, and how many times the
     cascade has to be run to give the same *magnitude* response.
 
-    ``apply_filter`` runs the filter forward and backward (zero phase), which squares the magnitude, so a
-    causal player gets the same tone by running the sections twice (``passes`` = 2). The Linkwitz-Riley
-    design runs two such passes (``passes`` = 4). Only the phase differs from the real result.
+    ``apply_filter`` applies the magnitude of these sections with zero phase, so a causal player gets the same
+    tone by running them once (``passes`` = 1); the Linkwitz-Riley design is two Butterworths of half the order
+    in cascade (``passes`` = 2). Only the phase differs from the real result.
     """
     if isinstance(filter_type, str):
         filter_type = FilterType.from_label(filter_type)
@@ -214,7 +242,7 @@ def filter_sos(
                 raise ValueError(msg("Há harmônicos demais para a prévia ao vivo; aumente a fundamental.", "Too many harmonics for the live preview; raise the fundamental."))
         if not sections:
             raise ValueError(msg("A fundamental está acima da frequência de Nyquist.", "The fundamental is above the Nyquist frequency."))
-        return np.array(sections, dtype=float), 2
+        return np.array(sections, dtype=float), 1
 
     if cutoff is None:
         raise ValueError(msg("Informe a frequência de corte para este tipo de filtro.", "cutoff must be specified for this filter type."))
@@ -231,8 +259,8 @@ def filter_sos(
             raise ValueError(msg("A frequência de corte deve estar entre 0 e Nyquist.", "The cutoff must be between 0 and Nyquist."))
     btype = {FilterType.LOWPASS: "low", FilterType.HIGHPASS: "high", FilterType.BANDPASS: "band", FilterType.BANDSTOP: "bandstop"}[filter_type]
     linkwitz = design.lower().startswith("link")
-    sos = sp.butter(order // 2 if linkwitz else order, wn, btype=btype, output="sos")
-    return np.asarray(sos, dtype=float), 4 if linkwitz else 2
+    sos = sp.butter(max(1, order // 2) if linkwitz else order, wn, btype=btype, output="sos")
+    return np.asarray(sos, dtype=float), 2 if linkwitz else 1
 
 
 # ---------------------------------------------------------------------------
@@ -293,11 +321,15 @@ def _apply_octave_eq(
     # Default: 1.0 (0 dB) for all bins outside any defined band.
     gain_curve = np.ones(len(freqs))
 
-    # 1/3-octave band edges: fc / 2^(1/6) … fc × 2^(1/6)
-    _half = 2.0 ** (1.0 / 6.0)
-    for i, (fc, gain_db) in enumerate(zip(THIRD_OCTAVE_CENTRES_HZ, gains_db)):
-        f_low  = fc / _half
-        f_high = fc * _half
+    # 1/3-octave band edges from the exact base-10 mid-band frequencies of IEC 61260-1 (G = 10^(3/10),
+    # f_m = 1000·G^(k/3), k = -17 … 13, edges f_m·G^(∓1/6)), as the 1/3-octave analysis uses: from the nominal
+    # centres (fc·2^(±1/6)) neighbouring bands overlapped, and the last one written won (a 1120 Hz tone, in the 1 kHz
+    # band, got the gain of the 1250 Hz band)
+    G = 10.0 ** 0.3
+    for i, gain_db in enumerate(gains_db):
+        fm = 1000.0 * G ** ((i - 17) / 3.0)
+        f_low  = fm * G ** (-1.0 / 6.0)
+        f_high = fm * G ** (1.0 / 6.0)
         # Extend first band down to DC and last band up to Nyquist
         if i == 0:
             f_low = 0.0
@@ -349,7 +381,7 @@ def _apply_harmonic_notch(
 
     Each notch is a 2nd-order IIR designed with
     ``scipy.signal.iirnotch(fn, Q, fs)``.  The filters are applied
-    sequentially using zero-phase (``sosfiltfilt``) processing so that
+    with zero phase (each notch's own magnitude, applied in the frequency domain: ``zero_phase``) so that
     group-delay distortion is eliminated.
 
     Parameters
@@ -369,24 +401,20 @@ def _apply_harmonic_notch(
     out : ndarray
         Filtered signal, same shape as *data*.
     """
-    from scipy.signal import iirnotch, zpk2sos, sosfiltfilt
+    from scipy.signal import iirnotch, tf2sos
 
     nyq = fs / 2.0
-    out = np.asarray(data, dtype=float).copy()
-
+    sections = []
     harmonic = 1
-    while True:
-        fn = fundamental * harmonic
-        if fn >= nyq:
-            break
-        b, a = iirnotch(fn, q_factor, fs=float(fs))
-        # Convert to SOS for numerical stability
-        from scipy.signal import tf2sos
-        sos = tf2sos(b, a)
-        out = sosfiltfilt(sos, out, axis=0)
+    while fundamental * harmonic < nyq:
+        b, a = iirnotch(fundamental * harmonic, q_factor, fs=float(fs))
+        sections.append(tf2sos(b, a)[0])
         harmonic += 1
-
-    return out
+    if not sections:
+        return np.asarray(data, dtype=float).copy()
+    # zero phase with each notch's own magnitude (#277): bandwidth fn / Q at -3 dB, as the Q promises (a forward-
+    # backward run squared it and narrowed the notch); the ring of a notch lasts about Q / (pi f) seconds
+    return zero_phase(data, fs, np.array(sections), power=1, f_low=fundamental, decay=max(8.0, 2.5 * q_factor))
 
 
 # ---------------------------------------------------------------------------

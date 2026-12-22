@@ -8,6 +8,7 @@ import clsx from 'clsx'
 import { AudioFile } from '../types'
 import { fetchWaveform } from '../api/audioApi'
 import LiveFilterPreview from './LiveFilterPreview'
+import InfoTip from './ui/InfoTip'
 import { applyFilter, applyWindow, applyWeighting, applyLoudnessAdj } from '../api/processingApi'
 import { AUDIO_EXT_RE } from '../utils/audioFormats'
 import { useBusyWhile } from '../store/useBusy'
@@ -474,7 +475,7 @@ export default function ProcessingModal({
                 )}
                 {(isBand || isSingle) && (
                   <div>
-                    <label className={labelCls}>{t('pp.proc.design')}</label>
+                    <label className={clsx(labelCls, 'flex items-center gap-1')}>{t('pp.proc.design')} <InfoTip label={t('pp.proc.design')}>{t('pp.proc.designTip')}</InfoTip></label>
                     <select value={method} onChange={e => setMethod(e.target.value)} className={inputCls}>
                       <option>Butterworth</option>
                       <option>Linkwitz</option>

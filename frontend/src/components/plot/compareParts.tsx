@@ -70,12 +70,12 @@ export function FileErrors({ cmp, slots }: { cmp: CompareSet; slots: Record<stri
 }
 
 /** Warns when files with and without a microphone calibration are drawn on the same level axis. */
-export function MixedUnitsNote({ show }: { show: boolean }) {
+export function MixedUnitsNote({ show, delta = false }: { show: boolean; delta?: boolean }) {
   const t = useT()
   if (!show) return null
   return (
     <p className="flex items-start gap-1.5 px-2 text-[11px] text-amber-300 shrink-0" data-testid="mixed-units">
-      <AlertTriangle size={12} className="mt-0.5 shrink-0" aria-hidden="true" />{t('cmp.mixedUnits')}
+      <AlertTriangle size={12} className="mt-0.5 shrink-0" aria-hidden="true" />{t(delta ? 'cmp.mixedDelta' : 'cmp.mixedUnits')}
     </p>
   )
 }

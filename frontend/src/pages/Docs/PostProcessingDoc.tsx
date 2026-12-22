@@ -148,6 +148,10 @@ export default function PostProcessingDoc() {
           ganha o selo <em>Não calibrado: fundo de escala = 1 Pa</em> (um tom de amplitude máxima tem 1 Pa de pico, ≈ 91 dB SPL), e a lista de arquivos mostra em cada um o selo <em>cal X mV/Pa</em> ou <em>sem cal.</em> (âmbar).
           No Lote, esses arquivos levam um asterisco âmbar na lista e na tabela, e a planilha XLSX traz uma coluna <em>Calibração</em>
           (a sensibilidade em mV/Pa, ou <em>Não calibrado</em>) e uma nota. Não compare esses números com um limite de especificação.
+          Sem calibração, a frase “em palavras” do cartão não diz se o valor é alto ou baixo, e o modo Δ não subtrai um arquivo calibrado de um
+          não calibrado (as escalas não se comparam). O cartão também avisa quando o próprio sinal põe o número em dúvida: componente
+          <strong> DC</strong> (aplique um passa-alta de 10 Hz), <strong>saturação</strong> (amostras presas no fundo de escala) ou um arquivo
+          <strong> já ponderado</strong> em A ou C, que a métrica ponderaria de novo.
         </P>
         <Section id="cal-opcoes" title="Como calibrar: digitar, aplicar a todos, usar um calibrador" level={3}>
           <P>A seção <K>Calibração do microfone</K> da barra lateral oferece três caminhos. Em todos, a calibração fica guardada por arquivo e, se o servidor esquecer a sessão (reinício, inatividade), o navegador devolve o arquivo já calibrado, com a mesma sensibilidade e o mesmo fundo de escala.</P>
@@ -155,7 +159,7 @@ export default function PostProcessingDoc() {
             <li><strong>Digitar.</strong> Informe a sensibilidade em mV/Pa e, se não for 1 V, o <K>Fundo de escala (V)</K>: a tensão que uma amostra de valor ±1,0 representa na sua cadeia de gravação (a faixa de entrada da interface). Com um só arquivo, <K>Definir</K> o calibra. Com vários, o botão principal é <K>Todos os arquivos</K> e <K>Só este arquivo</K> calibra só o selecionado; depois disso uma linha lembra quantos ficaram sem calibração e oferece <K>Aplicar os mesmos valores a eles</K>. No Lote (Batch), um aviso aparece quando os arquivos escolhidos misturam calibrados e não calibrados (os valores destes saem em escala digital e não se comparam).</li>
             <li><strong>Todos os arquivos.</strong> O botão <K>Todos os arquivos</K> dá o mesmo valor a todos os arquivos da lista (o caso comum: várias gravações feitas com o mesmo microfone e o mesmo ganho). A opção <K>Usar também nos arquivos adicionados depois</K> estende o valor aos arquivos que você enviar nesta sessão; ela vale só até recarregar a página. Um arquivo processado herda sempre a calibração do original.</li>
             <li><strong>Gravações do calibrador ficam à parte.</strong> Um WAV enviado pelo botão de envio de <K>Medir a partir de uma gravação do calibrador</K> não é um arquivo de análise: ele não aparece na lista de arquivos, no Lote, em <K>Comparar com</K>, em <K>Todos os arquivos</K> nem nas exportações, e vai para uma linha própria, <K>Gravações do calibrador</K>, com o botão de remover. Se você escolher como calibrador um arquivo que já era de análise, nada muda nele. A marca de calibrador fica guardada na cópia do navegador, então sobrevive a um reinício do servidor e a recarregar a página.</li>
-            <li><strong>A partir de um calibrador.</strong> Grave o calibrador acústico <Cite ids={['iec60942']} /> (94 dB ou 114 dB SPL, em geral a 1 kHz; outros níveis e frequências, como um pistofone a 250 Hz, também servem) com o mesmo microfone, ganho de entrada e interface das suas medições, e envie o WAV (ou use um arquivo já carregado). Em <K>Medir a partir de uma gravação do calibrador</K> escolha o arquivo, o nível e a frequência e clique em <K>Medir a sensibilidade</K>. O servidor filtra o sinal numa banda de 1/3 de oitava em torno do tom (zumbido e ruído fora da banda não contam), acha o trecho mais estável de até 3 s (deixa de fora o começo, em que o calibrador é encaixado, e o fim, em que é retirado) e calcula:</li>
+            <li><strong>A partir de um calibrador.</strong> Grave o calibrador acústico <Cite ids={['iec60942']} /> (94 dB ou 114 dB SPL, em geral a 1 kHz; outros níveis e frequências, como um pistofone a 250 Hz, também servem) com o mesmo microfone, ganho de entrada e interface das suas medições, e envie o WAV (ou use um arquivo já carregado). Em <K>Medir a partir de uma gravação do calibrador</K> escolha o arquivo, o nível e a frequência e clique em <K>Medir a sensibilidade</K>. O servidor filtra o sinal numa banda de 1/3 de oitava em torno do tom (zumbido e ruído fora da banda não contam), acha o trecho mais estável de até 3 s (deixa de fora o começo, em que o calibrador é encaixado, e o fim, em que é retirado) e calcula (se o tom não estiver na frequência informada, por exemplo um pistofone de 250 Hz medido como 1 kHz, a medida é recusada e a mensagem diz em que frequência está o tom mais forte):</li>
           </UL>
           <P>
             sensibilidade [mV/Pa] = V<sub>rms</sub> · 1000 / p<sub>rms</sub>, com V<sub>rms</sub> = RMS das amostras do tom × V<sub>FS</sub> e p<sub>rms</sub> = 20 µPa · 10<sup>L/20</sup>.
@@ -197,7 +201,7 @@ export default function PostProcessingDoc() {
           </P>
           <P>
             Acima do gráfico, a tabela <strong>Estatísticas do sinal</strong> traz <strong>média</strong>, <strong>desvio</strong>,
-            <strong> mínimo</strong> e <strong>máximo</strong> das amostras do arquivo inteiro (em fundo de escala, ou em pascais se calibrado).
+            <strong> mínimo</strong> e <strong>máximo</strong> das amostras do trecho escolhido, como o espectro ao lado, ou do arquivo inteiro sem trecho (em fundo de escala, ou em pascais se calibrado); o título da tabela diz qual.
             Com a calibração informada, aparecem também os níveis em dB re 20 µPa: <strong>LZeq</strong> e <strong>LAeq</strong> (nível equivalente
             sem ponderação e com ponderação A), <strong>LZmax</strong> e <strong>LAmax</strong> (maior nível com resposta <em>Fast</em>, 125 ms) e
             <strong> Lpeak</strong> (maior valor instantâneo de pressão, sem ponderação). Um arquivo estéreo tem uma linha por canal, e o arquivo
@@ -471,16 +475,18 @@ export default function PostProcessingDoc() {
           <P>
             <strong>Ouvir o filtro antes de aplicar.</strong> Na janela de Processamento, o painel <K>Ouvir com o filtro</K> toca o arquivo em repetição e acompanha os valores à medida que você os muda
             (frequência de corte, método, fundamental e Q), sem gerar arquivo nenhum. <K>Com filtro</K> e <K>Sem filtro</K> alternam a escuta. O servidor devolve ao navegador os próprios coeficientes do filtro,
-            e o navegador os aplica duas vezes, o que dá o <strong>mesmo nível em cada frequência</strong> do arquivo final (conferido nos filtros de corte, nos de faixa e no notch). A diferença é a <strong>fase</strong>:
+            e o navegador os aplica, o que dá o <strong>mesmo nível em cada frequência</strong> do arquivo final (conferido nos filtros de corte, nos de faixa e no notch). A diferença é a <strong>fase</strong>:
             o arquivo final usa fase zero e a prévia, não. Por isso, é um recurso para <em>escolher</em> o ajuste; confira o resultado no arquivo aplicado. O equalizador de 1/3 de oitava não tem prévia ao vivo, e um notch
             com harmônicos demais (fundamental muito baixa) também não.
           </P>
-          <Callout kind="info" title="Filtro de “ida e volta” (fase zero)">
-            O PySQA filtra o sinal para frente e depois para trás <Cite ids={['gustafsson1996']} />. Assim, o filtro não atrasa nem deforma a forma
-            de onda no tempo (sem distorção de fase). O preço: a resposta em amplitude é aplicada duas vezes. Na frequência de corte o
-            ganho é −6 dB (e não −3 dB, como no filtro de uma passada), e a queda fora da banda é duas vezes mais acentuada. Mova o controle:
+          <Callout kind="info" title="Filtros de fase zero">
+            O PySQA aplica a resposta em amplitude do filtro sem mexer na fase: o filtro não atrasa nem deforma a forma de onda no tempo. A
+            amplitude é a que o nome promete: um Butterworth de ordem N tem −3 dB na frequência de corte e cai 6·N dB por oitava; um
+            Linkwitz-Riley de ordem N (dois Butterworth de ordem N/2 em cascata) tem −6 dB no corte. Até a versão 0.6 o filtro era rodado para
+            frente e para trás <Cite ids={['gustafsson1996']} />, o que elevava a resposta ao quadrado (−6 dB no corte do Butterworth, −12 dB no
+            do Linkwitz-Riley e o dobro da inclinação); agora a mesma fase zero é obtida no domínio da frequência, com a amplitude exata. Mova o controle:
           </Callout>
-          <Figure n={5} title="Resposta de um filtro passa-baixa Butterworth de 1 kHz: uma passada e ida e volta."
+          <Figure n={5} title="Resposta de um filtro passa-baixa de 1 kHz: Butterworth e Linkwitz-Riley da mesma ordem."
             source="curvas teóricas do filtro analógico equivalente; o filtro digital do PySQA é muito próximo longe da frequência de Nyquist.">
             <FilterDemo />
           </Figure>
@@ -546,7 +552,8 @@ export default function PostProcessingDoc() {
             de um arquivo até que sua loudness (ISO 532-1, método estacionário, campo livre) seja igual à de um arquivo de referência
             <Cite ids={['iso532']} />. Como a loudness não é proporcional à amplitude (ela cresce com a amplitude elevada a cerca de 0,6),
             o PySQA parte dessa lei de potência e corrige o ganho em passos sucessivos, medindo a loudness de verdade, até acertar dentro
-            de 0,5 %. O resultado é um arquivo mono.
+            de 0,5 %. Cada arquivo é lido com a sua própria calibração (em pascais), então a referência e o arquivo ajustado podem ter sido gravados
+            com microfones ou ganhos diferentes. O resultado é um arquivo mono, e o ganho aplicado fica no histórico de processamento da exportação.
           </P>
         </Section>
       </Section>
@@ -821,7 +828,7 @@ export default function PostProcessingDoc() {
           </P>
           <P>
             <strong>O que exige:</strong> o arquivo precisa estar <strong>calibrado</strong> (sensibilidade do microfone na coluna da esquerda), porque o nível do ruído em dB SPL é comparado com o
-            nível da fala; sem calibração o resultado não tem significado. A taxa de amostragem deve ser de pelo menos 16 kHz. O gráfico mostra a contribuição de cada uma das 18 bandas
+            nível da fala; sem calibração o resultado não tem significado, por isso o cálculo é recusado e a mensagem pede a calibração. A taxa de amostragem deve ser de pelo menos 16 kHz. O gráfico mostra a contribuição de cada uma das 18 bandas
             e o tipo de campo não se aplica. É rápido (menos de um segundo para 30 s de áudio). O ouvinte é tomado com audição normal (limiar de 0 dB HL).
           </P>
           <P>
@@ -1127,8 +1134,8 @@ export default function PostProcessingDoc() {
             conta própria; TNR, PR, SII e audibilidade tonal leem o espectro sem ponderação. Ponderar antes aplica a correção duas vezes: num ruído com graves, a
             loudness sai bem menor do que a real. A ponderação serve para os espectros e o mapa de ordens em dB(A); no <K>Espectro 1/3 de oitava</K>, use a
             ponderação do próprio bloco. O fluxo avisa quando uma ponderação vem antes de uma métrica ou de um espectro já ponderado. Para tirar DC e
-            infrassom sem mexer nas bandas da loudness, use um passa-alta baixo (10 Hz), como no fluxo de exemplo. O filtro é de fase zero (aplicado ida e volta):
-            fica com −6 dB na frequência de corte e o dobro da inclinação. Uma janela Hann, Hamming ou Blackman no arquivo inteiro baixa o nível das pontas
+            infrassom sem mexer nas bandas da loudness, use um passa-alta baixo (10 Hz), como no fluxo de exemplo. O filtro é de fase zero, com −3 dB na frequência
+            de corte (Butterworth). Uma janela Hann, Hamming ou Blackman no arquivo inteiro baixa o nível das pontas
             (cerca de 3 a 4 dB nos níveis, e o início e o fim de um run-up): o fluxo também avisa; para tirar cliques, use Tukey.
           </Callout>
           <P>
@@ -1268,7 +1275,7 @@ export default function PostProcessingDoc() {
       <Section id="exportacao" title="Exportação">
         <UL>
           <li><strong>WAV:</strong> baixa o arquivo (o original ou o processado). Arquivos processados são salvos em ponto flutuante de 32 bits, sem perdas.</li>
-          <li><strong>XLSX:</strong> planilha com as tabelas dos dados exibidos, uma aba por tabela (por exemplo, forma de onda, espectro e métricas).</li>
+          <li><strong>XLSX:</strong> planilha com as tabelas dos dados exibidos, uma aba por tabela (por exemplo, forma de onda, espectro e métricas). O resumo da métrica traz o mesmo valor principal do cartão de resultado (N5 da loudness ISO 532-1 variável no tempo, com a N estacionária ao lado; senão o valor global), se o arquivo está calibrado, e a aba <K>Estatísticas</K> com média, mínimo, máximo e L5…L95 da curva no tempo.</li>
           <li><strong>CSV:</strong> uma tabela por vez, gerada no próprio navegador, sem limite de tamanho. Se o trecho foi selecionado, o nome do arquivo o indica.</li>
           <li><strong>Relatório (HTML / PDF):</strong> um documento pronto para enviar ou arquivar, com título, autor, organização, observações e o seu logotipo (PNG, JPEG, GIF ou WebP de até 400 kB; autor, organização e logotipo ficam guardados no navegador para os próximos relatórios). Ele traz os <strong>resultados</strong> (valor global de cada arquivo com a norma, as estatísticas N5 … N95 ou L5 … L95 e, no medidor de nível, LAeq, LCpeak, SEL e os demais), os <strong>gráficos da tela</strong> redesenhados em fundo branco (com a legenda dos arquivos comparados), as tabelas pequenas (as longas, como as curvas no tempo, ficam para o XLSX) e a <strong>proveniência</strong> (as mesmas linhas da aba <K>Metadata</K>). <K>Baixar HTML</K> salva um arquivo único, sem dependências, que abre em qualquer navegador; <K>Baixar PDF</K> gera o arquivo PDF no próprio navegador, sem a janela de impressão, e funciona igual no celular: página A4, texto de verdade (selecionável e pesquisável), tabelas longas que continuam na página seguinte repetindo o cabeçalho, gráficos como imagem e “Página x / y” no rodapé; <K>Imprimir</K> abre a impressão do navegador, para quem prefere imprimir direto. O relatório é montado no navegador: nada é enviado a outro serviço. No Lote, o botão <K>Relatório</K> monta o relatório da análise em lote: a <strong>tabela de resultados</strong> (com as marcas de aprovação), a <strong>aprovação por limite</strong> (quantos arquivos passam e quais reprovam em cada coluna com limite), o <strong>ranking</strong> pela coluna em que a tabela está ordenada, um <strong>gráfico de barras por coluna</strong> com os limites (feito para o papel, mesmo que os gráficos estejam fechados na tela), a <strong>correlação entre as colunas</strong> (r de Pearson com p e intervalo de 95 %, ρ de Spearman com p), a regressão com o júri, as <strong>fórmulas</strong> dos modelos de incômodo e dos seus modelos próprios usados nas colunas, os <strong>cálculos que não foram feitos</strong> com o motivo, e a proveniência com uma linha por arquivo.</li>
           <li><strong>Vários arquivos comparados:</strong> a exportação inclui todos eles. Cada tabela tem o eixo (frequência, tempo, banda) e <strong>uma coluna por arquivo</strong>, com a letra e o nome no título; um arquivo que não divide o eixo (outra taxa de amostragem ou duração) traz o seu próprio eixo. O resumo de uma métrica tem uma linha por arquivo, e os metadados listam cada arquivo com a sua calibração e o seu trecho. O espectrograma é exportado só para o A. O modo Δ não é exportado: subtraia as colunas na planilha.</li>
@@ -1277,7 +1284,7 @@ export default function PostProcessingDoc() {
           <strong>Rastreabilidade.</strong> Todo XLSX (exportação de um arquivo e do Lote) tem uma aba <K>Metadata</K>, e todo CSV começa com linhas iniciadas por <code>#</code>, com: a versão do
           PySQA Web e das bibliotecas (NumPy, SciPy, MoSQITo, Sottek Hearing Model, soundfile, Python), a data e a hora (UTC), o arquivo, a taxa de amostragem, os canais, a calibração
           (mV/Pa e tensão de fundo de escala, ou “não calibrado”), o trecho, o tipo de campo, a métrica com a norma que ela implementa, a estatística ou o método
-          (estacionário, N5), os parâmetros do espectro (escala, Δf, janela, médias, sobreposição) e o método de 1/3 de oitava. Os CSV da análise de sistemas e da aquisição também levam a versão e a data.
+          (estacionário, N5), os parâmetros do espectro (escala, Δf, janela, médias, sobreposição) e o método de 1/3 de oitava, e o <strong>histórico de processamento</strong> de um arquivo processado (cada filtro com tipo, ordem e corte, janela, ponderação, ganho do ajuste de loudness). Os CSV da análise de sistemas e da aquisição também levam a versão e a data.
           A mesma versão aparece no rodapé do aplicativo e em <K>Sobre</K>; cite-a ao publicar resultados.
         </P>
       </Section>
@@ -1289,7 +1296,7 @@ export default function PostProcessingDoc() {
           <li><strong>Um canal por vez nas métricas.</strong> Estéreo e multicanal usam o canal escolhido em <K>Canais</K> (o primeiro, se você não escolher); os gráficos mostram até dois.</li>
           <li><strong>Trechos estacionários ou curtos.</strong> As métricas lentas (as três ECMA-418-2, a loudness ISO 532-1 e a roughness de Daniel e Weber) consomem muito tempo; o site hospedado recusa na hora um cálculo que levaria mais de 75 s ou que não cabe na memória e diz qual trecho cabe. Selecione um trecho e calcule de novo.</li>
           <li><strong>Taxa de amostragem.</strong> Frequências acima da metade da taxa de amostragem não existem no arquivo; para as métricas, 44,1 e 48 kHz são adequados.</li>
-          <li><strong>Filtros de fase zero</strong> preservam a forma de onda, mas aplicam a resposta duas vezes; planeje as frequências de corte considerando os −6 dB.</li>
+          <li><strong>Filtros de fase zero</strong> preservam a forma de onda; o corte é o ponto de −3 dB (Butterworth) ou −6 dB (Linkwitz-Riley).</li>
           <li><strong>Sessões.</strong> Seus arquivos ficam na memória do servidor durante a sessão; o navegador guarda uma cópia e reenvia sozinho se o servidor reiniciar.</li>
         </UL>
         <P>

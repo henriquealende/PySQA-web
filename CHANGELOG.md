@@ -10,6 +10,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **Post-Processing, independent review, wave 1** (#276-#284): the loudness adjustment reads each file in pascals with its own
+  calibration (two microphones: 66.9 sone for a 4.06 sone target → 4.064). Filters have the response their name promises: zero-phase
+  in the frequency domain with the exact magnitude (Butterworth order 4 = 24 dB/octave and -3 dB at the cutoff, Linkwitz-Riley -6 dB;
+  was forward-backward, 48 dB/octave and -6 dB), the harmonic notch's Q is its own, the 1/3-octave equalizer has the IEC 61260-1
+  band edges (neighbouring bands overlapped). A calibrator recording without a tone at the given frequency is refused and names where
+  the tone is (a 250 Hz pistonphone read as 1 kHz gave 1.7e-8 mV/Pa). The SII of an uncalibrated file is refused, and the sentence in
+  words gives no band without calibration. Exports and the report carry the headline value of the card (N5 for ISO 532-1), whether the
+  file is calibrated, a *Statistics* sheet and the processing history of a derived file. Δ is not drawn between a calibrated and an
+  uncalibrated file. The signal statistics follow the section. Silence, very short files, an inverted section, a window outside the
+  file and a cutoff past Nyquist answer with a message instead of a 500. Results carry DC, clipping and double-weighting warnings.
+  New `dev-tests/test_postprocessing_truth.py` (29 checks; on the previous version 13 of the first 15 fail and the run stops at the window's 500) and `test_headline.js`.
 - **Modal analysis, fifth independent review, wave 5** (#269, #270): residues are free by default; they are tied to the pLSCF's
   participation vectors only for poles within 5 % of ζ·fn (a repeated mode) or when the free fit fails (the two terms cancel or give the
   same shape). Close modes with several references: shape MAC 0.83-0.96 → ≥ 0.997 (16 × 3), 0.005 → ≥ 0.999 (64 × 8). A roving
@@ -103,6 +114,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   and *Warnings* / *Notes* columns, the report the same, and the verdict's reason repeats the warning text.
 
 ### Results that change
+- **Post-Processing, wave 1** (#276-#284): every low-pass, high-pass, band-pass and band-stop filter (Butterworth half the slope it had,
+  -3 dB at the cutoff instead of -6 dB; Linkwitz-Riley the slope of its order); the harmonic notch (narrower, as its Q); the 1/3-octave
+  equalizer near band edges; the loudness adjustment of files with a calibration; the SII of uncalibrated files (now refused);
+  DIN sharpness of silence (none instead of an error).
 - **Modal analysis, wave 5** (#269, #270): shapes of close modes fitted with several references (free residues instead of tied);
   node numbers of a roving-hammer UFF export.
 - **Modal analysis, wave 4** (#260-#267): the automatic band can end higher (weak bumps) or at the force's -20 dB frequency, and a typed

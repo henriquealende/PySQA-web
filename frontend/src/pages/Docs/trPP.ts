@@ -25,8 +25,7 @@ export const TR_PP: Record<string, string> = {
   // filter
   'Ordem do filtro:': 'Filter order:',
   'Ordem do filtro Butterworth': 'Butterworth filter order',
-  'Uma passada (resposta do filtro)': 'Single pass (filter response)',
-  'Ida e volta (o que o PySQA aplica)': 'Forward-backward (what PySQA applies)',
+  'Butterworth (o que o PySQA aplica, fase zero)': 'Butterworth (what PySQA applies, zero phase)',
   'Na frequência de corte': 'At the cutoff frequency',
   // bark
   'Taxa de banda crítica (Bark)': 'Critical-band rate (Bark)',

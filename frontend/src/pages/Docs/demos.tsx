@@ -171,6 +171,8 @@ export function FilterDemo() {
   const [order, setOrder] = useState(4)
   const f = useMemo(() => Array.from({ length: 240 }, (_, i) => 100 * Math.pow(100, i / 239)), [])
   const one = f.map((x) => -10 * Math.log10(1 + (x / 1000) ** (2 * order)))
+  const half = Math.max(1, Math.floor(order / 2))
+  const lr = f.map((x) => -20 * Math.log10(1 + (x / 1000) ** (2 * half)))
   return (
     <div className="flex flex-col gap-2">
       <label className="flex items-center gap-3 text-xs text-muted">
@@ -178,8 +180,8 @@ export function FilterDemo() {
         <input type="range" min={1} max={8} step={1} value={order} onChange={(e) => setOrder(Number(e.target.value))} className="accent-teal w-48" aria-label={tr('Ordem do filtro Butterworth')} />
       </label>
       <Chart height={300} data={[
-        line(f, one, 'Uma passada (resposta do filtro)', '#6b8aa3', { line: { color: '#6b8aa3', width: 2, dash: 'dot' } }),
-        line(f, one.map((v) => 2 * v), 'Ida e volta (o que o PySQA aplica)', TEAL),
+        line(f, one, 'Butterworth (o que o PySQA aplica, fase zero)', TEAL),
+        line(f, lr, 'Linkwitz-Riley', '#6b8aa3', { line: { color: '#6b8aa3', width: 2, dash: 'dot' } }),
         { x: [1000, 1000], y: [-3.01, -6.02], name: 'Na frequência de corte', type: 'scatter', mode: 'markers+text', text: ['−3 dB', '−6 dB'], textposition: ['top right', 'bottom right'], marker: { size: 8, color: [AMBER, ORANGE] }, textfont: { color: '#e2e8f0', size: 11 } },
       ]} layout={{ xaxis: ax('Frequência (Hz)', { type: 'log' }), yaxis: ax('Ganho (dB)', { range: [-80, 3] }), hovermode: 'x unified' }} />
     </div>

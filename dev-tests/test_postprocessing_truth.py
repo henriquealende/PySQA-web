@@ -1,0 +1,211 @@
+"""Post-Processing with known answers: the findings of the independent Post-Processing review (December 2026, #276-#284).
+
+Run from the backend folder:  python ../dev-tests/test_postprocessing_truth.py     (no server: TestClient, temporary session folder)
+
+Every case is a signal whose right answer follows from a definition (a tone at a known level, a filter's design response, a
+calibrator, a section), and each one failed before the fix it names. A review finding becomes a case here.
+"""
+import io
+import os
+import sys
+import tempfile
+import warnings
+
+warnings.filterwarnings("ignore")
+os.environ["PYSQA_TMP_DIR"] = tempfile.mkdtemp(prefix="pysqa_pp_")
+sys.path.insert(0, os.getcwd())
+
+import numpy as np
+import soundfile as sf
+from fastapi.testclient import TestClient
+
+import main
+from utils.lang import set_lang
+
+set_lang("en")
+client = TestClient(main.app, headers={"X-Lang": "en"})
+FS = 48000
+P_REF = 20e-6
+FAILS = []
+
+
+def check(name, ok, detail=""):
+    print(("PASS " if ok else "FAIL ") + name + (f" -> {detail}" if detail != "" else ""))
+    if not ok:
+        FAILS.append(name)
+
+
+def pa(db):
+    return P_REF * 10 ** (db / 20)
+
+
+def tone(f, dur, rms, fs=FS):
+    return np.sqrt(2) * rms * np.sin(2 * np.pi * f * np.arange(int(dur * fs)) / fs)
+
+
+_N = [0]
+
+
+def session():
+    _N[0] += 1
+    return f"{_N[0]:02d}" + "c" * 30
+
+
+def upload(s, x, name="a.wav", fs=FS):
+    b = io.BytesIO()
+    sf.write(b, np.asarray(x, np.float32), fs, subtype="FLOAT", format="WAV")
+    r = client.post("/api/audio/upload", data={"session_id": s}, files={"files": (name, b.getvalue(), "audio/wav")})
+    assert r.status_code == 200, r.text
+    return r.json()[0]["audio_id"]
+
+
+def calibrate(s, a, mv, fsv=1.0):
+    r = client.post(f"/api/audio/{s}/{a}/calibrate", json={"sensitivity_mv_pa": mv, "fs_voltage": fsv})
+    assert r.status_code == 200, r.text
+
+
+def metric(s, a, key, **kw):
+    r = client.post(f"/api/audio/{s}/{a}/metrics", json={"metric_key": key, **kw})
+    return r.status_code, (r.json() if r.headers.get("content-type", "").startswith("application/json") else r.text)
+
+
+def proc(path, body):
+    return client.post(f"/api/processing/{path}", json=body)
+
+
+def flat_level(s, a, f):
+    w = client.get(f"/api/audio/{s}/{a}/spectrum", params={"window": "flattop"}).json()
+    fr, m = np.array(w["freqs"]), np.array(w["magnitude_db"])
+    return float(m[np.argmin(abs(fr - f))])
+
+
+# ── #276: the loudness adjustment works on pascals, each file with its own calibration ──
+s = session()
+ref = upload(s, tone(1000, 3, pa(60)) / 1.0, "ref60.wav")          # 1000 mV/Pa at 1 V: full scale = 1 Pa
+calibrate(s, ref, 1000.0)
+src = upload(s, tone(1000, 3, pa(70)) / 100.0, "src70.wav")        # 10 mV/Pa: full scale = 100 Pa
+calibrate(s, src, 10.0)
+n_ref = metric(s, ref, "loudness_zwk")[1]["global"]
+adj = proc("loudness_adj", {"session_id": s, "audio_id": src, "reference_audio_id": ref}).json()["audio_id"]
+n_adj = metric(s, adj, "loudness_zwk")[1]["global"]
+check("loudness_adj: different calibrations reach the reference within 2 % (#276; was 66.9 for 4.06 sone)",
+      abs(n_adj / n_ref - 1) < 0.02, (n_ref, n_adj))
+rng = np.random.default_rng(3)
+noise = np.fft.irfft(np.fft.rfft(rng.standard_normal(3 * FS)) / np.sqrt(np.maximum(np.fft.rfftfreq(3 * FS, 1 / FS), 20)))
+noise = noise / np.sqrt(np.mean(noise ** 2)) * pa(65)
+ref2 = upload(s, noise / 10, "pink65.wav")
+calibrate(s, ref2, 100.0)
+src2 = upload(s, tone(1000, 3, pa(50)) / 10, "tone50.wav")
+calibrate(s, src2, 100.0)
+n1 = metric(s, ref2, "loudness_zwk")[1]["global"]
+adj2 = proc("loudness_adj", {"session_id": s, "audio_id": src2, "reference_audio_id": ref2}).json()["audio_id"]
+n2 = metric(s, adj2, "loudness_zwk")[1]["global"]
+check("loudness_adj: one calibration, noise against a tone, within 2 % (#276; was -8 %)", abs(n2 / n1 - 1) < 0.02, (n1, n2))
+meta = client.post("/api/export/metadata", json={"session_id": s, "audio_ids": [adj2]}).json()["rows"]
+check("loudness_adj: the export metadata names the processing and its gain (#280)",
+      any(r[0].startswith("Processing") and "Loudness matched" in r[1] and " dB" in r[1] for r in meta), [r for r in meta if r[0].startswith("Proc")])
+
+# ── #277: filters give the magnitude their name promises, with zero phase ──
+s = session()
+x = sum(tone(f, 4, 1.0) for f in (500, 1000, 2000)) / 10
+a = upload(s, x, "tones.wav")
+calibrate(s, a, 100.0)
+base = {f: flat_level(s, a, f) for f in (500, 1000, 2000)}
+for ftype, method, want in (("High-pass", "Butterworth", {500: -24.1, 1000: -3.01, 2000: -0.02}),
+                            ("Low-pass", "Butterworth", {500: -0.02, 1000: -3.01, 2000: -24.1}),
+                            ("High-pass", "Linkwitz", {500: -24.6, 1000: -6.02, 2000: -0.5})):
+    r = proc("filter", {"session_id": s, "audio_id": a, "filter_type": ftype, "cutoff": 1000, "method": method})
+    b = r.json()["audio_id"]
+    got = {f: round(flat_level(s, b, f) - base[f], 2) for f in want}
+    check(f"filter {ftype} {method} order 4 at 1 kHz: {want[1000]} dB at the cutoff, 6N dB/octave (#277; was -6.02 / -12.04)",
+          all(abs(got[f] - want[f]) < 0.3 for f in want), got)
+r = client.post("/api/processing/filter-sos", json={"session_id": s, "audio_id": a, "filter_type": "Low-pass", "cutoff": 1000, "method": "Butterworth"})
+check("filter preview: the Butterworth sections are run once (#277)", r.status_code == 200 and r.json()["passes"] == 1, r.text[:120])
+from processing.filtering import apply_filter, THIRD_OCTAVE_CENTRES_HZ as C
+
+
+def lvl(y, f):
+    Y = np.abs(np.fft.rfft(y * np.hanning(len(y))))
+    fr = np.fft.rfftfreq(len(y), 1 / FS)
+    return 20 * np.log10(Y[np.argmin(abs(fr - f))] / (len(y) / 4))
+
+
+t = np.arange(8 * FS) / FS
+q, f0 = 30.0, 100.0
+edge = f0 + f0 / (2 * q)
+notch = {f: lvl(apply_filter(np.sin(2 * np.pi * f * t), FS, "Harmonic Notch", fundamental=f0, q_factor=q), f) for f in (f0, edge, 150.0)}
+check("harmonic notch: deep at f0, about -3 dB at f0 + f0/(2Q), flat between harmonics (#277: the Q now means what it says)",
+      notch[f0] < -30 and -4.0 < notch[edge] < -2.3 and abs(notch[150.0]) < 0.1, {k: round(v, 2) for k, v in notch.items()})
+g = [0.0] * len(C)
+g[C.index(1000)] = 6.0
+eq = {f: lvl(apply_filter(np.sin(2 * np.pi * f * t), FS, "1/3-Octave band", octave_gains_db=g), f) for f in (890.0, 900.0, 1120.0, 1125.0)}
+check("1/3-octave EQ: the 1 kHz band is 891-1122 Hz (IEC 61260-1 base 10), no overlap with its neighbours (was: 1120 Hz got 0 dB)",
+      abs(eq[890.0]) < 0.1 and abs(eq[900.0] - 6) < 0.1 and abs(eq[1120.0] - 6) < 0.1 and abs(eq[1125.0]) < 0.1, {k: round(v, 2) for k, v in eq.items()})
+y = apply_filter(np.sin(2 * np.pi * 1000 * t[:4 * FS]) + 0.5, FS, "High-pass", 20.0, 4)
+check("high-pass 20 Hz removes a DC offset without an edge transient over 15 %", float(np.max(np.abs(y))) < 1.15, float(np.max(np.abs(y))))
+
+# ── #278: a calibrator recording with no tone at the given frequency is refused, and says where the tone is ──
+s = session()
+c = upload(s, tone(250, 6, pa(124)) / 100.0, "pistonphone.wav")
+r = client.post(f"/api/audio/{s}/{c}/calibrator", json={"level_db": 94.0, "freq_hz": 1000.0, "fs_voltage": 1.0})
+check("calibrator: a 250 Hz pistonphone read as 1 kHz is refused (400) and names 250 Hz (#278; was 1.7e-8 mV/Pa)",
+      r.status_code == 400 and "250 Hz" in r.json().get("detail", ""), (r.status_code, r.text[:200]))
+r = client.post(f"/api/audio/{s}/{c}/calibrator", json={"level_db": 124.0, "freq_hz": 250.0, "fs_voltage": 1.0})
+check("calibrator: the same recording at 250 Hz / 124 dB gives 10 mV/Pa", r.status_code == 200 and abs(r.json()["sensitivity_mv_pa"] - 10) < 0.05, r.text[:160])
+
+# ── #279: the SII needs a calibrated file ──
+s = session()
+spch = upload(s, noise / 10, "noise.wav")
+code, j = metric(s, spch, "sii_ansi")
+check("SII of an uncalibrated file is refused with the next step (#279; was 0.295)", code == 200 and "error" in j and "Calibrate" in j["error"], str(j)[:160])
+calibrate(s, spch, 100.0)
+code, j = metric(s, spch, "sii_ansi")
+check("SII of the same file calibrated gives a value in [0, 1]", code == 200 and j.get("global") is not None and 0 <= j["global"] <= 1, str(j)[:120])
+
+# ── #282 / #283: signal statistics of the section; sections and windows that do not fit say so ──
+s = session()
+step = upload(s, np.concatenate([tone(1000, 2, pa(60)), tone(1000, 2, pa(80))]) / 10, "step.wav")
+calibrate(s, step, 100.0)
+w = client.get(f"/api/audio/{s}/{step}/waveform", params={"t0": 2.2, "t1": 3.8}).json()
+check("signal statistics follow the section: LZeq 80.0 dB in 2.2-3.8 s (#282; was 77.0, the whole file)",
+      abs(w["stats"]["levels"]["lzeq"] - 80.0) < 0.05 and w["stats_section"] == [2.2, 3.8], (w["stats"]["levels"]["lzeq"], w.get("stats_section")))
+w = client.get(f"/api/audio/{s}/{step}/waveform").json()
+check("signal statistics without a section are the whole file's (77.0 dB)", abs(w["stats"]["levels"]["lzeq"] - 77.03) < 0.05 and w["stats_section"] is None)
+r = client.get(f"/api/audio/{s}/{step}/spectrum", params={"t0": 3.0, "t1": 1.0})
+check("an inverted section is told it ends before it starts (#283)", r.status_code == 400 and "before it starts" in r.text, r.text[:160])
+r = proc("window", {"session_id": s, "audio_id": step, "start_sample": FS, "end_sample": 99 * FS, "window_type": "Hanning"})
+check("a window past the end of the file is a 400 with the file's length (#283; was 500)", r.status_code == 400 and "4.000 s" in r.text, r.text[:200])
+r = proc("filter", {"session_id": s, "audio_id": step, "filter_type": "Low-pass", "cutoff": 30000, "method": "Butterworth"})
+check("a cutoff past Nyquist is a 400, not a 500 (#283)", r.status_code == 400, (r.status_code, r.text[:160]))
+
+# ── #283: silence and very short files give an answer, not a 500 ──
+s = session()
+sil = upload(s, np.zeros(2 * FS), "silence.wav")
+code, j = metric(s, sil, "sharpness_din")
+check("DIN sharpness of digital silence answers 200 (#283; was 500, NaN in the JSON)", code == 200, (code, str(j)[:120]))
+short = upload(s, tone(1000, 0.1, 0.05), "short.wav")
+for key, want in (("roughness_dw", "0.2 s"), ("tonality_ecma", "0.35 s"), ("fluctuation_ecma", "1 s")):
+    code, j = metric(s, short, key)
+    check(f"{key} on 0.1 s names the minimum length ({want}) (#283)", code == 200 and want in str(j.get("error", "")), (code, str(j)[:160]))
+code, j = metric(s, short, "roughness_ecma")
+check("ECMA roughness on 0.1 s answers 200 (#283; was 500)", code == 200, (code, str(j)[:120]))
+
+# ── #284: DC, clipping and a file already weighted are flagged on the result ──
+s = session()
+tt = np.arange(2 * FS) / FS
+sig = {"clean": 0.05 * np.sin(2 * np.pi * 1000 * tt), "dc": 0.0005 * np.sin(2 * np.pi * 1000 * tt) + 0.3,
+       "clip": np.clip(1.5 * np.sin(2 * np.pi * 100 * tt), -1, 1), "float_over": 1.3 * np.sin(2 * np.pi * 1000 * tt + 0.1)}
+got = {}
+for k, xx in sig.items():
+    aid = upload(s, xx, f"{k}.wav")
+    got[k] = metric(s, aid, "loudness_zwk")[1].get("signal_warnings") or []
+check("no warning on a clean tone", got["clean"] == [], got["clean"])
+check("a DC offset is flagged with the 10 Hz high-pass advice (#284)", any("DC" in w and "10 Hz" in w for w in got["dc"]), got["dc"])
+check("clipped (flat tops) is flagged (#284)", any("clipped" in w for w in got["clip"]), got["clip"])
+check("a float file above 1.0 that is not flat-topped is not called clipped", got["float_over"] == [], got["float_over"])
+aw = proc("weighting", {"session_id": s, "audio_id": upload(s, sig["clean"], "w.wav"), "curve": "A"}).json()["audio_id"]
+w2 = metric(s, aw, "level_laf")[1].get("signal_warnings") or []
+check("LAF of a file already A-weighted warns of the double weighting (#284)", any("already been frequency-weighted" in w for w in w2), w2)
+
+print(f"\nFAILS: {FAILS}")
+sys.exit(1 if FAILS else 0)

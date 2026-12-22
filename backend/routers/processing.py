@@ -91,16 +91,19 @@ def _entry(session_id, audio_id):
 @router.post("/filter")
 def apply_filter(body: FilterRequest):
     entry = _entry(body.session_id, body.audio_id)
-    new_entry = svc.apply_filter_to_entry(
-        entry,
-        filter_type=body.filter_type,
-        cutoff=body.cutoff,
-        method=body.method,
-        fundamental=body.fundamental,
-        q_factor=body.q_factor,
-        octave_gains_db=body.octave_gains_db,
-        audio_id=body.new_audio_id,
-    )
+    try:            # invalid parameters (cutoff past Nyquist, no fundamental...) are the user's to fix: 400 with the message (#283)
+        new_entry = svc.apply_filter_to_entry(
+            entry,
+            filter_type=body.filter_type,
+            cutoff=body.cutoff,
+            method=body.method,
+            fundamental=body.fundamental,
+            q_factor=body.q_factor,
+            octave_gains_db=body.octave_gains_db,
+            audio_id=body.new_audio_id,
+        )
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from None
     add_entry(body.session_id, new_entry)
     return {
         "audio_id": new_entry.audio_id,
@@ -179,9 +182,12 @@ def filter_sos(body: FilterSosRequest):
 @router.post("/window")
 def apply_window(body: WindowRequest):
     entry = _entry(body.session_id, body.audio_id)
-    new_entry = svc.apply_window_to_entry(
-        entry, body.start_sample, body.end_sample, body.window_type, audio_id=body.new_audio_id
-    )
+    try:            # a stretch outside the file was a 500 (#283)
+        new_entry = svc.apply_window_to_entry(
+            entry, body.start_sample, body.end_sample, body.window_type, audio_id=body.new_audio_id
+        )
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from None
     add_entry(body.session_id, new_entry)
     return {
         "audio_id": new_entry.audio_id,
@@ -195,7 +201,10 @@ def apply_window(body: WindowRequest):
 @router.post("/weighting")
 def apply_weighting(body: WeightingRequest):
     entry = _entry(body.session_id, body.audio_id)
-    new_entry = svc.apply_weighting_to_entry(entry, body.curve, audio_id=body.new_audio_id)
+    try:
+        new_entry = svc.apply_weighting_to_entry(entry, body.curve, audio_id=body.new_audio_id)
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from None
     add_entry(body.session_id, new_entry)
     return {
         "audio_id": new_entry.audio_id,

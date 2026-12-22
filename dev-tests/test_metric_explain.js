@@ -19,6 +19,13 @@ const near = (a, b, t) => Math.abs(a - b) <= t
 check('phon of 1, 2, 4, 16 sone = 40, 50, 60, 80', [[1, 40], [2, 50], [4, 60], [16, 80]].every(([s, p]) => near(M.phonOf(s), p, 1e-9)))
 check('phon below 1 sone is continuous and increasing', near(M.phonOf(0.9999), 40, 0.05) && M.phonOf(0.1) < M.phonOf(0.5) && M.phonOf(0.5) < 40)
 
+// #279: no band nor anchor for an uncalibrated file (the value is on an assumed scale); TNR/PR and tonal audibility are relative
+const unc = M.explainMetric('level_laf', { global: 47.6, calibrated: false }, 'pt')
+check('uncalibrated level: neutral note, no anchor', unc.band.tone === 'neutral' && !unc.anchor && !/escritório/.test(unc.band.text), JSON.stringify(unc))
+check('uncalibrated loudness: no phon anchor', !M.explainMetric('loudness_zwk', { global: 4, calibrated: false }, 'en').anchor)
+check('uncalibrated TNR keeps the ECMA-74 verdict', M.explainMetric('tnr_ecma', { global: 9, prominent: [true], calibrated: false }, 'pt').band.tone === 'high')
+check('calibrated level keeps its band', M.explainMetric('level_laf', { global: 47.6, calibrated: true }, 'pt').band.tone !== 'neutral')
+
 // bands: increasing tones, edges
 const tone = (k, v) => M.explainMetric(k, { global: v }, 'pt').band.tone
 check('loudness bands', tone('loudness_zwk', 0.5) === 'low' && tone('loudness_zwk', 8) === 'mid' && tone('loudness_zwk', 30) === 'high' && tone('loudness_zwk', 100) === 'unusual')

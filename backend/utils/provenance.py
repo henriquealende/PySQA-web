@@ -134,6 +134,10 @@ def metadata_rows(entries: Sequence = (), metric_key: Optional[str] = None, view
             rows.append([msg(f"Canal usado{p}", f"Channel used{p}"), f"{names} " + msg(f"(de {e.channels})", f"(of {e.channels})")])
         rows.append([msg(f"Duração{p}", f"Duration{p}"), f"{e.duration_s:.3f} s"])
         rows.append([msg(f"Calibração{p}", f"Calibration{p}"), calibration_text(e)])
+        hist = list(getattr(e, "history", None) or [])
+        if hist:
+            # how a processed file was made, with the parameters (#280): the name only carried "[high-pass]"
+            rows.append([msg(f"Processamento{p}", f"Processing{p}"), " → ".join(hist)])
     keys = list(metric_keys or ([metric_key] if metric_key else []))
     for k in keys:
         std = metric_standard(k)

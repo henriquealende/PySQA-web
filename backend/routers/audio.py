@@ -198,8 +198,10 @@ def _get(session_id, audio_id):
 
 
 @router.get("/{session_id}/{audio_id}/waveform")
-def waveform(session_id: str, audio_id: str, channel: Optional[int] = Query(None, ge=0), channel2: Optional[int] = Query(None, ge=0)):
-    return svc.compute_waveform(_get(session_id, audio_id), channel=channel, channel2=channel2)
+def waveform(session_id: str, audio_id: str, channel: Optional[int] = Query(None, ge=0), channel2: Optional[int] = Query(None, ge=0),
+             t0: Optional[float] = Query(None, ge=0), t1: Optional[float] = Query(None, ge=0)):
+    # t0 / t1: the section the signal statistics are of (#282); the curve stays whole
+    return svc.compute_waveform(_get(session_id, audio_id), channel=channel, channel2=channel2, t0=t0, t1=t1)
 
 
 @router.get("/{session_id}/{audio_id}/spectrum")

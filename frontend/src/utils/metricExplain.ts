@@ -132,7 +132,7 @@ function anchorText(group: string, v: number, lang: Lang): string | undefined {
   return undefined
 }
 
-export interface ResultLike { global?: number | null; prominent?: boolean[] | null; error?: string }
+export interface ResultLike { global?: number | null; prominent?: boolean[] | null; error?: string; calibrated?: boolean }
 
 /** What the result of `key` means, or null for a metric without an explanation. */
 export function explainMetric(key: string, r: ResultLike | null | undefined, lang: Lang): Explained | null {
@@ -161,6 +161,12 @@ export function explainMetric(key: string, r: ResultLike | null | undefined, lan
   const v = r.global
   const group = GROUP[key as MetricKey]
   if (v == null || !group) return out
+  if (r.calibrated === false) {
+    // no band and no anchor without a calibration (#279): the value was computed with full scale = 1 Pa, so a phrase
+    // like "quiet (calm office), 37 dB below 85 dB(A)" described the assumed scale, not the sound (a ~68 dB(A) file)
+    out.band = { tone: 'neutral', text: pt ? 'sem calibração: calibre o arquivo para ler o valor em palavras' : 'not calibrated: calibrate the file to read the value in words' }
+    return out
+  }
   const b = bandOf(group, v)
   if (b) out.band = { tone: b[1], text: pt ? b[2] : b[3] }
   out.anchor = anchorText(group, v, lang)

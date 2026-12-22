@@ -148,6 +148,10 @@ export default function PostProcessingDocEn() {
           gets the badge <em>Not calibrated: full scale = 1 Pa</em> (a maximum-amplitude tone has a 1 Pa peak, ≈ 91 dB SPL), and the file list shows on each file the badge <em>cal X mV/Pa</em> or <em>uncal</em> (amber).
           In the Batch, these files get an amber asterisk in the list and in the table, and the XLSX workbook has a <em>Calibration</em> column
           (the sensitivity in mV/Pa, or <em>Not calibrated</em>) and a note. Do not compare these numbers with a specification limit.
+          Without calibration, the card's sentence “in words” does not say whether the value is high or low, and the Δ mode does not subtract a
+          calibrated file from an uncalibrated one (the scales do not compare). The card also warns when the signal itself makes the number
+          doubtful: a <strong>DC</strong> component (apply a 10 Hz high-pass), <strong>clipping</strong> (samples stuck at full scale) or a file
+          <strong> already weighted</strong> with A or C, which the metric would weight again.
         </P>
         <Section id="cal-opcoes" title="How to calibrate: type it, apply to all, use a calibrator" level={3}>
           <P>The <K>Mic Calibration</K> section of the sidebar offers three ways. In all of them the calibration is kept per file and, if the server forgets the session (restart, inactivity), the browser brings the file back already calibrated, with the same sensitivity and the same full-scale voltage.</P>
@@ -155,7 +159,7 @@ export default function PostProcessingDocEn() {
             <li><strong>Type it.</strong> Enter the sensitivity in mV/Pa and, if it is not 1 V, the <K>Full scale (V)</K>: the voltage that a sample of value ±1.0 stands for in your recording chain (the input range of the interface). With one file, <K>Set</K> calibrates it. With several, the main button is <K>All files</K> and <K>This file only</K> calibrates just the selected one; after that a line says how many are left uncalibrated and offers <K>Give them the same values</K>. In Batch, a notice appears when the files chosen mix calibrated and uncalibrated ones (the values of these come out on a digital scale and do not compare).</li>
             <li><strong>All files.</strong> The <K>All files</K> button gives the same value to every file in the list (the usual case: several recordings made with the same microphone and gain). The option <K>Also use it for files added later</K> extends the value to the files you upload in this session; it lasts only until the page is reloaded. A processed file always inherits the calibration of the original.</li>
             <li><strong>Calibrator recordings are kept apart.</strong> A WAV uploaded with the upload button of <K>Measure it from a calibrator recording</K> is not an analysis file: it is not in the file list, in Batch, in <K>Compare with</K>, in <K>All files</K> or in the exports, and goes to a line of its own, <K>Calibrator recordings</K>, with a remove button. If you pick a file that was already an analysis file as the calibrator, nothing changes in it. The calibrator mark is kept in the browser's copy, so it survives a server restart and a page reload.</li>
-            <li><strong>From a calibrator.</strong> Record the acoustic calibrator <Cite ids={['iec60942']} /> (94 dB or 114 dB SPL, usually at 1 kHz; other levels and frequencies, such as a 250 Hz pistonphone, also work) with the same microphone, input gain and interface as your measurements, and upload the WAV (or use a file already loaded). Under <K>Measure it from a calibrator recording</K> pick the file, the level and the frequency, and click <K>Measure sensitivity</K>. The server filters the signal in a 1/3-octave band around the tone (hum and noise outside the band do not count), finds the steadiest stretch of up to 3 s (the start, when the calibrator is being fitted, and the end, when it is pulled off, are left out) and computes:</li>
+            <li><strong>From a calibrator.</strong> Record the acoustic calibrator <Cite ids={['iec60942']} /> (94 dB or 114 dB SPL, usually at 1 kHz; other levels and frequencies, such as a 250 Hz pistonphone, also work) with the same microphone, input gain and interface as your measurements, and upload the WAV (or use a file already loaded). Under <K>Measure it from a calibrator recording</K> pick the file, the level and the frequency, and click <K>Measure sensitivity</K>. The server filters the signal in a 1/3-octave band around the tone (hum and noise outside the band do not count), finds the steadiest stretch of up to 3 s (the start, when the calibrator is being fitted, and the end, when it is pulled off, are left out) and computes (if the tone is not at the frequency given, a 250 Hz pistonphone measured as 1 kHz for instance, the measurement is refused and the message says at what frequency the strongest tone is):</li>
           </UL>
           <P>
             sensitivity [mV/Pa] = V<sub>rms</sub> · 1000 / p<sub>rms</sub>, with V<sub>rms</sub> = RMS of the samples of the tone × V<sub>FS</sub> and p<sub>rms</sub> = 20 µPa · 10<sup>L/20</sup>.
@@ -197,7 +201,7 @@ export default function PostProcessingDocEn() {
           </P>
           <P>
             Above the chart, the <strong>Signal statistics</strong> table gives the <strong>mean</strong>, <strong>standard deviation</strong>,
-            <strong> minimum</strong> and <strong>maximum</strong> of the samples of the whole file (in full scale, or in pascals if calibrated).
+            <strong> minimum</strong> and <strong>maximum</strong> of the samples of the chosen section, like the spectrum beside it, or of the whole file without one (in full scale, or in pascals if calibrated); the table's title says which.
             Once the calibration is entered, it also shows the levels in dB re 20 µPa: <strong>LZeq</strong> and <strong>LAeq</strong> (equivalent
             level, unweighted and A-weighted), <strong>LZmax</strong> and <strong>LAmax</strong> (highest level with <em>Fast</em> response, 125 ms) and
             <strong> Lpeak</strong> (highest instantaneous sound pressure, unweighted). A stereo file has one row per channel, and the file in
@@ -469,16 +473,18 @@ export default function PostProcessingDocEn() {
           <P>
             <strong>Hearing the filter before applying it.</strong> In the Processing window, the <K>Hear with the filter</K> panel plays the file in a loop and follows the values as you change them
             (cutoff, method, fundamental and Q), without creating any file. <K>With filter</K> and <K>Without filter</K> switch what you hear. The server gives the browser the coefficients of the filter itself,
-            and the browser applies them twice, which gives the <strong>same level at each frequency</strong> as the final file (checked on the cutoff, band and notch filters). The difference is the <strong>phase</strong>:
+            and the browser applies them, which gives the <strong>same level at each frequency</strong> as the final file (checked on the cutoff, band and notch filters). The difference is the <strong>phase</strong>:
             the final file uses zero phase and the preview does not. So this is a feature to <em>choose</em> the setting; check the result on the applied file. The 1/3-octave equaliser has no live preview, and neither does a notch
             with too many harmonics (a very low fundamental).
           </P>
-          <Callout kind="info" title="“Forward-backward” filter (zero phase)">
-            PySQA filters the signal forward and then backward <Cite ids={['gustafsson1996']} />. This way, the filter neither delays nor distorts the
-            waveform in time (no phase distortion). The price: the amplitude response is applied twice. At the cutoff frequency the
-            gain is −6 dB (not −3 dB, as in the single-pass filter), and the roll-off outside the band is twice as steep. Move the control:
+          <Callout kind="info" title="Zero-phase filters">
+            PySQA applies the filter's amplitude response without touching the phase: the filter neither delays nor distorts the waveform in time.
+            The amplitude is the one the name promises: a Butterworth of order N is −3 dB at the cutoff and falls 6·N dB per octave; a
+            Linkwitz-Riley of order N (two Butterworths of order N/2 in cascade) is −6 dB at the cutoff. Up to version 0.6 the filter was run
+            forward and backward <Cite ids={['gustafsson1996']} />, which squared the response (−6 dB at the Butterworth cutoff, −12 dB at the
+            Linkwitz-Riley one and twice the slope); the same zero phase is now obtained in the frequency domain, with the exact amplitude. Move the control:
           </Callout>
-          <Figure n={5} title="Response of a 1 kHz Butterworth low-pass filter: single pass and forward-backward."
+          <Figure n={5} title="Response of a 1 kHz low-pass filter: Butterworth and Linkwitz-Riley of the same order."
             source="theoretical curves of the equivalent analog filter; PySQA's digital filter is very close far from the Nyquist frequency.">
             <FilterDemo />
           </Figure>
@@ -544,7 +550,8 @@ export default function PostProcessingDocEn() {
             of one file until its loudness (ISO 532-1, stationary method, free field) equals that of a reference file
             <Cite ids={['iso532']} />. Since loudness is not proportional to amplitude (it grows with the amplitude raised to about 0.6),
             PySQA starts from this power law and corrects the gain in successive steps, measuring the real loudness, until it hits the target within
-            0.5 %. The result is a mono file.
+            0.5 %. Each file is read with its own calibration (in pascals), so the reference and the adjusted file may have been recorded with
+            different microphones or gains. The result is a mono file, and the gain applied goes into the processing history of the export.
           </P>
         </Section>
       </Section>
@@ -819,7 +826,7 @@ export default function PostProcessingDocEn() {
           </P>
           <P>
             <strong>What it needs:</strong> the file must be <strong>calibrated</strong> (microphone sensitivity in the left column), because the noise level in dB SPL is compared with the
-            level of the speech; without calibration the result has no meaning. The sample rate must be at least 16 kHz. The plot shows the contribution of each of the 18 bands
+            level of the speech; without calibration the result has no meaning, so the calculation is refused and the message asks for the calibration. The sample rate must be at least 16 kHz. The plot shows the contribution of each of the 18 bands
             and the field type does not apply. It is quick (below one second for 30 s of audio). The listener is taken to have normal hearing (threshold 0 dB HL).
           </P>
           <P>
@@ -1123,8 +1130,8 @@ export default function PostProcessingDocEn() {
             the A-weighting itself; TNR, PR, SII and tonal audibility read the unweighted spectrum. Weighting before them applies the correction twice: for a noise
             with low frequencies the loudness comes out well below the real one. Weighting is for the spectra and the order map in dB(A); in the <K>1/3-octave
             spectrum</K>, use the block&apos;s own weighting. The flow warns when a weighting comes before a metric or an already weighted spectrum. To remove DC and
-            infrasound without touching the loudness bands, use a low high-pass (10 Hz), as in the example flow. The filter is zero-phase (run forwards
-            and backwards): it is −6 dB at the cut-off and twice as steep. A Hann, Hamming or Blackman window over the whole file lowers the level at its ends
+            infrasound without touching the loudness bands, use a low high-pass (10 Hz), as in the example flow. The filter is zero-phase, −3 dB at the
+            cut-off (Butterworth). A Hann, Hamming or Blackman window over the whole file lowers the level at its ends
             (about 3 to 4 dB in the levels, and the start and end of a run-up): the flow warns about that too; to remove clicks, use Tukey.
           </Callout>
           <P>
@@ -1263,7 +1270,7 @@ export default function PostProcessingDocEn() {
       <Section id="exportacao" title="Export">
         <UL>
           <li><strong>WAV:</strong> downloads the file (the original or the processed one). Processed files are saved as lossless 32-bit floating point.</li>
-          <li><strong>XLSX:</strong> spreadsheet with the tables of the displayed data, one sheet per table (for example, waveform, spectrum and metrics).</li>
+          <li><strong>XLSX:</strong> spreadsheet with the tables of the displayed data, one sheet per table (for example, waveform, spectrum and metrics). The metric summary carries the same headline value as the result card (N5 of the time-varying ISO 532-1 loudness, with the stationary N beside it; otherwise the global value), whether the file is calibrated, and a <K>Statistics</K> sheet with mean, minimum, maximum and L5…L95 of the time curve.</li>
           <li><strong>CSV:</strong> one table at a time, generated in the browser itself, with no size limit. If a segment was selected, the file name indicates it.</li>
           <li><strong>Report (HTML / PDF):</strong> a document ready to send or file, with title, author, organisation, notes and your logo (PNG, JPEG, GIF or WebP up to 400 kB; author, organisation and logo are kept in the browser for the next reports). It holds the <strong>results</strong> (global value of each file with its standard, the N5 … N95 or L5 … L95 statistics and, for the sound level meter, LAeq, LCpeak, SEL and the others), the <strong>charts on screen</strong> drawn again on white (with the legend of the compared files), the small tables (long ones, such as time curves, are left to the XLSX) and the <strong>provenance</strong> (the same lines as the <K>Metadata</K> sheet). <K>Download HTML</K> saves one file with no dependencies that opens in any browser; <K>Download PDF</K> makes the PDF file in the browser itself, without the print dialog, and works the same on a phone: A4 page, real text (selectable and searchable), long tables that continue on the next page with their header row, charts as images and “Page x / y” in the footer; <K>Print</K> opens the browser's print dialog, for those who would rather print directly. The report is built in the browser: nothing is sent to another service. In Batch, the <K>Report</K> button builds the report of the batch analysis: the <strong>results table</strong> (with the pass/fail marks), the <strong>pass/fail summary per limit</strong> (how many files pass and which fail in each column with a limit), the <strong>ranking</strong> by the column the table is sorted on, a <strong>bar chart per column</strong> with its limits (drawn for paper, even when the charts are closed on screen), the <strong>correlation between the columns</strong> (Pearson r with p and 95 % interval, Spearman ρ with p), the regression on the jury, the <strong>formulas</strong> of the annoyance models and of your own models used in the columns, the <strong>calculations that were not done</strong> with the reason, and the provenance with one row per file.</li>
           <li><strong>Several compared files:</strong> the export includes all of them. Each table has the axis (frequency, time, band) and <strong>one column per file</strong>, with the letter and the name in the heading; a file that does not share the axis (another sample rate or length) brings its own axis. The summary of a metric has a row per file, and the metadata list each file with its calibration and its section. The spectrogram is exported for A only. The Δ mode is not exported: subtract the columns in the spreadsheet.</li>
@@ -1272,7 +1279,7 @@ export default function PostProcessingDocEn() {
           <strong>Traceability.</strong> Every XLSX (the export of a file and the Batch) has a <K>Metadata</K> sheet, and every CSV starts with lines beginning with <code>#</code>, holding: the version of
           PySQA Web and of the libraries (NumPy, SciPy, MoSQITo, Sottek Hearing Model, soundfile, Python), the date and time (UTC), the file, the sample rate, the channels, the calibration
           (mV/Pa and full-scale voltage, or &ldquo;not calibrated&rdquo;), the section, the field type, the metric with the standard it implements, the statistic or method
-          (stationary, N5), the spectrum parameters (scaling, Δf, window, averages, overlap) and the 1/3-octave method. The CSV files of System Analysis and of Data Acquisition also carry the version and the date.
+          (stationary, N5), the spectrum parameters (scaling, Δf, window, averages, overlap) and the 1/3-octave method, and the <strong>processing history</strong> of a processed file (each filter with its type, order and cutoff, window, weighting, the gain of the loudness adjustment). The CSV files of System Analysis and of Data Acquisition also carry the version and the date.
           The same version is shown in the footer of the app and under <K>About</K>; quote it when you publish results.
         </P>
       </Section>
@@ -1284,7 +1291,7 @@ export default function PostProcessingDocEn() {
           <li><strong>One channel at a time for metrics.</strong> Stereo and multichannel files use the channel chosen under <K>Channels</K> (the first, if you do not choose); the charts show up to two.</li>
           <li><strong>Stationary or short segments.</strong> The slow metrics (the three ECMA-418-2 ones, ISO 532-1 loudness and Daniel and Weber roughness) take a lot of time; the hosted site immediately refuses a computation that would take more than 75 s or does not fit in memory, and says which segment does fit. Select a segment and calculate again.</li>
           <li><strong>Sampling rate.</strong> Frequencies above half the sampling rate do not exist in the file; for the metrics, 44.1 and 48 kHz are adequate.</li>
-          <li><strong>Zero-phase filters</strong> preserve the waveform, but apply the response twice; plan the cutoff frequencies taking the −6 dB into account.</li>
+          <li><strong>Zero-phase filters</strong> preserve the waveform; the cutoff is the −3 dB point (Butterworth) or −6 dB (Linkwitz-Riley).</li>
           <li><strong>Sessions.</strong> Your files stay in the server memory during the session; the browser keeps a copy and re-sends it automatically if the server restarts.</li>
         </UL>
         <P>
