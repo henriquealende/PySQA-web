@@ -298,7 +298,8 @@ export default function SystemAnalysisDoc() {
             reciprocidade (H<sub>pq</sub> = H<sub>qp</sub>): os pontos de impacto viram os pontos da forma modal e a resposta fixa a única referência, sem o limite de 8 referências.
             O martelo itinerante gravado como registros no tempo (um arquivo por ponto, cada um com a sua força e o acelerômetro fixo) funciona do mesmo jeito: marque a força de
             cada arquivo, e cada resposta é calculada com a força do seu próprio arquivo. Com vários acelerômetros fixos (os mesmos canais em todos os arquivos, média de impactos), cada
-            arquivo vira um ponto da forma e cada acelerômetro uma referência: uma matriz de N pontos × M referências, ajustada como um ensaio com várias referências. Uma força combinada com respostas de outro arquivo só vale se os arquivos foram gravados juntos, e o PySQA avisa.
+            arquivo vira um ponto da forma e cada acelerômetro uma referência: uma matriz de N pontos × M referências, ajustada como um ensaio com várias referências.
+            Com registros UFF que trazem nós, o export UFF põe cada FRF e cada forma no nó do ponto de impacto (o da força do arquivo), com o acelerômetro como referência. Uma força combinada com respostas de outro arquivo só vale se os arquivos foram gravados juntos, e o PySQA avisa.
             Os valores do UFF são passados para o SI (g → m/s², mm → m, lbf → N; o aviso diz o que foi convertido), e uma FRF cuja grandeza (dataset 58: deslocamento,
             velocidade ou aceleração) não é o <K>Tipo de resposta</K> escolhido é convertida para ele, com aviso.
           </P>
@@ -359,10 +360,10 @@ export default function SystemAnalysisDoc() {
           <P>
             Com os polos escolhidos, o PySQA ajusta os <strong>resíduos</strong> de cada modo por mínimos quadrados no domínio da frequência (LSFD), com dois termos residuais
             (massa e rigidez dos modos fora da faixa) <Cite ids={['peeters2004']} />. O ajuste é feito sobre a receptância, quando a grandeza da resposta é conhecida, com os mesmos pesos
-            por oitava e por coerência da sugestão; o erro de cada FRF também é ponderado. Com várias referências, dois polos praticamente no mesmo lugar (a menos de 30 % da meia largura de banda, ζ·f<sub>n</sub>: <strong>modos repetidos</strong>,
-            comuns em peças simétricas) são separados pelos seus vetores de participação, como no PolyMAX, e não por resíduos livres, que ali são mal condicionados; as formas saem
-            como uma base real do plano dos dois modos (qualquer combinação deles é igualmente válida). Modos próximos, mas não repetidos, têm resíduos livres, que separam as
-            suas formas. Dois polos escolhidos para o mesmo modo (a menos de uma banda de meia potência, com formas parecidas, MAC acima de 0,9, e um deles explicando pouco,
+            por oitava e por coerência da sugestão; o erro de cada FRF também é ponderado. Os resíduos são livres por padrão, também para modos próximos. Com várias referências, dois polos praticamente no mesmo lugar
+            (a menos de 5 % da meia largura de banda, ζ·f<sub>n</sub>: <strong>modos repetidos</strong>, comuns em peças simétricas) são separados pelos seus vetores de participação,
+            como no PolyMAX, porque ali os resíduos livres são mal condicionados; o mesmo vale para polos a menos de 30 % de ζ·f<sub>n</sub> quando o ajuste livre falha (os dois
+            termos se cancelam ou saem com a mesma forma). As formas de modos repetidos saem como uma base real do plano dos dois modos (qualquer combinação deles é igualmente válida). Dois polos escolhidos para o mesmo modo (a menos de uma banda de meia potência, com formas parecidas, MAC acima de 0,9, e um deles explicando pouco,
             ou formas iguais, MAC acima de 0,95) recebem um aviso para retirar um.
             De cada resíduo saem a forma modal e o fator de participação de cada referência:
           </P>
