@@ -18,6 +18,8 @@ import { metricByRpm } from '../utils/orderMetric'
 
 import { mergeSheets as mergeSheetsPure, type Column, type Sheet } from '../utils/mergeSheets'
 import { messageOf } from './errors'
+import { headlineOf, STAT_ORDER } from '../utils/headline'
+import { letter as statLetter } from '../components/MetricStats'
 export type { Column, Sheet }
 export interface ExportData { label: string; sheets: Sheet[]; meta: ExportMeta }
 
@@ -129,14 +131,25 @@ async function buildSheetsFor(req: ExportRequest, one: ExportFile | null = null)
     const label = metricLabel(req.metricKey)
     const r = await fetchMetric(sid, aid, req.metricKey, req.fieldType, section, { precision: req.precision })
     if (r.error) throw new Error(r.error)
-    const sheets: Sheet[] = [{
-      id: 'summary',
-      name: tr('pp.export.sheetSummary'),
-      columns: {
-        [tr('pp.export.colMetric')]: [label], [tr('pp.export.colGlobal')]: [r.global ?? null], [tr('pp.export.colUnit')]: [r.unit ?? ''], [tr('pp.export.colFieldType')]: [req.fieldType],
-        [tr('pp.export.colSection')]: [section ? `${section[0]}-${section[1]} s` : tr('pp.export.wholeFile')],
-      },
-    }]
+    // the headline the result card shows, by its name (#280): N5 or the stationary N of the ISO 532-1 loudness, else the global value
+    const h = headlineOf(req.metricKey, r, req.loudnessMethod)
+    const hName = h.kind === 'n5' ? tr('plot.metric.n5') : h.kind === 'nst' ? tr('plot.metric.nStationary') : tr('pp.export.colGlobal')
+    const summary: Record<string, Column> = { [tr('pp.export.colMetric')]: [label], [hName]: [h.value] }
+    if (h.kind === 'n5') summary[tr('plot.metric.nStationary')] = [r.global ?? null]
+    Object.assign(summary, {
+      [tr('pp.export.colUnit')]: [r.unit ?? ''], [tr('pp.export.colFieldType')]: [req.fieldType],
+      [tr('pp.export.colSection')]: [section ? `${section[0]}-${section[1]} s` : tr('pp.export.wholeFile')],
+      [tr('pp.export.colCalibrated')]: [r.calibrated === false ? tr('pp.export.no') : tr('pp.export.yes')],
+    })
+    const sheets: Sheet[] = [{ id: 'summary', name: tr('pp.export.sheetSummary'), columns: summary }]
+    if (r.stats) {
+      // the statistics over time the card and the statistics table show (N5 ... N95), so the spreadsheet has them too (#280)
+      const L = statLetter(req.metricKey)
+      const s = r.stats
+      const names = [tr('plot.stats.mean'), tr('rep.min'), tr('rep.max'), ...STAT_ORDER.map((p) => `${L}${p}`)]
+      const vals = [s.mean, s.min, s.max, ...STAT_ORDER.map((p) => s.exceeded?.[p] ?? null)]
+      sheets.push({ id: 'stats', name: tr('pp.export.sheetStats'), columns: { [tr('pp.export.colStat')]: names, [`${label} (${r.unit ?? ''})`]: vals } })
+    }
     if (r.x_axis && r.y_axis) {
       sheets.push({ id: 'byband', name: tr('pp.export.sheetByBand'), columns: { [r.x_label ?? 'x']: r.x_axis, [r.y_label ?? 'y']: r.y_axis } })
     }
@@ -257,7 +270,7 @@ async function buildSheetsFor(req: ExportRequest, one: ExportFile | null = null)
   }
 
   // Default view: waveform and spectrum
-  const [wf, sp] = await Promise.all([fetchWaveform(sid, aid), fetchSpectrum(sid, aid, section, req.spectrumParams)])
+  const [wf, sp] = await Promise.all([fetchWaveform(sid, aid, undefined, section), fetchSpectrum(sid, aid, section, req.spectrumParams)])
   return { label: tr('pp.export.labelWaveSpec'), sheets: [waveformSheet(wf), spectrumSheet(sp)], meta: { view: 'spectrum', extra: [sectionRow(section), ...spectrumRows(sp)] } }
 }
 

@@ -99,10 +99,14 @@ check("the same samples read with 1 V full scale give half", abs(r1["sensitivity
 rms_pa = np.sqrt(np.mean((x * r["calibration_pa"]) ** 2))
 check("applying the result gives the calibrator level back (94.00 dB SPL)", abs(20 * np.log10(rms_pa / 20e-6) - 94.0) < TOL, f"{20 * np.log10(rms_pa / 20e-6):.3f} dB")
 
-# Noise only: no steady tone must not be mistaken for one -> warning about purity; digital silence and short files fail with a message
+# Noise only: no tone must not be mistaken for one -> refused, saying it is only noise (#278: it was a warning with a sensitivity);
+# digital silence and short files fail with a message
 rng = np.random.default_rng(1)
-r = cs.measure_calibrator(1e-3 * rng.standard_normal(48000 * 3), 48000, level_db=94)
-check("noise only: a warning about the purity of the tone", any("tone" in w.lower() for w in r["warnings"]), str(r["warnings"]))
+try:
+    cs.measure_calibrator(1e-3 * rng.standard_normal(48000 * 3), 48000, level_db=94)
+    check("noise only is refused", False)
+except cs.CalibratorError as e:
+    check("noise only is refused as noise, naming no frequency", "only noise" in str(e), str(e))
 for name, args in (("silence", (np.zeros(48000 * 2), 48000)), ("too short", (np.sin(np.arange(4800) / 7.0), 48000))):
     try:
         cs.measure_calibrator(*args)

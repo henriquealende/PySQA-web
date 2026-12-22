@@ -173,6 +173,10 @@ def _section(entry: AudioEntry, t0: Optional[float] = None, t1: Optional[float] 
     hi = n / sr if t1 is None else float(t1)
     if not (math.isfinite(lo) and math.isfinite(hi)):
         raise SectionError(msg("Os limites do trecho precisam ser números.", "The section limits must be numbers."))
+    if hi <= lo:
+        # #283: an inverted section was told it "must last at least 0.05 s"
+        raise SectionError(msg(f"O trecho termina ({hi:.2f} s) antes de começar ({lo:.2f} s): troque o início e o fim.",
+                               f"The section ends ({hi:.2f} s) before it starts ({lo:.2f} s): swap the start and the end."))
     start = int(round(max(lo, 0.0) * sr))
     end = min(int(round(hi * sr)), n)
     if start >= n:
@@ -397,7 +401,7 @@ def _signal_stats(x: np.ndarray, fs: int, cal_pa: Optional[float]) -> Dict[str, 
     return out
 
 
-def _compute_waveform(entry: AudioEntry) -> Dict[str, Any]:
+def _compute_waveform(entry: AudioEntry, t0: Optional[float] = None, t1: Optional[float] = None) -> Dict[str, Any]:
     mono = _mono(entry.data)
     n = len(mono)
     if n > _WAVEFORM_MAX_POINTS:
@@ -408,6 +412,9 @@ def _compute_waveform(entry: AudioEntry) -> Dict[str, Any]:
 
     calibrated = entry.calibration_pa is not None
     scale = entry.calibration_pa if calibrated else 1.0     # Pa when calibrated (the axis says so), full scale otherwise
+    # the curve is always the whole file; the statistics follow the section, like the spectrum and the metrics beside them (#282)
+    sec = _section(entry, t0, t1, as_float64=False)
+    part, span = (mono, None) if sec.whole else (mono[sec.start:sec.end], sec.span)
     return {
         "t": np.round(t_ds, 6).tolist(),
         "amplitude": np.round(mono_ds * scale, 6).tolist(),
@@ -416,12 +423,14 @@ def _compute_waveform(entry: AudioEntry) -> Dict[str, Any]:
         "calibrated": calibrated,
         "duration_s": entry.duration_s,
         "sample_rate": entry.sample_rate,
-        "stats": _signal_stats(mono, entry.sample_rate, entry.calibration_pa) if n else None,   # of the whole file, at full resolution
+        "stats": _signal_stats(part, entry.sample_rate, entry.calibration_pa) if len(part) else None,   # at full resolution
+        "stats_section": span,              # the section the statistics are of (#282), None = the whole file
     }
 
 
-def compute_waveform(entry: AudioEntry, channel: Optional[int] = None, channel2: Optional[int] = None) -> Dict[str, Any]:
-    out = _both_channels(entry, _compute_waveform, ("amplitude", "peak", "stats"), channel=channel, channel2=channel2)
+def compute_waveform(entry: AudioEntry, channel: Optional[int] = None, channel2: Optional[int] = None,
+                     t0: Optional[float] = None, t1: Optional[float] = None) -> Dict[str, Any]:
+    out = _both_channels(entry, _compute_waveform, ("amplitude", "peak", "stats"), t0, t1, channel=channel, channel2=channel2)
     if "channels" in out:
         out["peak"] = max(c["peak"] for c in out["channels"])      # the clipping warning looks at both
     return out
@@ -810,12 +819,23 @@ def compute_metric(entry: AudioEntry, metric_key: str, field_type: str = "free",
     # The cache key already carries the calibration, so the flag is always the one of the cached result
     # (setdefault: results restored from a session saved before this field existed).
     calibrated = bool(entry.calibration_pa)
+    if metric_key in NEEDS_CALIBRATION and not calibrated:
+        # the SII compares the noise level with the standard speech level (ANSI S3.5): on the assumed full scale of an
+        # uncalibrated file it is a number with no meaning (#279), so it is refused with the next step
+        return {"error": msg("O SII compara o nível do ruído com o da fala padrão (ANSI S3.5) e precisa de um arquivo calibrado. "
+                             "Calibre o arquivo (mV/Pa ou gravação do calibrador) e calcule de novo.",
+                             "The SII compares the noise level with the standard speech level (ANSI S3.5) and needs a calibrated file. "
+                             "Calibrate the file (mV/Pa or a calibrator recording) and compute again."),
+                "calibrated": False}
     if cache_key in entry._cache:
         entry._cache[cache_key].setdefault("calibrated", calibrated)
         if metric_key in _T_LABELS:
             entry._cache[cache_key].setdefault("t_label", _T_LABELS[metric_key])
         return entry._cache[cache_key]
 
+    short = _too_short(metric_key, sec.entry.duration_s, sec.whole)
+    if short:
+        return short
     # A calculation expected to take too long is refused at once, before it waits for the slot.
     limits.check_time(metric_key, sec.entry.duration_s * ears, sec.entry.sample_rate,
                       time_kind="tonality_ecma_fast" if fast else None)
@@ -836,6 +856,11 @@ def compute_metric(entry: AudioEntry, metric_key: str, field_type: str = "free",
         else:
             mono = _calibrated_mono(part, channel)
             result = _dispatch_metric(mono, sr, metric_key, field_type=field_type, fast=fast)
+        result = _finite(result)
+        if "error" not in result:
+            warn = signal_warnings(_mono(part.data, 0 if binaural else channel), sr, entry, metric_key)
+            if warn:
+                result["signal_warnings"] = warn
         # Exact and Fast have different speeds: each keeps its own average (it feeds the progress bar)
         limits.record_timing(metric_key + ("_fast" if fast else ""), part.duration_s * ears, time.monotonic() - started)
         if not sec.whole:
@@ -905,6 +930,83 @@ def _add_statistics(result: Dict[str, Any]) -> None:
                     stats["exceeded"][q] = lv[f"l{q}"]
             stats["settle_s"] = settle
         result["stats"] = stats
+
+
+NEEDS_CALIBRATION = ("sii_ansi",)     # metrics that mean nothing on the assumed scale of an uncalibrated file
+# shortest audio each metric works on (#283): below it the library crashed (D&W: "Invalid number of FFT data points (0)"), or
+# said something misleading (the ECMA tonality blamed a missing package); now the user is told the length and what to do
+MIN_METRIC_S = {"roughness_dw": 0.2, "tonality_ecma": 0.35, "fluctuation_ecma": 1.0}
+
+
+def _too_short(metric_key: str, duration_s: float, whole: bool) -> Optional[Dict[str, Any]]:
+    need = MIN_METRIC_S.get(metric_key)
+    if need is None or duration_s >= need:
+        return None
+    pt_what, en_what = ("o arquivo", "the file") if whole else ("o trecho", "the section")
+    pt_name, en_name = limits.LABELS.get(metric_key, (metric_key, metric_key))
+    return {"error": msg(f"{pt_name} precisa de pelo menos {need:g} s de áudio e {pt_what} tem {duration_s:.2f} s. "
+                         "Escolha um trecho mais longo (ou o arquivo inteiro).",
+                         f"{en_name} needs at least {need:g} s of audio and {en_what} lasts {duration_s:.2f} s. "
+                         "Choose a longer section (or the whole file).")}
+
+
+DC_WARN_RATIO = 3.0       # a block mean this many times the AC RMS is a DC offset worth a warning (#284)
+CLIP_MIN_RUN = 3          # samples stuck at the same full-scale value: clipping (a float file above 1.0 is not)
+WEIGHTED_TAGS = ("[A-weight]", "[C-weight]")
+
+
+def signal_warnings(x: np.ndarray, sr: int, entry: AudioEntry, metric_key: str) -> List[str]:
+    """What in the analysed signal makes a metric doubtful (#284): DC (a step of 3 Pa alone read 17.7 sone, -34 dBFS of DC in
+    noise +11 % on a section, the ECMA roughness x5), clipping, and a file already frequency-weighted, where the metric (a
+    model of the ear, or an A-weighted level) weights it again. *x* is the analysed channel in full-scale units."""
+    out: List[str] = []
+    x = np.asarray(x, dtype=np.float64)
+    n = len(x)
+    if n == 0:
+        return out
+    blk = max(1, int(0.5 * sr))
+    means = np.array([np.mean(x[i:i + blk]) for i in range(0, n, blk)])
+    ac = float(np.sqrt(np.mean((x - np.mean(x)) ** 2)))
+    dc = float(np.max(np.abs(means)))
+    if dc > 1e-6 and dc > DC_WARN_RATIO * ac:
+        db = 20 * np.log10(dc)
+        out.append(msg(f"O sinal tem componente DC (até {db:.0f} dBFS, {dc / max(ac, 1e-12):.0f} vezes o RMS do resto): ela altera as métricas "
+                       "(a loudness e a flutuação rápida crescem). Aplique um passa-alta de 10 Hz (Processamento > Filtro) e calcule de novo.",
+                       f"The signal has a DC component (up to {db:.0f} dBFS, {dc / max(ac, 1e-12):.0f} times the RMS of the rest): it changes the "
+                       "metrics (loudness and roughness grow). Apply a 10 Hz high-pass (Processing > Filter) and compute again."))
+    peak = float(np.max(np.abs(x)))
+    if peak >= 0.999:
+        stuck = (np.abs(np.abs(x) - peak) < 1e-7).astype(np.int8)
+        # flat tops: CLIP_MIN_RUN samples in a row at the peak. A sine that only touches its peak once per period (a float
+        # file above 1.0, or a tone on a whole number of samples) is not clipped
+        edges = np.diff(np.concatenate([[0], stuck, [0]]))
+        lengths = np.flatnonzero(edges == -1) - np.flatnonzero(edges == 1)
+        flat = lengths[lengths >= CLIP_MIN_RUN]
+        runs = int(np.sum(flat))
+        if runs:
+            out.append(msg(f"O sinal está saturado (clipping: {runs} amostras presas no fundo de escala): a distorção muda as métricas. "
+                           "Grave de novo com menos ganho.",
+                           f"The signal is clipped ({runs} samples stuck at full scale): the distortion changes the metrics. "
+                           "Record again with less gain."))
+    if any(tag in entry.name for tag in WEIGHTED_TAGS):
+        out.append(msg("Este arquivo já foi ponderado em frequência (A ou C). A métrica pondera de novo (os níveis em A, as métricas "
+                       "psicoacústicas pelo modelo do ouvido): use o arquivo sem a ponderação.",
+                       "This file has already been frequency-weighted (A or C). The metric weights it again (A-weighted levels, and the "
+                       "psychoacoustic metrics through their model of the ear): use the file without the weighting."))
+    return out
+
+
+def _finite(v):
+    """NaN and infinities become None, at any depth (#283): silence gave a NaN sharpness and the JSON encoder answered 500."""
+    if isinstance(v, float):
+        return v if math.isfinite(v) else None
+    if isinstance(v, dict):
+        return {k: _finite(x) for k, x in v.items()}
+    if isinstance(v, (list, tuple)):
+        return [_finite(x) for x in v]
+    if isinstance(v, np.generic):
+        return _finite(v.item())
+    return v
 
 
 def _remember_section(entry: AudioEntry, new_key: str) -> None:
@@ -1154,8 +1256,10 @@ def _metric_fluctuation_ecma(mono, sr, diffuse=False):
     try:
         r = fe.fluctuation_strength(mono, sr, soundfield="diffuse" if diffuse else "free")
     except fe.FluctuationInputError as e:
-        return {"error": msg(f"A Fluctuation Strength (ECMA-418-2) não pode ser calculada: {e}.",
-                             f"The fluctuation strength (ECMA-418-2) cannot be computed: {e}.")}
+        # the library's reason is English: say it in the reader's language (#283)
+        return {"error": msg("A flutuação lenta (ECMA-418-2) não pode ser calculada: precisa de pelo menos 1 s de áudio, sem silêncio digital. "
+                             "Escolha um trecho mais longo.",
+                             f"The fluctuation strength (ECMA-418-2) cannot be computed: {e}. Choose a longer section.")}
     except Exception as e:
         return {"error": str(e)}
     skip = fe.SKIP
@@ -1287,11 +1391,14 @@ def _metric_ipm(mono, sr):
 
 # ── Processing helpers ────────────────────────────────────────────────────────
 
-def _derive(entry: AudioEntry, new_data: np.ndarray, tag: str, audio_id: Optional[str] = None) -> AudioEntry:
-    """Create a new AudioEntry derived from *entry* with *new_data* and a name tag."""
+def _derive(entry: AudioEntry, new_data: np.ndarray, tag: str, audio_id: Optional[str] = None,
+            step: Optional[str] = None) -> AudioEntry:
+    """Create a new AudioEntry derived from *entry* with *new_data* and a name tag. *step* describes the processing with
+    its parameters; it joins the parent's history, which the export metadata writes (#280)."""
     import copy, uuid
     import soundfile as sf
     new_entry = copy.copy(entry)
+    new_entry.history = list(getattr(entry, "history", []) or []) + [step or tag.strip("[]")]
     new_entry.audio_id = usable_audio_id(audio_id) or uuid.uuid4().hex[:12]
     base = entry.name.rsplit('.', 1)[0]
     new_entry.name = f"{base}{tag}.wav"
@@ -1319,7 +1426,7 @@ def apply_filter_to_entry(
     octave_gains_db=None,
     audio_id: Optional[str] = None,
 ) -> AudioEntry:
-    from processing.filtering import apply_filter, FilterType
+    from processing.filtering import apply_filter, FilterType, THIRD_OCTAVE_CENTRES_HZ
     ft = FilterType.from_label(filter_type)
     data = _as64(entry.data)      # every channel is filtered (apply_filter takes (N,) or (N, channels), time on axis 0)
 
@@ -1339,7 +1446,17 @@ def apply_filter_to_entry(
         q_factor=q_factor,
     )
     tag = f"[{filter_type.replace(' ', '_').lower()}]"
-    return _derive(entry, filtered, tag, audio_id)
+    if ft == FilterType.HARMONIC_NOTCH:
+        step = msg(f"Notch harmônico, fundamental {fundamental:g} Hz, Q {q_factor:g}, fase zero",
+                   f"Harmonic notch, fundamental {fundamental:g} Hz, Q {q_factor:g}, zero phase")
+    elif ft == FilterType.OCTAVE:
+        g = [f"{c:g} Hz {v:+g} dB" for c, v in zip(THIRD_OCTAVE_CENTRES_HZ, octave_gains_db or []) if abs(v) > 1e-9]
+        step = msg("Equalizador de 1/3 de oitava: ", "1/3-octave equaliser: ") + (", ".join(g) or "0 dB")
+    else:
+        cut = f"{cutoff[0]:g}-{cutoff[1]:g}" if isinstance(cutoff, tuple) else f"{cutoff:g}"
+        step = msg(f"{filter_type} {method} ordem 4, corte {cut} Hz, fase zero",
+                   f"{filter_type} {method} order 4, cutoff {cut} Hz, zero phase")
+    return _derive(entry, filtered, tag, audio_id, step)
 
 
 def apply_window_to_entry(
@@ -1355,14 +1472,17 @@ def apply_window_to_entry(
                                end_sample=end_sample,
                                window_type=window_type)
     tag = f"[win_{window_type.lower()}]"
-    return _derive(entry, windowed, tag, audio_id)
+    sr = entry.sample_rate
+    step = msg(f"Janela {window_type}, {start_sample / sr:.3f}-{end_sample / sr:.3f} s (amostras {start_sample}-{end_sample})",
+               f"Window {window_type}, {start_sample / sr:.3f}-{end_sample / sr:.3f} s (samples {start_sample}-{end_sample})")
+    return _derive(entry, windowed, tag, audio_id, step)
 
 
 def apply_weighting_to_entry(entry: AudioEntry, curve: str, audio_id: Optional[str] = None) -> AudioEntry:
     from processing.filtering import apply_weighting
     weighted = apply_weighting(_as64(entry.data), entry.sample_rate, curve)      # all channels
     tag = f"[{curve.upper()}-weight]"
-    return _derive(entry, weighted, tag, audio_id)
+    return _derive(entry, weighted, tag, audio_id, msg(f"Ponderação {curve.upper()} (IEC 61672-1)", f"{curve.upper()} weighting (IEC 61672-1)"))
 
 
 def apply_loudness_adj_to_entry(entry: AudioEntry, ref: AudioEntry, audio_id: Optional[str] = None) -> AudioEntry:
@@ -1390,8 +1510,14 @@ def apply_loudness_adj_to_entry(entry: AudioEntry, ref: AudioEntry, audio_id: Op
         for e in (entry, ref):
             limits.check_budget("loudness_zwk", e.duration_s, e.sample_rate, audio_ram_mb(), can_select=False,
                                 time_kind="")      # the stationary loudness of the match is quick: only memory limits it
-        _, ref_global = loudest_channel(_as64(ref.data), ref.sample_rate)
-        mono, src_global = loudest_channel(_as64(entry.data), entry.sample_rate)
+        # both loudnesses in Pa (#276): each file with its own calibration (full scale = 1 Pa when there is none, as in
+        # the metrics). Read in full-scale units, two files with different sensitivities were matched by their
+        # numbers, not their sound (a 4.06 sone target gave 66.9 sone), and loudness, which does not grow in
+        # proportion to the level, was matched at the wrong level even with one calibration (-8 %)
+        cal_ref = ref.calibration_pa or 1.0
+        cal_src = entry.calibration_pa or 1.0
+        _, ref_global = loudest_channel(_as64(ref.data) * cal_ref, ref.sample_rate)
+        mono, src_global = loudest_channel(_as64(entry.data) * cal_src, entry.sample_rate)
         if src_global < 1e-6 or ref_global < 1e-6:
             return _derive(entry, entry.data, "[loudness_adj]", audio_id)
         # Loudness grows with amplitude to the power of about 0.6, not linearly, so multiplying by the ratio of the two
@@ -1410,4 +1536,6 @@ def apply_loudness_adj_to_entry(entry: AudioEntry, ref: AudioEntry, audio_id: Op
                     exponent = slope
             last = (scale, got)
             scale *= (ref_global / got) ** (1.0 / exponent)
-    return _derive(entry, _as64(entry.data) * scale, "[loudness_adj]", audio_id)
+    step = msg(f"Ajuste de loudness para {ref.name} ({ref_global:.3g} sone ISO 532-1 estacionária), ganho {20 * np.log10(scale):+.2f} dB",
+               f"Loudness matched to {ref.name} ({ref_global:.3g} sone ISO 532-1 stationary), gain {20 * np.log10(scale):+.2f} dB")
+    return _derive(entry, _as64(entry.data) * scale, "[loudness_adj]", audio_id, step)

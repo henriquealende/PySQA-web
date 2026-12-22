@@ -8,6 +8,7 @@ export default {
   'cmp.legend': 'Files in the chart',
   'cmp.show': 'Show {name}',
   'cmp.hide': 'Hide {name} (click to show it again)',
+  'cmp.mixedDelta': 'No Δ for the files on another scale than A (one calibrated, in dB SPL, the other not, in dBFS): calibrate all of them, or none, to compare.',
   'cmp.mixedUnits': 'Some of these files are calibrated and others are not: their levels are in different units (dB SPL and dBFS), so the curves and their differences are not comparable.',
   'cmp.deltaAxis': 'Δ (X − A) ({unit})',
   'cmp.deltaTip.spectrum': 'Plot each compared file minus A, in dB, on the frequency axis of A (the other file is interpolated onto it). The line at 0 dB is A.',

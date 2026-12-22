@@ -146,6 +146,7 @@ export interface MetricResult {
   channel_name?: string              // "L" / "R" for a stereo file, "3" ... for more channels
   global?: number
   calibrated?: boolean               // false: no microphone calibration, so full scale was taken as 1 Pa
+  signal_warnings?: string[]         // DC, clipping or a file already weighted (#284), in the request language
   stats?: MetricStats
   precision?: TonalityPrecision      // set by Tonality ECMA-418-2: how it was calculated
   unit?: string
@@ -201,6 +202,7 @@ export interface WaveStats {
 
 export interface WaveformData {
   t: number[]
+  stats_section?: [number, number] | null   // the section the statistics are of (#282); absent / null = the whole file
   amplitude: number[]
   peak?: number          // highest absolute sample of the whole file (full scale = 1)
   reduced?: boolean      // true: min and max of each bucket, interleaved (long signals)

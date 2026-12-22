@@ -34,6 +34,9 @@ class CalibratorError(ValueError):
     """The recording cannot be used (too short, silent...). The message is translated (HTTP 400)."""
 
 
+MIN_PURITY_DB = -10.0     # below this share of the power in the band there is no calibrator tone at that frequency
+
+
 def _band(x: np.ndarray, fs: int, f0: float) -> np.ndarray:
     lo, hi = f0 / BAND_HALF_WIDTH, min(f0 * BAND_HALF_WIDTH, 0.49 * fs)
     sos = butter(4, [lo, hi], btype="bandpass", fs=fs, output="sos")
@@ -119,6 +122,28 @@ def measure_calibrator(x: np.ndarray, fs: int, level_db: float = 94.0, freq_hz: 
     rms_band = float(np.sqrt(np.mean(y[a:b] ** 2)))
     rms_total = float(np.sqrt(np.mean(x[a:b] ** 2)))
     purity_db = float(10 * np.log10(rms_band ** 2 / max(rms_total ** 2, 1e-30)))
+    if purity_db < MIN_PURITY_DB:
+        # the band holds almost none of the power (#278): no calibrator tone at the frequency given, so the sensitivity
+        # would be off by orders of magnitude (a 250 Hz pistonphone read at 1 kHz gave 1.7e-8 mV/Pa). Say where the
+        # tone is instead
+        seg = x[a:b] - np.mean(x[a:b])
+        spec = np.abs(np.fft.rfft(seg * np.hanning(len(seg))))
+        fr = np.fft.rfftfreq(len(seg), 1.0 / fs)
+        ok = fr >= 15.0
+        f_dom = float(fr[ok][np.argmax(spec[ok])]) if np.any(ok) else 0.0
+        # a tone stands 30 dB above the median line of the spectrum; noise alone does not (white noise: about 12 dB)
+        tonal = np.any(ok) and float(np.max(spec[ok])) > 31.6 * float(np.median(spec[ok]) + 1e-30)
+        if not tonal:
+            raise CalibratorError(msg(
+                f"Não há tom de calibrador em {freq_hz:.0f} Hz nem em outra frequência: a gravação é só ruído. Grave de novo com o "
+                "calibrador encaixado e ligado, de 5 a 10 s.",
+                f"There is no calibrator tone at {freq_hz:.0f} Hz nor at any other frequency: the recording is only noise. Record again "
+                "with the calibrator fitted and switched on, 5 to 10 s."))
+        raise CalibratorError(msg(
+            f"Não há tom de calibrador em {freq_hz:.0f} Hz: a banda tem só {purity_db:.0f} dB da potência e o tom mais forte da "
+            f"gravação está em {f_dom:.0f} Hz. Escolha a frequência do seu calibrador (por exemplo {f_dom:.0f} Hz) e meça de novo.",
+            f"There is no calibrator tone at {freq_hz:.0f} Hz: the band holds only {purity_db:.0f} dB of the power and the strongest "
+            f"tone of the recording is at {f_dom:.0f} Hz. Choose your calibrator's frequency (for example {f_dom:.0f} Hz) and measure again."))
 
     p_rms = P_REF * 10 ** (level_db / 20.0)
     v_rms = rms_band * fs_voltage

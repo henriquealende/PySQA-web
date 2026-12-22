@@ -61,8 +61,9 @@ for ftype, cut, design, kw in cases:
     check(f"{ftype} {design}: preview level = real level (max diff {worst:.2f} dB)", worst < 0.5, worst)
 
 # Passes: zero-phase Butterworth runs twice, Linkwitz four times
-check("Butterworth -> 2 passes", filter_sos(fs, "Low-pass", 1000.0)[1] == 2)
-check("Linkwitz -> 4 passes", filter_sos(fs, "Low-pass", 1000.0, 4, "Linkwitz")[1] == 4)
+# zero phase with the exact magnitude (#277): Butterworth once, Linkwitz-Riley = the Butterworth of half the order squared
+check("Butterworth -> 1 pass", filter_sos(fs, "Low-pass", 1000.0)[1] == 1)
+check("Linkwitz -> 2 passes", filter_sos(fs, "Low-pass", 1000.0, 4, "Linkwitz")[1] == 2)
 
 # Errors
 for name, args in [

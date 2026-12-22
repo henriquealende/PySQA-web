@@ -103,7 +103,8 @@ export default function NormalView({ sessionId, audioId, section }: {
 
   // Every file of the comparison is loaded in parallel; each one keeps its own calibration and its own section
   const calStamp = (id: string) => `${sessionId}|${calibrations[id] ?? ''}|${fsVoltages[id] ?? ''}|${channelStamp(id)}`
-  const wfSlots = useMultiFetch(cmp.ids, calStamp, (id, signal) => fetchWaveform(sessionId, id, signal))
+  const wfSlots = useMultiFetch(cmp.ids, id => `${calStamp(id)}|${sectionKey(cmp.byId[id]?.section ?? null)}`,
+    (id, signal) => fetchWaveform(sessionId, id, signal, cmp.byId[id]?.section ?? null))
   const spSlots = useMultiFetch(cmp.ids, id => `${calStamp(id)}|${sectionKey(cmp.byId[id]?.section ?? null)}|${spKey}`,
     (id, signal) => fetchSpectrum(sessionId, id, cmp.byId[id]?.section ?? null, spectrumParams, signal))
   const wf = slotData(wfSlots[audioId]), sp = slotData(spSlots[audioId])
@@ -166,6 +167,7 @@ export default function NormalView({ sessionId, audioId, section }: {
         if (delta) {
           // Δ (X − A): the file's level minus A's, on A's frequency axis (the file is interpolated onto it); A itself is the zero line
           if (fi === 0) return []
+          if ((d.calibrated ?? false) !== specCalibrated) return []     // no Δ between dB SPL and dBFS (#281): the note says why
           const diff = deltaOnAxis(sp.freqs, firstCurve(sp), d.freqs, firstCurve(d))
           return [{ ...base, x: sp.freqs, y: diff, name: `${f.letter} − A`, hovertemplate: spHover('dB') }]
         }
@@ -240,11 +242,11 @@ export default function NormalView({ sessionId, audioId, section }: {
 
   return (
     <div className="flex flex-col h-full gap-1.5 overflow-y-auto sm:overflow-visible">
-      <WaveStatsTable rows={waveStatRows} calibrated={!!wf.calibrated} />
+      <WaveStatsTable rows={waveStatRows} calibrated={!!wf.calibrated} section={wf.stats_section ?? null} />
       <CompareLegend cmp={cmp} hidden={hidden} onToggle={toggleHidden} loading={loadingIds}
         delta={{ on: deltaMode, onChange: setDeltaMode, title: t('cmp.deltaTip.spectrum') }} />
       <FileErrors cmp={cmp} slots={{ ...wfSlots, ...spSlots }} />
-      <MixedUnitsNote show={mixedUnits} />
+      <MixedUnitsNote show={mixedUnits} delta={delta} />
       <ChartSwitch value={mv} onChange={setMv} />
       <Card fill title={t('plot.card.waveform')} testId="card-waveform" className={mv === 'time' ? '' : 'hidden sm:flex'}
         right={

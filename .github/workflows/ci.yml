@@ -74,6 +74,7 @@ jobs:
           node ../dev-tests/test_mic.js
           node ../dev-tests/test_glossary.js
           node ../dev-tests/test_metric_explain.js
+          node ../dev-tests/test_headline.js
           node ../dev-tests/test_tours.js
           node ../dev-tests/test_trails.js
           node ../dev-tests/test_aural_chain.js

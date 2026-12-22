@@ -11,7 +11,7 @@ interface Row { name: string; color: string; stats: WaveStats }
  * Mean, standard deviation, minimum and maximum of the waveform and, when the file is calibrated,
  * LZeq, LAeq, LZmax, LAmax and Lpeak. One row per file (and per channel of a stereo file).
  */
-export default function WaveStatsTable({ rows, calibrated }: { rows: Row[]; calibrated: boolean }) {
+export default function WaveStatsTable({ rows, calibrated, section }: { rows: Row[]; calibrated: boolean; section?: [number, number] | null }) {
   const t = useT()
   const locale = currentLocale()
   const [open, setOpen] = useState(() => window.matchMedia('(min-width: 640px)').matches)
@@ -28,6 +28,10 @@ export default function WaveStatsTable({ rows, calibrated }: { rows: Row[]; cali
           className="flex items-center gap-1 text-[11px] text-muted hover:text-fg transition-colors">
           {open ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
           {t('plot.wstats.title')}
+          {/* what the numbers cover, in sight (#282): the section, as the spectrum beside it, or the whole file */}
+          <span className="text-muted" data-testid="wstats-span">
+            {' · '}{section ? t('plot.wstats.section', { a: section[0].toFixed(2), b: section[1].toFixed(2) }) : t('plot.wstats.whole')}
+          </span>
         </button>
         {/* What the columns are: on demand (issue #84) */}
         <InfoTip label={t('plot.wstats.title')} testId="wstats-help">

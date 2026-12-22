@@ -23,6 +23,7 @@ import { fileCalibrated, flowCharts, flowMaps, type FlowResult } from '../utils/
 import { chartTitle, fileNotes, fileStyle, fileWarnings, fittedText, limitDefinition, limitName, passText, scalarText, serverText, setName, tableColumns, verdictWhy } from '../pages/Batch/flow/labels'
 import { flowBatch } from '../utils/flowBatch'
 import { flowMeta, flowParamsRows } from '../pages/Batch/flow/exportFlow'
+import { headlineOf } from '../utils/headline'
 import { metricChannel } from '../utils/channelState'
 import pdfFontUrl from '../assets/fonts/DejaVuSans-subset.ttf?url'
 import pdfFontBoldUrl from '../assets/fonts/DejaVuSans-Bold-subset.ttf?url'
@@ -137,7 +138,11 @@ export async function buildPostReport(req: PostReportInput, opts: ReportOptions)
     const label = metricLabel(req.metricKey)
     blocks.push({ kind: 'heading', text: t('rep.results') })
     const standard = (await getVersionInfo())?.standards?.[req.metricKey]
-    const head = [t('rep.file'), `${label}${unit ? ` (${unit})` : ''}`, t('rep.section'), t('rep.calibration')]
+    // the value the result card shows large (#280): N5 or the stationary N of the ISO 532-1 loudness, named in the header
+    const hl = results.map((r) => headlineOf(req.metricKey, r, req.loudnessMethod))
+    const hk = hl.find((h) => h.value !== null)?.kind ?? 'global'
+    const hName = hk === 'n5' ? `${label} · ${t('plot.metric.n5')}` : hk === 'nst' ? `${label} · ${t('plot.metric.nStationary')}` : label
+    const head = [t('rep.file'), `${hName}${unit ? ` (${unit})` : ''}`, t('rep.section'), t('rep.calibration')]
     const anyEars = results.some((r) => r?.ears)
     if (anyEars) head.push(t('rep.ears'))
     blocks.push({
@@ -147,7 +152,7 @@ export async function buildPostReport(req: PostReportInput, opts: ReportOptions)
         const r = results[i]
         const row: Cell[] = [
           files.length > 1 ? `${f.letter}: ${f.name}` : f.name,
-          r?.error ? t('rep.notComputed') : r?.global ?? null,
+          r?.error ? t('rep.notComputed') : hl[i].value,
           f.section ? `${f.section[0]}–${f.section[1]} s` : t('pp.export.wholeFile'),
           r?.calibrated === false ? t('rep.uncalibrated') : t('rep.calibrated'),
         ]

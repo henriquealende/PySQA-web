@@ -58,6 +58,7 @@ export default function OctaveView({ sessionId, audioId }: { sessionId: string; 
       line: { color: f.color, width: 1.5, ...(f.dash === 'dash' ? { dash: 'dash' as const } : {}) } }
     if (delta) {
       if (fi === 0) return []
+      if ((d.calibrated ?? false) !== (data.calibrated ?? false)) return []     // no Δ between dB SPL and dBFS (#281)
       const diff = deltaByCentre(data.centres_hz, first(data), d.centres_hz, first(d))      // matched by band centre
       return [{ ...base, x: data.centres_hz.map(String), y: diff, name: `${f.letter} − A`, connectgaps: false, hovertemplate: '%{x} Hz — %{y:.2f} dB<extra></extra>' }]
     }
@@ -84,7 +85,7 @@ export default function OctaveView({ sessionId, audioId }: { sessionId: string; 
           <CompareLegend cmp={cmp} hidden={hidden} onToggle={toggleHidden} loading={loading}
             delta={{ on: deltaMode, onChange: setDeltaMode, title: t('cmp.deltaTip.octave') }} />
           <FileErrors cmp={cmp} slots={slots} />
-          <MixedUnitsNote show={units.size > 1} />
+          <MixedUnitsNote show={units.size > 1} delta={delta} />
         </div>
       )}
       <div className="plot-box">

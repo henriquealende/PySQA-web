@@ -132,9 +132,12 @@ def apply_window(
     end   = n_total if end_sample is None else int(end_sample)
 
     if start < 0 or end > n_total or start >= end:
+        sr = float(fs) if fs else 1.0
         raise ValueError(msg(
-            f"Trecho inválido [{start}, {end}) para um sinal de comprimento {n_total}.",
-            f"Invalid segment [{start}, {end}) for signal of length {n_total}."
+            f"O trecho da janela ({start / sr:.3f}-{end / sr:.3f} s) não cabe no arquivo, que vai de 0 a {n_total / sr:.3f} s. "
+            "Escolha um início antes do fim, dentro do arquivo.",
+            f"The window's stretch ({start / sr:.3f}-{end / sr:.3f} s) does not fit the file, which runs from 0 to {n_total / sr:.3f} s. "
+            "Choose a start before the end, inside the file."
         ))
 
     segment = data[start:end].copy()

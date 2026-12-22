@@ -153,8 +153,10 @@ export default function MetricView({ sessionId, audioId, metricKey, section }: {
   } as Plotly.Data)
 
   // Specific curves (by band): one trace per file, or the difference of each file from A on A's axis
+  // no Δ between a calibrated and an uncalibrated file (#281): their values are on different scales
+  const sameScale = (f: CmpFile) => (results[f.id]?.calibrated === false) === (data.calibrated === false)
   const freqTraces: Plotly.Data[] = delta
-    ? shown.filter(f => f.id !== audioId && results[f.id]?.x_axis && data.x_axis).map(f => {
+    ? shown.filter(f => f.id !== audioId && results[f.id]?.x_axis && data.x_axis && sameScale(f)).map(f => {
         const d = results[f.id]!
         return deltaLine(f, data.x_axis!, deltaOnAxis(data.x_axis!, data.y_axis ?? [], d.x_axis!, d.y_axis ?? []), data.unit ?? '', data.x_label ?? '')
       })
@@ -180,7 +182,7 @@ export default function MetricView({ sessionId, audioId, metricKey, section }: {
 
   // Time curves: one per file, or the difference of each file from A after resampling it onto A's time axis (files of different length overlap where both exist)
   const timeTraces: Plotly.Data[] = !data.time_data ? [] : delta
-    ? shown.filter(f => f.id !== audioId && results[f.id]?.time_data).map(f =>
+    ? shown.filter(f => f.id !== audioId && results[f.id]?.time_data && sameScale(f)).map(f =>
         deltaLine(f, data.time_data!.t, deltaOnAxis(data.time_data!.t, data.time_data!.values, results[f.id]!.time_data!.t, results[f.id]!.time_data!.values), data.unit ?? '', 's'))
     : shown.filter(f => results[f.id]?.time_data).map(f => {
         const d = results[f.id]!

@@ -92,8 +92,9 @@ function withChannels(q: URLSearchParams, audioId: string): URLSearchParams {
 
 const cacheKey = (sessionId: string, audioId: string, kind: string, detail = '') => `${sessionId}|${audioId}|${kind}|${detail}`
 
-export function fetchWaveform(sessionId: string, audioId: string, signal?: AbortSignal): Promise<WaveformData> {
-  const qs = withChannels(new URLSearchParams(), audioId).toString()
+export function fetchWaveform(sessionId: string, audioId: string, signal?: AbortSignal, section?: Section | null): Promise<WaveformData> {
+  // the section only changes the signal statistics (#282): the curve is always the whole file
+  const qs = withChannels(withSection(new URLSearchParams(), section), audioId).toString()
   return cachedFetch(audioId, cacheKey(sessionId, audioId, 'waveform', qs),
     (s) => getJson<WaveformData>(sessionId, `${BASE}/${sessionId}/${audioId}/waveform${qs ? '?' + qs : ''}`, s), signal)
 }

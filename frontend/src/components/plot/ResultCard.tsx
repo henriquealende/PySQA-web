@@ -11,6 +11,7 @@ import type { CmpFile } from '../../hooks/useCompare'
 import { deltaFromReference } from '../../utils/compare'
 import { BarkBadge, UncalibratedBadge } from './parts'
 import MetricInWords from './MetricInWords'
+import Notice from '../Notice'
 
 /** Metrics that take the free / diffuse field option (CLAUDE.md, "Field type"): the others ignore it, so the card does not show it. */
 const FIELD_METRICS = new Set(['loudness_zwk', 'loudness_ecma', 'sharpness_din', 'sharpness_aures', 'sharpness_bismarck', 'sharpness_fastl',
@@ -127,11 +128,13 @@ export default function ResultCard({ metricKey, rows, isBark, isHMS }: { metricK
   const uncal = rows.some(r => r.d && r.d.calibrated === false)
   const sectionText = sectionOf(fa)
 
-  // X − A in every case, relative to A: B − A for the pair layout, X − A per row for several files
-  const dPair = (d: Def) => deltaFromReference(val(rows[0], d), pair ? val(pair, d) : undefined).delta
-  const pPair = (d: Def) => deltaFromReference(val(rows[0], d), pair ? val(pair, d) : undefined).percent
-  const dVs = (r: CardRow) => deltaFromReference(val(rows[0], head), val(r, head)).delta
-  const pVs = (r: CardRow) => deltaFromReference(val(rows[0], head), val(r, head)).percent
+  // X − A in every case, relative to A: B − A for the pair layout, X − A per row for several files. No Δ between a calibrated and an
+  // uncalibrated file (#281): their numbers are on different scales (Pa and full scale = 1 Pa), so the difference means nothing
+  const sameScale = (r: CardRow | null | undefined) => !!r && (r.d?.calibrated === false) === (rows[0].d?.calibrated === false)
+  const dPair = (d: Def) => (sameScale(pair) ? deltaFromReference(val(rows[0], d), pair ? val(pair, d) : undefined).delta : undefined)
+  const pPair = (d: Def) => (sameScale(pair) ? deltaFromReference(val(rows[0], d), pair ? val(pair, d) : undefined).percent : undefined)
+  const dVs = (r: CardRow) => (sameScale(r) ? deltaFromReference(val(rows[0], head), val(r, head)).delta : undefined)
+  const pVs = (r: CardRow) => (sameScale(r) ? deltaFromReference(val(rows[0], head), val(r, head)).percent : undefined)
 
   const copy = async () => {
     const raw = (v: number | undefined) => (v === undefined ? '' : String(Number(v.toPrecision(7))))
@@ -215,6 +218,13 @@ export default function ResultCard({ metricKey, rows, isBark, isHMS }: { metricK
       )}
 
       <MetricInWords metricKey={metricKey} result={{ ...A, global: val(rows[0], head) }} prefix={others.length ? 'A' : undefined} />
+
+      {/* what in the signal makes the number doubtful (#284): DC, clipping, a file already weighted; per file when compared */}
+      {rows.filter(r => r.d?.signal_warnings?.length).map(r => (
+        <Notice key={r.f.id} id="metric.signal" signature={`${r.f.id}|${r.d!.signal_warnings!.join('|')}`} tone="warn" className="mt-1.5" testId="signal-warnings">
+          {r.d!.signal_warnings!.map((w, i) => <span key={i} className="block">{others.length ? `${r.f.letter}: ` : ''}{w}</span>)}
+        </Notice>
+      ))}
 
       {pair && (
         <div className="mt-1.5 overflow-x-auto">
