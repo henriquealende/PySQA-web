@@ -542,6 +542,121 @@ else:
     check("missing_mode: the fit runs", False, r.text[:200])
 
 
+# ── Fourth review (#260-#262)
+PHI5 = np.array([[0.9, 0.7, -0.5, 0.6, 0.4], [0.6, -0.8, 0.9, -0.4, 0.7], [0.4, 0.5, 0.6, 0.9, -0.8],
+                 [-0.7, 0.4, -0.8, 0.5, 0.9], [0.5, -0.6, -0.4, -0.8, -0.6]])
+# references (points 0 and 3) that barely tell modes 2 and 3 apart: their participation vectors have a MAC near 1
+PHI5_REF = PHI5.copy()
+PHI5_REF[3, 1:3] = [0.68, -0.47]
+
+
+def stab_of(name, sysm, rec, req, fmax=None, modal=None):
+    fi, ri = upload(name, rec(sysm), len(req.get("inputs", (0,))))
+    b = {**body(fi, ri, req, fmax), "modal": modal or {"max_order": 32}}
+    r = client.post(f"/api/frf/{SESS}/modal", json=b)
+    return b, (r.json() if r.status_code == 200 else None)
+
+
+# #260: heavily damped modes (10-15 %) hardly make a peak: the automatic band must not cut them off in silence, and a
+# typed range is kept
+Mh5, Ch5, Kh5 = modal_sys((15.0, 40.0, 75.0, 105.0, 150.0), (0.12, 0.15, 0.10, 0.12, 0.15), PHI5)
+fh5 = truth(Mh5, Ch5, Kh5)[0]
+bh, sh = stab_of("heavy_auto", (Mh5, Ch5, Kh5), lambda s: shaker(*s, 240, 31), {"averaging": "welch", "nperseg": 4096})
+if sh:
+    a = sh.get("auto") or {}
+    said = any("banda automática" in w or "automatic band" in w for w in sh.get("warnings", []))
+    lost = [f0 for f0, m in zip(fh5, match(fh5, sh["suggested"])) if m is None]
+    # a mode the method misses at 10-15 % inside the band is the method's limit; one cut off by the band must be said
+    cut_off = [f0 for f0 in lost if a.get("cut") and f0 > a.get("fmax_hz", 1e9) * 0.9]
+    check("heavy_auto: no mode at 10-15 % damping is cut off by the automatic band in silence (#260)",
+          not cut_off or said, (lost, a, sh.get("warnings")))
+    check("heavy_auto: at least four of the five modes are suggested with the automatic band (#260)", len(lost) <= 1,
+          ([round(q["fn_hz"], 1) for q in sh["suggested"]], a))
+    r = client.post(f"/api/frf/{SESS}/modal", json={**bh, "fmax": 250.0})
+    a = r.json().get("auto") if r.status_code == 200 else None
+    check("heavy_auto: a typed end of the range (250 Hz) is kept by the automatic band (#260)",
+          a is not None and abs(a["fmax_hz"] - 250.0) < 1.0 and not a["cut"], a)
+else:
+    check("heavy_auto: stabilization runs", False)
+
+# #261: two close but distinct modes (80.0 and 80.4 Hz, 0.6 %) with two references: free residues, right shapes, no
+# advice to remove one of them
+Mc5, Cc5, Kc5 = modal_sys((30.0, 80.0, 80.4, 150.0, 210.0), (0.01, 0.006, 0.006, 0.01, 0.012), PHI5_REF)
+fc5, zc5, Vc5 = truth(Mc5, Cc5, Kc5)
+bc, sc = stab_of("close_distinct_2refs", (Mc5, Cc5, Kc5), lambda s: shaker(*s, 240, 32, inputs=(0, 3)),
+                 {"averaging": "welch", "nperseg": 16384, "inputs": (0, 3)}, modal={"max_order": 40})
+if sc:
+    # the exact poles, each with the participation the diagram would give it: with references that barely tell the two
+    # modes apart, the pLSCF gives both nearly the same vector (here: the mean of the two exact ones)
+    n5 = len(Mc5)
+    A5 = np.block([[np.zeros((n5, n5)), np.eye(n5)], [-np.linalg.solve(Mc5, Kc5), -np.linalg.solve(Mc5, Cc5)]])
+    lam5 = np.linalg.eigvals(A5)
+    lam5 = lam5[lam5.imag > 0][np.argsort(lam5[lam5.imag > 0].imag)]
+    Lr = [PHI5_REF[[0, 3], i].astype(complex) for i in range(5)]
+    mean23 = (Lr[1] / np.linalg.norm(Lr[1]) + Lr[2] / np.linalg.norm(Lr[2])) / 2
+    Lr[1] = Lr[2] = mean23
+    pick = [{"lambda_re": float(l.real), "lambda_im": float(l.imag), "participation": [[float(v.real), float(v.imag)] for v in Lr[i]]}
+            for i, l in enumerate(lam5)]
+    r = client.post(f"/api/frf/{SESS}/modal/fit", json={**bc, "modal": {"max_order": 40, "poles": pick}})
+    if r.status_code == 200:
+        ms = r.json()["modes"]
+        macs = [mac(np.array(m["shape_re"]) + 1j * np.array(m["shape_im"]), Vc5[:, i]) for i, m in enumerate(ms)]
+        ws = " ".join(w for m in ms for w in m.get("warnings", [])).lower()
+        check("close_distinct_2refs: the shapes of 80.0 and 80.4 Hz come out right (MAC > 0.95) (#261)",
+              len(ms) == 5 and min(macs[1], macs[2]) > 0.95, [round(float(v), 3) for v in macs])
+        check("close_distinct_2refs: no advice to remove one of two distinct close modes (#261)",
+              "mesmo modo" not in ws and "one mode" not in ws, ws[:300])
+    else:
+        check("close_distinct_2refs: the fit runs", False, r.text[:200])
+else:
+    check("close_distinct_2refs: stabilization runs", False)
+
+# #263: two modes 0.06 % apart (80.0 and 80.05 Hz) with two references make one peak of the indicator: the CMIF must
+# say that there are two
+Mr5, Cr5, Kr5 = modal_sys((30.0, 80.0, 80.05, 150.0, 210.0), (0.01, 0.006, 0.006, 0.01, 0.012), PHI5)
+_, sr = stab_of("cmif_close_2refs", (Mr5, Cr5, Kr5), lambda s: shaker(*s, 240, 32, inputs=(0, 3)),
+                {"averaging": "welch", "nperseg": 16384, "inputs": (0, 3)}, modal={"max_order": 40})
+if sr:
+    two = sum(abs(q["fn_hz"] - 80.02) < 0.5 for q in sr["suggested"]) >= 2
+    told = any("CMIF" in w and "80.0" in w for w in sr.get("warnings", []))
+    check("cmif_close_2refs: two modes at 80.0/80.05 Hz are suggested, or the CMIF warning names them (#263)", two or told,
+          ([round(q["fn_hz"], 2) for q in sr["suggested"]], sr.get("warnings")))
+    check("cmif_close_2refs: the stabilization returns the CMIF curves (one per reference)", len(sr.get("cmif_db") or []) == 2,
+          len(sr.get("cmif_db") or []))
+else:
+    check("cmif_close_2refs: stabilization runs", False)
+# no CMIF alarm on a plain test with two references
+Mp5, Cp5, Kp5 = modal_sys((30.0, 80.0, 150.0, 210.0, 300.0), (0.01,) * 5, PHI5)
+_, sp = stab_of("cmif_plain_2refs", (Mp5, Cp5, Kp5), lambda s: shaker(*s, 120, 35, inputs=(0, 3), noise=0.1),
+                {"averaging": "welch", "nperseg": 8192, "inputs": (0, 3)})
+check("cmif_plain_2refs: no CMIF warning on five separate modes with noise (#263)",
+      sp is not None and not any("CMIF" in w for w in sp.get("warnings", [])), sp and sp.get("warnings"))
+
+# #264: two modes 0.5 % apart (80.0 and 80.4 Hz) with one reference: both stable columns must be suggested (the second
+# was dropped as a twin of the first: with one reference only the shapes tell them apart)
+Mt5, Ct5, Kt5 = modal_sys((30.0, 80.0, 80.4, 150.0, 210.0), (0.01, 0.006, 0.006, 0.01, 0.012), PHI5)
+_, s1 = stab_of("close_1ref", (Mt5, Ct5, Kt5), lambda s: shaker(*s, 240, 36), {"averaging": "welch", "nperseg": 16384},
+                modal={"max_order": 64})
+if s1:
+    got = match(truth(Mt5, Ct5, Kt5)[0], s1["suggested"])
+    check("close_1ref: both modes 0.5 % apart are suggested with one reference (#264)", all(got),
+          [round(q["fn_hz"], 3) for q in s1["suggested"]])
+else:
+    check("close_1ref: stabilization runs", False)
+
+# #262: a coarse block (Δf = 4 Hz) with a mode at 20 Hz: the lines left out at the start of a converted receptance must not
+# take the mode away in silence (8 lines = 32 Hz did)
+Ml, Cl, Kl = modal_sys((20.0, 60.0, 150.0, 300.0), (0.03, 0.02, 0.02, 0.02), PHI4)
+bl, sl = stab_of("low_skip", (Ml, Cl, Kl), lambda s: shaker(*s, 60, 33), {"averaging": "welch", "nperseg": 256, "fmin": 0.0})
+if sl:
+    tl = " ".join(sl.get("warnings", []))
+    got = match((20.0,), sl["suggested"])
+    check("low_skip: the 20 Hz mode is in the modal band or named in a warning (#262)",
+          sl["freqs"][0] < 16.0 and (got[0] is not None or "19." in tl or "20." in tl), (sl["freqs"][0], [round(q["fn_hz"], 1) for q in sl["suggested"]], tl[:300]))
+else:
+    check("low_skip: stabilization runs", False)
+
+
 # ── FRFs read from a UFF file written by other software (#239, #241)
 def write_uff(f, sets):
     """UFF 58 type 4 FRFs: sets = (response node, reference node, H, unit label, ordinate data type)."""
@@ -668,6 +783,42 @@ if r.status_code == 200:
 r1 = client.post(f"/api/frf/{SESS}/compute", json={**bt, "excitation": fids[0], "excitations": []})
 check("roving_hammer_records: a force paired with responses of other files is flagged",
       r1.status_code != 200 or any("outro arquivo" in w or "another file" in w for w in r1.json().get("warnings", [])), r1.text[:300])
+
+# #266: roving hammer with two fixed accelerometers (masses 0 and 2) in every file: a 3 x 2 matrix (hit points x sensors),
+# two references of one model, and shapes over the hit points
+def roving_records_multi(M, C, K, point, tips, hits, seed):
+    base = roving_records(M, C, K, point, tips[0], hits, seed)
+    force = base[:, 0]
+    n = len(force)
+    nfft = n + int(8 * FS)
+    f = np.fft.rfftfreq(nfft, 1 / FS)
+    accs = [np.fft.irfft(accelerance(M, C, K, f, point)[t] * np.fft.rfft(force, nfft), nfft)[:n] for t in tips]
+    out = np.column_stack([force] + accs)
+    return out + np.random.default_rng(seed + 100).standard_normal(out.shape) * np.max(np.abs(out), axis=0) * 2e-4
+
+
+fm2, rm2 = [], []
+for pnt in range(3):
+    a, r = upload(f"rov2_hit{pnt + 1}", roving_records_multi(M, C, K, pnt, (0, 2), 5, 40 + pnt), 1)
+    fm2 += a; rm2 += r
+bm = {**body(fm2, rm2, {"averaging": "impact", "nperseg": 4096}, 300.0), "excitation": None, "excitations": fm2}
+r = client.post(f"/api/frf/{SESS}/modal", json={**bm, "modal": {"max_order": 40}})
+if r.status_code == 200:
+    st = r.json()
+    check("roving_fixed_sensors: 3 hit points x 2 fixed sensors make a 3 x 2 matrix (#266)", (st["n_outputs"], st["n_inputs"]) == (3, 2),
+          (st["n_outputs"], st["n_inputs"]))
+    hits = match(fn, st["suggested"])
+    poles = [{"lambda_re": m["lambda_re"], "lambda_im": m["lambda_im"]} for m in hits if m is not None]
+    rf = client.post(f"/api/frf/{SESS}/modal/fit", json={**bm, "modal": {"max_order": 40, "poles": poles}})
+    if rf.status_code == 200 and len(poles) == len(fn):
+        macs = [mac(np.array(fm["shape_re"]) + 1j * np.array(fm["shape_im"]), V[:, k])
+                for k, fm in enumerate(sorted(rf.json()["modes"], key=lambda m: m["fn_hz"]))]
+        check("roving_fixed_sensors: the shapes over the 3 hit points have MAC > 0.98 (#266)", min(macs) > 0.98,
+              [round(v, 4) for v in macs])
+    else:
+        check("roving_fixed_sensors: every mode is suggested and fitted", False, ([round(s["fn_hz"], 2) for s in st["suggested"]], rf.text[:200]))
+else:
+    check("roving_fixed_sensors: stabilization runs", False, r.text[:200])
 
 # a mobility UFF (ordinate type 11) read with the page's default response type, acceleration (#241)
 Vm = A[[tip]] / (1j * 2 * np.pi * fu)

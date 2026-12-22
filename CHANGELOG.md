@@ -10,6 +10,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **Modal analysis, fourth independent review, wave 4** (#260-#267): the automatic band keeps a typed end of the range, counts a bump
+  of 1 dB at good coherence as a peak (heavily damped modes, 6-8 %: 5 of 5 suggested, was 4; 10-15 %: 4 of 5, was 1), stops at the
+  hammer's -20 dB force frequency and says when it cut the range with response above. Tied residues are used only for poles within
+  30 % of ζ·fn (two modes 0.5 % apart with two references: shape MAC 0.73 → 1.00), and a pair is flagged as one mode only with like
+  shapes. With one reference, a second stable column inside a mode's half-power band is judged by its shape: two modes 0.5 % apart are
+  both suggested (was one). With several references the diagram shows the CMIF, and a peak of a lower singular value with no pole
+  gives a notice (two modes 0.06 % apart). A roving hammer with several fixed accelerometers makes an N points × M references matrix.
+  The lines left out at 0 Hz of a converted receptance follow the coherence (2 to 8) and a peak there is named; the missed-peak and
+  coarse-resolution notices say when a longer block is the answer and how much longer; H1 at low coherence gets a notice. With the
+  hammer, peak picking puts peaks above the force's -20 dB frequency last and marks them doubtful (a 40 Hz mode was left out). The UFF export takes 1 s instead of 17 s for 512 FRFs (pyuff re-read the file after
+  every dataset) and reuses the last fit; the fit's own notices are shown. Ten new checks in `dev-tests/test_modal_truth.py`, each
+  failing on the previous version.
 - **Modal analysis, third independent review, wave 3** (#252-#258): *Auto band and order* (on by default) ends the modal range 2 times
   above the last clear peak of the indicator (1.5 times for an FRF finer than the diagram's 4000 lines) and raises the order to fit the
   peaks and decades (a 12-mode chain to Nyquist: 12 of 12 modes at the default order, was 1); the suggested pole of a column is the one
@@ -85,6 +97,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   and *Warnings* / *Notes* columns, the report the same, and the verdict's reason repeats the warning text.
 
 ### Results that change
+- **Modal analysis, wave 4** (#260-#267): the automatic band can end higher (weak bumps) or at the force's -20 dB frequency, and a typed
+  end of the range is kept; close modes that are not repeated are fitted with free residues (their shapes change); one more pole can be
+  suggested beside a close mode; the first lines left out of a converted receptance can be fewer than 8; with the hammer, peak picking can
+  list other peaks and marks the ones above the force's -20 dB frequency doubtful; H1 can carry a low-coherence notice.
 - **Modal analysis, wave 3** (#252-#258): with the automatic band and order (default) the MDOF range and order can differ from the ones
   set (both are shown); suggested poles of columns that move at high orders change slightly (the converged pole); a weak mode needs an
   MPC of 0.5 to be suggested; peak picking merges entries of one mode (fewer rows); impact hits with a bounce inside the force window are

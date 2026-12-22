@@ -19,6 +19,7 @@ import re
 import tempfile
 import threading
 import time
+from collections import OrderedDict
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -664,8 +665,9 @@ MODAL_OVERLAP = 0.25
 
 def find_modes(f: np.ndarray, H_disp: np.ndarray, H_show: np.ndarray, coh: Optional[np.ndarray], *,
                prominence_db: float, min_sep_hz: float, max_modes: int, fmin: float, fmax: float,
-               exp_decay: float, method: str) -> Dict[str, Any]:
-    """Peak-pick the mode indicator function and estimate damping.
+               exp_decay: float, method: str, force_hz: Optional[float] = None) -> Dict[str, Any]:
+    """Peak-pick the mode indicator function and estimate damping. force_hz: with impact averaging, where the force
+    spectrum fell 20 dB; peaks above it are doubtful and take the slots left (#267).
 
     H_disp: receptance-like FRFs (rows = responses) used for damping.  H_show: the FRFs as displayed (peak picking).
     """
@@ -696,7 +698,10 @@ def find_modes(f: np.ndarray, H_disp: np.ndarray, H_show: np.ndarray, coh: Optio
                         peaks.append(int(q))
                         prom.append(float(qp))
         peaks, prom = np.array(peaks, int), np.array(prom)
-        order = np.argsort(prom)[::-1][:max_modes]
+        # the most prominent max_modes; with a hammer, peaks above its -20 dB force frequency come last (#267: 12 slots
+        # taken by the noise above a soft tip, 800-2000 Hz with the force down 20 dB at 215 Hz, left out the mode at 40 Hz)
+        above = np.array([force_hz is not None and fr[q] > force_hz for q in peaks], bool) if len(peaks) else np.zeros(0, bool)
+        order = np.lexsort((-prom, above))[:max_modes]
         peaks = np.sort(peaks[order])
         mif_disp = np.sqrt(np.sum(np.abs(H_disp) ** 2, axis=0))
         for pk in peaks:
@@ -748,6 +753,9 @@ def find_modes(f: np.ndarray, H_disp: np.ndarray, H_show: np.ndarray, coh: Optio
                 doubt.append(msg("amortecimento no limite do ajuste", "damping at the bound of the fit"))
             if c_peak is not None and c_peak < DOUBT_COHERENCE:
                 doubt.append(msg(f"coerência {c_peak:.2f}", f"coherence {c_peak:.2f}"))
+            if force_hz is not None and fn > force_hz:
+                doubt.append(msg(f"acima de onde a força do martelo caiu 20 dB ({force_hz:.0f} Hz)",
+                                 f"above where the hammer's force fell 20 dB ({force_hz:.0f} Hz)"))
             if doubt and fit_err is not None and fit_err > DOUBT_FIT_ERROR:
                 # a poor fit alone is no proof (a real mode in a noisy FRF fits at 30 %); it is named beside a stronger reason
                 doubt.append(msg(f"erro do ajuste de {fit_err:.0%}", f"fit error of {fit_err:.0%}"))
@@ -787,6 +795,7 @@ def find_modes(f: np.ndarray, H_disp: np.ndarray, H_show: np.ndarray, coh: Optio
             if m["doubt"]:
                 m["warnings"].append(msg("Provavelmente não é um modo: " + ", ".join(m["doubt"]) + ". Confira antes de usar.",
                                          "Probably not a mode: " + ", ".join(m["doubt"]) + ". Check it before using it."))
+
     return {"modes": modes, "mif_db": np.round(mif_db, 2).tolist()}
 
 
@@ -1166,7 +1175,7 @@ def analyse(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
             f, H_disp, H_show, coh_arr if coh_valid else None,
             prominence_db=float(mp.get("prominence_db", 6)), min_sep_hz=float(mp.get("min_sep_hz") or 3 * df),
             max_modes=int(mp.get("max_modes", 12)), fmin=max(fmin, f[0]), fmax=fmax, exp_decay=exp_decay,
-            method=str(mp.get("method", "both")))
+            method=str(mp.get("method", "both")), force_hz=cv.get("force_hz"))
         out["modes"] = md["modes"]
         out["mif_db"] = md["mif_db"]
         if resp_type == "none":
@@ -1187,13 +1196,14 @@ MAX_MODAL_ROWS = 64
 MAX_MODAL_REFS = 8
 
 
+MODAL_SKIP_MIN = 2     # ... at least this many (0 Hz and the next)
 MODAL_SKIP_LINES = 8   # lines from 0 Hz left out of a modal analysis on a converted FRF (#243)
 
 
 def h2_note(f: np.ndarray, coh: np.ndarray, estimator: str) -> Optional[str]:
     """Warning for H2 where the coherence is poor (#257): H2 = H1 / γ², so under γ² = 0.5 the output noise lifts H2 more
     than 3 dB over H1 (with 10 % noise on force and response the modal analysis lost two of three modes in silence)."""
-    if estimator != "H2" or not len(coh):
+    if estimator not in ("H1", "H2") or not len(coh):
         return None
     low = coh < 0.5
     if float(np.mean(low)) <= H2_LOW_COHERENCE_SHARE:
@@ -1203,6 +1213,16 @@ def h2_note(f: np.ndarray, coh: np.ndarray, estimator: str) -> Optional[str]:
     if len(good):
         band_pt = f" A coerência passa de 0,5 entre {f[good[0]]:.0f} e {f[good[-1]]:.0f} Hz."
         band_en = f" The coherence is above 0.5 from {f[good[0]]:.0f} to {f[good[-1]]:.0f} Hz."
+    if estimator == "H1":
+        # H1 too (#265): ruído na força puxa H1 para baixo (H1 = H·Gff/(Gff+Gnn)); ruído na resposta só espalha a estimativa
+        return msg(f"Coerência baixa: em {np.mean(low) * 100:.0f} % da faixa a coerência é menor que 0,5. Se o ruído está na "
+                   "força, H1 sai baixo nos picos e o amortecimento alto; se está na resposta, H1 fica certo em média mas "
+                   "espalhado: use mais médias, mais nível de excitação, compare com H2 e limite a faixa onde a coerência é "
+                   f"boa.{band_pt}",
+                   f"Low coherence: over {np.mean(low) * 100:.0f} % of the range the coherence is under 0.5. With noise on "
+                   "the force, H1 reads low at the peaks and the damping high; with noise on the response, H1 is right on "
+                   "average but scattered: use more averages, more excitation level, compare with H2 and limit the range to "
+                   f"where the coherence is good.{band_en}")
     return msg(f"H2 com coerência baixa: em {np.mean(low) * 100:.0f} % da faixa a coerência é menor que 0,5, e ali H2 fica mais "
                "de 3 dB acima de H1 (H2 = H1/γ²: o ruído da resposta entra na FRF). Compare com H1 ou use Hv, e limite a faixa "
                f"onde a coerência é boa.{band_pt}",
@@ -1211,18 +1231,74 @@ def h2_note(f: np.ndarray, coh: np.ndarray, estimator: str) -> Optional[str]:
                f"limit the range to where the coherence is good.{band_en}")
 
 
+def _roving_fixed_sensors(cv: Dict[str, Any]):
+    """(rows, refs, pairs) of a roving hammer test with several fixed sensors (#266), else None: one force per file
+    with impact averaging, and every file with the same M >= 2 response columns (same column positions). Rows are the
+    files (hit points), references the sensors (named after the first file's channel)."""
+    if cv.get("mode") != "impact" or not cv["pairs"] or any(ck != "by-file" for _, _, ck, _ in cv["pairs"]):
+        return None
+    files: Dict[str, List[Tuple[str, str]]] = {}
+    for rk, rn, _, _ in cv["pairs"]:
+        files.setdefault(rk.rsplit("_", 1)[0], []).append((rk, rn))
+    cols = [tuple(sorted(rk.rsplit("_", 1)[1] for rk, _ in v)) for v in files.values()]
+    if len(files) < 2 or len(set(cols)) != 1 or len(cols[0]) < 2:
+        return None
+    first = next(iter(files.values()))
+    sensor_name = {rk.rsplit("_", 1)[1]: (rn.rsplit(" · ", 1)[-1] if " · " in rn else rn) for rk, rn in first}
+    rows = []
+    pairs = []
+    for fk, v in files.items():
+        fname = v[0][1].rsplit(" · ", 1)[0] if " · " in v[0][1] else fk
+        rows.append((fk, fname))
+        for rk, rn in v:
+            col = rk.rsplit("_", 1)[1]
+            pairs.append((fk, fname, f"sensor:{col}", sensor_name[col]))
+    refs = [(f"sensor:{col}", sensor_name[col]) for col in sorted(sensor_name, key=lambda c: int(c) if c.isdigit() else c)]
+    return rows, refs, pairs
+
+
 def _matrix(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
     """The FRF matrix (No, Ni, Nf) in the chosen band as receptance (when the response quantity is known), with its row
     and reference labels."""
     cv = _curves(session_id, p)
     keep, fmin, fmax = _band(cv, p)
     resp_type = str(p.get("response_type", "none"))
+    skip_note = None
     if resp_type != "none" and keep.sum() > 64:
         # the first lines of a velocity or acceleration turned into receptance are noise divided by ω²: a band from
-        # 0 Hz lets them dominate the fit and its error (#243). They are left out of the modal analysis.
-        low = MODAL_SKIP_LINES * cv["df"]
+        # 0 Hz lets them dominate the fit and its error (#243). They are left out of the modal analysis: the lines from
+        # 0 Hz where the coherence is under 0.5, at least MODAL_SKIP_MIN and at most MODAL_SKIP_LINES (#262: 8 lines at
+        # Δf = 6.25 Hz started the analysis at 50 Hz and a mode at 45 Hz was gone in silence)
+        nskip = MODAL_SKIP_LINES
+        coh = [c for c in cv["C"] if c is not None]
+        if coh:
+            cm = np.median(np.array(coh), axis=0)
+            good = np.flatnonzero(cm[1:] >= 0.5)
+            nskip = int(min(MODAL_SKIP_LINES, max(MODAL_SKIP_MIN, (good[0] + 1) if len(good) else MODAL_SKIP_LINES)))
+        low = nskip * cv["df"]
+        before = keep.copy()
         keep = keep & (cv["f_all"] >= low)
+        fmin_req = fmin
         fmin = max(fmin, float(cv["f_all"][keep][0]))
+        gone = before & ~keep
+        if fmin > fmin_req + 0.5 * cv["df"] and gone.sum() >= 3:
+            # a peak of the FRFs in the lines left out: say so, with the block that would keep it
+            mag = np.sum([np.abs(_convert(Hc, cv["f_all"], resp_type, "velocity")) ** 2 for Hc in cv["H"]], axis=0)
+            seg = np.flatnonzero(gone)
+            cm0 = np.median(np.array(coh), axis=0) if coh else None
+            # a real peak: 3 dB over both ends of the stretch left out, where the coherence (when known) is 0.5 or more
+            pk_i = [i for i in seg[1:-1] if i + 1 < len(mag) and mag[i] > mag[i - 1] and mag[i] >= mag[i + 1]
+                    and mag[i] > 2 * max(mag[seg[0]], mag[seg[-1] + 1 if seg[-1] + 1 < len(mag) else seg[-1]])
+                    and (cm0 is None or cm0[i] >= 0.5)]
+            if pk_i:
+                fp = float(cv["f_all"][max(pk_i, key=lambda i: mag[i])])
+                need = int(np.ceil(nskip * cv["df"] / max(fp / 2, 1e-9)))
+                skip_note = msg(f"A análise modal começa em {fmin:.1f} Hz: as primeiras {nskip} linhas (Δf = {cv['df']:.3g} Hz) de uma "
+                                f"receptância convertida são ruído e ficam de fora, e com elas o pico em {fp:.1f} Hz. Use um bloco "
+                                f"{need}× maior (Δf menor) para analisá-lo.",
+                                f"The modal analysis starts at {fmin:.1f} Hz: the first {nskip} lines (Δf = {cv['df']:.3g} Hz) of a "
+                                f"converted receptance are noise and are left out, and with them the peak at {fp:.1f} Hz. Use a block "
+                                f"{need}× longer (smaller Δf) to analyse it.")
     f = cv["f_all"][keep]
     rows: List[Tuple[str, str]] = []
     refs: List[Tuple[str, str]] = []
@@ -1232,7 +1308,14 @@ def _matrix(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
         if ck not in [c[0] for c in refs]:
             refs.append((ck, cn))
     roving = len(rows) == 1 and len(refs) > 1
-    if roving:
+    fixed_many = _roving_fixed_sensors(cv) if not roving else None
+    if fixed_many:
+        # roving hammer with several fixed sensors (#266): the hammer moved over N points (one file each) and the same M
+        # sensors recorded every hit. By reciprocity the N hit points are the shape's points and the M sensors the
+        # references: an N x M matrix, so the M sensors are M references of one consistent model (the N·M x 1 column
+        # mixed sensor and hit point in its rows)
+        rows, refs, pairs_in = fixed_many
+    elif roving:
         # roving hammer (#239): one fixed response, the hammer moved over N points. By reciprocity (H_pq = H_qp) the N
         # hit points are the shape's points and the fixed response is the one reference, so the shape has N points and
         # the limit of 8 references does not apply.
@@ -1257,7 +1340,16 @@ def _matrix(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
     for k, (rk, rn) in enumerate(rows):
         ch = cv["channels"].get(rk)
         nodes.append(ch.node if ch is not None and ch.node else (rk if ":" in rk else ""))
-    warnings = list(cv["warnings"])
+    warnings = list(cv["warnings"]) + ([skip_note] if skip_note else [])
+    if fixed_many:
+        warnings.append(msg(f"Martelo itinerante com {len(refs)} sensores fixos: {len(rows)} pontos de impacto (um arquivo cada). "
+                            "Pela reciprocidade os pontos de impacto são os pontos da forma modal e cada sensor fixo é uma referência "
+                            f"({', '.join(c[1] for c in refs)}). Num ensaio com acelerômetros itinerantes (força fixa), use 'Aleatório / contínuo' "
+                            "ou marque uma só força.",
+                            f"Roving hammer with {len(refs)} fixed sensors: {len(rows)} hit points (one file each). By reciprocity "
+                            "the hit points are the points of the mode shape and each fixed sensor is a reference "
+                            f"({', '.join(c[1] for c in refs)}). In a roving accelerometer test (fixed force), use 'Random / "
+                            "continuous' or mark a single force."))
     if roving:
         warnings.append(msg(f"Martelo itinerante: uma resposta fixa e {len(rows)} pontos de impacto. Pela reciprocidade (H_pq = H_qp) "
                             "os pontos de impacto são os pontos da forma modal e a resposta fixa é a referência.",
@@ -1276,7 +1368,7 @@ def _matrix(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
         note = h2_note(f, cm, cv["estimator"])
         if note:
             warnings.append(note)
-    return {"f": f, "H": H, "W": W, "coh_w": cw, "rows": rows, "refs": refs, "nodes": nodes, "exp_decay": cv["exp_decay"],
+    return {"force_hz": cv.get("force_hz"), "f_nyq": float(cv["f_all"][-1]), "f": f, "H": H, "W": W, "coh_w": cw, "rows": rows, "refs": refs, "nodes": nodes, "exp_decay": cv["exp_decay"],
             "warnings": warnings, "roving": roving, "resp_type": resp_type, "fmin": fmin, "fmax": fmax}
 
 
@@ -1373,13 +1465,18 @@ def _screen_suggested(mx: Dict[str, Any], sug: List[Dict[str, Any]], k: float) -
         Rres, synth = md.lsfd(f, H, lam, W=Wl, L=_participation(trial, H.shape[1]))
         c = md.contribution(f, H, lam, Rres)
         nk = len(kept)
-        # inside the half-power band of a kept pole with the same participation: a second pole for the same mode (with one
-        # reference always; several references tell close modes apart by their participation vectors)
+        # inside the half-power band of a kept pole with the same participation: a second pole for the same mode. With one
+        # reference the participation tells nothing, and the shapes decide (#264: 80.0 and 80.4 Hz, 0.5 % apart, two stable
+        # columns, the second left out): a second pole of one mode has its shape (MAC over DUP_SHAPE_MAC)
         Ps, Lp = md.shapes(Rres)
         for t in range(nk, len(trial)):
             s = trial[t]
+            # ... or with the same shape (#264: four references gave 98.231 + 98.243 Hz different participations)
             if any(abs(s["fn_hz"] - q["fn_hz"]) < max(s["zeta"] * s["fn_hz"], q["zeta"] * q["fn_hz"])
-                   and (Lp.shape[0] == 1 or md.mac(Lp[:, t], Lp[:, j])[0, 0] > 0.9) for j, q in enumerate(trial[:t])):
+                   and (((Lp.shape[0] == 1 or md.mac(Lp[:, t], Lp[:, j])[0, 0] > 0.9)
+                         and (Ps.shape[0] < 3 or md.mac(Ps[:, t], Ps[:, j])[0, 0] > DUP_SHAPE_MAC))
+                        or (Ps.shape[0] >= 3 and md.mac(Ps[:, t], Ps[:, j])[0, 0] > DUP_SAME_MAC))
+                   for j, q in enumerate(trial[:t])):
                 return None, c
         out = list(kept)
         own = None
@@ -1473,9 +1570,69 @@ AUTO_BAND_MARGIN = 2.0          # the automatic band ends this far above the las
                                 # can hide in the skirt of the one below it: 140 Hz at 5.5 % beside 98.7 Hz) ...
 AUTO_BAND_CUT_FROM = 2.5        # ... and is cut only when the band reaches past this many times that peak
 AUTO_BAND_MARGIN_THIN = 1.5     # a band with more lines than MAX_MODAL_LINES ends this far above it
+AUTO_CUT_WARN_DB = 30.0        # a cut is said when the indicator above it comes within this of the top
+AUTO_WEAK_PEAK_DB = 1.0        # ... or above a bump this small where the coherence is 0.8 or more (a heavily damped mode)
 AUTO_ORDER_PER_MODE = 4         # and the order is at least this many per mode and reference, plus AUTO_ORDER_EXTRA
 AUTO_ORDER_EXTRA = 8
 AUTO_ORDER_PER_DECADE = 12      # and this many more per decade the peaks span (a 50 Hz - 5 kHz band needed 48 for 4 modes)
+
+
+def peak_width_lines(f: np.ndarray, H: np.ndarray, W: Optional[np.ndarray], fp: float, receptance: bool) -> int:
+    """Lines of the indicator peak at fp within 3 dB of its top (the line itself counts)."""
+    lv = indicator_level(f, H, W, receptance)
+    i = int(np.argmin(np.abs(f - fp)))
+    lo = hi = i
+    while lo > 0 and lv[lo - 1] >= lv[i] - 3.0:
+        lo -= 1
+    while hi + 1 < len(lv) and lv[hi + 1] >= lv[i] - 3.0:
+        hi += 1
+    return hi - lo + 1
+
+
+def cmif_db(f: np.ndarray, H: np.ndarray, W: Optional[np.ndarray], receptance: bool) -> np.ndarray:
+    """Complex mode indicator function (#263): the singular values of the FRF matrix (rows x references) at each line,
+    squared, in dB, as mobility and times the coherence weight like the indicator. (min(No, Ni), Nf), largest first.
+    Two modes at one frequency give a peak in the first and in the second curve; the sum of |H|^2 shows one."""
+    HW = H if W is None else H * W[None, None, :]
+    if receptance:
+        HW = HW * (2 * np.pi * f)[None, None, :]
+    s = np.linalg.svd(np.moveaxis(HW, 2, 0), compute_uv=False)          # (Nf, min(No, Ni))
+    return 10 * np.log10(np.maximum(s.T ** 2, 1e-300))
+
+
+def cmif_missed(f: np.ndarray, cm: np.ndarray, W: Optional[np.ndarray], suggested: List[Dict[str, Any]]) -> List[Tuple[float, int, int]]:
+    """Frequencies where the CMIF shows more modes than the suggestion has (#263): a peak of the k-th singular value
+    (k >= 2) at least CMIF_PROMINENCE_DB prominent, within CMIF_RANGE_DB of the first curve there, where the coherence
+    is 0.5 or more, with fewer than k suggested poles within max(2 %, 3 lines). (frequency, modes seen, poles there)."""
+    if cm.shape[0] < 2 or len(f) < 8:
+        return []
+    df = float(f[1] - f[0])
+    out: List[Tuple[float, int, int]] = []
+    for k in range(1, cm.shape[0]):
+        pk, pp = sps.find_peaks(cm[k], prominence=CMIF_PROMINENCE_DB, distance=3)
+        for q, pr in zip(pk, pp["prominences"]):
+            if not 2 <= q <= len(f) - 3 or cm[k][q] < cm[0][q] - CMIF_RANGE_DB or cm[k][q] < float(np.max(cm[0])) - CMIF_TOP_DB:
+                continue
+            if W is not None and W[q] < 0.5:
+                continue
+            fq = float(f[q])
+            tol = max(0.02 * fq, 3 * df)
+            have = sum(abs(s["fn_hz"] - fq) < tol for s in suggested)
+            if have < k + 1 and not any(abs(fq - o[0]) < tol for o in out):
+                out.append((fq, k + 1, have))
+    return sorted(out)
+
+
+CMIF_PROMINENCE_DB = 12.0   # a peak of a lower singular value this prominent ...
+CMIF_RANGE_DB = 25.0        # ... within this of the first one at its line ...
+CMIF_TOP_DB = 30.0          # ... and of the highest peak of the first one is one more mode there
+
+
+def indicator_level(f: np.ndarray, H: np.ndarray, W: Optional[np.ndarray], receptance: bool) -> np.ndarray:
+    """The mode indicator in dB: sum of |H W|^2 as mobility (a receptance times omega^2)."""
+    HW = H if W is None else H * W[None, None, :]
+    p2 = np.sum(np.abs(HW) ** 2, axis=(0, 1)) * ((2 * np.pi * f) ** 2 if receptance else 1.0)
+    return 10 * np.log10(np.maximum(p2, 1e-300))
 
 
 def indicator_peaks(f: np.ndarray, H: np.ndarray, W: Optional[np.ndarray], receptance: bool,
@@ -1487,9 +1644,7 @@ def indicator_peaks(f: np.ndarray, H: np.ndarray, W: Optional[np.ndarray], recep
     more (the noise floor above the last mode of a 12-mode chain had peaks of 10 dB at coherence 0.05-0.1)."""
     if len(f) < 8:
         return []
-    HW = H if W is None else H * W[None, None, :]
-    p2 = np.sum(np.abs(HW) ** 2, axis=(0, 1)) * ((2 * np.pi * f) ** 2 if receptance else 1.0)
-    mif = 10 * np.log10(np.maximum(p2, 1e-300))
+    mif = indicator_level(f, H, W, receptance)
     pk, pp = sps.find_peaks(mif, prominence=prominence_db, distance=3)
     if not len(pk):
         return []
@@ -1516,12 +1671,31 @@ def _modal_band(mx: Dict[str, Any], p: Dict[str, Any]) -> Dict[str, Any]:
         return out
     df = float(mx["f"][1] - mx["f"][0])
     fhi = float(mx["f"][-1])
-    if fhi > AUTO_BAND_CUT_FROM * pk[-1][0]:
+    # a range the user typed is kept; one typed at the Nyquist frequency (or above) is no limit
+    user_fmax = p.get("fmax") is not None and float(p["fmax"]) < 0.99 * float(mx.get("f_nyq", fhi))
+    if user_fmax:
+        pass    # a range the user typed is kept (#260): only the order is raised
+    elif fhi > AUTO_BAND_CUT_FROM * pk[-1][0]:
         fhi = max(AUTO_BAND_MARGIN * pk[-1][0], pk[-1][0] + 20 * df)
     elif len(mx["f"]) > MAX_MODAL_LINES and fhi > AUTO_BAND_MARGIN_THIN * pk[-1][0]:
         # a band thinned for the diagram: every line above the modes widens the step at the modes (10 and 50 Hz of a
         # 10 Hz - 5 kHz chain were lost with the band to 7.8 kHz, found with it to 7.5 kHz)
         fhi = max(AUTO_BAND_MARGIN_THIN * pk[-1][0], pk[-1][0] + 20 * df)
+    reason = "peaks"
+    anchor = float(pk[-1][0])
+    if not user_fmax and mx.get("force_hz") and pk[-1][0] < mx["force_hz"] < fhi:
+        fhi, reason = float(mx["force_hz"]), "force"      # the hammer hardly excites above its -20 dB frequency
+    if not user_fmax and fhi < float(mx["f"][-1]) - df and reason == "peaks":
+        # heavily damped modes stand out little in the indicator: with 10-15 % damping the band was cut at 60 Hz and 4
+        # of 5 modes were lost (#260). A bump of AUTO_WEAK_PEAK_DB where the coherence is good also counts for the band
+        coh = mx.get("coh_w")
+        weak = [q for q in indicator_peaks(mx["f"], mx["H"], coh, mx["resp_type"] != "none", AUTO_WEAK_PEAK_DB, 1e9)
+                if q[0] > pk[-1][0] and (coh is None or coh[min(int(np.searchsorted(mx["f"], q[0])), len(coh) - 1)] >= 0.8)]
+        if weak:
+            last = weak[-1][0]
+            anchor = last
+            fhi = min(float(mx["f"][-1]), max(AUTO_BAND_MARGIN * last, last + 20 * df))
+            reason = "weak"
     n_peaks = len(pk)
     decades = float(np.log10(pk[-1][0] / pk[0][0])) if pk[0][0] > 0 else 0.0
     order = AUTO_ORDER_PER_MODE * int(np.ceil(n_peaks / max(mx["H"].shape[1], 1))) + AUTO_ORDER_EXTRA \
@@ -1531,7 +1705,15 @@ def _modal_band(mx: Dict[str, Any], p: Dict[str, Any]) -> Dict[str, Any]:
         sel = mx["f"] <= fhi
         out.update(f=mx["f"][sel], H=mx["H"][:, :, sel], W=mx["W"][:, sel],
                    coh_w=None if mx.get("coh_w") is None else mx["coh_w"][sel], fmax=float(mx["f"][sel][-1]))
-    out["auto"] = {"fmax_hz": float(out["f"][-1]), "cut": bool(cut), "peaks": n_peaks, "order": int(order)}
+    near_top = False
+    if cut:
+        # the response left out still matters when the indicator above the cut comes within AUTO_CUT_WARN_DB of the
+        # strongest peak: then a heavily damped mode may hide there and the cut is said (#260)
+        lv = indicator_level(mx["f"], mx["H"], mx.get("coh_w"), mx["resp_type"] != "none")
+        hi_part = lv[mx["f"] > fhi]
+        near_top = bool(len(hi_part) and float(np.max(hi_part)) >= float(np.max(lv)) - AUTO_CUT_WARN_DB)
+    out["auto"] = {"fmax_hz": float(out["f"][-1]), "cut": bool(cut), "peaks": n_peaks, "order": int(order), "reason": reason,
+                   "last_peak_hz": float(anchor), "near_top": near_top}
     return out
 
 
@@ -1585,7 +1767,7 @@ def modal_stabilization(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
             o["lambda_re"] = [float(v) for v in lam.real]
     mif = np.sum(np.abs(mx["H"]) ** 2, axis=(0, 1))
     warnings = list(mx["warnings"])
-    sug = _screen_suggested(mx, md.suggest(st["orders"], st["participation"]), k)
+    sug = _screen_suggested(mx, md.suggest(st["orders"], st["participation"], twins=True), k)
     df = float(mx["f"][1] - mx["f"][0]) if len(mx["f"]) > 1 else 0.0
     if mx.get("screen_untried"):
         warnings.append(msg(f"A triagem da sugestão parou depois de {SCREEN_MAX_S:g} s: {len(mx['screen_untried'])} coluna(s) "
@@ -1604,10 +1786,30 @@ def modal_stabilization(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
         blo, bhi = max(float(mx["f"][0]), 0.7 * min(missed)), min(float(mx["f"][-1]), 1.5 * max(missed))
         do_pt = (f"estreite a 'Faixa de frequência' para cerca de {blo:.0f}–{bhi:.0f} Hz" + (f" ou suba a ordem máxima (por exemplo para {nxt})" if more else ""))
         do_en = (f"narrow the 'Frequency range' to about {blo:.0f}-{bhi:.0f} Hz" + (f" or raise the maximum order (to {nxt}, say)" if more else ""))
+        # a peak one or two lines wide is a mode the block cannot resolve: then the advice is a longer block (#265: with
+        # Δf = 6.25 Hz and ζ = 1 % the advice to narrow the band did nothing)
+        sharp = [v for v in missed if peak_width_lines(mx["f"], mx["H"], mx.get("coh_w"), v, mx["resp_type"] != "none") <= 2]
+        if sharp:
+            hzs = ", ".join(f"{v:.1f}" for v in sharp[:8])
+            do_pt = f"use um bloco pelo menos 4× maior (Δf = {df:.3g} Hz agora: os picos em {hzs} Hz ocupam 1 ou 2 linhas); ou {do_pt}"
+            do_en = f"use a block at least 4× longer (Δf = {df:.3g} Hz now: the peaks at {hzs} Hz take 1 or 2 lines); or {do_en}"
         warnings.append(msg(f"{head_pt} ({hz} Hz): os polos desses modos ainda mudam de uma ordem para a outra, ou aparecem "
                             f"em poucas ordens. Para vê-los estáveis, {do_pt}; ou escolha os polos no diagrama.",
                             f"{head_en} ({hz} Hz): the poles of these modes still move from one order to the next, or appear "
                             f"in few orders. To see them stable, {do_en}; or pick the poles in the diagram."))
+    cm = cmif_db(mx["f"], mx["H"], mx.get("coh_w"), mx["resp_type"] != "none") if mx["H"].shape[1] >= 2 else None
+    extra = cmif_missed(mx["f"], cm, mx.get("coh_w"), sug) if cm is not None else []
+    if extra:
+        # with several references the CMIF counts the modes at a frequency (#263): two modes 0.06 % apart made one peak of
+        # the indicator and one suggested pole, and the second curve of the CMIF peaked there by 44 dB
+        hz = ", ".join(f"{fq:.1f} Hz ({n} modos, {h} polo(s))" for fq, n, h in extra[:6])
+        hz_en = ", ".join(f"{fq:.1f} Hz ({n} modes, {h} pole(s))" for fq, n, h in extra[:6])
+        warnings.append(msg(f"O CMIF mostra mais modos do que a sugestão tem em {hz}: um valor singular abaixo do primeiro faz pico ali, o "
+                            "sinal de dois modos quase na mesma frequência (repetidos ou muito próximos). Escolha no diagrama os dois "
+                            "polos dessa coluna (Shift+clique) ou estreite a faixa em torno deles e suba a ordem.",
+                            f"The CMIF shows more modes than the suggestion has at {hz_en}: a singular value below the first peaks there, "
+                            "the sign of two modes at almost one frequency (repeated or very close). Pick both poles of that column in "
+                            "the diagram (Shift+click) or narrow the range around them and raise the order."))
     if len(f) < len(mx["f"]):
         # the diagram ran on every n-th line (#258): a mode whose half-power band is narrower than that step is seen by
         # chance (10 Hz of a 10 Hz - 5 kHz chain came and went with the band edge); say so, with the band that keeps it
@@ -1628,10 +1830,26 @@ def modal_stabilization(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
     coarse = [s for s in sug if df > 0 and resolution_lines(s["fn_hz"], s["zeta"], df, k) < min_lines(k)]
     if coarse:
         hz = ", ".join(f"{s['fn_hz']:.1f}" for s in coarse)
+        # how much longer (#265): the worst mode to min_lines lines, as a power of two
+        need = max(min_lines(k) / max(resolution_lines(s["fn_hz"], s["zeta"], df, k), 1e-6) for s in coarse)
+        times = int(2 ** np.ceil(np.log2(max(need, 1.0001))))
         warnings.append(msg(f"Resolução grossa para {len(coarse)} modo(s) ({hz} Hz): poucas linhas na banda de meia potência, "
-                            "o amortecimento sai alto e um modo pode aparecer partido em dois polos. Use um bloco mais longo.",
+                            f"o amortecimento sai alto e um modo pode aparecer partido em dois polos. Use um bloco {times}× maior "
+                            f"(Δf = {df:.3g} Hz agora, {df / times:.3g} Hz com ele).",
                             f"Coarse resolution for {len(coarse)} mode(s) ({hz} Hz): few lines in the half-power band, the damping "
-                            "comes out high and a mode can show as two poles. Use a longer block."))
+                            f"comes out high and a mode can show as two poles. Use a block {times}× longer (Δf = {df:.3g} Hz "
+                            f"now, {df / times:.3g} Hz with it)."))
+    a = mx["auto"]
+    if a and a["cut"] and a.get("near_top"):
+        # the automatic band is said, with how to undo it (#260)
+        why_pt = (f"até onde o espectro da força caiu 20 dB" if a["reason"] == "force"
+                  else f"a {a['fmax_hz'] / a['last_peak_hz']:.1f}× o último pico do indicador ({a['last_peak_hz']:.1f} Hz)")
+        why_en = (f"up to where the force spectrum fell 20 dB" if a["reason"] == "force"
+                  else f"at {a['fmax_hz'] / a['last_peak_hz']:.1f}× the indicator's last peak ({a['last_peak_hz']:.1f} Hz)")
+        warnings.append(msg(f"A banda automática terminou a análise modal em {a['fmax_hz']:.0f} Hz, {why_pt}. Modos muito amortecidos "
+                            "quase não fazem pico: se há modos acima, digite o fim da 'Faixa de frequência' ou desligue 'Banda e ordem auto.'.",
+                            f"The automatic band ended the modal analysis at {a['fmax_hz']:.0f} Hz, {why_en}. Heavily damped modes "
+                            "hardly make a peak: if there are modes above, type the end of the 'Frequency range' or turn off 'Auto band and order'."))
     if mx["resp_type"] == "none":
         warnings.append(msg("O tipo de resposta é 'Não especificado': as formas modais usam a FRF como ela está. Escolha "
                             "aceleração, velocidade ou deslocamento para ajustar sobre a receptância.",
@@ -1643,6 +1861,8 @@ def modal_stabilization(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
         "freqs": np.round(mx["f"], 4).tolist(), "indicator_db": np.round(10 * np.log10(np.maximum(mif, 1e-300)), 3).tolist(),
         "rows": [r[1] for r in mx["rows"]], "refs": [c[1] for c in mx["refs"]],
         "exp_decay_rate": round(k, 4), "lines_used": int(len(f)), "warnings": warnings,
+        "cmif_db": [] if cm is None else np.round(cm[:min(cm.shape[0], 4)], 2).tolist(),
+        "cmif_extra_hz": [round(fq, 3) for fq, _, _ in extra],
         "auto": None if not mx["auto"] else {**mx["auto"], "order_used": max_order, "order_asked": asked_order},
     }
 
@@ -1660,19 +1880,32 @@ def modes_mask(f: np.ndarray, fn: np.ndarray, zeta: np.ndarray, coh: Optional[np
     return near
 
 
-def duplicate_poles(fn: np.ndarray, zeta: np.ndarray, share: np.ndarray, df: float) -> Dict[int, int]:
-    """Pairs of poles that are one mode fitted twice (#247): inside a half-power band of the pair (or a line apart), and
-    either one explains little (under the suggestion's floor: the other has taken the mode), or one term overshoots the
-    FRF while the other explains under half, or both overshoot (they cancel). Maps the weaker pole to the other."""
+def duplicate_poles(fn: np.ndarray, zeta: np.ndarray, share: np.ndarray, df: float,
+                    automac: Optional[np.ndarray] = None, n_points: int = 1) -> Dict[int, int]:
+    """Pairs of poles that are one mode fitted twice (#247): inside a half-power band of the pair (or a line apart), with
+    like shapes (MAC over DUP_SHAPE_MAC with 3 points or more: two close modes with different shapes are two modes,
+    #261), and either one explains little (under the suggestion's floor: the other has taken the mode), or one term
+    overshoots the FRF while the other explains under half, or both overshoot (they cancel), or, with 3 points or
+    more, their shapes are the same (MAC over DUP_SAME_MAC) however they share the FRF (#264: 31.929 + 31.936 Hz
+    explaining 0.4-0.6 each). Maps the weaker pole to the other."""
     out: Dict[int, int] = {}
     lo, hi = SUGGEST_CONTRIBUTION
+    shapes_tell = automac is not None and n_points >= 3
     for m in range(len(fn)):
         for n in range(len(fn)):
             if m == n or abs(fn[m] - fn[n]) >= max(zeta[m] * fn[m], zeta[n] * fn[n], df):
                 continue
-            if share[m] < share[n] and (share[m] < lo or (share[n] > 1.2 and share[m] < 0.5) or share[m] > hi):
+            like = float(automac[m, n]) if shapes_tell else 1.0
+            if like < DUP_SHAPE_MAC:
+                continue
+            if share[m] < share[n] and (share[m] < lo or (share[n] > 1.2 and share[m] < 0.5) or share[m] > hi
+                                        or (shapes_tell and like > DUP_SAME_MAC)):
                 out.setdefault(m, n)
     return out
+
+
+DUP_SHAPE_MAC = 0.9    # two poles of one mode have like shapes ...
+DUP_SAME_MAC = 0.95    # ... and with shapes this alike they are one mode however they share the FRF
 
 
 def modal_fit(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
@@ -1684,7 +1917,7 @@ def modal_fit(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
     k = mx["exp_decay"]
     # the fit runs on the windowed FRFs, so it uses the poles as they are there (lambda_re - k)
     lam = np.array([complex(float(q["lambda_re"]) - k, float(q["lambda_im"])) for q in poles])
-    mm = md.modal_model(mx["f"], mx["H"], lam, W=mx["W"], L=_participation(poles, mx["H"].shape[1]))
+    mm = _modal_model_cached(mx["f"], mx["H"], lam, mx["W"], _participation(poles, mx["H"].shape[1]))
     lam_true = mm["lambda"] + k
     fn, z = md.fn_zeta(lam_true)
     No, Ni = mx["H"].shape[:2]
@@ -1699,7 +1932,7 @@ def modal_fit(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
     df = float(mx["f"][1] - mx["f"][0]) if len(mx["f"]) > 1 else 0.0
     share = md.contribution(mx["f"], mx["H"], mm["lambda"], mm["residues"])
     own = md.own_share(mx["f"], mx["H"], mm["lambda"], mm["residues"], mm["synth"])
-    dup = duplicate_poles(fn, z, share, df)
+    dup = duplicate_poles(fn, z, share, df, np.asarray(mm["automac"]), mx["H"].shape[0])
     for m in range(len(lam_true)):
         psi = mm["psi"][:, m]
         mw = [w for w in [resolution_note(float(fn[m]), float(z[m]), df, k) if df > 0 else None] if w]
@@ -1786,6 +2019,32 @@ def _node_dir(label: str, k: int, base: int = 1) -> Tuple[int, int]:
         return base + k, 3
 
 
+_MM_CACHE: "OrderedDict[str, Dict[str, Any]]" = OrderedDict()
+_MM_LOCK = threading.Lock()
+_MM_CACHE_N = 2           # entries hold the synthesized FRFs too (64 x 8 x 4000 lines = 33 MB)
+
+
+def _modal_model_cached(f, H, lam, W, L) -> Dict[str, Any]:
+    """md.modal_model, remembered for the last few inputs (#267): the export after a fit reuses its residues instead of
+    solving the LSFD again. The key is a hash of every input, so a change of band, poles or data misses it."""
+    from processing import modal as md
+    import hashlib
+    h = hashlib.blake2b(digest_size=16)
+    for a in (f, H, lam, W, L):
+        h.update(b"|" if a is None else np.ascontiguousarray(a).tobytes())
+    key = h.hexdigest()
+    with _MM_LOCK:
+        if key in _MM_CACHE:
+            _MM_CACHE.move_to_end(key)
+            return _MM_CACHE[key]
+    mm = md.modal_model(f, H, lam, W=W, L=L)
+    with _MM_LOCK:
+        _MM_CACHE[key] = mm
+        while len(_MM_CACHE) > _MM_CACHE_N:
+            _MM_CACHE.popitem(last=False)
+    return mm
+
+
 def export_uff(session_id: str, p: Dict[str, Any]) -> bytes:
     """UFF file: dataset 58 for every FRF of the matrix (as shown: accelerance, mobility or receptance) and, when poles are
     given, dataset 55 with the complex mode shapes. Points without a UFF node (WAV and CSV channels) are numbered 1, 2,
@@ -1799,6 +2058,8 @@ def export_uff(session_id: str, p: Dict[str, Any]) -> bytes:
     rows = [_node_dir(mx["nodes"][k] or r[0], k) for k, r in enumerate(mx["rows"])]
     refs = [_node_dir(c[0], k, 1001) for k, c in enumerate(mx["refs"])]
     sets: List[Dict[str, Any]] = []
+    # text by default (every reader takes it); `uff_binary` in the request writes binary 58b
+    binary = int(bool(p.get("uff_binary", False)))
     unit = {"acceleration": "m/s2/N", "velocity": "m/s/N", "displacement": "m/N"}.get(show_as, "")
     _UFF58 = dict(abscissa_spec_data_type=18, ordinate_spec_data_type={"acceleration": 12, "velocity": 11, "displacement": 8}.get(show_as, 0),
                   orddenom_spec_data_type=13, z_axis_spec_data_type=0, orddenom_axis_units_lab="N", z_axis_axis_units_lab="",
@@ -1812,7 +2073,7 @@ def export_uff(session_id: str, p: Dict[str, Any]) -> bytes:
             if resp_type != "none":
                 H = _convert(H, f, "displacement", show_as)
             ds = pyuff.prepare_58(
-                binary=0, func_type=4, rsp_node=rn, rsp_dir=rd, ref_node=cn, ref_dir=cd, data=np.asarray(H, dtype=complex),
+                binary=binary, func_type=4, rsp_node=rn, rsp_dir=rd, ref_node=cn, ref_dir=cd, data=np.asarray(H, dtype=complex),
                 x=np.asarray(f, dtype=float), id1=f"{mx['rows'][o][1]} / {mx['refs'][i][1]}"[:80], id2="PySQA Web",
                 ord_data_type=6, ordinate_axis_units_lab=unit, abscissa_axis_units_lab="Hz", **_UFF58)
             sets.append(ds)
@@ -1821,7 +2082,7 @@ def export_uff(session_id: str, p: Dict[str, Any]) -> bytes:
         k = mx["exp_decay"]
         lam = np.array([complex(float(q["lambda_re"]) - k, float(q["lambda_im"])) for q in poles])
         mb = _modal_band(mx, p)            # the band the diagram and the fit used (#252)
-        mm = md.modal_model(mb["f"], mb["H"], lam, W=mb["W"], L=_participation(poles, mx["H"].shape[1]))
+        mm = _modal_model_cached(mb["f"], mb["H"], lam, mb["W"], _participation(poles, mx["H"].shape[1]))
         nodes = sorted({n for n, _ in rows})
         for m in range(len(mm["lambda"])):
             r = {n: [0j, 0j, 0j] for n in nodes}
@@ -1839,7 +2100,11 @@ def export_uff(session_id: str, p: Dict[str, Any]) -> bytes:
     try:
         os.remove(path)
         uf = pyuff.UFF(path)
-        uf.write_sets(sets, mode="add")
+        # pyuff reads the whole file again after every dataset it writes (refresh): 512 FRFs took 17 s, nearly all of it
+        # there (#267). The index is not needed while writing, so each set is written without it
+        uf.refresh = lambda: None
+        for ds in sets:
+            uf._write_set(ds, "add")
         with open(path, "rb") as fh:
             return fh.read()
     finally:
