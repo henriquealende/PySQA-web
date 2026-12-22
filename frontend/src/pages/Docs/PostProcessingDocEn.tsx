@@ -858,7 +858,7 @@ export default function PostProcessingDocEn() {
             <strong> LAE (SEL)</strong> = LAeq + 10·log₁₀(T/1 s) and LCeq. LN is a percentile of the curve: L10 is the level exceeded 10 % of the time (the peaks), L90 the background.
           </P>
           <UL>
-            <li>The first 5τ (0.6 s with F, 5 s with S) are the rise of the meter from silence: the minimum and the LN leave them out (for a sound shorter than 10τ, only the first τ).</li>
+            <li>The meter starts as if it had been running before the recording (its initial state is the mean square of the first τ): the curve, the minimum and the LN use the whole file, and a stationary sound reads its level at any length. The maximum comes from the meter switched on with the sound (from zero), so an event at the start is not counted twice.</li>
             <li>In digital silence the time-weighted level decays without end (34.7 dB/s with F); the curve, the minimum and the LN stop at −20 dB, far below the hearing threshold and the self-noise of any microphone.</li>
             <li>The arithmetic mean of dB values has no physical meaning, so the statistics table of this metric does not show it: the mean is LAeq.</li>
             <li>The frequency weighting is applied with zero phase (the exact response of the standard); on a very impulsive sound the peak can differ slightly from that of a causal meter.</li>

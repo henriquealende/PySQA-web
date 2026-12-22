@@ -10,6 +10,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **Post-Processing, independent review, wave 3** (#308-#310): the LAF/LAS meter starts as if it had been running before the
+  recording (initial state = mean square of the first τ), so a stationary sound reads its level at any length (a 60 dB tone of
+  5 s read LASmin 58.01 and L90 58.78 dB; the maximum still comes from the meter switched on with the sound). The envelope
+  spectrum corrects the coherent gain of the Hann window (components read 6.02 dB low) and gives the mean at 0 Hz. A processed
+  file shorter than 50 ms (a window of a few samples) is refused with the length that works, instead of a file every view and
+  metric failed on. 9 more checks in `dev-tests/test_postprocessing_truth.py`; the 6 on the defects fail on the previous version.
 - **Post-Processing, independent review, wave 2** (#287-#292): LZmax and LAmax of the signal statistics start the Fast meter from
   zero, as the LAF metric (a tone starting at its peak read 90.97 dB for 87.96; a click at sample 0, 82.7 for 65.5). Processing is
   checked on the server: a notch at 0 Hz (it hung a worker), Q 0 (a 500), more than 500 harmonics, an EQ gain beyond ±24 dB, a band
@@ -124,6 +130,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   and *Warnings* / *Notes* columns, the report the same, and the verdict's reason repeats the warning text.
 
 ### Results that change
+- **Post-Processing, wave 3**: LAF/LAS minimum, L50/L90/L95 and the curve near the start (the meter no longer rises from
+  zero; up to +2 dB for files shorter than 10 τ, less than 0.03 dB beyond); the envelope spectrum (+6.02 dB for every component).
 - **Post-Processing, wave 2** (#287-#292): LZmax/LAmax of the signal statistics when the section starts on a large sample; PSD values
   of a reduced spectrum (on screen and exported) for broadband noise; the envelope of a calibrated file (now Pa / dB SPL); the shape of
   the harmonic notch away from its -3 dB points (same bandwidth, steeper skirts).
