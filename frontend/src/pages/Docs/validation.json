@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-21 01:13:27 UTC",
+ "generated": "2026-12-22 14:24:26 UTC",
  "app_version": "0.6.0",
  "libraries": {
   "python": "3.13.18",
@@ -1113,7 +1113,7 @@
     "en": "Gaussian white noise, sigma = 0.1 full scale x 3 Pa, 30 s, PSD scaling"
    },
    "expected": 39.71971276399756,
-   "obtained": 39.837973112719745,
+   "obtained": 39.709276111685625,
    "mode": "abs",
    "tolerance": 0.5,
    "tolerance_text": "±0.5 dB re (20 µPa)²/Hz",

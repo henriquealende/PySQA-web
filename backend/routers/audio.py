@@ -131,6 +131,23 @@ async def upload_audio(
         except Exception:
             raise HTTPException(400, msg(f"{f.filename}: não foi possível ler o áudio (arquivo corrompido ou formato incomum).",
                                          f"{f.filename}: the audio could not be read (damaged file or unusual format)."))
+        # a file every view and metric can read (#292): with NaN/Inf samples, or shorter than the shortest section, it was
+        # accepted and then gave 500s ("index 0 is out of bounds", "padlen") in the waveform, spectrum and metrics
+        bad = None
+        if entry.duration_s < svc.MIN_SECTION_S:
+            bad = msg(f"{f.filename}: o arquivo tem {entry.duration_s * 1000:.1f} ms, menos que os {svc.MIN_SECTION_S * 1000:.0f} ms que as análises precisam. "
+                      "Envie uma gravação mais longa.",
+                      f"{f.filename}: the file lasts {entry.duration_s * 1000:.1f} ms, less than the {svc.MIN_SECTION_S * 1000:.0f} ms the analyses need. "
+                      "Upload a longer recording.")
+        elif not np.all(np.isfinite(entry.data)):
+            nbad = int(np.size(entry.data) - np.count_nonzero(np.isfinite(entry.data)))
+            bad = msg(f"{f.filename}: o arquivo tem {nbad} amostras inválidas (NaN ou infinito), que nenhuma análise sabe tratar. "
+                      "Exporte de novo do programa de origem, ou troque essas amostras por 0 antes de enviar.",
+                      f"{f.filename}: the file has {nbad} invalid samples (NaN or infinite), which no analysis can handle. "
+                      "Export it again from the source program, or set those samples to 0 before uploading.")
+        if bad:
+            entry.raw_path.unlink(missing_ok=True)
+            raise HTTPException(400, bad)
         if info is None or not info.frames:    # no usable header (or a FLAC that does not state its length): the real length is known only now
             try:
                 limits.check_upload_audio(f.filename, entry.duration_s)
@@ -216,8 +233,9 @@ def spectrum(
     window: str = Query("hann"),                            # hann | hamming | blackman | flattop | rect
     channel: Optional[int] = Query(None, ge=0),             # the channels shown (from 0): one or two; none: the first two
     channel2: Optional[int] = Query(None, ge=0),
+    export: bool = Query(False),                             # an export: full resolution up to 262 144 lines (#290)
 ):
-    params = dict(scaling=scaling, nperseg=nperseg, df=df, overlap=overlap, window=window)
+    params = dict(scaling=scaling, nperseg=nperseg, df=df, overlap=overlap, window=window, export=export)
     return svc.compute_spectrum(_get(session_id, audio_id), t0=t0, t1=t1, params=params, channel=channel, channel2=channel2)
 
 
@@ -368,8 +386,14 @@ def compute_metric(session_id: str, audio_id: str, body: MetricRequest, backgrou
 def calibrate(session_id: str, audio_id: str, body: CalibrateRequest, background_tasks: BackgroundTasks):
     """Store microphone calibration. calibration_pa = (fs_voltage * 1000) / sensitivity_mv_pa."""
     entry = _get(session_id, audio_id)
-    if body.sensitivity_mv_pa <= 0:
-        raise HTTPException(400, msg("A sensibilidade (mV/Pa) precisa ser maior que 0", "sensitivity_mv_pa must be > 0"))
+    import math
+    # the browser checks these; the API took a full scale of 0 V (every level at -240 dB, loudness 0 sone) and 1e-12 mV/Pa (#288)
+    if not (math.isfinite(body.sensitivity_mv_pa) and 1e-3 <= body.sensitivity_mv_pa <= 1e5):
+        raise HTTPException(400, msg("A sensibilidade do microfone vai de 0,001 a 100 000 mV/Pa (um microfone de medição tem de 1 a 100): confira o valor.",
+                                     "The microphone sensitivity goes from 0.001 to 100 000 mV/Pa (a measurement microphone has 1 to 100): check the value."))
+    if not (math.isfinite(body.fs_voltage) and 1e-3 <= body.fs_voltage <= 1e3):
+        raise HTTPException(400, msg("A tensão de fundo de escala vai de 0,001 a 1000 V (o usual é 1 V): confira o valor.",
+                                     "The full-scale voltage goes from 0.001 to 1000 V (usually 1 V): check the value."))
     entry.calibration_pa = (body.fs_voltage * 1000.0) / body.sensitivity_mv_pa
     entry.sensitivity_mv_pa = body.sensitivity_mv_pa
     entry.fs_voltage = body.fs_voltage

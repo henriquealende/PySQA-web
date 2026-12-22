@@ -49,6 +49,7 @@ export default function PostProcessingDocEn() {
         <UL>
           <li><strong>FLAC</strong> is lossless compression: the original file is kept and played as it came (every current browser plays FLAC).</li>
           <li><strong>AIFF</strong> is accepted but rewritten as a 32-bit float WAV (Chrome and Firefox do not play AIFF). No sample is lost.</li>
+          <li><strong>Files no analysis can read are refused on upload</strong>, with the reason: shorter than 50 ms, or with invalid samples (NaN or infinite) in a floating-point WAV.</li>
           <li><strong>MP3, Ogg Vorbis and Opus are not accepted</strong>: they are lossy, and a sound-quality measurement on them would measure the codec. The content is checked, not only the name: an MP3 renamed to <K>.wav</K> is refused too.</li>
           <li>Duration and memory limits are checked from the header, before decoding, for every format. The copy kept in the browser (to restore the session after a server restart) is the original file and is uploaded again as it is.</li>
         </UL>
@@ -229,6 +230,9 @@ export default function PostProcessingDocEn() {
             mean square of the signal (Parseval), and the PSD of white noise does not change with N, whereas the level per line of noise rises by 10·log<sub>10</sub>(N) with the block.
             The two scales are related by <em>S</em> = PSD · ENBW, with ENBW = fs·<em>S</em><sub>2</sub> / <em>S</em><sub>w</sub>² (1.5 bins for Hann)
             <Cite ids={['bendat2010']} />. Use <em>Spectrum</em> to read tones and <em>PSD</em> to compare broadband noises measured with different resolutions.
+            A spectrum with many lines (one FFT of the whole file, for instance) is drawn with about 2400 points: in the PSD each point is the
+            <strong> power mean</strong> of its lines, and in the Spectrum the <strong>largest</strong> of them, so that a tone keeps its level. The export
+            carries up to 262 144 lines at full resolution, and the metadata say whether there was a reduction and of which kind.
           </P>
           <Figure n={1} title="Spectrum of two tones (1 kHz at 94 dB and 3 kHz at 74 dB) in weak noise. The peaks read the true levels."
             note="4 s synthetic signal, calibrated, one FFT of the whole segment. For a tone between two FFT lines, the Hann window can underestimate the peak by up to about 1.4 dB (the flat-top window, by less than 0.1 dB).">
@@ -334,7 +338,8 @@ export default function PostProcessingDocEn() {
           <P>
             The envelope is the amplitude contour: the “cover” of the signal. It reveals modulations, that is, slow variations in volume, which are
             the basis of metrics such as roughness and fluctuation strength. PySQA obtains it from the analytic signal (Hilbert transform): the
-            envelope is the magnitude of this complex signal <Cite ids={['marple1999']} />.
+            envelope is the magnitude of this complex signal <Cite ids={['marple1999']} />. For a calibrated file the envelope is in pascals and its
+            spectrum in dB SPL (the RMS of each modulation component); without calibration, in full scale and dBFS.
           </P>
           <Figure n={4} title="400 Hz tone amplitude-modulated at 16 Hz (80 % depth) and its envelope."
             note="The envelope rises and falls 16 times per second, like the modulation.">
@@ -464,7 +469,7 @@ export default function PostProcessingDocEn() {
             <li><strong>Low-pass / High-pass:</strong> let through what is below / above the cutoff frequency.</li>
             <li><strong>Band-pass / Band-reject:</strong> let through / remove a range between two frequencies.</li>
             <li><strong>1/3-Octave EQ:</strong> 31 controls from −24 to +24 dB, one per band. Applied directly on the spectrum: each FFT line is multiplied by the gain of the band it belongs to.</li>
-            <li><strong>Harmonic Notch:</strong> a series of very narrow filters (notches) at the fundamental frequency and at all its harmonics below the Nyquist frequency. The Q factor (default 30) controls the narrowness: <em>width = f / Q</em>. Useful for removing 50/60 Hz mains noise and its harmonics.</li>
+            <li><strong>Harmonic Notch:</strong> a series of very narrow filters (notches) at the fundamental frequency and at all its harmonics below the Nyquist frequency. The Q factor (default 30) controls the narrowness: <em>width = f / Q</em>, measured at −3 dB. Useful for removing 50/60 Hz mains noise and its harmonics. It takes up to 500 harmonics (a fundamental of at least 48 Hz at 48 kHz); for what lies below, use a high-pass.</li>
           </UL>
           <P>
             The cutoff filters are of the <strong>Butterworth</strong> type <Cite ids={['butterworth1930']} />, of order 4 by default, the flattest possible

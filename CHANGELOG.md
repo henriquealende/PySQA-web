@@ -10,6 +10,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **Post-Processing, independent review, wave 2** (#287-#292): LZmax and LAmax of the signal statistics start the Fast meter from
+  zero, as the LAF metric (a tone starting at its peak read 90.97 dB for 87.96; a click at sample 0, 82.7 for 65.5). Processing is
+  checked on the server: a notch at 0 Hz (it hung a worker), Q 0 (a 500), more than 500 harmonics, an EQ gain beyond ±24 dB, a band
+  with low > high and a full-scale voltage of 0 V are refused with the next step, and filters hold the compute slot with a time
+  estimate. The harmonic notch runs forward and backward with Q·√(1+√2), the same -3 dB bandwidth f/Q as wave 1, about 4 times
+  faster (10 s at 50 Hz: 1.3 s). A long PSD is reduced by the power mean of each bucket (white noise in one 20 s block read up to
+  +9 dB), the line spectrum keeps the maximum and says so, and the export carries up to 262 144 lines at full resolution. The envelope
+  is in pascals and dB SPL for a calibrated file. The upload refuses files shorter than 50 ms or with NaN/Inf samples.
+  `dev-tests/test_postprocessing_truth.py`: 15 more checks, each failing on the previous version. The Roadmap page lists the
+  improvements of Post-Processing, the Batch processing flow and System Analysis, and its module texts describe them.
 - **Post-Processing, independent review, wave 1** (#276-#284): the loudness adjustment reads each file in pascals with its own
   calibration (two microphones: 66.9 sone for a 4.06 sone target → 4.064). Filters have the response their name promises: zero-phase
   in the frequency domain with the exact magnitude (Butterworth order 4 = 24 dB/octave and -3 dB at the cutoff, Linkwitz-Riley -6 dB;
@@ -114,6 +124,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   and *Warnings* / *Notes* columns, the report the same, and the verdict's reason repeats the warning text.
 
 ### Results that change
+- **Post-Processing, wave 2** (#287-#292): LZmax/LAmax of the signal statistics when the section starts on a large sample; PSD values
+  of a reduced spectrum (on screen and exported) for broadband noise; the envelope of a calibrated file (now Pa / dB SPL); the shape of
+  the harmonic notch away from its -3 dB points (same bandwidth, steeper skirts).
 - **Post-Processing, wave 1** (#276-#284): every low-pass, high-pass, band-pass and band-stop filter (Butterworth half the slope it had,
   -3 dB at the cutoff instead of -6 dB; Linkwitz-Riley the slope of its order); the harmonic notch (narrower, as its Q); the 1/3-octave
   equalizer near band edges; the loudness adjustment of files with a calibration; the SII of uncalibrated files (now refused);

@@ -49,6 +49,7 @@ export default function PostProcessingDoc() {
         <UL>
           <li><strong>FLAC</strong> é compactação sem perdas: o arquivo original é guardado como veio e tocado como veio (todos os navegadores atuais tocam FLAC).</li>
           <li><strong>AIFF</strong> é aceito, mas é regravado como WAV de ponto flutuante de 32 bits (o Chrome e o Firefox não tocam AIFF). Nenhuma amostra se perde.</li>
+          <li><strong>Arquivos que nenhuma análise lê são recusados no envio</strong>, com o motivo: mais curtos que 50 ms, ou com amostras inválidas (NaN ou infinito) num WAV de ponto flutuante.</li>
           <li><strong>MP3, Ogg Vorbis e Opus não são aceitos</strong>: são formatos com perdas, e uma medição de qualidade sonora sobre eles mediria o codec. O conteúdo é conferido, não só o nome: um MP3 renomeado para <K>.wav</K> também é recusado.</li>
           <li>Os limites de duração e de memória são conferidos pelo cabeçalho, antes de decodificar, para qualquer formato. A cópia guardada no navegador (para restaurar a sessão depois de um reinício do servidor) é o arquivo original e é reenviada tal qual.</li>
         </UL>
@@ -230,6 +231,9 @@ export default function PostProcessingDoc() {
             quadrático médio do sinal (Parseval), e a DEP de um ruído branco não muda com N; já o nível por linha de um ruído sobe 10·log<sub>10</sub>(N) com o bloco.
             As duas escalas se relacionam por <em>S</em> = DEP · ENBW, com ENBW = fs·<em>S</em><sub>2</sub> / <em>S</em><sub>w</sub>² (1,5 linha para Hanning)
             <Cite ids={['bendat2010']} />. Use <em>Espectro</em> para ler tons e <em>DEP</em> para comparar ruídos de banda larga medidos com resoluções diferentes.
+            Um espectro com muitas linhas (por exemplo uma FFT do arquivo inteiro) é desenhado com cerca de 2400 pontos: na DEP cada ponto é a
+            <strong> média de potência</strong> das suas linhas, e no Espectro é a <strong>maior</strong> delas, para que um tom mantenha o nível. A exportação
+            traz até 262 144 linhas na resolução completa, e os metadados dizem se houve redução e de que tipo.
           </P>
           <Figure n={1} title="Espectro de dois tons (1 kHz a 94 dB e 3 kHz a 74 dB) em ruído fraco. Os picos leem os níveis verdadeiros."
             note="Sinal sintético de 4 s, calibrado, uma FFT do trecho inteiro. Para um tom entre duas linhas da FFT, a janela de Hanning pode subestimar o pico em até cerca de 1,4 dB (a janela flat top, em menos de 0,1 dB).">
@@ -336,7 +340,8 @@ export default function PostProcessingDoc() {
           <P>
             O envelope é o contorno da amplitude: a “capa” do sinal. Ele revela modulações, isto é, variações lentas de volume, que são
             a base de métricas como roughness e fluctuation strength. O PySQA o obtém pelo sinal analítico (transformada de Hilbert): a
-            envoltória é o módulo desse sinal complexo <Cite ids={['marple1999']} />.
+            envoltória é o módulo desse sinal complexo <Cite ids={['marple1999']} />. Num arquivo calibrado o envelope está em pascais e o seu
+            espectro em dB SPL (o RMS de cada componente de modulação); sem calibração, em fundo de escala e dBFS.
           </P>
           <Figure n={4} title="Tom de 400 Hz modulado em amplitude a 16 Hz (profundidade de 80 %) e seu envelope."
             note="O envelope sobe e desce 16 vezes por segundo, como a modulação.">
@@ -466,7 +471,7 @@ export default function PostProcessingDoc() {
             <li><strong>Low-pass / High-pass:</strong> deixam passar o que está abaixo / acima da frequência de corte.</li>
             <li><strong>Band-pass / Band-reject:</strong> deixam passar / eliminam uma faixa entre duas frequências.</li>
             <li><strong>1/3-Octave EQ:</strong> 31 controles de −24 a +24 dB, um por banda. Aplicado diretamente no espectro: cada linha da FFT é multiplicada pelo ganho da banda a que pertence.</li>
-            <li><strong>Harmonic Notch:</strong> uma série de filtros muito estreitos (entalhes) na frequência fundamental e em todos os seus harmônicos abaixo da frequência de Nyquist. O fator Q (padrão 30) controla a estreiteza: <em>largura = f / Q</em>. Útil para remover o ruído de rede de 50/60 Hz e seus harmônicos.</li>
+            <li><strong>Harmonic Notch:</strong> uma série de filtros muito estreitos (entalhes) na frequência fundamental e em todos os seus harmônicos abaixo da frequência de Nyquist. O fator Q (padrão 30) controla a estreiteza: <em>largura = f / Q</em>, medida a −3 dB. Útil para remover o ruído de rede de 50/60 Hz e seus harmônicos. Aceita até 500 harmônicos (fundamental de pelo menos 48 Hz a 48 kHz); para o que estiver abaixo, use um passa-alta.</li>
           </UL>
           <P>
             Os filtros de corte são do tipo <strong>Butterworth</strong> <Cite ids={['butterworth1930']} />, de ordem 4 por padrão, a resposta mais plana

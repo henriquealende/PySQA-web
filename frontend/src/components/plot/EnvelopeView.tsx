@@ -11,7 +11,7 @@ import { useCompare } from '../../hooks/useCompare'
 import { useMultiFetch, slotData } from '../../hooks/useMultiFetch'
 import { C_TEAL, C_ORANGE, C_AMBER, C_RIGHT, C_VIOLET, C_PINK, PLOT_CONFIG, useChartPick, pickCls, BASE_LAYOUT } from './common'
 import { Spinner, ErrorMsg, SessionExpiredMsg, SettingsOverlay, GearButton, ChartSwitch } from './parts'
-import { CompareLegend, FileErrors, useHiddenFiles } from './compareParts'
+import { CompareLegend, FileErrors, MixedUnitsNote, useHiddenFiles } from './compareParts'
 import { EnvelopeSettings } from './Settings'
 
 export default function EnvelopeView({ sessionId, audioId }: { sessionId: string; audioId: string; section: Section|null }) {
@@ -53,6 +53,13 @@ export default function EnvelopeView({ sessionId, audioId }: { sessionId: string
     ? cmp.list.flatMap(f => { const d = slotData(slots[f.id]); return d && !hidden.has(f.id) ? curvesOf(d, f).map(c => ({ ...c, name: `${f.letter} · ${f.short}` })) : [] })
     : data ? curvesOf(data, null).map(c => ({ ...c, name: '' })) : []
   type Named = Curve & { name: string }
+  // the axes say the scale (#291): Pa and dB SPL for a calibrated file, full scale and dBFS otherwise; with both kinds compared, a note
+  const shown = (cmp.multi ? cmp.list.filter(f => !hidden.has(f.id)).map(f => slotData(slots[f.id])) : [data]).filter(Boolean)
+  const cals = new Set(shown.map(d => !!d!.calibrated))
+  const mixedUnits = cals.size > 1
+  const calAll = !mixedUnits && cals.has(true)
+  const ampUnit = mixedUnits ? '' : calAll ? ' (Pa)' : ' (FS)'
+  const specUnit = mixedUnits ? ' (dB)' : calAll ? ' (dB SPL)' : ' (dBFS)'
   const label = (c: Named, base: string) => (cmp.multi ? `${c.name}${c.tag ? ` · ${c.tag}` : ''}` : `${base}${c.tag ? ` ${c.tag}` : ''}`)
   const lineStyle = (c: Named, color: string, width: number) => ({ color, width, ...(c.dash ? { dash: c.dash } : {}), ...(cmp.multi && c.dot ? { dash: 'dot' as const } : {}) })
 
@@ -72,6 +79,7 @@ export default function EnvelopeView({ sessionId, audioId }: { sessionId: string
             <div className="pr-8 shrink-0 space-y-1">
               <CompareLegend cmp={cmp} hidden={hidden} onToggle={toggleHidden} loading={loading} />
               <FileErrors cmp={cmp} slots={slots} />
+              <MixedUnitsNote show={mixedUnits} />
             </div>
           )}
           <div className={pickCls(mv === 'time')}>
@@ -81,7 +89,7 @@ export default function EnvelopeView({ sessionId, audioId }: { sessionId: string
           ])}
             layout={{ ...BASE_LAYOUT,
               xaxis: { ...BASE_LAYOUT.xaxis, title: { text: t('plot.axis.time') } },
-              yaxis: { ...BASE_LAYOUT.yaxis, title: { text: t('plot.axis.amplitude') } },
+              yaxis: { ...BASE_LAYOUT.yaxis, title: { text: t('plot.axis.amplitude') + ampUnit } },
               showlegend: !cmp.multi, legend: LEGEND_TOP }}
             config={PLOT_CONFIG} className="w-full h-full" useResizeHandler style={{ width:'100%', height:'100%' }} />
           </div>
@@ -92,7 +100,7 @@ export default function EnvelopeView({ sessionId, audioId }: { sessionId: string
             layout={{ ...BASE_LAYOUT, showlegend: !cmp.multi && curves.length > 1,
               legend: LEGEND_TOP,
               xaxis: { ...BASE_LAYOUT.xaxis, title: { text: t('plot.axis.frequency') }, type: 'log' },
-              yaxis: { ...BASE_LAYOUT.yaxis, title: { text: t('plot.axis.magnitudeDb') } } }}
+              yaxis: { ...BASE_LAYOUT.yaxis, title: { text: 'Magnitude' + specUnit } } }}
             config={PLOT_CONFIG} className="w-full h-full" useResizeHandler style={{ width:'100%', height:'100%' }} />
           </div>
         </>

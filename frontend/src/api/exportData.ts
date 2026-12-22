@@ -101,6 +101,9 @@ function spectrumRows(sp: SpectrumData): MetaRow[] {
     [tr('pp.meta.specAverages'), String(u.n_averages)],
     [tr('pp.meta.specOverlap'), `${u.overlap_pct} %`],
     [tr('pp.meta.specBlock'), u.single_block ? tr('pp.meta.samples', { n: u.nperseg }) + ' (1 FFT)' : tr('pp.meta.samples', { n: u.nperseg })],
+    [tr('pp.meta.specPoints'), sp.reduction
+      ? tr(sp.reduction.kind === 'mean' ? 'pp.meta.specReducedMean' : 'pp.meta.specReducedPeak', { lines: sp.reduction.lines, points: sp.reduction.points })
+      : tr('pp.meta.specFull', { n: sp.freqs.length })],
   ]
 }
 
@@ -255,9 +258,9 @@ async function buildSheetsFor(req: ExportRequest, one: ExportFile | null = null)
         if (i === 0) sigCols[tr('pp.export.colTime')] = d.t
         sigCols[tagged(tr('pp.export.colSignal'), tag)] = c.signal
       }
-      sigCols[tagged(tr('pp.export.colEnvelope'), tag)] = env
+      sigCols[tagged(tr('pp.export.colEnvelope'), tag) + ` (${d.calibrated ? 'Pa' : 'FS'})`] = env
       if (i === 0) specCols[tr('pp.export.colFrequency')] = c.f_env
-      specCols[tagged(tr('pp.export.colMagnitudeDb'), tag)] = c.env_spec_db
+      specCols[tagged(tr('pp.export.colMagnitudeDb'), tag) + ` (${d.calibrated ? 'dB SPL' : 'dBFS'})`] = c.env_spec_db
     })
     return {
       label: tr('pp.export.labelEnvelope'),
@@ -270,7 +273,7 @@ async function buildSheetsFor(req: ExportRequest, one: ExportFile | null = null)
   }
 
   // Default view: waveform and spectrum
-  const [wf, sp] = await Promise.all([fetchWaveform(sid, aid, undefined, section), fetchSpectrum(sid, aid, section, req.spectrumParams)])
+  const [wf, sp] = await Promise.all([fetchWaveform(sid, aid, undefined, section), fetchSpectrum(sid, aid, section, req.spectrumParams, undefined, true)])
   return { label: tr('pp.export.labelWaveSpec'), sheets: [waveformSheet(wf), spectrumSheet(sp)], meta: { view: 'spectrum', extra: [sectionRow(section), ...spectrumRows(sp)] } }
 }
 

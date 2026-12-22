@@ -228,9 +228,13 @@ export interface SpectrumUsed {
   overlap_pct: number; window: string; scaling: 'spectrum' | 'psd'; enbw_hz: number
 }
 
+/** How a long spectrum was cut to fewer points (#290): `mean` = power mean of each bucket of lines (PSD), `peak` = its largest line. */
+export interface SpectrumReduction { kind: 'mean' | 'peak'; lines: number; points: number }
+
 export interface SpectrumData {
   freqs: number[]
-  magnitude_db: number[]  // first channel; per-bucket peak when the spectrum was reduced for plotting
+  magnitude_db: number[]  // first channel; when reduced, per bucket: the power mean (PSD) or the largest line (spectrum), see reduction
+  reduction?: SpectrumReduction | null
   channels?: { name: string; index?: number; magnitude_db: number[] }[]   // the two channels shown, only when two are shown
   channel?: number; channel_name?: string
   calibrated?: boolean
@@ -295,6 +299,8 @@ export interface EnvelopeData {
   envelope: number[]
   f_env: number[]
   env_spec_db: number[]
+  calibrated?: boolean                       // Pa and dB SPL when true (#291); full scale and dBFS otherwise
+  unit?: 'Pa' | 'FS'; spec_unit?: 'dB SPL' | 'dBFS'
   channels?: { name: string; index?: number; signal: number[]; envelope: number[]; f_env: number[]; env_spec_db: number[] }[]
   channel?: number; channel_name?: string
   section?: Section | null
