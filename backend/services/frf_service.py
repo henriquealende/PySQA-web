@@ -1340,6 +1340,27 @@ def _matrix(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
     for k, (rk, rn) in enumerate(rows):
         ch = cv["channels"].get(rk)
         nodes.append(ch.node if ch is not None and ch.node else (rk if ":" in rk else ""))
+    ref_nodes = [""] * len(refs)
+    # roving hammer with one force per file (#270): the point of the shape is where the hammer hit, the node of the
+    # file's force, and the fixed sensor is the reference. Without this a UFF export put every FRF and every mode shape
+    # on the accelerometer's one node
+    force_node = {e.rsplit("_", 1)[0]: cv["channels"][e].node for e in (p.get("excitations") or [])
+                  if e in cv["channels"] and cv["channels"][e].node}
+    by_file = bool(cv["pairs"]) and all(ck == "by-file" for _, _, ck, _ in cv["pairs"])
+    if fixed_many:
+        nodes = [force_node.get(fk, "") for fk, _ in rows]
+        # each sensor's node, read from the first file's channel in that column
+        col_key = {rk.rsplit("_", 1)[1]: rk for rk, _, _, _ in cv["pairs"] if rk.rsplit("_", 1)[0] == rows[0][0]}
+        for j, (ck, _) in enumerate(refs):
+            ch = cv["channels"].get(col_key.get(ck.split(":", 1)[1], ""))
+            ref_nodes[j] = ch.node if ch is not None and ch.node else ""
+    elif by_file and len(set(nodes)) == 1 and nodes[0] and len(force_node) == len(rows):
+        fixed = nodes[0]
+        nodes = [force_node.get(rk.rsplit("_", 1)[0], "") for rk, _ in rows]
+        if len(set(nodes)) == len(nodes):
+            ref_nodes = [fixed]
+        else:
+            nodes = [fixed] * len(rows)
     warnings = list(cv["warnings"]) + ([skip_note] if skip_note else [])
     if fixed_many:
         warnings.append(msg(f"Martelo itinerante com {len(refs)} sensores fixos: {len(rows)} pontos de impacto (um arquivo cada). "
@@ -1368,7 +1389,7 @@ def _matrix(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
         note = h2_note(f, cm, cv["estimator"])
         if note:
             warnings.append(note)
-    return {"force_hz": cv.get("force_hz"), "f_nyq": float(cv["f_all"][-1]), "f": f, "H": H, "W": W, "coh_w": cw, "rows": rows, "refs": refs, "nodes": nodes, "exp_decay": cv["exp_decay"],
+    return {"force_hz": cv.get("force_hz"), "f_nyq": float(cv["f_all"][-1]), "f": f, "H": H, "W": W, "coh_w": cw, "rows": rows, "refs": refs, "nodes": nodes, "ref_nodes": ref_nodes, "exp_decay": cv["exp_decay"],
             "warnings": warnings, "roving": roving, "resp_type": resp_type, "fmin": fmin, "fmax": fmax}
 
 
@@ -2056,7 +2077,7 @@ def export_uff(session_id: str, p: Dict[str, Any]) -> bytes:
     show_as = str(p.get("show_as", resp_type)) if resp_type != "none" else "none"
     f = mx["f"]
     rows = [_node_dir(mx["nodes"][k] or r[0], k) for k, r in enumerate(mx["rows"])]
-    refs = [_node_dir(c[0], k, 1001) for k, c in enumerate(mx["refs"])]
+    refs = [_node_dir(mx.get("ref_nodes", [""] * len(mx["refs"]))[k] or c[0], k, 1001) for k, c in enumerate(mx["refs"])]
     sets: List[Dict[str, Any]] = []
     # text by default (every reader takes it); `uff_binary` in the request writes binary 58b
     binary = int(bool(p.get("uff_binary", False)))

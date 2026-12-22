@@ -297,7 +297,8 @@ export default function SystemAnalysisDocEn() {
             reciprocity (H<sub>pq</sub> = H<sub>qp</sub>): the hit points become the points of the mode shape and the fixed response the one reference, without the limit of 8 references.
             A roving hammer recorded as time records (one file per point, each with its force and the fixed accelerometer) works the same way: mark the force of every file, and
             each response is computed with the force of its own file. With several fixed accelerometers (the same channels in every file, impact averaging) every
-            file becomes a point of the shape and every accelerometer a reference: a matrix of N points × M references, fitted as a multi-reference test. A force paired with responses of another file holds only if the files were recorded together, and PySQA says so.
+            file becomes a point of the shape and every accelerometer a reference: a matrix of N points × M references, fitted as a multi-reference test.
+            With UFF records that carry nodes, the UFF export puts each FRF and each shape on the hit point's node (the one of the file's force), with the accelerometer as the reference. A force paired with responses of another file holds only if the files were recorded together, and PySQA says so.
             UFF values are brought to SI (g → m/s², mm → m, lbf → N; the notice says what was converted), and an FRF whose quantity (dataset 58: displacement,
             velocity or acceleration) is not the chosen <K>Response type</K> is converted to it, with a notice.
           </P>
@@ -359,9 +360,9 @@ export default function SystemAnalysisDocEn() {
             With the chosen poles, PySQA fits the <strong>residues</strong> of each mode by least squares in the frequency domain (LSFD), with two residual terms
             (mass and stiffness of the modes outside the band) <Cite ids={['peeters2004']} />. The fit runs on the receptance when the response quantity is known, with the same
             per-octave and coherence weights as the suggestion; the error of each FRF is weighted too. With several references, two poles at practically the same place
-            (within 30 % of the half bandwidth, ζ·f<sub>n</sub>: <strong>repeated modes</strong>, common in symmetric parts) are told apart by their participation vectors, the PolyMAX way, not by free residues, which are ill-conditioned
-            there; their shapes come out as a real basis of the plane of the two modes (any combination of them is equally valid). Close but not repeated modes have free residues,
-            which keep their shapes apart. Two poles chosen for one mode (less than a half-power band apart, with like shapes, MAC over 0.9, and one of them explaining little,
+            (within 5 % of the half bandwidth, ζ·f<sub>n</sub>: <strong>repeated modes</strong>, common in symmetric parts) are told apart by their participation vectors, the PolyMAX way,
+            because free residues are ill-conditioned there; so are poles within 30 % of ζ·f<sub>n</sub> when the free fit fails (the two terms cancel or come out with the same
+            shape). Residues are free otherwise, close modes included. The shapes of repeated modes come out as a real basis of the plane of the two modes (any combination of them is equally valid). Two poles chosen for one mode (less than a half-power band apart, with like shapes, MAC over 0.9, and one of them explaining little,
             or the same shape, MAC over 0.95) get a notice to remove one.
             Each residue gives the mode shape and the participation factor of each reference:
           </P>

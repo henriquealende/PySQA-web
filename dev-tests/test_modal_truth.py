@@ -820,6 +820,74 @@ if r.status_code == 200:
 else:
     check("roving_fixed_sensors: stabilization runs", False, r.text[:200])
 
+# #270: the same roving hammer as UFF time records with node numbers (force at hit point 1x, accelerometer at node 3):
+# the export puts each FRF and each mode shape on the hit point's node, and the fixed accelerometer is the reference
+def write_uff_time(sigs):
+    """UFF 58 type 1 time records: sigs = (node, samples, unit label, ordinate data type)."""
+    import pyuff
+    from utils.example_frf import _units_58
+    fd, path = tempfile.mkstemp(suffix=".uff")
+    os.close(fd)
+    os.remove(path)
+    pyuff.UFF(path).write_sets([pyuff.prepare_58(
+        func_type=1, rsp_node=node, rsp_dir=3, ref_node=0, ref_dir=0, data=np.asarray(x, float), x=np.arange(len(x)) / FS,
+        abscissa_spacing=1, id1=f"node {node} {lab}", ordinate_axis_units_lab=lab, abscissa_spec_data_type=17, ord_data_type=4,
+        spec_data_type=1, abscissa_axis_units_lab="s", **_units_58(qt)) for node, x, lab, qt in sigs], mode="add")
+    data = open(path, "rb").read()
+    os.remove(path)
+    return data
+
+
+fu_ids, ru_ids = [], []
+for pnt in range(3):
+    rec = roving_records(M, C, K, pnt, 2, 5, 60 + pnt)
+    ids_t, _ = load_uff(f"{pnt + 1:x}" * 32, write_uff_time([(11 + pnt, rec[:, 0], "N", 13), (3, rec[:, 1], "m/s2", 12)]))
+    fu_ids.append(ids_t[0]); ru_ids.append(ids_t[1])
+bu = {**body(fu_ids, ru_ids, {"averaging": "impact", "nperseg": 4096}, 300.0), "excitation": None, "excitations": fu_ids}
+r = client.post(f"/api/frf/{SESS}/modal", json={**bu, "modal": {"max_order": 40}})
+if r.status_code == 200:
+    hits = match(fn, r.json()["suggested"])
+    poles = [{"lambda_re": m["lambda_re"], "lambda_im": m["lambda_im"]} for m in hits if m is not None]
+    ru = client.post(f"/api/frf/{SESS}/export/uff", json={**bu, "modal": {"max_order": 40, "poles": poles}})
+    if ru.status_code == 200:
+        import pyuff
+        fd, path = tempfile.mkstemp(suffix=".uff")
+        os.close(fd)
+        open(path, "wb").write(ru.content)
+        sets = pyuff.UFF(path).read_sets()
+        os.remove(path)
+        sets = sets if isinstance(sets, list) else [sets]
+        t58 = [(int(s["rsp_node"]), int(s["ref_node"])) for s in sets if s["type"] == 58]
+        t55 = [sorted(int(v) for v in s["node_nums"]) for s in sets if s["type"] == 55]
+        check("roving_hammer_uff_nodes: each FRF is on its hit point's node, the accelerometer (node 3) the reference (#270)",
+              sorted(t58) == [(11, 3), (12, 3), (13, 3)], t58)
+        check("roving_hammer_uff_nodes: the mode shapes have the three hit points (#270)", bool(t55) and all(n == [11, 12, 13] for n in t55), t55)
+    else:
+        check("roving_hammer_uff_nodes: UFF export runs", False, ru.text[:200])
+else:
+    check("roving_hammer_uff_nodes: stabilization runs", False, r.text[:200])
+
+# #269: two close modes (100.0 / 100.35 Hz, 1.5 %: inside 30 % of zeta * fn) seen by 16 points and 3 references, fitted
+# with participation vectors as the pLSCF gives them (one vector for the pair): the free residues are right, and the fit
+# must not tie them to those vectors (it did: shape MAC 0.83-0.96, 0.005 in a 64 x 8 test)
+rng16 = np.random.default_rng(31)
+Phi16 = rng16.standard_normal((16, 3))
+fn16, z16 = np.array([60.0, 100.0, 100.35]), np.array([0.01, 0.015, 0.015])
+lam16 = -z16 * 2 * np.pi * fn16 + 1j * 2 * np.pi * fn16 * np.sqrt(1 - z16 ** 2)
+f16 = np.arange(1, 4097) * 0.05
+refs16 = [0, 5, 10]
+H16 = np.zeros((16, 3, len(f16)), complex)
+for m in range(3):
+    R = np.outer(Phi16[:, m], Phi16[refs16, m]) / (2j * lam16[m].imag)
+    H16 += R[:, :, None] / (1j * 2 * np.pi * f16 - lam16[m]) + np.conj(R)[:, :, None] / (1j * 2 * np.pi * f16 - np.conj(lam16[m]))
+H16 *= 1 + 0.005 * np.random.default_rng(5).standard_normal(H16.shape)
+Lmix = np.array([Phi16[refs16, m] for m in range(3)]).T.astype(complex)
+Lmix[:, 1] = Lmix[:, 2] = (Lmix[:, 1] / np.linalg.norm(Lmix[:, 1]) + Lmix[:, 2] / np.linalg.norm(Lmix[:, 2])) / 2
+mm16 = md_.modal_model(f16, H16, lam16, L=Lmix)
+mac16 = [mac(mm16["psi"][:, m], Phi16[:, m]) for m in range(3)]
+check("tied_close_16x3: close modes with a shared participation keep their shapes (MAC > 0.99) (#269)", min(mac16) > 0.99,
+      [round(v, 3) for v in mac16])
+
 # a mobility UFF (ordinate type 11) read with the page's default response type, acceleration (#241)
 Vm = A[[tip]] / (1j * 2 * np.pi * fu)
 ids_m, _ = load_uff("mobility", write_uff(fu, [(tip + 1, tip + 1, Vm[0], "m/s", 11)]))

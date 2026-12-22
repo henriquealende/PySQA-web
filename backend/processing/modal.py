@@ -450,8 +450,6 @@ def lsfd(f: np.ndarray, H: np.ndarray, lam: Sequence[complex], residuals: bool =
     Ar = np.vstack([As.real, As.imag])
     Y = H.reshape(No * Ni, Nf).T                                # (Nf, No*Ni)
     Nm = len(lam)
-    if L is not None and Ni > 1 and np.any(repeated_poles(lam)):
-        return _lsfd_tied(f, H, lam, np.asarray(L, complex), residuals, W)
     if W is not None and np.ndim(W) == 1:
         Aw = As * np.asarray(W, float)[:, None]
         Yw = Y * np.asarray(W, float)[:, None]
@@ -470,7 +468,41 @@ def lsfd(f: np.ndarray, H: np.ndarray, lam: Sequence[complex], residuals: bool =
     Nm = len(lam)
     Rres = (X[0:2 * Nm:2] + 1j * X[1:2 * Nm:2]).T.reshape(No, Ni, Nm)
     synth = (A @ X).T.reshape(No, Ni, Nf)
+    if L is not None and Ni > 1 and np.any(repeated_poles(lam)) and free_fails(lam, Rres):
+        return _lsfd_tied(f, H, lam, np.asarray(L, complex), residuals, W)
     return Rres, synth
+
+
+TIE_CANCEL = 3.0       # free residues of a pair whose sum is this many times smaller than their sizes cancel ...
+TIE_SAME_SHAPE = 0.95  # ... or whose shapes are this alike did not separate the two modes
+TIE_EXACT = 0.05       # poles closer than this share of zeta * fn are one repeated mode: always tied
+
+
+def free_fails(lam: np.ndarray, Rres: np.ndarray) -> bool:
+    """Whether the free residues of the repeated poles failed (#269), so the residues are tied to the participation
+    vectors instead. Free residues are the default: tied to the pLSCF's participation they gave wrong shapes for close
+    modes in every review (MAC 0.83 for 100.0 / 100.35 Hz with 3 references, 0.005 in a 64 x 8 test, where the free fit
+    read 0.999). They fail for (nearly) repeated poles in two ways: the two terms cancel (large residues of opposite
+    sign, the system being ill-conditioned), or the least-squares solution splits one residue between the two poles
+    (the same shape twice). Either one, for any pair, means tie; so do poles under TIE_EXACT of zeta * fn apart, whose
+    free residues depend on what else is in the model."""
+    rep = repeated_poles(lam)
+    psi, _ = shapes(Rres)
+    fn, z = fn_zeta(lam)
+    for a in np.flatnonzero(rep):
+        for b in np.flatnonzero(rep):
+            half = max(z[a] * fn[a], z[b] * fn[b])
+            if b <= a or abs(fn[a] - fn[b]) >= TIE_FRACTION * half:
+                continue
+            if abs(fn[a] - fn[b]) < TIE_EXACT * half:
+                return True     # one repeated mode (0.2 % of zeta * fn apart in the suite): free residues are a guess
+            Ra, Rb = Rres[:, :, a], Rres[:, :, b]
+            size = np.linalg.norm(Ra) + np.linalg.norm(Rb)
+            if size > TIE_CANCEL * max(np.linalg.norm(Ra + Rb), 1e-300):
+                return True
+            if mac(psi[:, a], psi[:, b])[0, 0] > TIE_SAME_SHAPE:
+                return True
+    return False
 
 
 def mpc(psi: np.ndarray) -> float:

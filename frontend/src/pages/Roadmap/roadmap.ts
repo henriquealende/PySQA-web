@@ -319,6 +319,10 @@ export const PHASES: Phase[] = [
       it('f4-theme', 'pp', 'Tema claro', 'Light theme', 56),
       it('f4-undo', 'pp', 'Desfazer/refazer processamento', 'Undo/redo processing', 57),
       it('f4-ideas', 'pp', 'Ideias para avaliar (golden sample, pasta observada, link)', 'Ideas to weigh (golden sample, watched folder, link)', 58),
+      it('f4-md-close', 'sa', 'Modal: modos próximos e repetidos (ordem automática, polos sobrepostos)', 'Modal: close and repeated modes (automatic order, overlapping poles)', 271),
+      it('f4-md-alarms', 'sa', 'Modal: menos falsos alarmes (CMIF, ponta macia)', 'Modal: fewer false alarms (CMIF, soft tip)', 272),
+      it('f4-md-speed', 'sa', 'Modal: desempenho de matrizes grandes e cancelamento', 'Modal: large matrices speed and cancelling', 273),
+      it('f4-md-scale', 'sa', 'Modal: escala modal, geometria e animação das formas', 'Modal: modal scaling, geometry and shape animation', 274),
     ],
   },
 ]

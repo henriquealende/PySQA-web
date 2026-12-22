@@ -10,6 +10,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **Modal analysis, fifth independent review, wave 5** (#269, #270): residues are free by default; they are tied to the pLSCF's
+  participation vectors only for poles within 5 % of ζ·fn (a repeated mode) or when the free fit fails (the two terms cancel or give the
+  same shape). Close modes with several references: shape MAC 0.83-0.96 → ≥ 0.997 (16 × 3), 0.005 → ≥ 0.999 (64 × 8). A roving
+  hammer read from UFF records with nodes exports each FRF and each shape on the hit point's node, with the accelerometer as the
+  reference (was every set on the accelerometer's node). Two new checks in `dev-tests/test_modal_truth.py`, each failing on the previous
+  version. The rest of the fifth review is on the Roadmap (#271-#274).
 - **Modal analysis, fourth independent review, wave 4** (#260-#267): the automatic band keeps a typed end of the range, counts a bump
   of 1 dB at good coherence as a peak (heavily damped modes, 6-8 %: 5 of 5 suggested, was 4; 10-15 %: 4 of 5, was 1), stops at the
   hammer's -20 dB force frequency and says when it cut the range with response above. Tied residues are used only for poles within
@@ -97,6 +103,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   and *Warnings* / *Notes* columns, the report the same, and the verdict's reason repeats the warning text.
 
 ### Results that change
+- **Modal analysis, wave 5** (#269, #270): shapes of close modes fitted with several references (free residues instead of tied);
+  node numbers of a roving-hammer UFF export.
 - **Modal analysis, wave 4** (#260-#267): the automatic band can end higher (weak bumps) or at the force's -20 dB frequency, and a typed
   end of the range is kept; close modes that are not repeated are fitted with free residues (their shapes change); one more pole can be
   suggested beside a close mode; the first lines left out of a converted receptance can be fewer than 8; with the hammer, peak picking can
