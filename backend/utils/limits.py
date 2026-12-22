@@ -202,6 +202,10 @@ COST: Dict[str, Tuple[float, float]] = {
 # server with a margin. A calculation holds the only compute slot, so the ones expected to take longer than MAX_COMPUTE_S are
 # refused, with the length that does fit. Quick analyses are not listed: the memory limit decides them.
 TIME: Dict[str, Tuple[float, float]] = {
+    # processing (#288), away from Render, per second of one channel: the harmonic notch at its 500-harmonic limit
+    # (50 Hz at 48 kHz: 1.3 s for 10 s, 6.1 s for 60 s); the other filters (1/3-octave EQ, LP/HP/BP/BR) 0.03-0.3 s for 60 s
+    "harmonic_notch":       (0.2,   0.12),
+    "filter":               (0.2,   0.01),
     "loudness_zwk":         (0.5, 2.5),        # 5.0 s for 2 s, 20.3 s for 8 s, 68.4 s for 28 s
     "loudness_ecma":        (4.0, 2.2),        # 16.4 s for 6 s, 30.3 s for 12 s, 50.4 s for 22 s
     "roughness_ecma":       (1.5, 1.2),        # lean copy (#46): away from Render 3.4 s for 10 s, 17 s for 40 s (1 thread), 2.4x faster than the
@@ -224,6 +228,7 @@ LABELS: Dict[str, Tuple[str, str]] = {
     "orders": ("A análise de ordens", "The order analysis"),
     "flow_steps": ("A cadeia de processamento do lote", "The batch processing chain"),
     "vold_kalman": ("O filtro Vold-Kalman", "The Vold-Kalman filter"),
+    "harmonic_notch": ("O notch harmônico", "The harmonic notch"), "filter": ("O filtro", "The filter"),
     "envelope": ("O envelope", "The envelope"), "ipm": ("IPM", "IPM"),
     "sharpness_din": ("Sharpness DIN 45692", "Sharpness DIN 45692"),
     "roughness_dw": ("Roughness (Daniel e Weber)", "Roughness (Daniel and Weber)"),

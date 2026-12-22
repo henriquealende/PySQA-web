@@ -105,8 +105,10 @@ export function fetchSpectrum(
   section?: Section | null,
   params?: Partial<SpectrumParams>,
   signal?: AbortSignal,
+  exportRes = false,
 ): Promise<SpectrumData> {
   const q = new URLSearchParams()
+  if (exportRes) q.set('export', 'true')            // full resolution up to 262 144 lines (#290)
   if (params?.scaling) q.set('scaling', params.scaling)
   if (params?.nperseg != null) q.set('nperseg', String(params.nperseg))
   if (params?.overlap != null) q.set('overlap', String(params.overlap))

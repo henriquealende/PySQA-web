@@ -183,7 +183,7 @@ again = session_store.get_entry(SESSION, "flac24-audio")
 check("restore: the re-uploaded FLAC original is accepted under the same id", r.status_code == 200 and again is not None and np.array_equal(again.data, before.data))
 
 # ── 6. A WAV only scipy reads still loads ─────────────────────────────────────────────────
-n = 2000
+n = 4800                     # 0.1 s at 48 kHz: the upload refuses files under 50 ms (#292)
 pcm64 = (np.sin(2 * np.pi * 300 * np.arange(n) / FS) * 2 ** 62).astype("<i8")
 fmt = struct.pack("<HHIIHH", 1, 1, FS, FS * 8, 8, 64)
 body = b"WAVE" + b"fmt " + struct.pack("<I", len(fmt)) + fmt + b"data" + struct.pack("<I", pcm64.nbytes) + pcm64.tobytes()

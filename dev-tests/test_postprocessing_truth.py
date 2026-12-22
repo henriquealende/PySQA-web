@@ -207,5 +207,82 @@ aw = proc("weighting", {"session_id": s, "audio_id": upload(s, sig["clean"], "w.
 w2 = metric(s, aw, "level_laf")[1].get("signal_warnings") or []
 check("LAF of a file already A-weighted warns of the double weighting (#284)", any("already been frequency-weighted" in w for w in w2), w2)
 
+# ══ second review (wave 2, #287-#292) ══
+
+# ── #287: LZmax / LAmax of the signal statistics start the Fast meter from zero, as level_laf ──
+import time
+s = session()
+cos = np.sqrt(2) * 0.5 * np.cos(2 * np.pi * 1000 * np.arange(2 * FS) / FS)       # 0.5 Pa RMS, starting at its peak: 87.96 dB
+a = upload(s, cos, "cos.wav")
+calibrate(s, a, 1000.0)
+lv = client.get(f"/api/audio/{s}/{a}/waveform").json()["stats"]["levels"]
+check("LZmax of a tone starting at its peak = 87.96 dB (#287; was 90.97)", abs(lv["lzmax"] - 87.96) < 0.1, lv["lzmax"])
+rng = np.random.default_rng(7)
+nz = rng.standard_normal(3 * FS) * pa(68)
+nz[0] = 0.4 * 10
+b = upload(s, nz / 10, "click0.wav")
+calibrate(s, b, 100.0)
+lv = client.get(f"/api/audio/{s}/{b}/waveform").json()["stats"]["levels"]
+laf = metric(s, b, "level_laf")[1]["levels"]["lmax"]
+check("a click at sample 0: LAmax of the table = LAFmax of the level_laf metric (#287; was 82.7 vs 65.5 dB)", abs(lv["lamax"] - laf) < 0.2, (lv["lamax"], laf))
+
+# ── #288 / #289: processing parameters are checked on the server; the notch is fast and keeps its bandwidth ──
+s = session()
+a = upload(s, rng.standard_normal(10 * FS) * 0.05, "n10.wav")
+nb = {"session_id": s, "audio_id": a, "filter_type": "Harmonic Notch"}
+for name, extra, want in (("fundamental 0 Hz", {"fundamental": 0}, "above 0 Hz"), ("Q = 0", {"fundamental": 50, "q_factor": 0}, "Q factor"),
+                          ("fundamental 20 Hz (1199 harmonics)", {"fundamental": 20}, "at least")):
+    t0 = time.monotonic()
+    r = proc("filter", {**nb, **extra})
+    check(f"notch with {name}: 400 at once with the next step (#288; 0 Hz hung a worker, Q 0 was a 500, 20 Hz took minutes)",
+          r.status_code == 400 and want in r.text and time.monotonic() - t0 < 2, (r.status_code, r.text[:140]))
+t0 = time.monotonic()
+r = proc("filter", {**nb, "fundamental": 50, "q_factor": 30})
+dt = time.monotonic() - t0
+check("notch at 50 Hz on 10 s takes under 4 s (#289; was 7.2 s after #277)", r.status_code == 200 and dt < 4, round(dt, 2))
+r = proc("filter", {"session_id": s, "audio_id": a, "filter_type": "1/3-Octave band", "octave_gains_db": [200.0] + [0.0] * (len(C) - 1)})
+check("EQ gain of +200 dB is refused with the range (#288)", r.status_code == 400 and "24 dB" in r.text, (r.status_code, r.text[:140]))
+r = proc("filter", {"session_id": s, "audio_id": a, "filter_type": "Band-pass", "cutoff": [2000, 500]})
+check("a band with low > high is told to swap them (#288)", r.status_code == 400 and "swap" in r.text, (r.status_code, r.text[:140]))
+r = client.post(f"/api/audio/{s}/{a}/calibrate", json={"sensitivity_mv_pa": 50, "fs_voltage": 0})
+check("a full-scale voltage of 0 V is refused (#288; every level read -240 dB)", r.status_code == 400 and "full-scale" in r.text, (r.status_code, r.text[:140]))
+
+# ── #290: the PSD of a long block is the power mean of each bucket; an export gets the full resolution ──
+s = session()
+wn = rng.standard_normal(20 * FS) * 0.2
+a = upload(s, wn / 10, "white20.wav")
+calibrate(s, a, 100.0)
+expect = 10 * np.log10(2 * np.mean(wn ** 2) / FS / P_REF ** 2)
+for q, what in (({"scaling": "psd", "nperseg": 0}, "screen"), ({"scaling": "psd", "nperseg": 0, "export": "true"}, "export")):
+    sp = client.get(f"/api/audio/{s}/{a}/spectrum", params=q).json()
+    fr, m = np.array(sp["freqs"]), np.array(sp["magnitude_db"])
+    band = (fr > 10000) & (fr < 20000)
+    bias = 10 * np.log10(np.mean(10 ** (m[band] / 10))) - expect
+    check(f"PSD of white noise, one 20 s block ({what}): within 0.3 dB in 10-20 kHz (#290; was +9 dB)", abs(bias) < 0.3, (round(bias, 2), sp.get("reduction")))
+check("the export asks for many more lines than the screen (#290)", len(sp["freqs"]) > 50000 and sp["reduction"]["kind"] == "mean", (len(sp["freqs"]), sp.get("reduction")))
+
+# ── #291: the envelope is in pascals when the file is calibrated ──
+s = session()
+am = (1 + 0.5 * np.sin(2 * np.pi * 4 * np.arange(2 * FS) / FS)) * np.sin(2 * np.pi * 1000 * np.arange(2 * FS) / FS) * 0.2     # Pa
+e1 = upload(s, am / 10, "am_100mV.wav")
+calibrate(s, e1, 100.0)
+e2 = upload(s, am / 100, "am_10mV.wav")
+calibrate(s, e2, 10.0)
+v1 = client.get(f"/api/audio/{s}/{e1}/envelope").json()
+v2 = client.get(f"/api/audio/{s}/{e2}/envelope").json()
+check("the same pressure through two sensitivities gives the same envelope, in Pa (#291; was 10x apart)",
+      v1.get("calibrated") and np.allclose(v1["envelope"], v2["envelope"], atol=1e-3) and abs(max(v1["envelope"]) - 0.3) < 0.02,
+      (v1.get("unit"), round(max(v1["envelope"]), 3), round(max(v2["envelope"]), 3)))
+
+# ── #292: the upload refuses files no analysis can read ──
+s = session()
+bad = np.ones(FS, np.float32) * 0.1
+bad[100] = np.nan
+for name, x, want in (("NaN samples", bad, "NaN"), ("10 samples", np.ones(10) * 0.1, "ms")):
+    buf = io.BytesIO()
+    sf.write(buf, np.asarray(x, np.float32), FS, subtype="FLOAT", format="WAV")
+    r = client.post("/api/audio/upload", data={"session_id": s}, files={"files": ("bad.wav", buf.getvalue(), "audio/wav")})
+    check(f"upload of a WAV with {name} is refused with the reason (#292; was accepted, then 500s)", r.status_code == 400 and want in r.text, (r.status_code, r.text[:140]))
+
 print(f"\nFAILS: {FAILS}")
 sys.exit(1 if FAILS else 0)

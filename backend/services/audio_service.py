@@ -316,6 +316,7 @@ def _both_channels(entry: AudioEntry, fn, keys: Tuple[str, ...], *args, channel:
 # ── Waveform ──────────────────────────────────────────────────────────────────
 
 _SPECTRUM_MAX_POINTS = 2_400
+_SPECTRUM_EXPORT_POINTS = 262_144      # an export asks for up to this many lines at full resolution (#290)
 _SPECTROGRAM_MAX_COLUMNS = 400   # time columns sent to the plot
 
 # Peak-preserving reduction for plotting. Plain decimation (x[::step]) drops whatever
@@ -386,10 +387,10 @@ def _signal_stats(x: np.ndarray, fs: int, cal_pa: Optional[float]) -> Dict[str, 
         return out
 
     def fast_max(sig: np.ndarray) -> Optional[float]:
-        a = 1.0 - np.exp(-1.0 / (fs * _FAST_TAU_S))
-        sq = sig * sig
-        y = lfilter([a], [1.0, -(1.0 - a)], sq, zi=[(1.0 - a) * sq[0]])[0]
-        return _db(float(np.max(y)))
+        # the same meter as the level_laf metric: Fast from zero (IEC 61672-1). Starting from p²(0), the instantaneous
+        # square of the first sample, read 3 dB high for a tone starting at its peak and 17 dB for a click at sample 0 (#287)
+        from psychoacoustics.levels import exponential_mean_square
+        return _db(float(np.max(exponential_mean_square(sig * sig, int(fs), _FAST_TAU_S))))
 
     pa = apply_weighting(p, int(fs), "A")
     peak = float(np.max(np.abs(p)))
@@ -542,12 +543,19 @@ def compute_spectrum(entry: AudioEntry, t0: Optional[float] = None, t1: Optional
         curves.append(line / (ref * ref))
 
     freqs = out_freqs
-    reduced = len(freqs) > _SPECTRUM_MAX_POINTS and not p.get("full_resolution")   # the Batch flow reduces it itself (#204)
+    max_points = _SPECTRUM_EXPORT_POINTS if p.get("export") else _SPECTRUM_MAX_POINTS
+    reduced = len(freqs) > max_points and not p.get("full_resolution")   # the Batch flow reduces it itself (#204)
+    reduction = None
     if reduced:
+        # each point stands for a bucket of lines (#290): a density (PSD) is their power mean, so broadband noise reads its
+        # true level (the bucket's maximum read white noise up to 9 dB high); the line spectrum keeps the maximum, so a tone
+        # keeps its level, and says so
+        kind = "mean" if scaling == "psd" else "peak"
         red = []
         for c in curves:
-            freqs_r, peak, _ = _log_reduce(out_freqs, c, _SPECTRUM_MAX_POINTS)
-            red.append(peak)
+            freqs_r, peak, rms = _log_reduce(out_freqs, np.sqrt(c), max_points)
+            red.append((rms if kind == "mean" else peak) ** 2)
+        reduction = {"kind": kind, "lines": int(len(out_freqs)), "points": int(len(freqs_r))}
         freqs, curves = freqs_r, red
     curves_db = [np.round(10.0 * np.log10(np.maximum(c, 1e-24)), 2) for c in curves]
 
@@ -556,7 +564,7 @@ def compute_spectrum(entry: AudioEntry, t0: Optional[float] = None, t1: Optional
     out: Dict[str, Any] = {"calibrated": calibrated, "section": sec.span,
                            "freqs": np.round(freqs, 3).tolist(),
                            "magnitude_db": curves_db[0].tolist(),
-                           "scaling": scaling, "unit": unit,
+                           "scaling": scaling, "unit": unit, "reduction": reduction,
                            "params": {"fs": fs, "nperseg": int(nperseg), "single_block": nperseg >= n,
                                       "df_hz": fs / nperseg, "n_averages": int(n_avg),
                                       "overlap_pct": 0.0 if nperseg >= n else overlap,
@@ -718,6 +726,11 @@ def _compute_envelope(
     sec = _section(entry, t0, t1)
     entry = sec.entry
     mono = _mono(entry.data)
+    # in pascals when the file is calibrated, like the waveform beside it (#291: always full scale, so two files of the
+    # same pressure and different sensitivities showed different envelopes)
+    calibrated = entry.calibration_pa is not None
+    if calibrated:
+        mono = mono * entry.calibration_pa
     sr   = entry.sample_rate
     n    = len(mono)
 
@@ -755,9 +768,14 @@ def _compute_envelope(
     mag_env = np.abs(fft_env)
     if len(f_env) > 2048:
         f_env, mag_env, _ = _log_reduce(f_env, mag_env, 2048)
-    env_spec_db = 20 * np.log10(mag_env / (n / 2) + 1e-12)
+    amp = mag_env / (n / 2)                       # amplitude of each modulation component (Pa, or full scale)
+    # calibrated: dB SPL of the component's RMS; otherwise dBFS by peak amplitude, as the spectrum (a full-scale sine = 0 dBFS)
+    env_spec_db = 20 * np.log10(amp / np.sqrt(2) / 20e-6 + 1e-12) if calibrated else 20 * np.log10(amp + 1e-12)
 
     return {
+        "calibrated": calibrated,
+        "unit": "Pa" if calibrated else "FS",
+        "spec_unit": "dB SPL" if calibrated else "dBFS",
         "reduced": n > _WAVEFORM_MAX_POINTS,
         "section": sec.span,
         "t": np.round(t + sec.offset_s, 6).tolist(),
@@ -1435,16 +1453,24 @@ def apply_filter_to_entry(
     elif isinstance(cutoff, (int, float)):
         cutoff = float(cutoff)
 
-    filtered = apply_filter(
-        data, entry.sample_rate,
-        filter_type=ft,
-        cutoff=cutoff,
-        order=4,
-        design=method,
-        octave_gains_db=octave_gains_db,
-        fundamental=fundamental,
-        q_factor=q_factor,
-    )
+    # a filter holds the compute slot like a metric, and one expected to run past MAX_COMPUTE_S is refused at once (#288:
+    # a notch at a low fundamental held a worker for minutes, at 0 Hz for ever)
+    kind = "harmonic_notch" if ft == FilterType.HARMONIC_NOTCH else "filter"
+    if ft == FilterType.HARMONIC_NOTCH:
+        from processing.filtering import check_notch
+        check_notch(entry.sample_rate, fundamental, q_factor)
+    limits.check_time(kind, entry.duration_s * entry.channels, entry.sample_rate, can_select=False)
+    with limits.heavy_slot(kind=kind):
+        filtered = apply_filter(
+            data, entry.sample_rate,
+            filter_type=ft,
+            cutoff=cutoff,
+            order=4,
+            design=method,
+            octave_gains_db=octave_gains_db,
+            fundamental=fundamental,
+            q_factor=q_factor,
+        )
     tag = f"[{filter_type.replace(' ', '_').lower()}]"
     if ft == FilterType.HARMONIC_NOTCH:
         step = msg(f"Notch harmônico, fundamental {fundamental:g} Hz, Q {q_factor:g}, fase zero",

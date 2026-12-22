@@ -22,7 +22,7 @@ Typical usage
 from __future__ import annotations
 
 from enum import Enum
-from typing import Sequence
+from typing import Optional, Sequence
 
 import numpy as np
 from scipy import signal as sp
@@ -135,6 +135,9 @@ def apply_filter(
         raise ValueError(msg("Informe a frequência de corte para este tipo de filtro.", "cutoff must be specified for this filter type."))
 
     linkwitz = design.lower().startswith("link")
+    _check_cutoff(filter_type, cutoff, nyq)
+    if not (isinstance(order, (int, np.integer)) and 1 <= int(order) <= 16):
+        raise ValueError(msg("A ordem do filtro vai de 1 a 16.", "The filter order goes from 1 to 16."))
 
     match filter_type:
         case FilterType.LOWPASS:
@@ -229,34 +232,15 @@ def filter_sos(
         raise ValueError(msg("O equalizador de 1/3 de oitava não tem prévia ao vivo.", "The 1/3-octave equaliser has no live preview."))
 
     if filter_type == FilterType.HARMONIC_NOTCH:
-        if fundamental is None or fundamental <= 0:
-            raise ValueError(msg("Informe a frequência fundamental para o Notch harmônico.", "fundamental must be specified for Harmonic Notch."))
-        from scipy.signal import iirnotch, tf2sos
-        sections = []
-        k = 1
-        while fundamental * k < nyq:
-            b, a = iirnotch(fundamental * k, q_factor, fs=float(fs))
-            sections.append(tf2sos(b, a)[0])
-            k += 1
-            if len(sections) > _MAX_PREVIEW_SECTIONS:
-                raise ValueError(msg("Há harmônicos demais para a prévia ao vivo; aumente a fundamental.", "Too many harmonics for the live preview; raise the fundamental."))
-        if not sections:
-            raise ValueError(msg("A fundamental está acima da frequência de Nyquist.", "The fundamental is above the Nyquist frequency."))
-        return np.array(sections, dtype=float), 1
+        if check_notch(fs, fundamental, q_factor) > _MAX_PREVIEW_SECTIONS:
+            raise ValueError(msg("Há harmônicos demais para a prévia ao vivo; aumente a fundamental.", "Too many harmonics for the live preview; raise the fundamental."))
+        return _notch_sections(fs, fundamental, q_factor), 2      # forward and backward, as the real filter
 
     if cutoff is None:
         raise ValueError(msg("Informe a frequência de corte para este tipo de filtro.", "cutoff must be specified for this filter type."))
     two = filter_type in (FilterType.BANDPASS, FilterType.BANDSTOP)
-    if two:
-        if not hasattr(cutoff, "__len__") or len(cutoff) != 2:
-            raise ValueError(msg("O corte deve ser um par (baixa, alta).", "The cutoff must be a (low, high) pair."))
-        wn = (cutoff[0] / nyq, cutoff[1] / nyq)
-        if not (0 < wn[0] < wn[1] < 1):
-            raise ValueError(msg("Use 0 < baixa < alta < Nyquist.", "Use 0 < low < high < Nyquist."))
-    else:
-        wn = float(cutoff) / nyq
-        if not 0 < wn < 1:
-            raise ValueError(msg("A frequência de corte deve estar entre 0 e Nyquist.", "The cutoff must be between 0 and Nyquist."))
+    _check_cutoff(filter_type, cutoff, nyq)
+    wn = (cutoff[0] / nyq, cutoff[1] / nyq) if two else float(cutoff) / nyq
     btype = {FilterType.LOWPASS: "low", FilterType.HIGHPASS: "high", FilterType.BANDPASS: "band", FilterType.BANDSTOP: "bandstop"}[filter_type]
     linkwitz = design.lower().startswith("link")
     sos = sp.butter(max(1, order // 2) if linkwitz else order, wn, btype=btype, output="sos")
@@ -266,6 +250,29 @@ def filter_sos(
 # ---------------------------------------------------------------------------
 # Octave-band equaliser
 # ---------------------------------------------------------------------------
+
+MAX_EQ_GAIN_DB = 24.0
+
+
+def _check_cutoff(filter_type, cutoff, nyq: float) -> None:
+    """Cutoffs the filter design accepts, said in the reader's language with the next step (#288: SciPy's English was shown)."""
+    two = filter_type in (FilterType.BANDPASS, FilterType.BANDSTOP)
+    vals = list(cutoff) if hasattr(cutoff, "__len__") else [cutoff]
+    if two and len(vals) != 2:
+        raise ValueError(msg("O corte deve ser um par de frequências (baixa, alta).", "The cutoff must be a pair of frequencies (low, high)."))
+    if not two and len(vals) != 1:
+        raise ValueError(msg("Este filtro tem uma frequência de corte só.", "This filter has a single cutoff frequency."))
+    try:
+        vals = [float(v) for v in vals]
+    except (TypeError, ValueError):
+        raise ValueError(msg("A frequência de corte precisa ser um número em Hz.", "The cutoff frequency must be a number in Hz.")) from None
+    if not all(np.isfinite(v) and 0 < v < nyq for v in vals):
+        raise ValueError(msg(f"A frequência de corte precisa ficar entre 0 e {nyq:g} Hz (a frequência de Nyquist deste arquivo): escolha um valor dentro disso.",
+                             f"The cutoff frequency must lie between 0 and {nyq:g} Hz (this file's Nyquist frequency): choose a value inside it."))
+    if two and not vals[0] < vals[1]:
+        raise ValueError(msg("A frequência baixa da banda precisa ser menor que a alta: troque os dois valores.",
+                             "The band's low frequency must be below the high one: swap the two values."))
+
 
 def _apply_octave_eq(
     data: np.ndarray,
@@ -309,6 +316,11 @@ def _apply_octave_eq(
             f"Expected {len(THIRD_OCTAVE_CENTRES_HZ)} gain values, "
             f"got {len(gains_db)}."
         ))
+    g = np.asarray(gains_db, dtype=float)
+    if not np.all(np.isfinite(g)) or np.any(np.abs(g) > MAX_EQ_GAIN_DB):
+        # the panel's sliders go from -24 to +24 dB; +200 dB was accepted through the API (#288)
+        raise ValueError(msg(f"Os ganhos do equalizador vão de -{MAX_EQ_GAIN_DB:g} a +{MAX_EQ_GAIN_DB:g} dB por banda: ajuste os valores fora disso.",
+                             f"The equaliser's gains go from -{MAX_EQ_GAIN_DB:g} to +{MAX_EQ_GAIN_DB:g} dB per band: change the values outside that."))
 
     data = np.asarray(data, dtype=float)
     N    = data.shape[0]
@@ -369,6 +381,41 @@ def gains_from_eq_dialog(eq_dialog) -> list[float]:
 # Harmonic notch bank
 # ---------------------------------------------------------------------------
 
+# A notch run forward and backward squares its magnitude: designed with Q·K, K = sqrt(1 + sqrt(2)), the pair is 3 dB down
+# exactly f/Q apart, the bandwidth the Q promises (#289; checked at 50 Hz, 1 kHz and 10 kHz: 1.667 / 33.33 / 333.3 Hz for Q 30).
+# Run in the time domain it costs what the old forward-backward did, a quarter of the frequency-domain product (#277).
+NOTCH_Q_FB = float(np.sqrt(1.0 + np.sqrt(2.0)))
+MAX_NOTCH_HARMONICS = 500       # 50 Hz at 48 kHz has 479; a lower fundamental only takes CPU and wipes out the top of the band
+
+
+def check_notch(fs: float, fundamental: Optional[float], q_factor: Optional[float]) -> int:
+    """Number of harmonics of a valid harmonic notch; ValueError (a 400) for parameters that would hang or crash (#288)."""
+    nyq = fs / 2.0
+    if fundamental is None or not np.isfinite(fundamental) or fundamental <= 0:
+        raise ValueError(msg("Informe uma frequência fundamental maior que 0 Hz para o notch harmônico (por exemplo 50 ou 60 Hz).",
+                             "Give the harmonic notch a fundamental above 0 Hz (for example 50 or 60 Hz)."))
+    if q_factor is None or not np.isfinite(q_factor) or q_factor <= 0:
+        raise ValueError(msg("O fator Q do notch precisa ser maior que 0 (de 10 a 100 é o usual; 30 é o padrão).",
+                             "The notch's Q factor must be above 0 (10 to 100 is usual; 30 is the default)."))
+    if fundamental >= nyq:
+        raise ValueError(msg(f"A fundamental ({fundamental:g} Hz) está acima da frequência de Nyquist ({nyq:g} Hz): escolha uma menor.",
+                             f"The fundamental ({fundamental:g} Hz) is above the Nyquist frequency ({nyq:g} Hz): choose a lower one."))
+    n = int(np.ceil(nyq / fundamental)) - 1
+    if n > MAX_NOTCH_HARMONICS:
+        lo = nyq / (MAX_NOTCH_HARMONICS + 1)
+        raise ValueError(msg(f"Uma fundamental de {fundamental:g} Hz tem {n} harmônicos até Nyquist; o limite é {MAX_NOTCH_HARMONICS}. "
+                             f"Use uma fundamental de pelo menos {lo:.0f} Hz, ou um passa-alta para o que estiver abaixo.",
+                             f"A fundamental of {fundamental:g} Hz has {n} harmonics up to Nyquist; the limit is {MAX_NOTCH_HARMONICS}. "
+                             f"Use a fundamental of at least {lo:.0f} Hz, or a high-pass for what lies below."))
+    return n
+
+
+def _notch_sections(fs: float, fundamental: float, q_factor: float) -> np.ndarray:
+    from scipy.signal import iirnotch, tf2sos
+    n = check_notch(fs, fundamental, q_factor)
+    return np.array([tf2sos(*iirnotch(fundamental * k, q_factor * NOTCH_Q_FB, fs=float(fs)))[0] for k in range(1, n + 1)])
+
+
 def _apply_harmonic_notch(
     data: np.ndarray,
     fs: int,
@@ -401,20 +448,14 @@ def _apply_harmonic_notch(
     out : ndarray
         Filtered signal, same shape as *data*.
     """
-    from scipy.signal import iirnotch, tf2sos
+    from scipy.signal import sosfiltfilt
 
-    nyq = fs / 2.0
-    sections = []
-    harmonic = 1
-    while fundamental * harmonic < nyq:
-        b, a = iirnotch(fundamental * harmonic, q_factor, fs=float(fs))
-        sections.append(tf2sos(b, a)[0])
-        harmonic += 1
-    if not sections:
-        return np.asarray(data, dtype=float).copy()
-    # zero phase with each notch's own magnitude (#277): bandwidth fn / Q at -3 dB, as the Q promises (a forward-
-    # backward run squared it and narrowed the notch); the ring of a notch lasts about Q / (pi f) seconds
-    return zero_phase(data, fs, np.array(sections), power=1, f_low=fundamental, decay=max(8.0, 2.5 * q_factor))
+    sos = _notch_sections(fs, fundamental, q_factor)
+    x = np.asarray(data, dtype=np.float64)
+    # zero phase forward and backward with the Q·K design: bandwidth fn / Q at -3 dB (#277, #289). The padding (odd
+    # reflection) covers the ring of the lowest notch, about Q·K / (pi f) seconds, three times
+    pad = int(min(x.shape[0] - 1, np.ceil(3.0 * q_factor * NOTCH_Q_FB / (np.pi * fundamental) * fs)))
+    return sosfiltfilt(sos, x, axis=0, padtype="odd", padlen=max(pad, 0))
 
 
 # ---------------------------------------------------------------------------
