@@ -22,6 +22,10 @@ export interface JuryScores {
   question?: string
   listeners: number | null
   excludedFlagged?: number   // paired: listeners left out for ζ < 0.5
+  /** Paired: the plain Bradley–Terry scale does not exist (a sound won or lost every comparison); estimated with pseudo-counts. */
+  regularized?: boolean
+  /** Paired: the compared pairs do not link every sound; no score is given (the groups are not comparable). */
+  disconnected?: boolean
   items: JuryItem[]
 }
 
@@ -47,7 +51,8 @@ export interface FromTestOptions { kind?: 'logbt' | 'bt'; adjective?: number; ex
 
 /** The score of each sound of a test, from its finished sessions. */
 export function scoresFromTest(test: JuryTest, sessions: JurySession[], opt: FromTestOptions = {}): JuryScores {
-  const done = sessions.filter((s) => s.testId === test.id && !!s.finished)
+  // the researcher's exclusions on the Results tab count here too
+  const done = sessions.filter((s) => s.testId === test.id && !!s.finished && !s.excluded)
   const n = test.stimuli.length
   const base = { source: 'test' as const, label: test.title, question: test.question }
   if (test.method === 'paired') {
@@ -56,12 +61,16 @@ export function scoresFromTest(test: JuryTest, sessions: JurySession[], opt: Fro
     const r = opt.excludeFlagged && flagged.size ? analyzePaired(n, done, (s) => !flagged.has(s.id), 0) : all
     const kind = opt.kind ?? 'logbt'
     const items = test.stimuli.map((st, i) => {
-      const pi = r.listeners ? r.scale[i] : NaN
-      // a sound that never wins (π = 0) has no finite ln π: it stays empty and the panel says why
+      const pi = r.listeners && !r.disconnected ? r.scale[i] : NaN
+      // with the pseudo-counts every sound has π > 0 (also one never chosen), so the extremes stay in the regression
       const value = !Number.isFinite(pi) ? null : kind === 'bt' ? pi : pi > 1e-12 ? Math.log(pi) : null
       return { name: st.name, value }
     })
-    return { ...base, kind, listeners: r.listeners, excludedFlagged: opt.excludeFlagged ? flagged.size : 0, items }
+    const listeners = r.listeners > 0
+    return {
+      ...base, kind, listeners: r.listeners, excludedFlagged: opt.excludeFlagged ? flagged.size : 0,
+      regularized: listeners && r.regularized, disconnected: listeners && r.disconnected, items,
+    }
   }
   if (test.method === 'scale') {
     const r = analyzeRatings(n, done, scalePick)

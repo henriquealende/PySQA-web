@@ -61,6 +61,8 @@ export default {
   'bj.observed': 'observado',
   'bj.fit': 'ajuste',
   'bj.loo': 'deixa-um-fora',
+  'bj.regularized': 'Um som venceu (ou perdeu) todas as comparações: a escala de Bradley–Terry foi estimada com meia vitória somada a cada lado de cada par (regularização), então todos os sons têm ln π e entram na regressão. Os extremos são aproximados.',
+  'bj.disconnected': 'Alguns grupos de sons nunca foram comparados entre si: não há nota de júri. Use testes concluídos.',
   'bj.neverWon': 'Sem ln π (o som nunca foi escolhido, π = 0): {list}. Ele fica fora da regressão; com mais avaliadores isso costuma sumir.',
   'bj.xlsx.t': 'estatística t',
   'bj.xlsx.p': 'valor p',

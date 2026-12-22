@@ -7,7 +7,7 @@ import { downloadBlob, csvFromColumns, slug } from '../../api/exportApi'
 import { getVersionInfo, librariesText } from '../../api/provenance'
 import { t } from '../../i18n'
 import { buildXlsx, type XlsxCell, type XlsxSheet } from '../../utils/xlsxLite'
-import { JURY_EXT, earLevel, soundNumber, type JurySession, type JuryTest } from './model'
+import { ANSWERS_EXT, JURY_EXT, answersFile, earLevel, headphoneText, soundNumber, type JurySession, type JuryTest } from './model'
 import { adjectivePick, analyzePaired, analyzeRatings, scalePick } from './juryStats'
 
 const r3 = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? null : Math.round(v * 1000) / 1000)
@@ -15,6 +15,11 @@ const r1 = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ?
 
 export function downloadTestFile(test: JuryTest): void {
   downloadBlob(new Blob([JSON.stringify(test)], { type: 'application/json' }), `${slug(test.title) || 'teste'}${JURY_EXT}`)
+}
+
+/** Every session of the test, as a file that Results opens again (here or on another computer with the same test). */
+export function downloadAnswersFile(test: JuryTest, sessions: JurySession[]): void {
+  downloadBlob(new Blob([JSON.stringify(answersFile(test, sessions))], { type: 'application/json' }), `${slug(test.title) || 'teste'}${ANSWERS_EXT}`)
 }
 
 /** Text of one answer: the sound chosen, the 0–10 rating or the adjective ratings. */
@@ -103,7 +108,7 @@ function resultSheets(test: JuryTest, sessions: JurySession[], included: Set<str
   extra.push(t('jury.x.age'), t('jury.x.hearing'), t('jury.x.headphoneScore'), t('jury.x.started'), t('jury.x.finished'), t('jury.x.medianRt'))
   sessions.forEach((s, k) => {
     const rts = s.answers.filter((a) => !a.training).map((a) => a.rtMs).sort((a, b) => a - b)
-    listenerRows[k + 1].push(s.ageBand ?? '', s.hearingIssue ? t(`jury.${s.hearingIssue}`) : '', s.headphoneScore ? `${s.headphoneScore.correct}/${s.headphoneScore.of}` : '', s.started, s.finished ?? t('jury.x.unfinished'), rts.length ? r1(rts[Math.floor(rts.length / 2)] / 1000) : null)
+    listenerRows[k + 1].push(s.ageBand ?? '', s.hearingIssue ? t(`jury.${s.hearingIssue}`) : '', headphoneText(s), s.started, s.finished ?? t('jury.x.unfinished'), rts.length ? r1(rts[Math.floor(rts.length / 2)] / 1000) : null)
   })
   sheets.push({ name: t('jury.x.listeners'), rows: listenerRows })
   return sheets
@@ -113,9 +118,10 @@ function resultSheets(test: JuryTest, sessions: JurySession[], included: Set<str
 function answerColumns(test: JuryTest, sessions: JurySession[], included: Set<string>): Record<string, XlsxCell[]> {
   const cols: Record<string, XlsxCell[]> = {}
   const add = (k: string, v: XlsxCell) => { (cols[k] ??= []).push(v) }
-  const P = t('jury.x.participant'), I = t('jury.x.included'), N = t('jury.x.trial'), TR = t('jury.x.practice')
+  const P = t('jury.x.participant'), I = t('jury.x.included'), ST = t('jury.x.status'), N = t('jury.x.trial'), TR = t('jury.x.practice')
   for (const s of sessions) s.answers.forEach((a, k) => {
-    add(P, s.participant); add(I, t(included.has(s.id) ? 'jury.yes' : 'jury.no')); add(N, k + 1); add(TR, t(a.training ? 'jury.yes' : 'jury.no'))
+    add(P, s.participant); add(I, t(included.has(s.id) ? 'jury.yes' : 'jury.no')); add(ST, s.finished ? t('jury.res.finished') : t('jury.x.unfinished'))
+    add(N, k + 1); add(TR, t(a.training ? 'jury.yes' : 'jury.no'))
     if (test.method === 'paired') {
       add(t('jury.x.soundA'), soundNumber(a.stimuli[0])); add(t('jury.x.soundB'), soundNumber(a.stimuli[1]))
       add(t('jury.x.chosen'), typeof a.value === 'number' ? soundNumber(a.value) : null)

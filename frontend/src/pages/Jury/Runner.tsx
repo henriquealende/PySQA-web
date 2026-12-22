@@ -95,7 +95,10 @@ export default function Runner({ test, session: initial, onClose }: { test: Jury
 
           {step === 'headphone' && (
             <HeadphoneStep seed={session.seed} onDone={async (correct, of) => {
-              await persist({ ...latest.current, headphoneScore: { correct, of } })
+              // every attempt is kept: a retry after a failed check does not erase it
+              const cur = latest.current
+              const before = cur.headphoneAttempts ?? (cur.headphoneScore ? [cur.headphoneScore] : [])
+              await persist({ ...cur, headphoneScore: { correct, of }, headphoneAttempts: [...before, { correct, of }] })
               setStep('headphoneResult')
             }} />
           )}

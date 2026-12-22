@@ -49,7 +49,8 @@ export async function loadTest(id: string): Promise<JuryTest | null> { return (a
 export async function listTests(): Promise<{ id: string; title: string; created: string; method: JuryTest['method']; stimuli: number }[]> {
   try {
     const all: JuryTest[] = await request((await store('tests', 'readonly')).getAll())
-    return all.map((t) => ({ id: t.id, title: t.title, created: t.created, method: t.method, stimuli: t.stimuli.length }))
+    // a broken record (written by hand or by an older page) still lists, so it never hides the others
+    return all.map((t) => ({ id: String(t.id), title: String(t.title ?? ''), created: String(t.created ?? ''), method: t.method, stimuli: Array.isArray(t.stimuli) ? t.stimuli.length : 0 }))
       .sort((a, b) => b.created.localeCompare(a.created))
   } catch { return [] }
 }
@@ -74,6 +75,22 @@ export async function listSessions(testId: string): Promise<JurySession[]> {
     const all: JurySession[] = await request(s.index('testId').getAll(testId))
     return all.sort((a, b) => a.started.localeCompare(b.started))
   } catch { return [] }
+}
+
+/**
+ * Asks the browser to keep this site's storage when space runs low (and Safari after 7 days without a visit): without it
+ * the answers are "best effort" and may be evicted. Returns whether storage is persistent now (null: the browser cannot say).
+ */
+export async function requestPersistence(): Promise<boolean | null> {
+  try {
+    if (!navigator.storage?.persist) return null
+    if (await navigator.storage.persisted()) return true
+    return await navigator.storage.persist()
+  } catch { return null }
+}
+
+export async function isPersistent(): Promise<boolean | null> {
+  try { return navigator.storage?.persisted ? await navigator.storage.persisted() : null } catch { return null }
 }
 
 /** Approximate space used and allowed for this site, in MB (null when the browser does not say). */

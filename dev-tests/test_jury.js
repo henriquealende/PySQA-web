@@ -36,7 +36,7 @@ const key = (t) => t.kind === 'pair' ? `${Math.min(t.a, t.b)}-${Math.max(t.a, t.
 
 // ── Test file and helpers ───────────────────────────────────────────────────
 {
-  const good = { format: 'pysqa-jury', formatVersion: 1, method: 'paired', question: 'q', stimuli: stim(2).map((s) => ({ ...s, data: 'AA==' })), adjectives: [] }
+  const good = { format: 'pysqa-jury', formatVersion: 1, id: 'test-1', method: 'paired', question: 'q', stimuli: stim(2).map((s) => ({ ...s, data: 'AA==' })), adjectives: [] }
   check('a valid test file passes', 'test' in M.validateTest(good))
   check('another format is refused', 'errors' in M.validateTest({ ...good, format: 'x' }))
   check('a newer format version is refused', 'errors' in M.validateTest({ ...good, formatVersion: 99 }))
@@ -155,7 +155,8 @@ const key = (t) => t.kind === 'pair' ? `${Math.min(t.a, t.b)}-${Math.max(t.a, t.
   const open = { ...p2, id: 'x9', finished: null, answers: ans([[3, 0, 3], [3, 1, 3], [3, 2, 3]]) }
   const bt = S.analyzePaired(4, [p1, p2], () => true, 0).scale
   const sc = J.scoresFromTest(test, [p1, p2, open])
-  check('scores: paired = ln of the Bradley–Terry scale (a sound that never wins has none), unfinished session left out', sc.kind === 'logbt' && sc.listeners === 2 && sc.items.every((it, i) => (bt[i] > 1e-300 ? close(it.value, Math.log(bt[i]), 1e-12) : it.value === null)) && bt.some((v) => v < 1e-9) && sc.items.filter((it) => it.value === null).length === 1, JSON.stringify(bt))
+  // sound 3 never wins here: the plain scale does not exist, so the regularized one is used and every sound has an ln π (#306)
+  check('scores: paired = ln of the Bradley–Terry scale, every sound finite (regularized), unfinished session left out', sc.kind === 'logbt' && sc.listeners === 2 && sc.regularized === true && sc.items.every((it, i) => close(it.value, Math.log(bt[i]), 1e-12)), JSON.stringify(bt))
   const sc2 = J.scoresFromTest(test, [p1, p2], { kind: 'bt' })
   check('scores: paired π option', sc2.items.every((it, i) => close(it.value, bt[i], 1e-12)))
   const single = (rows) => rows.map(([s, v], i) => ({ trial: i, stimuli: [s], training: false, value: v, rtMs: 1, at: '' }))
@@ -174,6 +175,75 @@ const key = (t) => t.kind === 'pair' ? `${Math.min(t.a, t.b)}-${Math.max(t.a, t.
   const B = loadTs('utils/batchModels.ts')
   const row = { loudness_zwk: 10, raw: { loudness_zwk: { global: 10, n5: 12, n10: 11, max: 14 } } }
   check('user model: global by default, N5 when saved with it', B.computeModel({ intercept: 1, weights: { loudness_zwk: 2 } }, row) === 21 && B.computeModel({ intercept: 1, weights: { loudness_zwk: 2 }, stats: { loudness_zwk: 'n5' } }, row) === 25)
+}
+
+// ── Review wave 1 (#299-#306): each check failed on the previous version ─────
+{
+  // #299: a sound that wins every comparison: no maximum-likelihood scale. Reference: scipy BFGS on the wins + 0.5 per side
+  // of every compared pair (dev-tests: same estimator as btFit), normalised to sum 1.
+  const Wall = [[0, 4, 4, 4], [0, 0, 3, 2], [0, 1, 0, 3], [0, 2, 1, 0]]
+  const refReg = [0.7492810624237027, 0.10426754052081443, 0.08211152192668164, 0.06433987512880122]
+  check('BT: a sound that wins every comparison is detected (no MLE) (#299)', S.btIdentifiable(Wall) === false && S.btIdentifiable([[0, 7, 8, 9], [3, 0, 6, 8], [2, 4, 0, 5], [1, 2, 5, 0]]) === true)
+  const f = S.btFit(Wall)
+  check('BT: regularized scale = scipy MLE with half a win per side of each pair (#299; was 0.99985, set by the iteration cap)', f.regularized && f.scale.every((v, i) => close(v, refReg[i], 1e-6)), JSON.stringify(f.scale))
+  const plain = S.btFit([[0, 7, 8, 9], [3, 0, 6, 8], [2, 4, 0, 5], [1, 2, 5, 0]])
+  check('BT: a matrix with a scale is not regularized and keeps the plain MLE (#299)', !plain.regularized && close(plain.scale[0], 0.5615857502963673, 1e-6))
+  // four listeners who all put sound 0 first: the bootstrap interval must contain the estimate
+  const all0 = (id) => ({ id, participant: id, testId: 't', finished: 'x', answers: [[0, 1, 0], [0, 2, 0], [0, 3, 0], [1, 2, id === 'a' ? 2 : 1], [1, 3, 1], [2, 3, id === 'b' ? 3 : 2]].map(([a, b, v], i) => ({ trial: i, stimuli: [a, b], training: false, value: v, rtMs: 900, at: '' })) })
+  const rr = S.analyzePaired(4, ['a', 'b', 'c', 'd'].map(all0), () => true, 300)
+  check('BT: the bootstrap interval contains the estimate when it is regularized (#299; was [0.99900, 0.99925] around 0.99985)', rr.regularized && rr.ci.every((c, i) => c && c[0] <= rr.scale[i] + 1e-12 && rr.scale[i] <= c[1] + 1e-12), JSON.stringify([rr.scale, rr.ci]))
+  check('BT: two groups never compared are flagged as disconnected (#299)', S.btFit([[0, 2, 0, 0], [1, 0, 0, 0], [0, 0, 0, 2], [0, 0, 1, 0]]).disconnected === true && !plain.disconnected)
+
+  const J2 = loadTs('pages/Batch/jury.ts')
+  const stim4 = ['s0.wav', 's1.wav', 's2.wav', 's3.wav'].map((name) => ({ name }))
+  const tt = { id: 't', title: 'T', method: 'paired', question: 'Q', adjectives: [], stimuli: stim4 }
+  const scr = J2.scoresFromTest(tt, ['a', 'b', 'c', 'd'].map(all0))
+  check('Batch: a sound that never wins keeps a finite ln π and stays in the regression (#306)', scr.regularized && scr.items.every((it) => Number.isFinite(it.value)), JSON.stringify(scr.items))
+  const ex = ['a', 'b', 'c', 'd'].map(all0); ex[0] = { ...ex[0], excluded: true }
+  check('Batch: a listener excluded on the Results tab is left out (#305)', J2.scoresFromTest(tt, ex).listeners === 3)
+
+  // #300: a retry of the headphone check keeps the failed attempt
+  check('headphone check: every attempt is shown (#300; a retry erased the failure)', M.headphoneText({ headphoneScore: { correct: 3, of: 6 }, headphoneAttempts: [{ correct: 0, of: 6 }, { correct: 3, of: 6 }] }) === '0/6 → 3/6' && M.headphoneText({ headphoneScore: { correct: 5, of: 6 } }) === '5/6' && M.headphoneText({ headphoneScore: null }) === '')
+
+  // #301: level at the ear
+  const loud = M.levelRisk({ fsDbSpl: 130, stimuli: [{ rmsDbfs: -11 }, { rmsDbfs: -20 }] })
+  const calm = M.levelRisk({ fsDbSpl: 90, stimuli: [{ rmsDbfs: -20 }] })
+  check('level: 122 dB SPL at the ear warns and asks to confirm; 73 dB does neither (#301)', loud && close(loud.maxDb, 122.01, 0.01) && loud.warn && loud.confirm && calm && !calm.warn && !calm.confirm && M.levelRisk({ fsDbSpl: null, stimuli: [{ rmsDbfs: 0 }] }) === null, JSON.stringify([loud, calm]))
+
+  // #302: the file's sampling rate, not the AudioContext's
+  const H = loadTs('pages/Jury/fileHeader.ts')
+  const wav = Buffer.alloc(44); wav.write('RIFF', 0); wav.writeUInt32LE(36, 4); wav.write('WAVE', 8); wav.write('fmt ', 12); wav.writeUInt32LE(16, 16)
+  wav.writeUInt16LE(1, 20); wav.writeUInt16LE(2, 22); wav.writeUInt32LE(48000, 24); wav.writeUInt32LE(48000 * 4, 28); wav.writeUInt16LE(4, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36)
+  const wavJunk = Buffer.concat([wav.subarray(0, 12), Buffer.from('JUNK'), Buffer.from([3, 0, 0, 0, 1, 2, 3, 0]), wav.subarray(12)])
+  const flac = Buffer.alloc(42); flac.write('fLaC', 0); flac[4] = 0x80; flac[7] = 34; flac[18] = 0x0b; flac[19] = 0xb8; flac[20] = 0x02
+  const aiff = Buffer.alloc(38); aiff.write('FORM', 0); aiff.writeUInt32BE(30, 4); aiff.write('AIFF', 8); aiff.write('COMM', 12); aiff.writeUInt32BE(18, 16)
+  aiff.writeInt16BE(1, 20); aiff.writeUInt32BE(100, 22); aiff.writeInt16BE(16, 26); Buffer.from([0x40, 0x0e, 0xac, 0x44, 0, 0, 0, 0, 0, 0]).copy(aiff, 28)
+  const h = [wav, wavJunk, flac, aiff].map((b) => H.headerInfo(new Uint8Array(b)))
+  check('file header: WAV 48 kHz stereo, after a JUNK chunk too, FLAC 48 kHz stereo, AIFF 44.1 kHz mono (#302; the page reported the AudioContext rate)', JSON.stringify(h) === JSON.stringify([{ sampleRate: 48000, channels: 2 }, { sampleRate: 48000, channels: 2 }, { sampleRate: 48000, channels: 2 }, { sampleRate: 44100, channels: 1 }]), JSON.stringify(h))
+  check('file header: MP3 bytes or a truncated header give none (#302)', H.headerInfo(new Uint8Array([0xff, 0xfb, 0x90, 0, 0, 0, 0, 0, 0, 0, 0, 0])) === null && H.headerInfo(new Uint8Array(wav.subarray(0, 20))) === null)
+
+  // #303: answers file, opened again on this or another computer
+  const full = stim(2).map((s) => ({ ...s, data: 'AA==' }))
+  const testA = { format: 'pysqa-jury', formatVersion: 1, id: 'test-a', method: 'paired', question: 'q', stimuli: full, adjectives: [] }
+  const ses = (id, n, finished) => ({ id, testId: 'test-a', participant: id.toUpperCase(), ageBand: null, hearingIssue: null, headphoneScore: null, seed: 7, started: `2026-01-0${n}`, finished, answers: Array.from({ length: n }, (_, i) => ({ trial: i, stimuli: [0, 1], training: false, value: i % 2, rtMs: 800, at: '' })) })
+  const file = JSON.parse(JSON.stringify(M.answersFile(testA, [ses('p1', 1, 'x'), ses('p2', 1, null)])))
+  const back = M.parseAnswersFile(file, testA)
+  check('answers file: round trip (#303; the exports could not be opened again)', 'sessions' in back && back.sessions.length === 2 && back.sessions[1].finished === null)
+  const copyB = { ...testA, id: 'test-b' }   // the same test opened on a second computer where the id was taken
+  const onB = M.parseAnswersFile(file, copyB)
+  check('answers file: the same test under another id is accepted by its fingerprint and attached to it (#303)', 'sessions' in onB && onB.sessions.every((s) => s.testId === 'test-b'))
+  check('answers file: another test is refused (#303)', 'errors' in M.parseAnswersFile(file, { ...testA, id: 'test-c', question: 'other' }))
+  const badFile = JSON.parse(JSON.stringify(file)); badFile.sessions[0].answers[0].value = 5
+  check('answers file: a session with an impossible answer is refused (#303)', 'errors' in M.parseAnswersFile(badFile, testA))
+  const m = M.mergeSessions([ses('p1', 1, 'x'), ses('p2', 1, null)], [ses('p2', 2, 'y'), ses('p3', 1, 'z'), ses('p1', 1, 'x')])
+  check('answers file: merge by session, the more complete one wins (#303)', m.added === 1 && m.updated === 1 && m.sessions.length === 3 && m.sessions.find((s) => s.id === 'p2').finished === 'y')
+
+  // #304: a malformed test file is refused before it is saved
+  const okTest = { ...testA }
+  check('test file: an older file without the optional settings still opens (#304)', 'test' in M.validateTest(okTest))
+  const noRms = { ...okTest, stimuli: [{ ...full[0], rmsDbfs: undefined }, full[1]] }
+  const r304 = [noRms, { ...okTest, fsDbSpl: '100' }, { ...okTest, presentations: 5000000 }, { ...okTest, id: '../x' }, { ...okTest, adjectives: [['a']] }].map((x) => M.validateTest(x))
+  check('test file: missing level, level as text, 5 000 000 presentations, unsafe id, bad adjective pair are refused with the field (#304; the page went blank for good)', r304.every((r) => 'errors' in r) && r304[0].errors[0] === 'stimuli[1]' && r304[1].errors.includes('fsDbSpl') && r304[2].errors.includes('presentations'), JSON.stringify(r304.map((r) => r.errors)))
 }
 
 done()
