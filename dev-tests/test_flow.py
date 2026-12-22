@@ -112,7 +112,8 @@ sc = lambda res, k: next(s["value"] for s in res["scalars"] if s["key"] == k)
 check("gain +6 dB raises LAeq by 6.00 dB", abs(sc(g6, "global") - sc(g0, "global") - 6.0) < 0.01, (sc(g0, "global"), sc(g6, "global")))
 check("metric with a time series: a time curve and a distribution curve, N5 and max", [c["key"] for c in g0["curves"]] == ["time", "specific"]
       and {s["key"] for s in g0["scalars"]} == {"global", "n5", "max"}, [c["key"] for c in g0["curves"]])
-w = run(a_tones, [{"type": "window", "params": {"kind": "tukey", "fade_ms": 100}}], {"type": "metric", "params": {"key": "level_laf"}}).json()
+# a fade longer than the meter's time constant (the meter starts settled since #308, on the mean square of its first 125 ms)
+w = run(a_tones, [{"type": "window", "params": {"kind": "tukey", "fade_ms": 500}}], {"type": "metric", "params": {"key": "level_laf"}}).json()
 tc = w["curves"][0]
 check("Tukey fade: the level is low at the start and unchanged in the middle",
       tc["y"][2] < sc(g0, "global") - 10 and abs(at(tc, 2.0) - at(g0["curves"][0], 2.0)) < 0.05, (tc["y"][2], at(tc, 2.0)))

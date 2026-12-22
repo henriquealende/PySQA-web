@@ -763,14 +763,24 @@ def _compute_envelope(
         env_ds = envelope
 
     # Envelope spectrum — reuse unsmoothed result (no second hilbert call)
-    fft_env = np.fft.rfft(env_raw * np.hanning(n))
+    win     = np.hanning(n)
+    fft_env = np.fft.rfft(env_raw * win)
     f_env   = np.fft.rfftfreq(n, d=1.0 / sr)
-    mag_env = np.abs(fft_env)
+    # amplitude of each modulation component (Pa, or full scale): 2|X| / Σw corrects the coherent gain of the Hann window
+    # (0.5: the components read 6.02 dB low, #309); the 0 Hz line is the mean of the envelope, |X0| / Σw, not a sine
+    amp = 2.0 * np.abs(fft_env) / max(float(np.sum(win)), 1e-30)
+    if amp.size:
+        amp[0] *= 0.5
+    # calibrated: dB SPL of the component's RMS (the mean itself at 0 Hz); otherwise dBFS by peak amplitude, as the spectrum
+    # (a full-scale sine = 0 dBFS)
+    if calibrated:
+        amp = amp / np.sqrt(2)
+        if amp.size:
+            amp[0] *= np.sqrt(2)
+        amp = amp / 20e-6
     if len(f_env) > 2048:
-        f_env, mag_env, _ = _log_reduce(f_env, mag_env, 2048)
-    amp = mag_env / (n / 2)                       # amplitude of each modulation component (Pa, or full scale)
-    # calibrated: dB SPL of the component's RMS; otherwise dBFS by peak amplitude, as the spectrum (a full-scale sine = 0 dBFS)
-    env_spec_db = 20 * np.log10(amp / np.sqrt(2) / 20e-6 + 1e-12) if calibrated else 20 * np.log10(amp + 1e-12)
+        f_env, amp, _ = _log_reduce(f_env, amp, 2048)
+    env_spec_db = 20 * np.log10(amp + 1e-12)
 
     return {
         "calibrated": calibrated,
@@ -918,7 +928,7 @@ def _add_statistics(result: Dict[str, Any]) -> None:
         return
     t, v = td.get("t", []), td.get("values", [])
     settle = result.get("settle_s")
-    if settle:
+    if settle:   # 0 since #308: nothing to leave out
         # LAF/LAS (#141): the same stretch as the level table, without the rise of the time weighting from silence, so the
         # statistics card and the "Levels" table give the same minimum and LN (it was 45.5 against 56.3 dB for one file)
         keep = [i for i, ti in enumerate(t) if ti is not None and ti >= settle + 1e-9]
@@ -937,7 +947,7 @@ def _add_statistics(result: Dict[str, Any]) -> None:
         stats["sound_span"] = span
     if stats is not None:
         lv = result.get("levels") or {}
-        if settle and lv:
+        if "settle_s" in result and lv:
             # one source for the values both tables print: every sample for Lmax / Lmin, the unrounded curve for LN
             if lv.get("lmin") is not None:
                 stats["min"] = lv["lmin"]
@@ -1422,6 +1432,14 @@ def _derive(entry: AudioEntry, new_data: np.ndarray, tag: str, audio_id: Optiona
     new_entry.name = f"{base}{tag}.wav"
     if new_data.ndim == 1 and entry.data.ndim == 2:
         new_data = np.stack([new_data] * entry.data.shape[1], axis=1)
+    # the same floor as the upload (#310): a window of a few samples made a file every view and metric failed on with a 500
+    min_n = int(np.ceil(MIN_SECTION_S * entry.sample_rate))
+    if new_data.shape[0] < min_n:
+        raise ValueError(msg(
+            f"O resultado teria {new_data.shape[0]} amostras ({new_data.shape[0] / entry.sample_rate * 1000:.1f} ms), menos que os "
+            f"{MIN_SECTION_S * 1000:.0f} ms que as análises precisam. Escolha um intervalo de pelo menos {min_n} amostras.",
+            f"The result would have {new_data.shape[0]} samples ({new_data.shape[0] / entry.sample_rate * 1000:.1f} ms), less than the "
+            f"{MIN_SECTION_S * 1000:.0f} ms the analyses need. Choose a range of at least {min_n} samples."))
     new_data = np.ascontiguousarray(new_data, dtype=np.float32)
     new_entry.data = new_data
     new_entry.duration_s = new_data.shape[0] / entry.sample_rate

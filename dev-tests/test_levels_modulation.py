@@ -122,8 +122,9 @@ if up.status_code == 200:
     res = client.post(f"/api/audio/{sess}/{aid}/metrics", json={"metric_key": "level_laf"}).json()
     check("round trip: LAeq 93.98 dB (1 Pa)", abs(res.get("global", 0) - 93.98) < 0.05, res.get("global", res))
     st, lv = res.get("stats") or {}, res.get("levels") or {}
-    check("#141: statistics card and level table agree (min, max, L5, L90, L95) and skip the rise from silence",
-          st.get("min") == lv.get("lmin") and st.get("max") == lv.get("lmax") and st.get("settle_s") == 0.625
+    # since #308 the meter starts settled, so nothing is skipped (settle_s 0); the minimum now sees the file's own fade-in
+    check("#141: statistics card and level table agree (min, max, L5, L90, L95); no rise from silence to skip (#308)",
+          st.get("min") == lv.get("lmin") and st.get("max") == lv.get("lmax") and st.get("settle_s") == 0
           and all(st.get("exceeded", {}).get(q) == lv.get(f"l{q}") for q in ("5", "90", "95")), (st, lv))
 
 print("\nFAILS:", fails)

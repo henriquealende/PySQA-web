@@ -284,5 +284,47 @@ for name, x, want in (("NaN samples", bad, "NaN"), ("10 samples", np.ones(10) * 
     r = client.post("/api/audio/upload", data={"session_id": s}, files={"files": ("bad.wav", buf.getvalue(), "audio/wav")})
     check(f"upload of a WAV with {name} is refused with the reason (#292; was accepted, then 500s)", r.status_code == 400 and want in r.text, (r.status_code, r.text[:140]))
 
+# ══ third review (wave 3, #308-#310) ══
+# ── #308: LAS/LAF of a short stationary sound read its level (the meter starts settled) ──
+s = session()
+for tw, dur in (("las", 5.0), ("las", 9.9), ("laf", 1.0)):
+    a = upload(s, tone(1000, dur, pa(60)), f"t{tw}{dur}.wav")
+    calibrate(s, a, 1000.0)
+    code, r = metric(s, a, f"level_{tw}")
+    lv = r.get("levels", {}) if code == 200 else {}
+    got = [lv.get(k) for k in ("lmin", "l90", "l95", "l50", "lmax")]
+    check(f"L{tw[1:].upper()} of a 60 dB tone of {dur:g} s: min, L90, L95, L50, max all 60.0 (#308; min was 58.01)",
+          code == 200 and all(v is not None and abs(v - 60.0) < 0.05 for v in got), got)
+    st = r.get("stats", {}) if code == 200 else {}
+    check(f"L{tw[1:].upper()} {dur:g} s: the statistics card gives the same minimum as the level table (#308)",
+          code == 200 and st.get("min") is not None and abs(st["min"] - lv.get("lmin", 0)) < 1e-6, (st.get("min"), lv.get("lmin")))
+
+# ── #309: the envelope spectrum reads the RMS of each modulation component ──
+s = session()
+n4 = 4 * FS
+tt = np.arange(n4) / FS
+am = 0.5 * (1 + 0.5 * np.sin(2 * np.pi * 4 * tt)) * np.sin(2 * np.pi * 1000 * tt)     # A = 0.5 Pa, m = 0.5 at 4 Hz
+a = upload(s, am, "am4.wav")
+calibrate(s, a, 1000.0)
+b = upload(s, am, "am4_uncal.wav")
+def env_at(aid, f):
+    v = client.get(f"/api/audio/{s}/{aid}/envelope").json()
+    fe, de = np.array(v["f_env"]), np.array(v["env_spec_db"])
+    sel = (fe > f - 1) & (fe < f + 1)
+    return float(de[sel].max())
+want = 20 * np.log10(0.5 * 0.5 / np.sqrt(2) / 20e-6)       # 78.93 dB SPL
+got = env_at(a, 4)
+check(f"envelope spectrum: the 4 Hz component of AM 0.5 Pa, m = 0.5 = {want:.2f} dB SPL (#309; read 6.02 dB low)", abs(got - want) < 0.2, round(got, 2))
+got_fs = env_at(b, 4)
+check("envelope spectrum, uncalibrated: the 4 Hz component = -12.04 dBFS by peak amplitude (#309)", abs(got_fs - 20 * np.log10(0.25)) < 0.2, round(got_fs, 2))
+
+# ── #310: a window of a few samples is refused before it makes a file ──
+s = session()
+a = upload(s, tone(1000, 1.0, 0.1), "w.wav")
+r = proc("window", {"session_id": s, "audio_id": a, "start_sample": 0, "end_sample": 10, "window_type": "Hanning"})
+check("window of 10 samples: 400 with the length that works (#310; made a file that gave 500s)", r.status_code == 400 and "2400" in r.text, (r.status_code, r.text[:160]))
+r = proc("window", {"session_id": s, "audio_id": a, "start_sample": 0, "end_sample": 4800, "window_type": "Hanning"})
+check("window of 0.1 s still works (#310)", r.status_code == 200, (r.status_code, r.text[:160]))
+
 print(f"\nFAILS: {FAILS}")
 sys.exit(1 if FAILS else 0)

@@ -10,6 +10,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **Post-Processing, independent review, wave 3** (#308-#310): the LAF/LAS meter starts as if it had been running before the
+  recording (initial state = mean square of the first τ), so a stationary sound reads its level at any length (a 60 dB tone of
+  5 s read LASmin 58.01 and L90 58.78 dB; the maximum still comes from the meter switched on with the sound). The envelope
+  spectrum corrects the coherent gain of the Hann window (components read 6.02 dB low) and gives the mean at 0 Hz. A processed
+  file shorter than 50 ms (a window of a few samples) is refused with the length that works, instead of a file every view and
+  metric failed on. 9 more checks in `dev-tests/test_postprocessing_truth.py`; the 6 on the defects fail on the previous version.
 - **Listening test, independent review, wave 1** (#299-#306): when a sound wins (or loses) every comparison the Bradley–Terry
   maximum-likelihood scale does not exist; the page detects it, warns, and estimates with half a win added to each side of every
   compared pair, the same estimator in the point estimate and the bootstrap (π₁ had depended on the iteration cap: 0.985 / 0.9985 /
@@ -134,6 +140,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   and *Warnings* / *Notes* columns, the report the same, and the verdict's reason repeats the warning text.
 
 ### Results that change
+- **Post-Processing, wave 3**: LAF/LAS minimum, L50/L90/L95 and the curve near the start (the meter no longer rises from
+  zero; up to +2 dB for files shorter than 10 τ, less than 0.03 dB beyond); the envelope spectrum (+6.02 dB for every component).
 - **Listening test, wave 1**: the Bradley–Terry scale of a paired test where a sound won or lost every comparison (now
   regularized: every sound has π > 0, also its ln π in Batch, so it stays in the regression); Batch jury scores leave out the
   listeners excluded on the Results tab; the sampling rate of the stimuli in the tables and exports (the file's own).

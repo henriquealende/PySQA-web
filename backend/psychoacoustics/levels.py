@@ -45,11 +45,23 @@ def _num(v) -> float | None:
     return round(v, 2) if np.isfinite(v) else None
 
 
-def exponential_mean_square(sq: np.ndarray, fs: int, tau: float) -> np.ndarray:
-    """Exponentially time-weighted mean square of ``sq`` (already squared), starting from zero (a meter switched on with the sound)."""
+def exponential_mean_square(sq: np.ndarray, fs: int, tau: float, start: float = 0.0) -> np.ndarray:
+    """Exponentially time-weighted mean square of ``sq`` (already squared), from the state ``start`` (0: a meter switched on with
+    the sound; see ``meter_start`` for one that was already running)."""
     from scipy.signal import lfilter
     a = 1.0 - np.exp(-1.0 / (fs * tau))
-    return lfilter([a], [1.0, -(1.0 - a)], sq)
+    if not start:
+        return lfilter([a], [1.0, -(1.0 - a)], sq)
+    y, _ = lfilter([a], [1.0, -(1.0 - a)], sq, zi=[(1.0 - a) * start])
+    return y
+
+
+def meter_start(sq: np.ndarray, fs: int, tau: float) -> float:
+    """State of a meter that was already running before the recording (#308): the mean square of the first tau. A stationary
+    sound then reads its level from the first sample, whatever the length; starting from zero, the rise read up to 2 dB low in
+    LAmin and LN for a file shorter than 10 tau (only the first tau of the rise was skipped)."""
+    m = max(1, min(sq.size, int(round(tau * fs))))
+    return float(np.mean(sq[:m])) if sq.size else 0.0
 
 
 def time_weighted_levels(p: np.ndarray, fs: int, time_weighting: str = "F", dt: float | None = None) -> Dict:
@@ -87,14 +99,16 @@ def time_weighted_levels(p: np.ndarray, fs: int, time_weighting: str = "F", dt: 
     k = n // m
     blocks = np.mean(sq[: k * m].reshape(k, m), axis=1) if k else np.zeros(0)
 
-    y = exponential_mean_square(sq, fs, tau)
+    # The maximum: the meter switched on with the sound (from zero), so an event at the start is not counted twice. The minimum,
+    # the curve and the statistics (#308): the meter as if it had been running before the recording, so there is no rise from
+    # silence to skip and a stationary sound reads its level at any length (from zero, only the first tau of the rise was
+    # skipped under 10 tau: LAmin and L90 read up to 2 dB low).
+    lmax = _db(np.max(exponential_mean_square(sq, fs, tau)))
+    y = exponential_mean_square(sq, fs, tau, meter_start(sq, fs, tau))
     del sq, pa
-    # The maximum can occur at any time. The rise from silence (5 tau, to within 0.03 dB) is skipped for the minimum and the statistics,
-    # or only tau when the sound is shorter than 10 tau.
-    settle = int(round((5 * tau if dur >= 10 * tau else tau) * fs))
-    settle_min = min(settle, n - 1)
-    lmax = _db(np.max(y))
-    lmin = max(FLOOR_DB, float(_db(np.min(y[settle_min:]))))
+    settle = 0
+    lmin = max(FLOOR_DB, float(_db(np.min(y))))
+    lmax = max(lmax, lmin)   # a file shorter than 5 tau: the rise from zero never reaches the steady level
 
     if dt is None:
         dt = max(0.01, dur / 20000.0)            # at most ~20 000 points on the curve
@@ -120,7 +134,7 @@ def time_weighted_levels(p: np.ndarray, fs: int, time_weighting: str = "F", dt: 
         "time_weighting": tw,
         "tau_s": tau,
         "dt_s": step / fs,
-        "settle_s": settle / fs,                 # the rise from silence left out of the minimum and the statistics (#141)
+        "settle_s": settle / fs,                 # nothing left out since #308 (the meter starts settled); kept so both tables read the levels
         "x_axis": PERCENT_AXIS.tolist(),
         "x_label": "Percentage of time exceeded (%)",
         "y_axis": [_num(v) for v in distribution],

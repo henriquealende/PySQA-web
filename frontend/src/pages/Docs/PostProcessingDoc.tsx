@@ -861,7 +861,7 @@ export default function PostProcessingDoc() {
             <strong> LAE (SEL)</strong> = LAeq + 10·log₁₀(T/1 s) e o LCeq. O LN é o percentil da curva: L10 é o nível ultrapassado 10 % do tempo (picos), L90 o nível de fundo.
           </P>
           <UL>
-            <li>Os primeiros 5τ (0,6 s em F, 5 s em S) são a subida do medidor a partir do silêncio: o mínimo e os LN não os contam (para um som mais curto que 10τ, só o primeiro τ).</li>
+            <li>O medidor começa como se já estivesse ligado antes da gravação (o estado inicial é a média quadrática do primeiro τ): a curva, o mínimo e os LN usam o arquivo inteiro, e um som estacionário lê o seu nível com qualquer duração. O máximo vem do medidor ligado junto com o som (do zero), para que um evento no início não conte duas vezes.</li>
             <li>Em silêncio digital o nível com ponderação temporal cai sem fim (34,7 dB/s em F); a curva, o mínimo e os LN param em −20 dB, muito abaixo do limiar de audição e do ruído próprio de qualquer microfone.</li>
             <li>A média aritmética de valores em dB não tem sentido físico, então a tabela de estatísticas desta métrica não a mostra: a média é o LAeq.</li>
             <li>A ponderação em frequência é aplicada em fase zero (pela resposta exata da norma); num som muito impulsivo o pico pode diferir um pouco do de um medidor causal.</li>
