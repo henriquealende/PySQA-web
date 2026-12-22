@@ -53,7 +53,7 @@ export default function JuryPage() {
     let x: JuryTest | null = null
     try { x = await loadTest(id) } catch { /* unreadable: treated as broken below */ }
     // a test saved by an older page or written by hand is checked again: a broken one is named, never rendered
-    const checked = x ? validateTest(x) : null
+    const checked = x ? validateTest(x, { draft: true }) : null   // a new test has no sound yet
     if (!checked || 'errors' in checked) {
       try { if (localStorage.getItem(LAST_KEY) === id) localStorage.removeItem(LAST_KEY) } catch { /* nothing */ }
       toast.error(t('jury.err.broken', { list: checked && 'errors' in checked ? checked.errors.join(', ') : '—' }))

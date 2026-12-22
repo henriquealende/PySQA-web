@@ -241,6 +241,9 @@ const key = (t) => t.kind === 'pair' ? `${Math.min(t.a, t.b)}-${Math.max(t.a, t.
   // #304: a malformed test file is refused before it is saved
   const okTest = { ...testA }
   check('test file: an older file without the optional settings still opens (#304)', 'test' in M.validateTest(okTest))
+  // a new test is saved with no sound and reopened from the browser: it must open (it was refused as corrupt, "Novo teste" did nothing)
+  const draft = { ...okTest, stimuli: [] }
+  check('a test being built (no sound yet) opens from the browser, but is not a valid test file', 'test' in M.validateTest(draft, { draft: true }) && 'test' in M.validateTest({ ...okTest, stimuli: [full[0]] }, { draft: true }) && 'errors' in M.validateTest(draft))
   const noRms = { ...okTest, stimuli: [{ ...full[0], rmsDbfs: undefined }, full[1]] }
   const r304 = [noRms, { ...okTest, fsDbSpl: '100' }, { ...okTest, presentations: 5000000 }, { ...okTest, id: '../x' }, { ...okTest, adjectives: [['a']] }].map((x) => M.validateTest(x))
   check('test file: missing level, level as text, 5 000 000 presentations, unsafe id, bad adjective pair are refused with the field (#304; the page went blank for good)', r304.every((r) => 'errors' in r) && r304[0].errors[0] === 'stimuli[1]' && r304[1].errors.includes('fsDbSpl') && r304[2].errors.includes('presentations'), JSON.stringify(r304.map((r) => r.errors)))
