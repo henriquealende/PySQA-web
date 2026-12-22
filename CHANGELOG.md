@@ -16,6 +16,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   spectrum corrects the coherent gain of the Hann window (components read 6.02 dB low) and gives the mean at 0 Hz. A processed
   file shorter than 50 ms (a window of a few samples) is refused with the length that works, instead of a file every view and
   metric failed on. 9 more checks in `dev-tests/test_postprocessing_truth.py`; the 6 on the defects fail on the previous version.
+- **Listening test, independent review, wave 1** (#299-#306): when a sound wins (or loses) every comparison the Bradley–Terry
+  maximum-likelihood scale does not exist; the page detects it, warns, and estimates with half a win added to each side of every
+  compared pair, the same estimator in the point estimate and the bootstrap (π₁ had depended on the iteration cap: 0.985 / 0.9985 /
+  0.99985, and the interval did not contain the estimate); never-compared groups are flagged. Every headphone-check attempt is kept
+  (a retry erased a fail). A warning above 85 dB SPL at the ear and a confirmation above 100 dB SPL; the default consent no longer
+  promises "safe levels". The sampling rate and channels come from the file header, not from the AudioContext (48 kHz files read
+  44.1 kHz). Answers file `.pysqa-respostas` (save, open, merge by session across computers), persistent storage requested and its
+  state shown, exports carry unfinished sessions with their status. A `.pysqa-teste` is checked field by field before it is saved,
+  and a broken stored test no longer blanks the page. Listener exclusions are saved with the sessions and apply in Batch. 19 more
+  checks in `dev-tests/test_jury.js`.
 - **Post-Processing, independent review, wave 2** (#287-#292): LZmax and LAmax of the signal statistics start the Fast meter from
   zero, as the LAF metric (a tone starting at its peak read 90.97 dB for 87.96; a click at sample 0, 82.7 for 65.5). Processing is
   checked on the server: a notch at 0 Hz (it hung a worker), Q 0 (a 500), more than 500 harmonics, an EQ gain beyond ±24 dB, a band
@@ -132,6 +142,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ### Results that change
 - **Post-Processing, wave 3**: LAF/LAS minimum, L50/L90/L95 and the curve near the start (the meter no longer rises from
   zero; up to +2 dB for files shorter than 10 τ, less than 0.03 dB beyond); the envelope spectrum (+6.02 dB for every component).
+- **Listening test, wave 1**: the Bradley–Terry scale of a paired test where a sound won or lost every comparison (now
+  regularized: every sound has π > 0, also its ln π in Batch, so it stays in the regression); Batch jury scores leave out the
+  listeners excluded on the Results tab; the sampling rate of the stimuli in the tables and exports (the file's own).
 - **Post-Processing, wave 2** (#287-#292): LZmax/LAmax of the signal statistics when the section starts on a large sample; PSD values
   of a reduced spectrum (on screen and exported) for broadband noise; the envelope of a calibrated file (now Pa / dB SPL); the shape of
   the harmonic notch away from its -3 dB points (same bandwidth, steeper skirts).

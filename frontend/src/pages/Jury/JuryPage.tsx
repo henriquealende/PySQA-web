@@ -6,7 +6,7 @@ import { toast } from '../../store/useToast'
 import { useAuralStore } from '../../store/useAuralStore'
 import { getVersionInfo } from '../../api/provenance'
 import { DEFAULT_ADJECTIVES_EN, DEFAULT_ADJECTIVES_PT, JURY_EXT, JURY_FORMAT, JURY_FORMAT_VERSION, newId, validateTest, type JurySession, type JuryTest } from './model'
-import { deleteTest, listSessions, listTests, loadTest, saveTest } from './storage'
+import { deleteTest, listSessions, listTests, loadTest, requestPersistence, saveTest } from './storage'
 import { downloadTestFile } from './exportJury'
 import EmptyState from '../../components/ui/EmptyState'
 import InfoTip from '../../components/ui/InfoTip'
@@ -49,13 +49,22 @@ export default function JuryPage() {
   const refreshList = useCallback(async () => setTests(await listTests()), [])
   const refreshSessions = useCallback(async (id: string) => setSessions(await listSessions(id)), [])
 
-  const open = useCallback(async (id: string) => {
-    const x = await loadTest(id)
-    if (!x) return
+  const open = useCallback(async (id: string): Promise<boolean> => {
+    let x: JuryTest | null = null
+    try { x = await loadTest(id) } catch { /* unreadable: treated as broken below */ }
+    // a test saved by an older page or written by hand is checked again: a broken one is named, never rendered
+    const checked = x ? validateTest(x) : null
+    if (!checked || 'errors' in checked) {
+      try { if (localStorage.getItem(LAST_KEY) === id) localStorage.removeItem(LAST_KEY) } catch { /* nothing */ }
+      toast.error(t('jury.err.broken', { list: checked && 'errors' in checked ? checked.errors.join(', ') : '—' }))
+      return false
+    }
+    x = checked.test
     setTest(x)
     await refreshSessions(id)
     try { localStorage.setItem(LAST_KEY, id) } catch { /* not remembered */ }
-  }, [refreshSessions])
+    return true
+  }, [refreshSessions, t])
 
   useEffect(() => {
     void (async () => {
@@ -63,10 +72,12 @@ export default function JuryPage() {
       setTests(list)
       let last: string | null = null
       try { last = localStorage.getItem(LAST_KEY) } catch { /* none */ }
-      const pick = list.find((x) => x.id === last) ?? list[0]
-      if (pick) await open(pick.id)
+      // the last test first, then the others: one broken test never hides the rest
+      const order = [...list.filter((x) => x.id === last), ...list.filter((x) => x.id !== last)]
+      for (const x of order) if (await open(x.id)) break
     })()
-  }, [open])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // Edits are saved a moment after they stop (the stimuli make the test large)
   const update = useCallback((patch: Partial<JuryTest> | ((cur: JuryTest) => Partial<JuryTest> | null)) => {
@@ -86,6 +97,7 @@ export default function JuryPage() {
     const v = await getVersionInfo()
     x.appVersion = v?.version ?? null
     try { await saveTest(x) } catch { toast.error(t('jury.err.storage')); return }
+    void requestPersistence()
     await refreshList()
     await open(x.id)
     setTab('build')
@@ -105,6 +117,7 @@ export default function JuryPage() {
       const existing = await loadTest(parsed.test.id)
       const x = existing ? { ...parsed.test, id: newId('test') } : parsed.test   // the same test opened twice keeps both answer sets apart
       await saveTest(x)
+      void requestPersistence()
       await refreshList(); await open(x.id); setTab('build')
       toast.success(t('jury.imported', { name: x.title }))
     } catch { toast.error(t('jury.err.file', { list: 'JSON' })) }

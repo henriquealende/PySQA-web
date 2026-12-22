@@ -1,12 +1,14 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import clsx from 'clsx'
-import { AlertTriangle, FileSpreadsheet, FileText, Flag, Trash2 } from 'lucide-react'
+import { AlertTriangle, FileSpreadsheet, FileText, Flag, FolderOpen, Save, Trash2 } from 'lucide-react'
 import { useT } from '../../i18n'
 import { toast } from '../../store/useToast'
-import { soundNumber, type JurySession, type JuryTest } from './model'
+import { messageOf } from '../../api/errors'
+import Notice from '../../components/Notice'
+import { ANSWERS_EXT, headphoneText, mergeSessions, parseAnswersFile, soundNumber, type JurySession, type JuryTest } from './model'
 import { ZETA_FLAG, adjectivePick, analyzePaired, analyzeRatings, scalePick } from './juryStats'
-import { deleteSession } from './storage'
-import { exportCsv, exportXlsx } from './exportJury'
+import { deleteSession, isPersistent, saveSession } from './storage'
+import { downloadAnswersFile, exportCsv, exportXlsx } from './exportJury'
 
 const fmt = (v: number | null | undefined, d = 2) => (v == null || !Number.isFinite(v) ? '—' : v.toFixed(d))
 
@@ -26,9 +28,13 @@ function Bar({ value, ci, max, color = 'bg-teal' }: { value: number | null; ci: 
 export default function Results({ test, sessions, refresh }: { test: JuryTest; sessions: JurySession[]; refresh: () => Promise<void> }) {
   const t = useT()
   const n = test.stimuli.length
-  const [excluded, setExcluded] = useState<Set<string>>(new Set())
   const [onlyFinished, setOnlyFinished] = useState(true)
-  const usable = sessions.filter((s) => !onlyFinished || s.finished)
+  const [persistent, setPersistent] = useState<boolean | null>(null)
+  const answersInput = useRef<HTMLInputElement>(null)
+  useEffect(() => { void isPersistent().then(setPersistent) }, [])
+  // the researcher's exclusions are saved with each session, so Batch, the exports and a reload see the same choice
+  const excluded = useMemo(() => new Set(sessions.filter((s) => s.excluded).map((s) => s.id)), [sessions])
+  const usable = useMemo(() => sessions.filter((s) => !onlyFinished || s.finished), [sessions, onlyFinished])
   const included = useMemo(() => new Set(usable.filter((s) => !excluded.has(s.id)).map((s) => s.id)), [usable, excluded])
   const inc = (s: JurySession) => included.has(s.id)
 
@@ -39,8 +45,26 @@ export default function Results({ test, sessions, refresh }: { test: JuryTest; s
     return []
   }, [test, usable, included, t])   // eslint-disable-line react-hooks/exhaustive-deps
 
-  const toggle = (id: string) => setExcluded((e) => { const x = new Set(e); if (x.has(id)) x.delete(id); else x.add(id); return x })
+  const setExcludedIds = async (ids: string[], value: boolean) => {
+    try {
+      for (const s of sessions) if (ids.includes(s.id) && !!s.excluded !== value) await saveSession({ ...s, excluded: value })
+    } catch { toast.error(t('jury.err.storage')) }
+    await refresh()
+  }
+  const toggle = (id: string) => void setExcludedIds([id], !excluded.has(id))
   const flaggedIds = paired?.perListener.filter((l) => l.flagged).map((l) => l.id) ?? []
+
+  const openAnswers = async (f: File) => {
+    try {
+      const parsed = parseAnswersFile(JSON.parse(await f.text()), test)
+      if ('errors' in parsed) { toast.error(t(parsed.errors[0] === 'test' ? 'jury.err.answersOther' : 'jury.err.answersFile', { list: parsed.errors.join(', ') })); return }
+      const { sessions: merged, added, updated } = mergeSessions(sessions, parsed.sessions)
+      const changed = new Set(parsed.sessions.map((s) => s.id))
+      for (const s of merged) if (changed.has(s.id)) await saveSession(s)
+      await refresh()
+      toast.success(t('jury.res.answersOpened', { added, updated }))
+    } catch (e) { toast.error(t('jury.err.answersFile', { list: messageOf(e) })) }
+  }
 
   const remove = async (s: JurySession) => {
     if (!window.confirm(t('jury.confirmDeleteSession', { code: s.participant }))) return
@@ -48,7 +72,8 @@ export default function Results({ test, sessions, refresh }: { test: JuryTest; s
   }
   const doExport = (kind: 'xlsx' | 'csv') => {
     const run = kind === 'xlsx' ? exportXlsx : exportCsv
-    run(test, usable, included).catch(() => toast.error(t('jury.err.export')))
+    // every session goes into the file (unfinished ones too, with their status): it is also the researcher's copy
+    run(test, sessions, included).catch(() => toast.error(t('jury.err.export')))
   }
 
   if (!sessions.length) return <p className="text-sm text-muted" data-testid="jury-results">{t('jury.res.none')}</p>
@@ -60,20 +85,29 @@ export default function Results({ test, sessions, refresh }: { test: JuryTest; s
         <span>{t('jury.res.counted', { n: included.size, of: sessions.length })}</span>
         <label className="flex items-center gap-1.5"><input type="checkbox" checked={onlyFinished} onChange={(e) => setOnlyFinished(e.target.checked)} />{t('jury.res.onlyFinished')}</label>
         {flaggedIds.length > 0 && (
-          <button onClick={() => setExcluded((e) => { const all = flaggedIds.every((id) => e.has(id)); const x = new Set(e); flaggedIds.forEach((id) => (all ? x.delete(id) : x.add(id))); return x })} className="btn btn-sm btn-ghost">
+          <button onClick={() => void setExcludedIds(flaggedIds, !flaggedIds.every((id) => excluded.has(id)))} className="btn btn-sm btn-ghost">
             <Flag size={12} aria-hidden="true" />{t(flaggedIds.every((id) => excluded.has(id)) ? 'jury.res.withFlagged' : 'jury.res.withoutFlagged')}
           </button>
         )}
         <span className="ml-auto flex gap-2">
           <button onClick={() => doExport('xlsx')} className="btn btn-sm btn-secondary" data-testid="jury-export-xlsx"><FileSpreadsheet size={13} aria-hidden="true" />XLSX</button>
           <button onClick={() => doExport('csv')} className="btn btn-sm btn-secondary" data-testid="jury-export-csv"><FileText size={13} aria-hidden="true" />CSV</button>
+          <button onClick={() => downloadAnswersFile(test, sessions)} className="btn btn-sm btn-secondary" title={t('jury.res.saveAnswersTip')} data-testid="jury-save-answers"><Save size={13} aria-hidden="true" />{t('jury.res.saveAnswers')}</button>
+          <button onClick={() => answersInput.current?.click()} className="btn btn-sm btn-secondary" title={t('jury.res.openAnswersTip')} data-testid="jury-open-answers"><FolderOpen size={13} aria-hidden="true" />{t('jury.res.openAnswers')}</button>
+          <input ref={answersInput} type="file" accept={`${ANSWERS_EXT},.json,application/json`} className="hidden" aria-label={t('jury.res.openAnswers')}
+            onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void openAnswers(f) }} />
         </span>
       </div>
+      {persistent === false && (
+        <Notice id="jury-storage" signature="not-persistent" tone="warn" hideable>{t('jury.res.notPersistent')}</Notice>
+      )}
 
       {paired && (
         <section className="rounded-xl border border-border bg-surface p-4 flex flex-col gap-2">
           <h2 className="text-sm font-semibold">{t('jury.res.btTitle')}</h2>
           <p className="text-xs text-muted">{t('jury.res.btHelp')}</p>
+          {paired.listeners > 0 && paired.disconnected && <Notice id="jury-bt-disconnected" signature={test.id} tone="warn">{t('jury.res.btDisconnected')}</Notice>}
+          {paired.listeners > 0 && paired.regularized && !paired.disconnected && <Notice id="jury-bt-regularized" signature={test.id} tone="warn">{t('jury.res.btRegularized')}</Notice>}
           <table className="w-full text-xs" data-testid="jury-bt">
             <thead><tr className="text-muted text-left"><th className="py-1 pr-2">{t('jury.sound')}</th><th className="pr-2">{t('jury.x.file')}</th><th className="pr-2 text-right">{t('jury.x.bt')}</th><th className="pr-2 text-right">{t('jury.x.ci')}</th><th className="w-1/3" /></tr></thead>
             <tbody>
@@ -136,7 +170,7 @@ export default function Results({ test, sessions, refresh }: { test: JuryTest; s
                   {test.method === 'paired'
                     ? <><td className="pr-2 text-right tabular-nums">{fmt(l?.zeta)}</td><td className="pr-2 text-right tabular-nums">{fmt(l?.repeatAgreement)}</td><td className="pr-2 text-right tabular-nums">{fmt(l?.firstSide)}</td></>
                     : <td className="pr-2 text-right tabular-nums">{ratings.map((x) => fmt(x.r.repeatDiff[k], 1)).join(' · ')}</td>}
-                  <td className="pr-2 text-right tabular-nums">{s.headphoneScore ? `${s.headphoneScore.correct}/${s.headphoneScore.of}` : '—'}</td>
+                  <td className="pr-2 text-right tabular-nums">{headphoneText(s) || '—'}</td>
                   <td className="pr-2">{s.finished ? t('jury.res.finished') : <span className="text-amber-300">{t('jury.x.unfinished')}</span>}</td>
                   <td className="text-right"><button title={t('jury.res.deleteSession', { code: s.participant })} onClick={() => void remove(s)} className="icon-btn icon-btn-ghost !w-7 !h-7 hover:!text-orange" aria-label={t('jury.res.deleteSession', { code: s.participant })}><Trash2 size={12} /></button></td>
                 </tr>
@@ -145,7 +179,7 @@ export default function Results({ test, sessions, refresh }: { test: JuryTest; s
           </tbody>
         </table>
       </section>
-      <p className="text-[11px] text-muted flex items-start gap-1.5"><AlertTriangle size={12} className="shrink-0 mt-0.5" aria-hidden="true" />{t('jury.res.batchSoon')}</p>
+      <p className="text-[11px] text-muted flex items-start gap-1.5"><AlertTriangle size={12} className="shrink-0 mt-0.5" aria-hidden="true" />{t('jury.res.toBatch')}</p>
     </div>
   )
 }

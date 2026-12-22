@@ -42,7 +42,59 @@ export function winMatrix(n: number, sessions: JurySession[], firstOnly = false)
   return w
 }
 
-/** Bradley–Terry strengths (sum 1) by the MM algorithm. A stimulus never preferred gets 0. */
+/**
+ * True when every stimulus beat, directly or through others, every other one: the directed graph "i beat j" is strongly
+ * connected. Only then does the maximum-likelihood Bradley–Terry scale exist (Zermelo 1929; Ford 1957; Hunter 2004,
+ * assumption 1). A sound that wins (or loses) every comparison breaks it: its π drifts to 1 (or 0) as the iterations go on.
+ */
+export function btIdentifiable(wins: number[][]): boolean {
+  const n = wins.length
+  if (n < 2) return true
+  const reach = (edge: (i: number, j: number) => boolean) => {
+    const seen = new Array(n).fill(false); seen[0] = true
+    const stack = [0]
+    while (stack.length) {
+      const i = stack.pop()!
+      for (let j = 0; j < n; j++) if (!seen[j] && edge(i, j)) { seen[j] = true; stack.push(j) }
+    }
+    return seen.every(Boolean)
+  }
+  return reach((i, j) => wins[i][j] > 0) && reach((i, j) => wins[j][i] > 0)
+}
+
+/** True when the pairs compared link every stimulus to every other (an undirected path): otherwise groups cannot be compared at all. */
+export function comparisonConnected(wins: number[][]): boolean {
+  return btIdentifiable(wins.map((row, i) => row.map((v, j) => v + wins[j][i])))
+}
+
+/** Pseudo-count added to each direction of every pair that was compared when the scale does not exist (half a win each way). */
+export const BT_PSEUDO = 0.5
+const BT_ITERATIONS = 10000
+const BT_TOL = 1e-10
+
+export function withPseudoCounts(wins: number[][], c = BT_PSEUDO): number[][] {
+  return wins.map((row, i) => row.map((v, j) => (i !== j && v + wins[j][i] > 0 ? v + c : v)))
+}
+
+export interface BtFit {
+  scale: number[]
+  /** The plain scale does not exist (a sound won or lost every comparison): estimated with BT_PSEUDO added to each compared pair. */
+  regularized: boolean
+  /** The compared pairs do not link all the sounds: the scale compares groups that were never compared with each other. */
+  disconnected: boolean
+}
+
+/**
+ * The Bradley–Terry scale of a win matrix, always with the same convergence: the plain maximum-likelihood scale when it
+ * exists, else (or when `regularize` is set) the scale of the matrix with the pseudo-counts.
+ */
+export function btFit(wins: number[][], regularize = false): BtFit {
+  const disconnected = !comparisonConnected(wins)
+  const reg = regularize || !btIdentifiable(wins)
+  return { scale: bradleyTerry(reg ? withPseudoCounts(wins) : wins, BT_ITERATIONS, BT_TOL), regularized: reg, disconnected }
+}
+
+/** Bradley–Terry strengths (sum 1) by the MM algorithm. A stimulus never preferred gets 0: use btFit, which regularizes then. */
 export function bradleyTerry(wins: number[][], iterations = 10000, tol = 1e-12): number[] {
   const n = wins.length
   let p = new Array(n).fill(1 / n)
@@ -104,6 +156,9 @@ export interface PairedResult {
   listeners: number
   wins: number[][]
   scale: number[]
+  /** See BtFit: the scale was estimated with pseudo-counts because the plain one does not exist. */
+  regularized: boolean
+  disconnected: boolean
   ci: ([number, number] | null)[]
   u: number | null
   perListener: PairedListener[]
@@ -126,7 +181,8 @@ export function analyzePaired(n: number, all: JurySession[], include: (s: JurySe
   })
   const used = all.filter(include)
   const wins = winMatrix(n, used)
-  const scale = bradleyTerry(wins)
+  const fit = btFit(wins)
+  const scale = fit.scale
   const complete = used.map((s) => winMatrix(n, [s], true)).filter((w) => kendallZeta(n, w) != null || n < 3)
   let ci: ([number, number] | null)[] = scale.map(() => null)
   if (used.length >= 3 && bootstrap > 0) {
@@ -139,14 +195,15 @@ export function analyzePaired(n: number, all: JurySession[], include: (s: JurySe
         const pick = perSession[Math.floor(rand() * used.length)]
         for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) w[i][j] += pick[i][j]
       }
-      draws.push(bradleyTerry(w, 2000, 1e-9))
+      // the same estimator as the point estimate: regularized when it was, or when this draw has no plain scale
+      draws.push(btFit(w, fit.regularized).scale)
     }
     ci = scale.map((_, i) => {
       const v = draws.map((d) => d[i]).sort((x, y) => x - y)
       return [v[Math.floor(0.025 * (v.length - 1))], v[Math.ceil(0.975 * (v.length - 1))]]
     })
   }
-  return { listeners: used.length, wins, scale, ci, u: complete.length === used.length ? kendallU(n, complete) : null, perListener }
+  return { listeners: used.length, wins, scale, regularized: fit.regularized, disconnected: fit.disconnected, ci, u: complete.length === used.length ? kendallU(n, complete) : null, perListener }
 }
 
 // ── Scale and semantic differential ──────────────────────────────────────────

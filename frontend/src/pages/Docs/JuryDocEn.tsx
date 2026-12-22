@@ -33,8 +33,9 @@ export default function JuryDocEn() {
         <P>
           <strong>Stimuli.</strong> Pick files from the Post-Processing list (including what Audio Preparation produced) or WAV/FLAC files from the computer. The
           sounds play <strong>as they are</strong>, without normalisation: the level of each file is what the listener hears. The table shows the duration, the
-          RMS in dBFS and, with the playback calibration, the level at the ear. The page warns when durations or levels differ a lot, when a sound reaches 0 dBFS
-          and when the sampling rates differ. The listener only sees <K>Sound 1</K>, <K>Sound 2</K>..., never the file name.
+          RMS in dBFS and, with the playback calibration, the level at the ear. The page warns when durations or levels differ a lot, when a sound reaches 0 dBFS,
+          when the sampling rates (read from the file header, not from playback, which the browser resamples) differ and when the loudest sound exceeds
+          85 dB SPL at the ear; above 100 dB SPL it asks for a confirmation before each session. The listener only sees <K>Sound 1</K>, <K>Sound 2</K>..., never the file name.
         </P>
         <P>
           <strong>Order.</strong> The order of the trials is drawn for each listener, with a seed that goes into the export (the same seed gives the same order).
@@ -71,7 +72,7 @@ export default function JuryDocEn() {
         />
         <P>
           The default question is about annoyance, in line with SIL and the annoyance models of Batch; the paired comparison also offers preference and
-          pleasantness. The 0 to 10 scale follows the numeric scale of ISO/TS 15666 <Cite ids={['iso15666']} />, with editable end labels ("not at all" and
+          pleasantness. The 0 to 10 scale is modelled on the numeric scale of ISO/TS 15666 <Cite ids={['iso15666']} /> (made for long-term annoyance surveys, not lab stimuli), with editable end labels ("not at all" and
           "extremely"). The semantic differential <Cite ids={['osgood1957']} /> comes with five pairs (quiet–loud, smooth–rough, dull–sharp, steady–fluctuating,
           pleasant–unpleasant) that you can change.
         </P>
@@ -85,7 +86,8 @@ export default function JuryDocEn() {
           <li>
             <strong>Headphone check</strong> <Cite ids={['woods2017']} />: six rounds of three 200 Hz tones, one 6 dB softer and one with the channels in
             antiphase. Over headphones the soft one is the softest; over loudspeakers the antiphase one cancels in the air and seems softest. Five right
-            answers pass. The result is recorded and, on a fail, the screen asks to call the researcher; nobody is excluded.
+            answers pass. Every attempt is recorded (a retry does not erase a fail: Results shows, for example, <K>0/6 → 5/6</K>) and, on a fail, the
+            screen asks to call the researcher; nobody is excluded.
           </li>
           <li><strong>Reference sound:</strong> a 1 kHz tone at −20 dBFS. With the calibration, the screen tells the researcher this tone's level at the ear.</li>
           <li><strong>Practice:</strong> the practice trials (0 to 5) do not count.</li>
@@ -105,7 +107,13 @@ export default function JuryDocEn() {
         </Eq>
         <P>
           The 95 % interval of each p<sub>i</sub> comes from 1000 resamples of the listeners with replacement (percentile bootstrap <Cite ids={['efron1993']} />);
-          it needs at least 3 listeners and measures the variation between people, not only between choices. A sound never chosen has strength 0.
+          it needs at least 3 listeners and measures the variation between people, not only between choices.
+        </P>
+        <P>
+          When a sound wins (or loses) every comparison it was in, the maximum-likelihood estimate does not exist <Cite ids={['hunter2004']} />: p<sub>i</sub>
+          would drift to 1 (or 0) with the iterations. The page detects it (the graph of wins is not strongly connected), warns, and adds half a win to each side
+          of every compared pair before estimating; the estimate and the bootstrap use the same estimator, and every sound gets p<sub>i</sub> &gt; 0 (in Batch
+          too). Groups of sounds never compared with each other (unfinished sessions) are flagged as well.
         </P>
         <P>
           The <strong>consistency of each listener</strong> is Kendall's coefficient ζ <Cite ids={['kendall1940']} />, on the first presentation of each pair. A
@@ -143,11 +151,16 @@ export default function JuryDocEn() {
         <UL>
           <li>The listener is identified only by the code. The consent form and the questions are your texts; PySQA asks for nothing else.</li>
           <li>A test with people needs the approval of your institution's ethics committee, and the data must be kept as data protection law requires. That is the researcher's responsibility.</li>
-          <li>The answers stay in this computer's browser (IndexedDB). Clearing the browser data deletes them: export at the end of each session.</li>
+          <li>
+            The answers stay in this computer's browser (IndexedDB); the page asks the browser for persistent storage and warns when it was not granted.
+            Clearing the browser data deletes them: at the end of each session use <K>Save answers</K> (a <K>.pysqa-respostas</K> file), which
+            <K>Open answers</K> reads again here or on another computer with the same test, joining the sessions.
+          </li>
+          <li>Listener exclusions (the <K>In the analysis</K> box) are saved with the answers and apply to Results, the exports and Batch.</li>
           <li>
             <strong>XLSX</strong> (made in the browser): sheets Results, Choice matrix (paired), Listeners, Answers (one row per answer, with its time) and
             Metadata (PySQA version, date, method, question, sounds with levels, calibration, headphone, each listener's seed, consent form). <strong>CSV</strong>:
-            the answers, with the metadata on lines starting with <K>#</K>.
+            the answers, with the metadata on lines starting with <K>#</K>. Both exports carry every session, unfinished ones too, with the status of each.
           </li>
         </UL>
       </Section>
@@ -157,7 +170,7 @@ export default function JuryDocEn() {
           <li>Lab only: one computer, one listener at a time. Collecting over the internet would need a server with a database, accounts and a data policy.</li>
           <li>No multi-stimulus (MUSHRA-like), adaptive methods, principal component analysis or repeated-measures ANOVA.</li>
           <li>The level at the ear depends on the computer volume staying as calibrated; PySQA cannot read the system volume.</li>
-          <li>Taking the results to Batch as a "Jury" column and fitting your own model, like SIL, is the next step (issue #27).</li>
+          <li>A <K>.pysqa-teste</K> file is checked field by field when opened; a test corrupted in the browser is named and does not stop the others from opening.</li>
         </UL>
       </Section>
 
