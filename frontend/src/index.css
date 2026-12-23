@@ -211,6 +211,12 @@ input[type=range]:disabled { opacity: 0.4; cursor: default; }
    Decorative motion only: everything is readable without it. It runs when the system does not ask for reduced
    motion and the user has not chosen "Reduced" in Settings (html[data-motion=reduce], store/usePrefs.ts). */
 @keyframes home-rise   { from { opacity: 0; transform: translateY(14px); } }
+/* Listening test, end card (pages/Jury/Runner.tsx): the same motion rules as the home page */
+@keyframes jury-end-pop   { from { opacity: 0; transform: translateY(16px) scale(0.96); } }
+@keyframes jury-end-draw  { from { stroke-dashoffset: 210; } to { stroke-dashoffset: 0; } }
+@keyframes jury-end-tickd { from { stroke-dashoffset: 48; } to { stroke-dashoffset: 0; } }
+@keyframes jury-end-ripple { 0% { transform: scale(0.9); opacity: 0.8; } 100% { transform: scale(1.12); opacity: 0; } }
+@keyframes jury-end-glow  { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
 @keyframes home-draw   { from { stroke-dashoffset: 1600; } to { stroke-dashoffset: 0; } }
 @keyframes home-pulse  { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 @keyframes home-eq     { 0%, 100% { transform: scaleY(0.35); } 50% { transform: scaleY(1); } }
@@ -238,6 +244,12 @@ input[type=range]:disabled { opacity: 0.4; cursor: default; }
   html:not([data-motion=reduce]) .home-ripple { transform-box: fill-box; transform-origin: center; animation: home-ripple 2.4s ease-out infinite; }
   html:not([data-motion=reduce]) .home-pick   { animation: home-pick 1.6s ease-in-out infinite; }
   html:not([data-motion=reduce]) .home-drift  { animation: home-drift 40s linear infinite; }
+  html:not([data-motion=reduce]) .jury-end-card { animation: jury-end-pop 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  html:not([data-motion=reduce]) .jury-end-ring { stroke-dasharray: 210; animation: jury-end-draw 0.7s ease-out 0.1s both; }
+  html:not([data-motion=reduce]) .jury-end-tick { stroke-dasharray: 48; animation: jury-end-tickd 0.4s ease-out 0.6s both; }
+  html:not([data-motion=reduce]) .jury-end-ripple { transform-box: fill-box; transform-origin: center; animation: jury-end-ripple 2.2s ease-out 0.9s infinite; }
+  html:not([data-motion=reduce]) .jury-end-glow { animation: jury-end-glow 3s ease-in-out infinite; }
+  html:not([data-motion=reduce]) .jury-end-rise { animation: home-rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
   html:not([data-motion=reduce]) .home-drift-slow   { animation-duration: 60s; animation-direction: reverse; }
   html:not([data-motion=reduce]) .home-drift-slower { animation-duration: 85s; }
 }

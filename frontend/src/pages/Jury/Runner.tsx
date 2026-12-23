@@ -160,10 +160,17 @@ export default function Runner({ test, session: initial, onClose }: { test: Jury
           )}
 
           {step === 'end' && (
-            <div className="text-center flex flex-col gap-3 items-center" data-testid="jury-end">
-              <Check size={40} className="text-teal" />
-              <h2 className="text-2xl font-semibold">{t('jury.run.thanks')}</h2>
-              <p className="text-muted">{t('jury.run.thanksText')}</p>
+            <div className="jury-end-card relative overflow-hidden self-center w-full max-w-md rounded-2xl border border-teal/40 bg-gradient-to-br from-teal/25 via-surface to-amber/20 px-8 py-10 text-center flex flex-col gap-3 items-center shadow-xl" data-testid="jury-end">
+              {/* soft glow behind the check; decorative only, still without motion when motion is reduced */}
+              <div aria-hidden="true" className="jury-end-glow pointer-events-none absolute -top-16 left-1/2 -translate-x-1/2 w-64 h-64 rounded-full bg-teal/20 blur-3xl" />
+              <svg viewBox="0 0 80 80" width="88" height="88" aria-hidden="true" className="relative">
+                <circle cx="40" cy="40" r="36" className="jury-end-ripple" fill="none" stroke="rgb(var(--c-teal))" strokeWidth="2" />
+                <circle cx="40" cy="40" r="32" className="jury-end-ring" fill="rgb(var(--c-teal) / 0.15)" stroke="rgb(var(--c-teal))" strokeWidth="3" />
+                <path d="M26 41 l9 9 l19 -20" className="jury-end-tick" fill="none" stroke="rgb(var(--c-teal))" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <h2 className="jury-end-rise relative text-3xl font-semibold" style={{ animationDelay: '0.45s' }}>{t('jury.run.thanks')}</h2>
+              <p className="jury-end-rise relative text-fg-soft" style={{ animationDelay: '0.6s' }}>{t('jury.run.thanksDone', { n: countedDone })}</p>
+              <p className="jury-end-rise relative text-muted text-sm" style={{ animationDelay: '0.75s' }}>{t('jury.run.thanksText')}</p>
             </div>
           )}
         </div>

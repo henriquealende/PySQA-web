@@ -166,6 +166,7 @@ export default {
   'jury.run.listenFirst': 'Listen to the sound to the end to answer.',
   'jury.run.confirm': 'Confirm',
   'jury.run.thanks': 'Thank you!',
+  'jury.run.thanksDone': 'You answered {n} trials. Your help shows how people hear these sounds.',
   'jury.run.thanksText': 'The test is over. Please tell the researcher.',
 
   'jury.res.none': 'There are no answers to this test yet.',

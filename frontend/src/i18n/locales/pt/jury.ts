@@ -166,6 +166,7 @@ export default {
   'jury.run.listenFirst': 'Ouça o som até o fim para responder.',
   'jury.run.confirm': 'Confirmar',
   'jury.run.thanks': 'Obrigado!',
+  'jury.run.thanksDone': 'Você respondeu {n} ensaios. Sua participação ajuda a entender como as pessoas ouvem estes sons.',
   'jury.run.thanksText': 'O teste terminou. Avise o pesquisador.',
 
   'jury.res.none': 'Ainda não há respostas para este teste.',
