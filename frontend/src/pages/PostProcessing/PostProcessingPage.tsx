@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useEffect, useMemo, useRef, lazy, Suspense } from 'react'
 import { Link } from 'react-router'
-import { Download, GraduationCap, Keyboard, Music, BarChart3, Waves, LayoutGrid, BarChart2, TrendingUp, Gauge, Eye, Calculator, SlidersHorizontal } from 'lucide-react'
+import { Download, GraduationCap, Keyboard, Music, BarChart3, Waves, LayoutGrid, BarChart2, TrendingUp, Gauge, Eye, Calculator, SlidersHorizontal, X } from 'lucide-react'
 import clsx from 'clsx'
 import { useStore } from '../../store/useStore'
 import { toast } from '../../store/useToast'
@@ -20,7 +20,7 @@ import BugReportButton from '../../components/BugReportButton'
 import ConfigMenu from '../../components/ConfigMenu'
 import ProjectMenu from '../../components/ProjectMenu'
 const ExamplesDialog = lazy(() => import('../../components/ExamplesDialog'))
-import SideSection from '../../components/SideSection'
+import SideSection, { openSection } from '../../components/SideSection'
 import FileSwitcher from '../../components/FileSwitcher'
 import AudioList from '../../components/AudioList'
 import CompareSelect from '../../components/CompareSelect'
@@ -86,7 +86,7 @@ export default function PostProcessingPage() {
   const [recent, setRecent] = useState(readRecent)
   const [metricFilter, setMetricFilter] = useState<CatalogFilter>(() => groupOf(metricKey) ?? 'all')
   useEffect(() => {
-    if (metricKey === 'none') { setMetricFilter('all'); return }      // back to choosing: every metric
+    if (metricKey === 'none') return      // choosing: the catalogue of the group on screen, never the result of another group's metric
     setRecent((r) => {
       const next = pushRecent(r, metricKey)
       if (next !== r) try { localStorage.setItem(RECENT_KEY, JSON.stringify(next)) } catch { /* storage blocked */ }
@@ -125,9 +125,18 @@ export default function PostProcessingPage() {
   }, [sessionId, addFiles, t, lang])
 
   const handleRemove = useCallback(async (id: string) => {
+    const f = files.find((x) => x.audio_id === id)
+    if (!window.confirm(t('pp.list.removeConfirm', { name: f?.name ?? '' }))) return
     await deleteAudio(sessionId, id)
     removeFile(id)
-  }, [sessionId, removeFile])
+  }, [sessionId, removeFile, files, t])
+
+  useEffect(() => {
+    if (!sidebarOpen) return
+    const on = (e: KeyboardEvent) => { if (e.key === 'Escape') setSidebarOpen(false) }
+    window.addEventListener('keydown', on)
+    return () => window.removeEventListener('keydown', on)
+  }, [sidebarOpen])
 
   return (
     <div className="flex flex-1 overflow-hidden relative">
@@ -148,6 +157,8 @@ export default function PostProcessingPage() {
       )}>
         {/* The page title is in the header (and the phone top bar): the panel starts with the files (issue #84) */}
         <h1 className="sr-only">{t('pp.page.title')}</h1>
+        <button type="button" className="icon-btn icon-btn-ghost sticky top-0 z-10 -mb-3 self-end bg-surface sm:hidden" aria-label={t('fs.closePanel')} title={t('fs.closePanel')}
+          onClick={() => setSidebarOpen(false)}><X size={18} aria-hidden="true" /></button>
 
         <SideSection id="files" title={t('pp.page.sectFiles')}>
           <FileDropzone onFiles={handleFiles} disabled={uploading} highlight={false} />
@@ -213,7 +224,7 @@ export default function PostProcessingPage() {
 
           <div className="-order-1 flex shrink-0 flex-wrap items-center gap-2 px-3 py-2 sm:order-none sm:flex-1 sm:p-0">
             {/* its own row on a phone; the side panel (calibration, set-up) opens from its sheet */}
-            <div className="basis-full sm:hidden"><FileSwitcher files={files} onFiles={handleFiles} onPanel={() => setSidebarOpen(true)} /></div>
+            <div className="basis-full sm:hidden"><FileSwitcher files={files} onFiles={handleFiles} onPanel={() => { setSidebarOpen(true); openSection('calibration') }} /></div>
 
             <span className="hidden sm:block w-px h-5 bg-border mx-1" aria-hidden="true" />
 

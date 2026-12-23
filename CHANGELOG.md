@@ -10,6 +10,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Fixed
+- **Charts after changing the language**: with a chart open, PT/EN redrew the axes with a wrong range under the same curve (a 3 kHz
+  tone read 18 kHz) until the page was reloaded. The values and metrics were right.
 - **Listening test on a phone** (#328): the Results export buttons wrap instead of being cut, the tables scroll inside
   their card (bars hidden under 640 px), and the semantic differential shows both adjectives above seven points as wide as
   a finger (were about 16 px).
@@ -41,6 +43,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   calculating, remembers the recent ones and shows the options the metric uses (field type, tonality precision, binaural)
   beside it (they were in the side panel). Each tab comes back to what it showed. The processing button on a file's row no longer waits for the pointer.
   The M key opens the Metrics tab.
+- **Post-Processing, usability evaluation** (#338): *Compare with the original* makes the original A, so Δ is processed minus
+  original; a step already applied is shown as done, with the measured result, instead of being offered again on its own result;
+  a compared file chosen as A trades places with the old A, and undo keeps the comparison; the folded result and the file
+  button say when a file is not calibrated; values a filter cannot take are said beside the field; choosing a group of metrics
+  shows its metrics; files can be chosen by keyboard; removing a file asks first; the calibration opens from the header.
 - **Post-Processing on a phone: file switcher** (#338): the name of the file on screen is a button at the top; it opens a sheet to
   change the file, compare another one with it, open more files or go to the calibration.
 - **Post-Processing: Process tab** (#337): the filters, equaliser, weighting, window, trim and loudness adjustment left their

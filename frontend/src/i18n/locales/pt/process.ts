@@ -29,4 +29,12 @@ export default {
   'pr.chain': 'Processado: {chain}',
   'pr.orders': 'Separa ou remove as ordens de uma máquina rotativa. Precisa da RPM, por isso fica na vista Ordens: escolha a fonte da RPM e abra o gráfico Vold-Kalman.',
   'pr.ordersOpen': 'Abrir a vista Ordens',
+  'pr.resultSpec': 'Resultado: espectro antes e depois',
+  'pr.resultWave': 'Resultado: forma de onda antes e depois',
+  'pr.applied': 'Aplicado. Mude um valor para aplicar de novo sobre este arquivo, ou escolha outra ferramenta.',
+  'pr.errHz': 'Use um valor acima de 0 e abaixo de {max} Hz (metade da taxa de amostragem).',
+  'pr.errQ': 'O fator Q precisa ser maior que 0 (30 é o padrão).',
+  'pr.errOrder': 'A frequência inferior precisa ser menor que a superior.',
+  'pr.errRange': 'O início precisa vir antes do fim, dentro do arquivo.',
+  'pr.past': 'O arquivo termina em {end} s: vale o trecho de {a} a {b} s.',
 }

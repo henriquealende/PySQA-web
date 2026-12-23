@@ -1519,8 +1519,9 @@ def apply_window_to_entry(
     tag = f"[win_{window_type.lower()}]"
     sr = entry.sample_rate
     trim = window_type == "Rectangular"
-    step = msg(f"{'Recorte' if trim else f'Janela {window_type}'}, {start_sample / sr:.3f}-{end_sample / sr:.3f} s (amostras {start_sample}-{end_sample})",
-               f"{'Trim' if trim else f'Window {window_type}'}, {start_sample / sr:.3f}-{end_sample / sr:.3f} s (samples {start_sample}-{end_sample})")
+    span = f"{start_sample / sr:.4g}-{end_sample / sr:.4g} s"
+    step = msg(f"{'Recorte' if trim else f'Janela {window_type}'}, {span.replace('.', ',')} (amostras {start_sample}-{end_sample})",
+               f"{'Trim' if trim else f'Window {window_type}'}, {span} (samples {start_sample}-{end_sample})")
     return _derive(entry, windowed, tag, audio_id, step)
 
 

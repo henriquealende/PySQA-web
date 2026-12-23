@@ -1,6 +1,9 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronDown } from 'lucide-react'
 import clsx from 'clsx'
+
+const OPEN_SECTION = 'pysqa:open-section'
+export const openSection = (id: string) => window.dispatchEvent(new CustomEvent(OPEN_SECTION, { detail: id }))
 
 const key = (id: string) => `pysqa.sect.${id}`
 
@@ -17,9 +20,20 @@ export default function SideSection({ id, title, defaultOpen = true, summary, ch
     return !o
   })
   const panel = `sect-${id}`
+  const box = useRef<HTMLElement>(null)
+  // openSection(id): a link to a folded section opens it and brings it into view
+  useEffect(() => {
+    const on = (e: Event) => {
+      if ((e as CustomEvent).detail !== id) return
+      setOpen(true)
+      window.setTimeout(() => box.current?.scrollIntoView({ block: 'start' }), 60)
+    }
+    window.addEventListener(OPEN_SECTION, on)
+    return () => window.removeEventListener(OPEN_SECTION, on)
+  }, [id])
 
   return (
-    <section className="border-t border-border first:border-t-0 pt-3">
+    <section ref={box} className="border-t border-border first:border-t-0 pt-3">
       <button
         type="button" onClick={toggle} aria-expanded={open} aria-controls={panel}
         className="eyebrow w-full flex items-center gap-2 py-1 hover:text-fg transition-colors rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal"

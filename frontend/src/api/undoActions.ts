@@ -35,7 +35,7 @@ export function undo(sessionId: string): Promise<void> {
     for (const f of entry.files) {
       snapshot[f.audioId] = { cal: s.calibrations[f.audioId] ?? null, fsv: s.fsVoltages[f.audioId] ?? null, channels: s.channelSel[f.audioId] ?? null }
     }
-    const shown = s.selectedId
+    const shown = s.selectedId, compared = s.compareIds
     for (const f of [...entry.files].reverse()) {
       await deleteAudio(sessionId, f.audioId)
       useStore.getState().removeFile(f.audioId)
@@ -43,6 +43,7 @@ export function undo(sessionId: string): Promise<void> {
     // back to the file of before the step (if the user had moved on to another file, stay there)
     const wasOnStep = shown != null && entry.files.some((f) => f.audioId === shown)
     if (wasOnStep && exists(entry.selectedBefore)) useStore.getState().selectFile(entry.selectedBefore!)
+    useStore.getState().setCompareIds(compared)          // removing the file on screen may have moved the reference (#338)
     useUndo.getState().replace(afterUndo(useUndo.getState(), snapshot).state)
     toast.info(t('undo.done', { step: stepText(entry) }))
   })

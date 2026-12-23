@@ -10,4 +10,6 @@ export default {
   'fs.add': 'Abrir arquivo',
   'fs.panel': 'Calibração e mais',
   'fs.close': 'Fechar',
+  'fs.closePanel': 'Fechar o painel',
+  'pp.list.removeConfirm': 'Remover {name} da lista? O arquivo sai desta sessão.',
 }

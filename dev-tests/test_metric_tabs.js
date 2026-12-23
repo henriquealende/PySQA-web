@@ -65,6 +65,13 @@ for (const lang of ['pt', 'en']) {
   check(`${lang}: every tool has a name and what it does`, PV.PROC_TOOLS.every((k) => X[`pr.tool.${k}`] && (k === 'orders' ? X['pr.orders'] : X[`pr.desc.${k}`])))
 }
 
+// Findings of the usability evaluation (#338)
+check('a new language draws a new chart (Plotly kept a placeholder axis range)', /key: lang/.test(src('components/Plot.tsx')))
+const panel = src('components/ProcessPanel.tsx')
+check('Compare with the original: the original is A', /selectFile\(source!\.audio_id\); setCompareIds\(\[file\.audio_id\]\)/.test(panel))
+check('a step already applied is not offered again on its result', /const ready = applied \? false/.test(panel))
+check('the folded result says the file is not calibrated', src('components/plot/ResultCard.tsx').includes('data-testid="folded-uncal"'))
+
 const page = src('pages/PostProcessing/PostProcessingPage.tsx')
 check('the three tabs are outside the side panel', ['tab-views', 'tab-metrics', 'tab-process'].every((id) => page.indexOf(`data-testid="${id}"`) > page.indexOf('</aside>')))
 check('the processing button of a row is not hidden until hover', !src('components/AudioList.tsx').split('onEdit(f.audio_id)')[0].includes('opacity-0'))

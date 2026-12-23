@@ -145,7 +145,7 @@ export default function CalibrationSection({ onUpload }: { onUpload: (files: Fil
         </label>
       </div>
       {/* #146: with several files the main button calibrates them all; "This file only" is the exception, named as such */}
-      <div className="flex gap-1.5">
+      <div className="flex flex-wrap gap-1.5">
         {several && (
           <button onClick={setAll} disabled={busy || !sens} className="btn btn-primary btn-sm flex-1 !px-2" data-testid="cal-all"
             title={t('pp.cal.allTip')}>{t('pp.cal.all', { n: files.length })}</button>

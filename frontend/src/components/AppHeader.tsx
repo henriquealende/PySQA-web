@@ -13,6 +13,7 @@ import { usePrefs } from '../store/usePrefs'
 import ThemeSwitch from './ThemeSwitch'
 import { analysisFiles } from '../utils/fileRoles'
 import LanguageSwitch from './LanguageSwitch'
+import { openSection } from './SideSection'
 import ShortcutsHelp from './ShortcutsHelp'
 import { EventLogButton } from './EventLog'
 import { TourButton } from './TourButton'
@@ -32,7 +33,7 @@ function FilesChip() {
   const label = n === 0 ? t('hdr.filesNone') : n === 1 ? t('hdr.files1') : t('hdr.files', { n })
   const calLabel = cal === 0 ? t('hdr.uncalibrated') : cal === 1 ? t('hdr.calibrated1') : t('hdr.calibrated', { n: cal })
   return (
-    <Link to="/post-processing" title={t('hdr.filesTitle')} data-testid="hdr-files"
+    <Link to="/post-processing" title={t('hdr.filesTitle')} onClick={() => { if (cal < n) openSection('calibration') }} data-testid="hdr-files"
       className={clsx(chip, 'border-border text-muted hover:border-teal hover:text-fg')}>
       <FileAudio size={13} aria-hidden="true" />
       <span>{label}</span>

@@ -42,12 +42,10 @@ export default function AudioList({ files, selectedId, onSelect, onRemove, onEdi
             )}
           >
             {/* Name */}
-            <span
-              className={clsx('text-xs font-semibold truncate pr-12', active ? 'text-fg' : 'text-fg')}
-              title={f.name}
-            >
+            <button type="button" aria-current={active || undefined} title={f.name} data-testid="file-name"
+              className="min-w-0 self-stretch truncate rounded pr-12 text-left text-xs font-semibold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal">
               {f.name.replace(AUDIO_EXT_RE, '')}
-            </span>
+            </button>
             {/* Meta */}
             <span className="text-xs text-muted mt-0.5">
               {fmt(f.duration_s)} · {f.sample_rate / 1000} kHz · {f.channels === 1 ? 'Mono' : f.channels === 2 ? t('pp.list.stereo') : t('pp.list.channels', { n: f.channels })}
@@ -72,7 +70,7 @@ export default function AudioList({ files, selectedId, onSelect, onRemove, onEdi
             )}
 
             {/* Processing is always in sight (#336); Remove waits for the pointer where there is one, and always shows on touch screens */}
-            <div className="absolute right-2 top-1/2 -translate-y-1/2 flex flex-row-reverse gap-1">
+            <div className="absolute right-2 top-1/2 -translate-y-1/2 flex flex-row-reverse gap-1 [@media(hover:none)]:gap-2 [@media(hover:none)]:[&>button]:min-w-[32px] [@media(hover:none)]:[&>button]:justify-center [@media(hover:none)]:[&>button]:flex [@media(hover:none)]:[&>button]:items-center">
               <button aria-label={t('pp.list.processing')}
                 className="p-1 rounded text-muted hover:text-teal hover:bg-teal/10 transition-colors"
                 onClick={(e) => { e.stopPropagation(); onEdit(f.audio_id) }}

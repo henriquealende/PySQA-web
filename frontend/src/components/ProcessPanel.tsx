@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import clsx from 'clsx'
 import { ArrowRight, Loader2 } from 'lucide-react'
 import type { AudioFile, SpectrumData } from '../types'
 import { useStore } from '../store/useStore'
 import { toast } from '../store/useToast'
 import { useBusyWhile } from '../store/useBusy'
-import { useT } from '../i18n'
+import { currentLocale, useT } from '../i18n'
 import { fetchSpectrum, fetchWaveform } from '../api/audioApi'
 import { applyFilter, applyLoudnessAdj, applyWeighting, applyWindow } from '../api/processingApi'
 import { messageOf } from '../api/errors'
@@ -27,8 +27,10 @@ const FILTERS: { type: string; label: string }[] = [
 ]
 const WINDOWS = ['Hanning', 'Hamming', 'Blackman', 'Bartlett', 'Kaiser']
 
-/** The file each processed one was made from, to compare with the original of the whole chain (this visit only). */
-const madeFrom = new Map<string, string>()
+/** How each processed file was made (this visit only): from which file, to compare with the original of the whole chain, and with which settings,
+ *  so the same step is shown as done instead of being offered again on its own result. */
+interface Made { from: string; sig: string; range: [number, number] }
+const madeFrom = new Map<string, Made>()
 
 /** The settings of every tool. Kept for the visit, so going to a chart and back does not lose them. */
 interface Settings {
@@ -45,12 +47,15 @@ let kept: Settings = {
 const inputCls = 'bg-panel border border-field rounded px-2 py-1.5 text-xs text-fg w-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal'
 const labelCls = 'text-[11px] text-muted mb-1 flex items-center gap-1'
 
-function NumberField({ label, value, onChange, min, step, testId }: { label: string; value: number; onChange: (v: number) => void; min?: number; step?: number; testId?: string }) {
+function NumberField({ label, value, onChange, onEnter, min, step, testId, bad }: {
+  label: string; value: number; onChange: (v: number) => void; onEnter?: () => void; min?: number; step?: number; testId?: string; bad?: boolean
+}) {
   return (
     <label className="block">
       <span className={labelCls}>{label}</span>
-      <input type="number" value={Number.isFinite(value) ? value : ''} min={min} step={step} data-testid={testId}
-        onChange={(e) => onChange(e.target.value === '' ? NaN : Number(e.target.value))} className={inputCls} />
+      <input type="number" value={Number.isFinite(value) ? value : ''} min={min} step={step} data-testid={testId} aria-invalid={bad || undefined}
+        onKeyDown={(e) => { if (e.key === 'Enter') onEnter?.() }}
+        onChange={(e) => onChange(e.target.value === '' ? NaN : Number(e.target.value))} className={clsx(inputCls, bad && '!border-red-400')} />
     </label>
   )
 }
@@ -83,7 +88,7 @@ const Waiting = ({ text }: { text: string }) => (
 )
 
 /** The spectrum of the file now and with the gain of the tool added: what the new file will measure, before it is made. */
-function SpectrumPreview({ sessionId, file, gain }: { sessionId: string; file: AudioFile; gain: ((f: number[]) => number[]) | null }) {
+function SpectrumPreview({ sessionId, file, gain, result }: { sessionId: string; file: AudioFile; gain: ((f: number[]) => number[]) | null; result?: AudioFile }) {
   const t = useT()
   const [sp, setSp] = useState<SpectrumData | null>(null)
   const [err, setErr] = useState('')
@@ -93,11 +98,21 @@ function SpectrumPreview({ sessionId, file, gain }: { sessionId: string; file: A
     fetchSpectrum(sessionId, file.audio_id).then((r) => { if (alive) setSp(r) }).catch((e) => { if (alive) setErr(messageOf(e)) })
     return () => { alive = false }
   }, [sessionId, file.audio_id])
+  // once applied, the measured spectrum of the new file takes the place of the prediction
+  const [done, setDone] = useState<SpectrumData | null>(null)
+  const resultId = result?.audio_id
+  useEffect(() => {
+    let alive = true
+    setDone(null)
+    if (resultId) fetchSpectrum(sessionId, resultId).then((r) => { if (alive) setDone(r) }).catch(() => { /* the prediction stays */ })
+    return () => { alive = false }
+  }, [sessionId, resultId])
   const after = useMemo(() => {
+    if (sp && done && done.magnitude_db.length === sp.magnitude_db.length) return done.magnitude_db
     if (!sp || !gain) return null
     const g = gain(sp.freqs)
     return sp.magnitude_db.map((v, i) => v + g[i])
-  }, [sp, gain])
+  }, [sp, gain, done])
   if (err) return <p className="p-3 text-xs text-red-400">{err}</p>
   if (!sp) return <Waiting text={t('pr.loading')} />
   let top = -Infinity
@@ -190,12 +205,38 @@ export default function ProcessPanel({ tool, file, others }: { tool: ProcTool; f
     return null
   }, [tool, s.type, s.f0, s.q, s.gains, s.curve, sos, file.sample_rate])
 
-  const ready = tool === 'filter' ? [isNotch ? s.f0 : s.low, isBand ? s.high : 1, isNotch ? s.q : 1].every((v) => v > 0)
+  // the limits of the server, said beside the field before anything is sent
+  const nyq = file.sample_rate / 2
+  const okHz = (v: number) => v > 0 && v < nyq
+  const hz = nyq.toLocaleString(currentLocale())
+  const cutError = tool !== 'filter' ? '' : isNotch ? (!okHz(s.f0) ? t('pr.errHz', { max: hz }) : !(s.q > 0) ? t('pr.errQ') : '')
+    : !okHz(s.low) || (isBand && !okHz(s.high)) ? t('pr.errHz', { max: hz }) : isBand && s.low >= s.high ? t('pr.errOrder') : ''
+  const past = samples != null && (range[0] < 0 || range[1] > file.duration_s + 0.001)
+
+  // the step as set now, to know the one this file was already made with
+  const sigOf = (r: [number, number] | null) => JSON.stringify(tool === 'filter' ? [tool, s.type, cutoff, isNotch ? [s.f0, s.q] : s.method] : tool === 'eq' ? [tool, s.gains]
+    : tool === 'weighting' ? [tool, s.curve] : tool === 'loudness' ? [tool, refId] : [tool, tool === 'window' ? s.window : '', r])
+  const own = madeFrom.get(file.audio_id)
+  const applied = !!own && own.sig === sigOf(s.range?.id === file.audio_id || sections[file.audio_id] ? [range[0], range[1]] : null)
+  const before = applied ? files.find((f) => f.audio_id === own!.from) : undefined
+
+  // after Apply: the notice of the new file comes into view and takes the focus (on a phone it was above the screen)
+  const showResult = useRef(false)
+  const notice = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!showResult.current || !notice.current) return
+    showResult.current = false
+    notice.current.focus({ preventScroll: true })
+    notice.current.scrollIntoView({ block: 'center' })
+  }, [file.audio_id])
+
+  const ready = applied ? false : tool === 'filter' ? !cutError
     : tool === 'eq' ? s.gains.some((g) => g !== 0)
     : tool === 'window' || tool === 'trim' ? samples != null
     : tool === 'loudness' ? !!refId : tool === 'weighting'
 
   const run = async () => {
+    if (busy || !ready) return
     setBusy(true); setError('')
     try {
       const id = file.audio_id
@@ -204,7 +245,8 @@ export default function ProcessPanel({ tool, file, others }: { tool: ProcTool; f
         : tool === 'weighting' ? await applyWeighting(sessionId, id, s.curve)
         : tool === 'loudness' ? await applyLoudnessAdj(sessionId, id, refId)
         : await applyWindow(sessionId, id, samples![0], samples![1], tool === 'trim' ? 'Rectangular' : s.window)
-      madeFrom.set(r.audio_id, id)
+      madeFrom.set(r.audio_id, { from: id, sig: sigOf(null), range: [range[0], range[1]] })
+      showResult.current = true
       addFiles([r]); selectFile(r.audio_id)
       // the server copies the calibration of the file it was made from into the new one
       if (calibrations[id] != null) setCalibration(r.audio_id, calibrations[id], fsVoltages[id] ?? 1)
@@ -214,17 +256,18 @@ export default function ProcessPanel({ tool, file, others }: { tool: ProcTool; f
 
   // the first file of the chain that is still in the list
   let source: AudioFile | undefined
-  for (let id = madeFrom.get(file.audio_id); id; id = madeFrom.get(id)) source = files.find((f) => f.audio_id === id) ?? source
+  for (let id = madeFrom.get(file.audio_id)?.from; id; id = madeFrom.get(id)?.from) source = files.find((f) => f.audio_id === id) ?? source
   const short = (f: AudioFile) => f.name.replace(AUDIO_EXT_RE, '')
+  const sec = (v: number) => v.toLocaleString(currentLocale(), { maximumFractionDigits: 3 })
   const spectral = tool === 'filter' || tool === 'eq' || tool === 'weighting'
 
   return (
     <div className="flex flex-col gap-2 p-1 pb-3 sm:h-full sm:overflow-y-auto" data-testid="process-panel">
       {source && (
-        <div role="status" data-testid="process-made" className="flex flex-wrap items-center gap-2 rounded-lg border border-teal/40 bg-teal/10 px-3 py-2 text-xs text-fg">
+        <div ref={notice} tabIndex={-1} role="status" data-testid="process-made" className="outline-none flex flex-wrap items-center gap-2 rounded-lg border border-teal/40 bg-teal/10 px-3 py-2 text-xs text-fg">
           <span className="min-w-0 flex-1 basis-52 break-words">{t('pr.made', { name: short(file) })}</span>
           <button type="button" className="btn btn-primary btn-sm" data-testid="process-compare"
-            onClick={() => { setCompareIds([source.audio_id]); openViews(); setViewMode('normal'); setMetricKey('none') }}>{t('pr.compare')}</button>
+            onClick={() => { selectFile(source!.audio_id); setCompareIds([file.audio_id]); openViews(); setViewMode('normal'); setMetricKey('none') }}>{t('pr.compare')}</button>
         </div>
       )}
       {tool === 'orders' ? (
@@ -243,15 +286,16 @@ export default function ProcessPanel({ tool, file, others }: { tool: ProcTool; f
                 </select></label>
               {isNotch ? (
                 <div className="grid grid-cols-2 gap-2">
-                  <NumberField label={t('pp.proc.fundamental')} value={s.f0} min={1} onChange={(f0) => set({ f0 })} />
-                  <NumberField label={t('pp.proc.qFactor')} value={s.q} min={1} onChange={(q) => set({ q })} />
+                  <NumberField label={t('pp.proc.fundamental')} value={s.f0} min={1} onChange={(f0) => set({ f0 })} onEnter={run} bad={!okHz(s.f0)} />
+                  <NumberField label={t('pp.proc.qFactor')} value={s.q} min={1} onChange={(q) => set({ q })} onEnter={run} bad={!(s.q > 0)} />
                 </div>
               ) : (
                 <div className={isBand ? 'grid grid-cols-2 gap-2' : ''}>
-                  <NumberField label={t(isBand ? 'pp.proc.lowFreq' : 'pp.proc.cutoffFreq')} value={s.low} min={1} onChange={(low) => set({ low })} testId="proc-cutoff" />
-                  {isBand && <NumberField label={t('pp.proc.highFreq')} value={s.high} min={1} onChange={(high) => set({ high })} />}
+                  <NumberField label={t(isBand ? 'pp.proc.lowFreq' : 'pp.proc.cutoffFreq')} value={s.low} min={1} onChange={(low) => set({ low })} onEnter={run} bad={!okHz(s.low) || (isBand && s.low >= s.high)} testId="proc-cutoff" />
+                  {isBand && <NumberField label={t('pp.proc.highFreq')} value={s.high} min={1} onChange={(high) => set({ high })} onEnter={run} bad={!okHz(s.high) || s.low >= s.high} />}
                 </div>
               )}
+              {cutError && <p role="alert" className="text-[11px] text-red-400">{cutError}</p>}
               {!isNotch && (
                 <div><div className={labelCls}><span id="proc-design">{t('pp.proc.design')}</span><InfoTip label={t('pp.proc.design')}>{t('pp.proc.designTip')}</InfoTip></div>
                   <select value={s.method} onChange={(e) => set({ method: e.target.value })} className={inputCls} aria-labelledby="proc-design">
@@ -259,7 +303,7 @@ export default function ProcessPanel({ tool, file, others }: { tool: ProcTool; f
                   </select></div>
               )}
               <LiveFilterPreview sessionId={sessionId} audioId={file.audio_id} sampleRate={file.sample_rate} filterType={s.type}
-                cutoff={cutoff} method={s.method} fundamental={isNotch ? s.f0 : undefined} qFactor={s.q} onDesign={setSos} />
+                cutoff={cutoff} method={s.method} fundamental={isNotch ? s.f0 : undefined} qFactor={s.q} onDesign={setSos} valid={!cutError} />
             </>}
             {tool === 'eq' && <>
               <p className={labelCls}>{t('pp.proc.octaveGain')}</p>
@@ -281,10 +325,13 @@ export default function ProcessPanel({ tool, file, others }: { tool: ProcTool; f
             )}
             {(tool === 'window' || tool === 'trim') && <>
               <div className="grid grid-cols-2 gap-2">
-                <NumberField label={t('pr.start')} value={range[0]} min={0} step={0.001} onChange={(v) => setRange([v, range[1]])} testId="proc-start" />
-                <NumberField label={t('pr.end')} value={range[1]} min={0} step={0.001} onChange={(v) => setRange([range[0], v])} testId="proc-end" />
+                <NumberField label={t('pr.start')} value={range[0]} min={0} step={0.001} onChange={(v) => setRange([v, range[1]])} onEnter={run} bad={!samples || range[0] < 0} testId="proc-start" />
+                <NumberField label={t('pr.end')} value={range[1]} min={0} step={0.001} onChange={(v) => setRange([range[0], v])} onEnter={run} bad={!samples || range[1] > file.duration_s + 0.001} testId="proc-end" />
               </div>
-              <p className="text-[11px] text-muted">{samples ? t('pr.length', { s: ((samples[1] - samples[0]) / file.sample_rate).toFixed(3) }) : t('pp.proc.errRegion')} {t('pp.proc.dragHint')}</p>
+              {!samples ? <p role="alert" className="text-[11px] text-red-400">{t('pr.errRange')}</p>
+                : <p className="text-[11px] text-muted">
+                  {past && <span className="text-amber-300">{t('pr.past', { end: sec(file.duration_s), a: sec(samples[0] / file.sample_rate), b: sec(samples[1] / file.sample_rate) })} </span>}
+                  {t('pr.length', { s: sec((samples[1] - samples[0]) / file.sample_rate) })}<span className="hidden sm:inline"> {t('pp.proc.dragHint')}.</span></p>}
             </>}
             {tool === 'loudness' && (others.length === 0 ? <p className="text-xs text-fg-soft">{t('pp.proc.needRef')}</p> : (
               <label className="block"><span className={labelCls}>{t('pp.proc.refFile')}</span>
@@ -294,13 +341,14 @@ export default function ProcessPanel({ tool, file, others }: { tool: ProcTool; f
             ))}
             {error && <p role="alert" className="text-xs text-red-400">{error}</p>}
             <button type="button" onClick={run} disabled={busy || !ready} className="btn btn-primary w-full" data-testid="process-apply">{t('pp.proc.apply')}</button>
-            <p className="text-[11px] text-muted">{t('pr.newFile', { name: short(file) })}</p>
+            <p className={clsx('text-[11px]', applied ? 'text-teal' : 'text-muted')} data-testid="process-note">{applied ? t('pr.applied') : t('pr.newFile', { name: short(file) })}</p>
           </Card>
           {tool !== 'loudness' && (
-            <Card title={t(spectral ? 'pr.previewSpec' : 'pr.previewWave')} className="order-first shrink-0 sm:order-none lg:flex-1" bodyClassName="relative h-64 sm:h-72 lg:h-auto lg:min-h-[18rem] lg:flex-1" testId="process-preview">
-              <div className="absolute inset-0">
-                {spectral ? <SpectrumPreview sessionId={sessionId} file={file} gain={gain} />
-                  : <RangePreview sessionId={sessionId} file={file} range={[range[0], range[1]]} window={tool === 'window' ? s.window : null} onRange={setRange} />}
+            <Card title={t(before ? (spectral ? 'pr.resultSpec' : 'pr.resultWave') : spectral ? 'pr.previewSpec' : 'pr.previewWave')} className="order-first shrink-0 sm:order-none lg:flex-1" bodyClassName="relative h-64 sm:h-72 lg:h-auto lg:min-h-[18rem] lg:flex-1" testId="process-preview">
+              {/* a phone: a finger on the chart scrolls the page to the fields (a drag on it changed the stretch) */}
+              <div className="absolute inset-0 [@media(max-width:639px)]:pointer-events-none">
+                {spectral ? <SpectrumPreview sessionId={sessionId} file={before ?? file} gain={gain} result={before && file} />
+                  : <RangePreview sessionId={sessionId} file={before ?? file} range={before ? own!.range : [range[0], range[1]]} window={tool === 'window' ? s.window : null} onRange={before ? () => {} : setRange} />}
               </div>
             </Card>
           )}

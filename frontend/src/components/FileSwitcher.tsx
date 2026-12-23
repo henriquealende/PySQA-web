@@ -17,6 +17,7 @@ interface Props { files: AudioFile[]; onFiles: (f: File[]) => void; onPanel: () 
 export default function FileSwitcher(props: Props) {
   const t = useT()
   const cmp = useCompare()
+  const calibrations = useStore((s) => s.calibrations)
   const [open, setOpen] = useState(false)
   const others = cmp.list.length - 1
   return (
@@ -26,6 +27,7 @@ export default function FileSwitcher(props: Props) {
         {cmp.ref ? <>
           <span className="font-semibold" style={{ color: cmp.ref.color }}>A</span>
           <span className="min-w-0 flex-1 truncate font-semibold">{cmp.ref.short}</span>
+          {calibrations[cmp.ref.id] == null && <span className="shrink-0 rounded-full border border-amber-700/50 bg-amber-900/40 px-1.5 py-px text-[11px] font-medium text-amber-300">{t('pp.list.uncal')}</span>}
           {others > 0 && <span className="shrink-0 text-muted">{t('fs.compared', { n: others })}</span>}
         </> : <span className="flex-1">{t('fs.title')}</span>}
         <ChevronDown size={16} className="shrink-0 text-muted" aria-hidden="true" />
@@ -61,7 +63,7 @@ function Sheet({ files, onFiles, onPanel, onClose }: Props & { onClose: () => vo
                   <span className="w-3 shrink-0 text-xs font-semibold" style={c && { color: c.color }}>{c?.letter}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block break-words text-xs font-semibold text-fg">{name}</span>
-                    {!!f.history?.length && <span className="block truncate text-[11px] text-fg-soft">→ {f.history[f.history.length - 1]}</span>}
+                    {f.history?.map((h, i) => <span key={i} className="block break-words text-[11px] leading-snug text-fg-soft">→ {h}</span>)}
                   </span>
                 </button>
                 {!active && (

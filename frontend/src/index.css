@@ -144,6 +144,10 @@ a:hover .pysqa-logo .logo-right, button:hover .pysqa-logo .logo-right { transfor
   /* a row of choices: scrolls sideways on a phone, wraps from sm up */
   .chip-row { @apply relative flex gap-1.5 overflow-x-auto sm:flex-wrap sm:overflow-visible; scrollbar-width: none; }
   .chip-row::-webkit-scrollbar { display: none; }
+  /* a phone: the row fades at its right end, so what is beyond the edge is noticed; the padding brings the last one clear of the fade */
+  @media (max-width: 639px) {
+    .chip-row { padding-right: 36px; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent); }
+  }
   .chip-btn {
     @apply inline-flex items-center gap-1.5 shrink-0 h-8 px-3 rounded-full border border-field bg-panel text-xs font-medium text-muted whitespace-nowrap transition-colors
       hover:text-fg hover:border-teal focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-teal;

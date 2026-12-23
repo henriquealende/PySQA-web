@@ -29,4 +29,12 @@ export default {
   'pr.chain': 'Processed: {chain}',
   'pr.orders': 'Extracts or removes the orders of a rotating machine. It needs the RPM, so it is in the Orders view: choose the RPM source and open the Vold-Kalman chart.',
   'pr.ordersOpen': 'Open the Orders view',
+  'pr.resultSpec': 'Result: spectrum before and after',
+  'pr.resultWave': 'Result: waveform before and after',
+  'pr.applied': 'Applied. Change a value to apply it again on this file, or choose another tool.',
+  'pr.errHz': 'Use a value above 0 and below {max} Hz (half the sample rate).',
+  'pr.errQ': 'The Q factor must be above 0 (30 is the default).',
+  'pr.errOrder': 'The lower frequency must be below the upper one.',
+  'pr.errRange': 'The start must come before the end, inside the file.',
+  'pr.past': 'The file ends at {end} s: the stretch from {a} to {b} s is used.',
 }

@@ -162,7 +162,7 @@ export default function ResultCard({ metricKey, rows, isBark, isHMS }: { metricK
         className="mx-2 shrink-0 flex items-center gap-2 rounded-lg border border-border bg-panel/50 px-2.5 py-2 text-left">
         <ChevronRight size={14} className="shrink-0 text-muted" aria-hidden="true" />
         <span className="min-w-0 flex-1 truncate text-[12px] tabular-nums">
-          <span className="font-semibold text-fg">{metricLabel(metricKey as any)}</span>
+          <span className="font-semibold text-fg">{t(`mc.${metricKey}.full`)}</span>
           <span className="text-muted">{` · ${head.label} `}</span>
           {rows.map((r, i) => (
             <span key={r.f.id}>
@@ -175,6 +175,7 @@ export default function ResultCard({ metricKey, rows, isBark, isHMS }: { metricK
           <span className="text-muted"> {unit}</span>
           {pair && d0 !== undefined && <span className="text-fg"> · Δ {signed(d0, locale)}{p0 !== undefined ? ` (${signed(p0, locale)}%)` : ''}</span>}
         </span>
+        {uncal && <span data-testid="folded-uncal" className="shrink-0 rounded-full border border-amber-700/50 bg-amber-900/40 px-1.5 py-px text-[11px] font-medium text-amber-300">{t('pp.list.uncal')}</span>}
       </button>
     )
   }
@@ -191,7 +192,7 @@ export default function ResultCard({ metricKey, rows, isBark, isHMS }: { metricK
           <ChevronDown size={14} aria-hidden="true" />
         </button>
         <div className="min-w-0 flex-1">
-          <h2 className="text-sm font-semibold text-fg leading-tight">{metricLabel(metricKey as any)}</h2>
+          <h2 className="text-sm font-semibold text-fg leading-tight">{t(`mc.${metricKey}.full`)}</h2>
           {standard && <p className="text-[11px] leading-snug text-muted line-clamp-1 sm:line-clamp-none" title={standard} data-testid="result-standard">{standard}</p>}
         </div>
         <button onClick={copy} title={t('plot.card.copyTitle')} aria-label={t('plot.card.copyTitle')}
