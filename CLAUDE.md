@@ -100,6 +100,16 @@ dialog or blocking task is on screen; the graduation cap `TourButton` in both he
 in `locales/*/tours.ts`. **A new tool page gets a tour there.** Playwright checks of a page must set `pysqa.tours` to `{"off":true}` first or
 close the deck.
 
+## Tabs of Post-Processing (#336)
+
+Three tabs above the chart (`PostProcessingPage`, `.main-tabs`): View (the views, `ChipRow`), Metrics and Process. The open tab is derived
+from the store by `onMetricsTab` (`utils/ppTabs.ts`, pure: the transitions too), so whatever sets a view or a metric (examples, paths,
+set-up files) moves the tab by itself; `openViews` / `openMetrics` come back to `lastView` / `lastMetric`. `utils/metricCatalog.ts` (pure) =
+groups and recent metrics (localStorage `pysqa.recentMetrics`); `components/MetricPicker.tsx` = the rows of the tab and the catalogue shown
+while no metric is chosen; `MetricOptions.tsx` = field type, precision and binaural of the metric that uses them (also in the Orders charts, whose
+drop-down is still `MetricSelector`). Names and descriptions `mc.*` in `locales/*/metrics.ts`. **A new metric goes in a group there**, with its
+three texts (`dev-tests/test_metric_tabs.js`).
+
 ## Learning paths (#118)
 
 Documentation > Learning paths (`/docs/trilhas`, `pages/Docs/TrailsDoc.tsx`; also a button on the empty Post-Processing page). Paths are
@@ -223,7 +233,7 @@ resampled on A's time axis and specific curves on the Bark axis (no delta for st
 | `modulation_spectrum` | Modulation depth m per Zwicker critical band (complex demodulation, 4th-order low-pass at CB/2, streamed in blocks) against fm 0.5–300 Hz (flat-top, 4 s blocks). `plot_type: heatmap` with `map {x, y (Bark), y_hz, z}`; `global` = peak of the power-weighted mean over bands (a band at a tone's skirt reads too deep: `band_peak_m` keeps the single-band peak). Not standardized; needs ≥ 1 s; bands 40 dB below the strongest are null. With compared files MetricView draws each file's weighted curve instead of the map | `psychoacoustics/modulation.py` | no |
 
 - **Binaural** (ECMA-418-2 loudness and roughness only, `BINAURAL_METRICS`): `binaural: true` on `/metrics` (and Batch) uses channels 0 and 1 as the ears, combined by Formulas 118 / 112 (`psychoacoustics/binaural.py`, outputs `*_bin` of the reference code); cache suffix `_bin`, time and memory checks count two ears, the result has `ears {L, R}` and `channel_name` "L+R". Store `binaural`, `components/BinauralToggle.tsx`, `binauralFor` in `utils/channelState.ts`. Not saved in the setup file yet.
-- **Field type** (free / diffuse) is a sidebar option passed to the metrics marked "yes"; the list the sidebar help prints is `FIELD_TYPE_METRICS` (`utils/fieldType.ts`), checked against the backend by `dev-tests/test_field_type_metrics.py`.
+- **Field type** (free / diffuse) is an option of the Metrics tab passed to the metrics marked "yes"; the list its help prints is `FIELD_TYPE_METRICS` (`utils/fieldType.ts`), checked against the backend by `dev-tests/test_field_type_metrics.py`.
 - **Microphone calibration:** the user gives mV/Pa and the full-scale voltage (default 1 V), typed, for all files (and files added later: `calibrateNew` in the store, this session only) or measured from a calibrator recording (`services/calibrator_service.py`, `POST /api/audio/{session}/{audio}/calibrator`: band-pass around the tone, steadiest stretch, sensitivity = V_rms·1000/p_rms; it only measures, `/calibrate` stores). The store keeps `calibrations` (mV/Pa) and `fsVoltages` per file; `api/recovery.ts` keeps both for the restore. Calibrator recordings are files with `role: 'calibrator'` (`utils/fileRoles.ts`): not analysis files, so they never appear in the list, Batch, comparison or exports. Every file in the list shows a `cal X mV/Pa` / `uncal` chip; with several files the panel's main button is *All files* and *This file only* then offers the values to the uncalibrated others (`utils/calibrationMix.ts`, #146; Batch warns on a mix, `test_cal_mix.js`); the result card (`components/plot/ResultCard.tsx`) shows the state, the standard (`/api/version` → `standards`, from `METRIC_STANDARDS`), secondary values and A/B/Δ. Rule: `calibration_pa = (fs_voltage × 1000) / sensitivity_mv_pa`, applied in
   `_calibrated_mono()` before every metric and kept per file in `AudioEntry.calibration_pa` (cached metrics are keyed by it).
 - **Statistics** (N5 … N95, `utils/series_stats.py`): only for metrics that return `time_data`.
@@ -306,7 +316,7 @@ defect's limit and the variant's scope: **a review finding becomes a case there*
    `_metric_*` function in `audio_service.py` (catch exceptions into `{"error": ...}`, translate messages with `msg(pt, en)`) and add the key to `_dispatch_metric`.
 2. **Limits** (`utils/limits.py`): `COST` (base MB, MB per second of 48 kHz audio, **measured**; say in the comment whether on Render or not), `TIME` if it is slow, `LABELS` (pt, en).
    A computation holds the single compute slot (`heavy_slot`); the ones expected to exceed `MAX_COMPUTE_S` are refused with the length that fits.
-3. **Frontend:** `types/index.ts` (`MetricKey`), `MetricSelector.tsx` (`GROUPS`), `utils/analysisConfig.ts` (`METRICS`, so saved configurations stay valid),
+3. **Frontend:** `types/index.ts` (`MetricKey`), `utils/metricCatalog.ts` (the Metrics tab, with `mc.<key>.n/full/d` in PT and EN), `MetricSelector.tsx` (`GROUPS`), `utils/analysisConfig.ts` (`METRICS`, so saved configurations stay valid),
    `utils/batchModels.ts` (`MODEL_METRICS`), `pages/Batch/config.ts` (`BATCH_METRICS` with its unit). `PlotPanel.tsx` only for a new `plot_type`.
 4. **Documentation, PT and EN:** a `<Section id="m-…">` in `pages/Docs/PostProcessingDoc.tsx` and `PostProcessingDocEn.tsx`, the field-type sentence and the
    summary row; `<Cite ids>` must exist in `pages/Docs/refs.ts`. Then `README.md` (metric table and feature checklist) and `PROJECT_MAP.md`.

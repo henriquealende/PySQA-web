@@ -1,6 +1,6 @@
-import React, { useState, useCallback, useMemo, lazy, Suspense } from 'react'
+import React, { useState, useCallback, useEffect, useMemo, useRef, lazy, Suspense } from 'react'
 import { Link } from 'react-router'
-import { Download, GraduationCap, Keyboard, Music, PanelLeftOpen, PanelLeftClose, BarChart3, Waves, LayoutGrid, BarChart2, TrendingUp, Gauge } from 'lucide-react'
+import { Download, GraduationCap, Keyboard, Music, PanelLeftOpen, PanelLeftClose, BarChart3, Waves, LayoutGrid, BarChart2, TrendingUp, Gauge, Eye, Calculator, SlidersHorizontal } from 'lucide-react'
 import clsx from 'clsx'
 import { useStore } from '../../store/useStore'
 import { toast } from '../../store/useToast'
@@ -8,26 +8,22 @@ import { uploadFiles, deleteAudio } from '../../api/audioApi'
 import { applyCalibration } from '../../utils/applyCalibration'
 import { analysisFiles } from '../../utils/fileRoles'
 import { restoreSession } from '../../api/http'
-import { AudioFile, ViewMode, MetricKey, FieldType } from '../../types'
+import { AudioFile, ViewMode } from '../../types'
 import FileDropzone from '../../components/FileDropzone'
 import ImportCallout from '../../components/ImportCallout'
-import ChannelNotice from '../../components/ChannelNotice'
 import ChannelSection from '../../components/ChannelSection'
-import FitHint from '../../components/FitHint'
-import TonalityPrecisionSelect from '../../components/TonalityPrecision'
-import BinauralToggle from '../../components/BinauralToggle'
-import { BINAURAL_METRICS } from '../../utils/channelState'
+import { ChipRow, MetricCatalog, MetricPicker } from '../../components/MetricPicker'
+import { onMetricsTab } from '../../utils/ppTabs'
+import { groupOf, metricsOf, parseRecent, pushRecent, type CatalogFilter } from '../../utils/metricCatalog'
 import BugReportButton from '../../components/BugReportButton'
 import ConfigMenu from '../../components/ConfigMenu'
 import ProjectMenu from '../../components/ProjectMenu'
 const ExamplesDialog = lazy(() => import('../../components/ExamplesDialog'))
 import SideSection from '../../components/SideSection'
-import InfoTip from '../../components/ui/InfoTip'
 import AudioList from '../../components/AudioList'
 import CompareSelect from '../../components/CompareSelect'
 import { useCompare } from '../../hooks/useCompare'
 import CalibrationSection from '../../components/CalibrationSection'
-import MetricSelector, { fieldTypeMetricList } from '../../components/MetricSelector'
 import AudioPlayer from '../../components/AudioPlayer'
 import ExportModal from '../../components/ExportModal'
 import { useT } from '../../i18n'
@@ -49,11 +45,13 @@ const ChartFallback = () => {
   return <div className="flex h-full items-center justify-center text-xs text-teal animate-pulse">{t('pp.page.loadingCharts')}</div>
 }
 
-// shortKey: the name between sm and lg (tablet), where the full one would wrap
-const VIEW_MODES: { key: ViewMode; labelKey: string; shortKey?: string; Icon: React.ElementType }[] = [
-  { key: 'normal',      labelKey: 'pp.page.viewNormal',      shortKey: 'pp.page.viewNormalShort', Icon: Waves },
+const RECENT_KEY = 'pysqa.recentMetrics'
+const readRecent = () => { try { return parseRecent(localStorage.getItem(RECENT_KEY)) } catch { return [] } }
+
+const VIEW_MODES: { key: ViewMode; labelKey: string; Icon: React.ElementType }[] = [
+  { key: 'normal',      labelKey: 'pp.page.viewNormal',      Icon: Waves },
   { key: 'spectrogram', labelKey: 'pp.page.viewSpectrogram', Icon: LayoutGrid },
-  { key: 'octave',      labelKey: 'pp.page.viewOctave',      shortKey: 'pp.page.viewOctaveShort', Icon: BarChart2 },
+  { key: 'octave',      labelKey: 'pp.page.viewOctave',      Icon: BarChart2 },
   { key: 'envelope',    labelKey: 'pp.page.viewEnvelope',    Icon: TrendingUp },
   { key: 'orders',      labelKey: 'pp.page.viewOrders',      Icon: Gauge },
 ]
@@ -62,9 +60,9 @@ export default function PostProcessingPage() {
   const t = useT()
   const {
     sessionId, files: allFiles, selectedId,
-    viewMode, metricKey, fieldType, calibrations, fsVoltages, compareIds, channelSel,
+    viewMode, metricKey, metricsOpen, calibrations, fsVoltages, compareIds, channelSel,
     addFiles, removeFile, selectFile,
-    setViewMode, setMetricKey, setFieldType, setCalibration,
+    setViewMode, setMetricKey, openViews, openMetrics, setCalibration,
   } = useStore()
 
   const files = useMemo(() => analysisFiles(allFiles), [allFiles])        // recordings of a calibrator are not analysis files
@@ -77,8 +75,25 @@ export default function PostProcessingPage() {
   const [uploadError,  setUploadError]  = useState('')
   const [sidebarOpen,  setSidebarOpen]  = useState(false)
   const [showHelp,     setShowHelp]     = useState(false)
-  useShortcuts(() => setShowHelp((v) => !v), () => setSidebarOpen(true))
+  useShortcuts(() => setShowHelp((v) => !v))
   useBusyWhile(uploading, t('busy.upload'), { detail: upDetail })
+
+  // The Metrics tab (#336): on screen while a metric is, or while one is being chosen
+  const metricsTab = onMetricsTab({ viewMode, metricKey, metricsOpen })
+  const [recent, setRecent] = useState(readRecent)
+  const [metricFilter, setMetricFilter] = useState<CatalogFilter>(() => groupOf(metricKey) ?? 'all')
+  useEffect(() => {
+    if (metricKey === 'none') { setMetricFilter('all'); return }      // back to choosing: every metric
+    setRecent((r) => {
+      const next = pushRecent(r, metricKey)
+      if (next !== r) try { localStorage.setItem(RECENT_KEY, JSON.stringify(next)) } catch { /* storage blocked */ }
+      return next
+    })
+    // the group on screen stays when it holds the metric (Recent, say); a metric opened from elsewhere brings its own
+    setMetricFilter((f) => (f !== 'all' && (metricsOf(f, readRecent()) as string[]).includes(metricKey) ? f : groupOf(metricKey) ?? 'all'))
+  }, [metricKey])
+  const column = useRef<HTMLDivElement>(null)
+  const toTop = () => column.current?.scrollTo({ top: 0 })            // a phone scrolls the column: a tab shows its choices
 
   const selectedFile = files.find((f) => f.audio_id === selectedId) ?? null
   // The files heard with A/B and the keys 1-8: the selected file first, then the ones compared with it
@@ -155,42 +170,11 @@ export default function PostProcessingPage() {
           />
         </SideSection>
 
-        <SideSection id="analysis" title={t('pp.page.sectAnalysis')}>
-          <div className="space-y-2">
-            <p className="text-xs font-semibold text-muted">{t('pp.page.metric')}</p>
-            <MetricSelector
-              value={metricKey}
-              onChange={(k) => { setMetricKey(k); if (k !== 'none') setViewMode('normal') }}
-              disabled={!selectedId}
-            />
-            {(selectedFile?.channels ?? 1) > 1 && metricKey !== 'none' && <ChannelNotice audioId={selectedFile!.audio_id} />}
-            <FitHint />
-          </div>
-
-          <div className="space-y-2">
-            <p className="text-xs font-semibold text-muted">{t('pp.page.fieldType')}</p>
-            <div className="seg seg-fill">
-              {(['free', 'diffuse'] as FieldType[]).map((ft) => (
-                <button
-                  key={ft}
-                  onClick={() => setFieldType(ft)}
-                  aria-pressed={fieldType === ft}
-                >
-                  {ft === 'free' ? t('pp.page.freeField') : t('pp.page.diffuse')}
-                </button>
-              ))}
-            </div>
-            <p className="flex items-center gap-1.5 text-[11px] leading-snug text-muted">
-              {t(fieldType === 'free' ? 'pp.page.fieldShortFree' : 'pp.page.fieldShortDiffuse')}
-              <InfoTip label={t('pp.page.fieldType')} testId="field-help">{t('pp.page.fieldHelp', { list: fieldTypeMetricList() })}</InfoTip>
-            </p>
-          </div>
-
-          {metricKey === 'tonality_ecma' && <TonalityPrecisionSelect />}
-          {BINAURAL_METRICS.includes(metricKey) && cmpSet.list.some(c => (files.find(f => f.audio_id === c.id)?.channels ?? 1) > 1) && <BinauralToggle />}
-
-          <CompareSelect />
-        </SideSection>
+        {selectedId && files.length > 1 && (
+          <SideSection id="compare" title={t('pp.page.sectCompare')}>
+            <CompareSelect />
+          </SideSection>
+        )}
 
         {cmpSet.list.some(c => (files.find(f => f.audio_id === c.id)?.channels ?? 1) > 1) && (
           <SideSection id="channels" title={t('pp.ch.title')}
@@ -217,66 +201,77 @@ export default function PostProcessingPage() {
       )}
 
       {/* a phone scrolls the whole column (toolbar, chart, result) with the player kept at the bottom; from sm up the chart fills what is left */}
-      <div className="flex flex-col flex-1 overflow-y-auto sm:overflow-hidden">
+      <div ref={column} className="flex flex-col flex-1 min-w-0 overflow-y-auto sm:overflow-hidden">
         {files.length > 0 && (
-        <div className="flex items-center gap-2 px-3 py-2 border-b border-border shrink-0 flex-wrap">
-          <button
-            className="sm:hidden flex items-center gap-1.5 px-2.5 py-1.5 text-xs rounded border border-border text-muted hover:text-fg hover:bg-panel transition-colors"
-            onClick={() => setSidebarOpen(!sidebarOpen)}
-            aria-expanded={sidebarOpen}
-            aria-label={t('pp.page.toggleSidebar')}
-          >
-            {sidebarOpen ? <PanelLeftClose size={15} aria-hidden="true" /> : <PanelLeftOpen size={15} aria-hidden="true" />}
-            {t('pp.page.sectFiles')}
-          </button>
-
-          <div className="seg seg-grid order-last basis-full sm:order-none sm:basis-auto">
-            {VIEW_MODES.map(({ key, labelKey, shortKey, Icon }) => (
-              <button
-                key={key}
-                title={shortKey ? t(labelKey) : undefined}
-                onClick={() => { setViewMode(key); if (key !== 'normal') setMetricKey('none') }}
-                disabled={!selectedId}
-                aria-pressed={viewMode === key && metricKey === 'none'}
-              >
-                <Icon size={13} />
-                {shortKey ? (
-                  <>
-                    <span className="sm:hidden lg:inline">{t(labelKey)}</span>
-                    <span className="hidden sm:inline lg:hidden">{t(shortKey)}</span>
-                  </>
-                ) : t(labelKey)}
-              </button>
-            ))}
+        <>
+        {/* A phone: the actions scroll away and the tabs stay on top; from sm up both share one row (`contents` drops the box on a phone) */}
+        <div className="contents sm:flex sm:flex-wrap sm:items-center sm:gap-2 sm:px-3 sm:pt-2 sm:shrink-0">
+          <div role="group" aria-label={t('pp.tab.main')} data-testid="main-tabs"
+            className="main-tabs sticky top-0 z-10 shrink-0 bg-dark px-2 pt-1 sm:static sm:bg-transparent sm:p-0">
+            <button type="button" disabled={!selectedId} aria-pressed={!metricsTab} data-testid="tab-views" onClick={() => { openViews(); toTop() }}>
+              <Eye size={15} aria-hidden="true" />{t('pp.tab.views')}
+            </button>
+            <button type="button" disabled={!selectedId} aria-pressed={metricsTab} data-testid="tab-metrics" onClick={() => { openMetrics(); toTop() }}>
+              <Calculator size={15} aria-hidden="true" />{t('pp.tab.metrics')}
+            </button>
+            <button type="button" disabled={!selectedId} aria-haspopup="dialog" title={t('pp.tab.processTip')} data-testid="tab-process" onClick={() => setEditId(selectedId)}>
+              <SlidersHorizontal size={15} aria-hidden="true" />{t('pp.tab.process')}
+            </button>
           </div>
 
-          {files.length > 0 && <span className="hidden sm:block w-px h-5 bg-border mx-1" aria-hidden="true" />}
+          <div className="-order-1 flex shrink-0 flex-wrap items-center gap-2 px-3 py-2 sm:order-none sm:flex-1 sm:p-0">
+            <button
+              className="sm:hidden flex items-center gap-1.5 px-2.5 py-1.5 text-xs rounded border border-border text-muted hover:text-fg hover:bg-panel transition-colors"
+              onClick={() => setSidebarOpen(!sidebarOpen)}
+              aria-expanded={sidebarOpen}
+              aria-label={t('pp.page.toggleSidebar')}
+            >
+              {sidebarOpen ? <PanelLeftClose size={15} aria-hidden="true" /> : <PanelLeftOpen size={15} aria-hidden="true" />}
+              {t('pp.page.sectFiles')}
+            </button>
 
-          {files.length > 0 && (
+            <span className="hidden sm:block w-px h-5 bg-border mx-1" aria-hidden="true" />
+
             <Link to="/batch" className="btn btn-secondary btn-sm" title={t('pp.page.batchTip')}>
-              <BarChart3 size={13} />
+              <BarChart3 size={13} aria-hidden="true" />
               {t('pp.page.batch')}
             </Link>
-          )}
 
-          <div className="flex-1" />
+            <div className="flex-1" />
 
-          <UndoBar sessionId={sessionId} />
+            <UndoBar sessionId={sessionId} />
 
-          <button onClick={() => setShowHelp(true)} className="btn btn-secondary btn-sm" aria-label={t('sc.button')} title={t('sc.button')} data-testid="shortcuts-button">
-            <Keyboard size={13} aria-hidden="true" />
-          </button>
-
-          {selectedId && (
-            <button
-              onClick={() => setShowExport(true)}
-              className="btn btn-secondary btn-sm"
-            >
-              <Download size={13} aria-hidden="true" />
-              {t('pp.page.export')}
+            <button onClick={() => setShowHelp(true)} className="btn btn-secondary btn-sm" aria-label={t('sc.button')} title={t('sc.button')} data-testid="shortcuts-button">
+              <Keyboard size={13} aria-hidden="true" />
             </button>
-          )}
+
+            {selectedId && (
+              <button
+                onClick={() => setShowExport(true)}
+                className="btn btn-secondary btn-sm"
+              >
+                <Download size={13} aria-hidden="true" />
+                {t('pp.page.export')}
+              </button>
+            )}
+          </div>
         </div>
+
+        {selectedId && (
+          <div className="shrink-0 border-b border-border px-3 py-2">
+            {metricsTab ? <MetricPicker filter={metricFilter} onFilter={setMetricFilter} recent={recent} /> : (
+              <ChipRow label={t('pp.tab.viewRow')} active={viewMode}>
+                {VIEW_MODES.map(({ key, labelKey, Icon }) => (
+                  <button key={key} type="button" className="chip-btn" aria-pressed={viewMode === key} data-testid={`view-${key}`}
+                    onClick={() => { setViewMode(key); setMetricKey('none') }}>
+                    <Icon size={13} aria-hidden="true" />{t(labelKey)}
+                  </button>
+                ))}
+              </ChipRow>
+            )}
+          </div>
+        )}
+        </>
         )}
 
         <div className="flex flex-col flex-1 sm:overflow-hidden">
@@ -292,6 +287,7 @@ export default function PostProcessingPage() {
                       <Link to="/docs/trilhas" className="btn btn-secondary" data-testid="open-trails">
                         <GraduationCap size={14} aria-hidden="true" /> {t('trail.try')}
                       </Link></>} />
+                : metricsTab && metricKey === 'none' && selectedId ? <MetricCatalog filter={metricFilter} recent={recent} />
                 : <Suspense fallback={<ChartFallback />}><PlotPanel /></Suspense>}
             </div>
             {selectedFile && (

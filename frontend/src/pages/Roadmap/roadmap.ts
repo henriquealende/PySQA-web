@@ -312,6 +312,9 @@ export const PHASES: Phase[] = [
       it('jury-familiar', 'jury', 'Teste de júri: ouvir todos os sons antes de começar (familiarização)', 'Listening test: hear every sound before starting (familiarisation)', 329),
       it('jury-ramps', 'jury', 'Teste de júri: rampas sem clique e tons de checagem no nível dos estímulos', 'Listening test: click-free ramps and check tones at the stimuli\'s level', 330),
       it('jury-signif', 'jury', 'Teste de júri: significância de u, W e da preferência pelo primeiro som', 'Listening test: significance of u, W and of the first-sound preference', 331),
+      it('pp-tabs', 'pp', 'Pós-processamento: abas Visualizar, Métricas e Processar, com as métricas por grupo acima do gráfico', 'Post-Processing: View, Metrics and Process tabs, with the metrics by group above the chart', 336),
+      it('pp-process', 'pp', 'Pós-processamento: filtros e janelas na própria página, e a cadeia aplicada na lista de arquivos', 'Post-Processing: filters and windows in the page itself, and the applied chain in the file list', 337),
+      it('pp-phone', 'pp', 'Pós-processamento: troca de arquivo mais rápida no celular', 'Post-Processing: quicker file switching on a phone', 338),
       it('pp-labels', 'pp', 'Pós-processamento: rótulos dBFS(A), Δ sem % em dB e aviso de saturação analógica', 'Post-Processing: dBFS(A) labels, no Δ % on dB values and an analogue clipping warning', 297),
       // System Analysis: modal analysis in use (Dec 2026 reviews)
       it('sa-roving', 'sa', 'Análise modal: martelo itinerante (1 resposta × N referências)', 'Modal analysis: roving hammer (1 response × N references)', 239),

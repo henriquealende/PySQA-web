@@ -1,4 +1,4 @@
-import { Trash2, Settings } from 'lucide-react'
+import { Trash2, SlidersHorizontal } from 'lucide-react'
 import clsx from 'clsx'
 import { AudioFile } from '../types'
 import { useStore } from '../store/useStore'
@@ -65,22 +65,18 @@ export default function AudioList({ files, selectedId, onSelect, onRemove, onEdi
               </span>
             )}
 
-            {/* Action buttons — visible on hover */}
-            {/* Hidden until hover only where hovering exists; always visible on touch screens */}
-            <div className={clsx(
-              'absolute right-2 top-1/2 -translate-y-1/2 flex gap-1',
-              '[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100',
-              '[@media(hover:hover)]:group-focus-within:opacity-100 transition-opacity'
-            )}>
+            {/* Processing is always in sight (#336); Remove waits for the pointer where there is one, and always shows on touch screens */}
+            <div className="absolute right-2 top-1/2 -translate-y-1/2 flex flex-row-reverse gap-1">
               <button aria-label={t('pp.list.processing')}
                 className="p-1 rounded text-muted hover:text-teal hover:bg-teal/10 transition-colors"
                 onClick={(e) => { e.stopPropagation(); onEdit(f.audio_id) }}
                 title={t('pp.list.processing')}
               >
-                <Settings size={13} />
+                <SlidersHorizontal size={13} aria-hidden="true" />
               </button>
               <button aria-label={t('pp.list.remove')}
-                className="p-1 rounded text-muted hover:text-red-400 hover:bg-red-400/10 transition-colors"
+                className={clsx('p-1 rounded text-muted hover:text-red-400 hover:bg-red-400/10 transition',
+                  '[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100')}
                 onClick={(e) => { e.stopPropagation(); onRemove(f.audio_id) }}
                 title={t('pp.list.remove')}
               >

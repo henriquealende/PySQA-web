@@ -18,7 +18,7 @@ export default {
   'tour.post.calibrate.title': 'Calibre',
   'tour.post.calibrate.body': 'Informe a sensibilidade do microfone em mV/Pa, ou meça-a com a gravação de um calibrador. Sem calibração, dB SPL e métricas não são valores absolutos.',
   'tour.post.analyse.title': 'Escolha o que ver',
-  'tour.post.analyse.body': 'Na barra lateral, escolha uma vista (tempo, espectrograma, oitavas, envoltória, ordens) ou uma métrica. O cartão de resultado mostra o valor e o que ele quer dizer em palavras.',
+  'tour.post.analyse.body': 'Três abas acima do gráfico: Visualizar (espectro, espectrograma, oitavas, ordens…), Métricas (loudness, agudeza…, com o resultado explicado) e Processar (filtros, janelas).',
   'tour.post.compare.title': 'Compare',
   'tour.post.compare.body': 'Junte até sete arquivos ao A para ver as curvas sobrepostas; “Δ vs A” mostra a diferença. O player toca cada um com as teclas A, B e 1 a 8.',
   'tour.post.keep.title': 'Guarde e compartilhe',

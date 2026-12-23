@@ -1,3 +1,4 @@
+import { TAB_START, openMetrics, openViews, showMetric, showView, type TabState } from '../utils/ppTabs'
 import { create } from 'zustand'
 import { AudioFile, ViewMode, MetricKey, FieldType, TonalityPrecision, Section, SpectrogramParams, OrderParams, SpectrumParams, EnvelopeParams, BatchLimit, BatchModel, BatchResult } from '../types'
 import type { LoudnessMethod, BatchStat } from '../types'
@@ -37,14 +38,12 @@ const DEFAULT_ENVELOPE: EnvelopeParams = {
   lpf_hz: null,
 }
 
-interface AppState {
+interface AppState extends TabState {
   sessionId: string
   files: AudioFile[]
   selectedId: string | null
   compareIds: string[]                          // the files compared with the selected one (A): B, C ... in the order they were ticked; never contains selectedId
   deltaMode: boolean                            // plot every compared file minus A in the spectrum, 1/3-octave and metric views
-  viewMode: ViewMode
-  metricKey: MetricKey
   fieldType: FieldType
   precision: TonalityPrecision
   binaural: boolean                              // ECMA-418-2 loudness / roughness of a file with 2+ channels: channels 1 and 2 as the two ears, combined
@@ -90,6 +89,8 @@ interface AppState {
   setDeltaMode: (v: boolean) => void
   setViewMode: (m: ViewMode) => void
   setMetricKey: (k: MetricKey) => void
+  openViews: () => void                         // the two tabs: each comes back to what it showed last
+  openMetrics: () => void
   setFieldType: (t: FieldType) => void
   setPrecision: (p: TonalityPrecision) => void
   setBinaural: (v: boolean) => void
@@ -142,8 +143,7 @@ export const useStore = create<AppState>((set, get) => ({
   selectedId: null,
   compareIds: [],
   deltaMode: false,
-  viewMode: 'normal',
-  metricKey: 'none',
+  ...TAB_START,
   fieldType: 'free',
   precision: 'exact',
   binaural: false,
@@ -207,8 +207,10 @@ export const useStore = create<AppState>((set, get) => ({
   setCompareId: (id) => set((s) => ({ compareIds: id && id !== s.selectedId ? [id] : [] })),
   setDeltaMode: (deltaMode) => set({ deltaMode }),
 
-  setViewMode: (viewMode) => set({ viewMode }),
-  setMetricKey: (metricKey) => set({ metricKey }),
+  setViewMode: (viewMode) => set(showView(viewMode)),
+  setMetricKey: (metricKey) => set((s) => showMetric(s, metricKey)),
+  openViews: () => set(openViews),
+  openMetrics: () => set(openMetrics),
   setFieldType: (fieldType) => set({ fieldType }),
   setPrecision: (precision) => set({ precision }),
   setBinaural: (binaural) => set({ binaural }),

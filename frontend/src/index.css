@@ -134,6 +134,24 @@ a:hover .pysqa-logo .logo-right, button:hover .pysqa-logo .logo-right { transfor
   .info-tip::after { content: ''; position: absolute; inset: -10px; }      /* a finger-sized target around a small mark */
   .icon-btn-ghost   { @apply text-muted hover:text-fg hover:bg-panel; }
 
+  /* The tabs of Post-Processing (#336): what to do, above the choices of the open tab */
+  .main-tabs { @apply grid grid-cols-3 border-b border-border sm:inline-flex sm:border-b-0; }
+  .main-tabs > button {
+    @apply inline-flex items-center justify-center gap-2 h-10 px-4 text-sm font-semibold text-muted border-b-2 border-transparent transition-colors hover:text-fg
+      focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-teal disabled:opacity-40;
+  }
+  .main-tabs > button[aria-pressed=true] { @apply text-teal border-teal; }
+  /* a row of choices: scrolls sideways on a phone, wraps from sm up */
+  .chip-row { @apply relative flex gap-1.5 overflow-x-auto sm:flex-wrap sm:overflow-visible; scrollbar-width: none; }
+  .chip-row::-webkit-scrollbar { display: none; }
+  .chip-btn {
+    @apply inline-flex items-center gap-1.5 shrink-0 h-8 px-3 rounded-full border border-field bg-panel text-xs font-medium text-muted whitespace-nowrap transition-colors
+      hover:text-fg hover:border-teal focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-teal;
+  }
+  .chip-btn[aria-pressed=true] { @apply bg-teal border-teal text-dark font-semibold hover:text-dark; }
+  .chip-btn-sub { @apply rounded-md bg-transparent; }
+  .chip-btn-sub[aria-pressed=true] { @apply bg-teal/15 text-teal hover:text-teal; }
+
   /* a group of choices where exactly one is on; each button needs aria-pressed */
   .seg { @apply inline-flex shrink-0 max-w-full rounded-md overflow-hidden border border-field; }
   .seg > button {

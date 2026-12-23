@@ -36,6 +36,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   drafts (no minimum number of sounds); a `.pysqa-teste` file still needs enough sounds to run.
 
 ### Added
+- **Post-Processing: View, Metrics and Process tabs** (#336): three tabs above the chart, in sight on a phone too. *View* has
+  the five views; *Metrics* lists every metric by group with one line on what it tells, says how much of the file fits before
+  calculating, remembers the recent ones and shows the options the metric uses (field type, tonality precision, binaural)
+  beside it (they were in the side panel); *Process* opens the filters, window, weighting and loudness adjustment of the
+  selected file. Each tab comes back to what it showed. The processing button on a file's row no longer waits for the pointer.
+  The M key opens the Metrics tab.
 - **Roadmap by page**: the Roadmap opens with one card per page of the site (what comes next, in work first, what it does
   today and what was delivered); the phases are the second view. The independent reviews have a phase of their own, and the
   listening test's next improvements are on it (phone layout, familiarisation, ramps, significance tests).

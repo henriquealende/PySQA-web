@@ -24,7 +24,7 @@ export default {
   'plot.cancelled.running': 'The server had already started it, so it finishes in the background and asking again will then be instant.',
   'plot.cancelled.queued': "It was taken out of the server's queue before it started.",
   'plot.cancelled.retry': 'Calculate again',
-  'plot.cancelled.back': 'Back to the waveform',
+  'plot.cancelled.back': 'Choose another metric',
   'plot.set': 'Set',
   'plot.settings': 'Settings',
   'plot.apply': 'Apply',

@@ -9,6 +9,7 @@ import { channelStamp } from '../../utils/channelState'
 import type { MetricResult, OrderData, OrderParams, Section, VkData } from '../../types'
 import { metricByRpm } from '../../utils/orderMetric'
 import MetricSelector, { metricLabel } from '../MetricSelector'
+import MetricOptions from '../MetricOptions'
 import { sectionKey } from '../SectionBar'
 import { PLOT_CONFIG, BASE_LAYOUT, C_TEAL, C_AMBER } from './common'
 import OrderParts, { CUT_COLORS } from './OrderParts'
@@ -117,9 +118,10 @@ function MetricRpm({ data, sessionId, audioId, section, calKey }: { data: OrderD
 
   return (
     <div className="flex w-full flex-col sm:h-full">
-      <div className="flex items-center gap-2 px-1 pb-1 shrink-0">
+      <div className="flex flex-wrap items-center gap-2 px-1 pb-1 shrink-0">
         <span className="eyebrow shrink-0">{t('ord.metric.label')}</span>
-        <div className="w-72 max-w-full"><MetricSelector value={metricKey} onChange={setOrderMetric} shortcut={false} testId="ord-metric" /></div>
+        <div className="w-72 max-w-full"><MetricSelector value={metricKey} onChange={setOrderMetric} testId="ord-metric" /></div>
+        <MetricOptions metric={metricKey} />
       </div>
       <div className="relative plot-box">{body()}</div>
     </div>

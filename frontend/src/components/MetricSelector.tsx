@@ -82,17 +82,16 @@ interface Props {
   value: MetricKey
   onChange: (k: MetricKey) => void
   disabled?: boolean
-  shortcut?: boolean      // the sidebar selector, which the M key focuses; false for a second selector (Orders > Metric x RPM)
   testId?: string
 }
 
-export default function MetricSelector({ value, onChange, disabled, shortcut = true, testId }: Props) {
+/** The metrics in one drop-down: a chart of the Orders view. Post-Processing itself uses the Metrics tab (MetricPicker). */
+export default function MetricSelector({ value, onChange, disabled, testId }: Props) {
   const t = useT()
   return (
     <select
       value={value}
       disabled={disabled}
-      data-shortcut={shortcut ? 'metric' : undefined}
       data-testid={testId}
       onChange={(e) => onChange(e.target.value as MetricKey)}
       className={clsx(
