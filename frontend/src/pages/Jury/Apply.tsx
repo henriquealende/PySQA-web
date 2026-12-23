@@ -3,12 +3,12 @@ import { AlertTriangle, Play, RotateCcw } from 'lucide-react'
 import { useT } from '../../i18n'
 import { countedTrials, headphoneText, levelRisk, nextParticipant, newId, type JurySession, type JuryTest } from './model'
 import { requestPersistence, saveSession } from './storage'
-import Runner from './Runner'
+import Runner, { type AfterRun } from './Runner'
 import { downloadAnswersFile } from './exportJury'
 import { toast } from '../../store/useToast'
 
 /** Step "Apply": the listeners of this test so far and the button that starts the next one (full screen). */
-export default function Apply({ test, sessions, refresh }: { test: JuryTest; sessions: JurySession[]; refresh: () => Promise<void> }) {
+export default function Apply({ test, sessions, refresh, onShowResults }: { test: JuryTest; sessions: JurySession[]; refresh: () => Promise<void>; onShowResults?: () => void }) {
   const t = useT()
   const [code, setCode] = useState('')
   const [running, setRunning] = useState<JurySession | null>(null)
@@ -30,9 +30,10 @@ export default function Apply({ test, sessions, refresh }: { test: JuryTest; ses
     setCode('')
   }
 
-  const close = async (s: JurySession) => {
+  const close = async (s: JurySession, then?: AfterRun) => {
+    let saved = false
     if (s.answers.length || s.finished || s.headphoneScore) {
-      try { await saveSession(s) } catch {
+      try { await saveSession(s); saved = true } catch {
         // the browser refused the write: hand the answers over as a file before the runner goes away
         downloadAnswersFile(test, [s])
         toast.error(t('jury.err.storageDownloaded'))
@@ -40,6 +41,12 @@ export default function Apply({ test, sessions, refresh }: { test: JuryTest; ses
     }
     setRunning(null)
     await refresh()
+    if (saved) {
+      const n = s.answers.filter((a) => !a.training).length
+      toast.success(t(s.finished ? 'jury.apply.savedDone' : 'jury.apply.savedPart', { code: s.participant, n }))
+    }
+    if (then === 'results') onShowResults?.()
+    else if (then === 'next') requestAnimationFrame(() => document.getElementById('jury-code')?.focus())
   }
 
   return (
@@ -89,7 +96,7 @@ export default function Apply({ test, sessions, refresh }: { test: JuryTest; ses
         )}
       </section>
 
-      {running && <Runner test={test} session={running} onClose={(s) => void close(s)} />}
+      {running && <Runner test={test} session={running} onClose={(s, then) => void close(s, then)} />}
     </div>
   )
 }

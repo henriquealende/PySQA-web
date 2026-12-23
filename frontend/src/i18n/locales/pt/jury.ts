@@ -166,6 +166,13 @@ export default {
   'jury.run.listenFirst': 'Ouça o som até o fim para responder.',
   'jury.run.confirm': 'Confirmar',
   'jury.run.thanks': 'Obrigado!',
+  'jury.run.endSaved': 'Para o pesquisador: respostas salvas neste navegador.',
+  'jury.run.endNotSaved': 'Para o pesquisador: as respostas não foram gravadas; use Baixar respostas acima.',
+  'jury.run.endNext': 'Próximo avaliador',
+  'jury.run.endResults': 'Ver resultados',
+  'jury.apply.savedDone': 'Sessão {code} salva: {n} ensaios respondidos.',
+  'jury.apply.savedPart': 'Sessão {code} salva incompleta ({n} ensaios); ela pode ser continuada nesta lista.',
+  'jury.res.backupHint': 'As respostas ficam só neste navegador. Ao fim de cada dia de aplicação use Salvar respostas para guardar uma cópia (.pysqa-respostas); limpar os dados do navegador as apaga. Para cruzar as notas com as métricas, abra o Lote > Júri e regressão.',
   'jury.run.thanksDone': 'Você respondeu {n} ensaios. Sua participação ajuda a entender como as pessoas ouvem estes sons.',
   'jury.run.thanksText': 'O teste terminou. Avise o pesquisador.',
 

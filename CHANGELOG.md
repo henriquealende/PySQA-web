@@ -26,6 +26,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   drafts (no minimum number of sounds); a `.pysqa-teste` file still needs enough sounds to run.
 
 ### Added
+- **Listening test, end of a session**: the end card has a line for the researcher (answers saved, or not) with *Next listener*
+  and *See results*; closing confirms the saved session and its trials; Results reminds to keep a copy with *Save answers*.
 - **Listening test, end screen**: an animated card (gradient, the check drawn, the number of trials answered) thanks the
   listener; still, without motion, when Settings or the system ask for reduced motion.
 - **Post-Processing, independent review, wave 3** (#308-#310): the LAF/LAS meter starts as if it had been running before the

@@ -96,7 +96,9 @@ export default function JuryDoc() {
           </li>
           <li><strong>Fim:</strong> "Obrigado". As respostas são salvas a cada ensaio; um teste interrompido aparece como incompleto e pode ser continuado.
             Se o navegador recusar a gravação (armazenamento cheio ou bloqueado), um aviso aparece na própria tela do avaliador com o botão
-            <K>Baixar respostas</K>; ao fechar com a gravação ainda falhando, as respostas são baixadas automaticamente num <K>.pysqa-respostas</K>.</li>
+            <K>Baixar respostas</K>; ao fechar com a gravação ainda falhando, as respostas são baixadas automaticamente num <K>.pysqa-respostas</K>.
+            Embaixo do agradecimento, em letra menor, uma linha para o pesquisador confirma que as respostas foram salvas e oferece <K>Próximo avaliador</K>
+            (volta para Aplicar com o código seguinte) e <K>Ver resultados</K>; ao fechar, um aviso confirma a sessão salva e quantos ensaios ela tem.</li>
         </ol>
       </Section>
 
