@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import clsx from 'clsx'
-import { AlertTriangle, BarChart3, Check, Download, Loader2, Play, UserPlus, Volume2, X } from 'lucide-react'
+import { AlertTriangle, BarChart3, Check, Download, Loader2, Lock, Play, UserPlus, Volume2, X } from 'lucide-react'
 import { useT } from '../../i18n'
 import { toast } from '../../store/useToast'
-import { AGE_BANDS, buildTrials, rng, type JuryAnswer, type JurySession, type JuryTest, type Trial } from './model'
+import { AGE_BANDS, buildTrials, pinMatches, rng, type JuryAnswer, type JurySession, type JuryTest, type Trial } from './model'
 import { HEADPHONE_PASS, Player, decodeStimuli, headphoneSequence, headphoneTrials, tone } from './audio'
 import { saveSession } from './storage'
 import { downloadAnswersFile } from './exportJury'
@@ -66,7 +66,10 @@ export default function Runner({ test, session: initial, onClose }: { test: Jury
     else setStep('trial')
   }
 
-  const interrupt = () => { if (step === 'end' || window.confirm(t('jury.run.confirmStop'))) onClose(latest.current) }
+  // With a researcher code, every way out of the listener's page asks for it (the code is also the confirmation to stop).
+  const [pinFor, setPinFor] = useState<null | (() => void)>(null)
+  const guarded = (go: () => void) => { if (test.researcherPin?.trim()) setPinFor(() => go); else go() }
+  const interrupt = () => guarded(() => { if (step === 'end' || test.researcherPin?.trim() || window.confirm(t('jury.run.confirmStop'))) onClose(latest.current) })
 
   const firstStep = (): Step => (test.headphoneCheck && !session.headphoneScore ? 'headphone' : 'volume')
   const afterVolume = (): Step => (index < trials.length ? (trials[index].training ? 'practice' : index === 0 ? 'counted' : 'trial') : 'end')
@@ -83,6 +86,7 @@ export default function Runner({ test, session: initial, onClose }: { test: Jury
         )}
         <button onClick={interrupt} className="ml-auto btn btn-sm btn-ghost" data-testid="jury-stop"><X size={13} aria-hidden="true" />{t(step === 'end' ? 'jury.run.close' : 'jury.run.stop')}</button>
       </div>
+      {pinFor && <PinDialog test={test} stopping={step !== 'end'} onCancel={() => setPinFor(null)} onOk={() => { const go = pinFor; setPinFor(null); go() }} />}
       {saveFailed && (
         <div role="alert" className="flex flex-wrap items-center gap-3 px-4 py-2 text-sm bg-orange/15 border-b border-orange/40" data-testid="jury-save-failed">
           <AlertTriangle size={16} className="text-orange shrink-0" aria-hidden="true" />
@@ -182,14 +186,38 @@ export default function Runner({ test, session: initial, onClose }: { test: Jury
                     : <><Check size={12} className="text-teal" aria-hidden="true" />{t('jury.run.endSaved')}</>}
                 </p>
                 <div className="flex flex-wrap justify-center gap-2">
-                  <button onClick={() => onClose(latest.current, 'next')} className="btn btn-sm btn-secondary" data-testid="jury-end-next"><UserPlus size={13} aria-hidden="true" />{t('jury.run.endNext')}</button>
-                  <button onClick={() => onClose(latest.current, 'results')} className="btn btn-sm btn-ghost" data-testid="jury-end-results"><BarChart3 size={13} aria-hidden="true" />{t('jury.run.endResults')}</button>
+                  <button onClick={() => guarded(() => onClose(latest.current, 'next'))} className="btn btn-sm btn-secondary" data-testid="jury-end-next"><UserPlus size={13} aria-hidden="true" />{t('jury.run.endNext')}</button>
+                  <button onClick={() => guarded(() => onClose(latest.current, 'results'))} className="btn btn-sm btn-ghost" data-testid="jury-end-results"><BarChart3 size={13} aria-hidden="true" />{t('jury.run.endResults')}</button>
                 </div>
               </div>
             </div>
           )}
         </div>
       </div>
+    </div>
+  )
+}
+
+/** Asks for the researcher code before leaving the listener's page; a wrong code says so and keeps the page. */
+function PinDialog({ test, stopping, onOk, onCancel }: { test: JuryTest; stopping: boolean; onOk: () => void; onCancel: () => void }) {
+  const t = useT()
+  const [typed, setTyped] = useState('')
+  const [wrong, setWrong] = useState(false)
+  const submit = () => { if (pinMatches(test, typed)) onOk(); else { setWrong(true); setTyped('') } }
+  return (
+    <div className="fixed inset-0 z-[70] bg-dark/80 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={t('jury.pinTitle')} data-testid="jury-pin-dialog"
+      onKeyDown={(e) => { if (e.key === 'Escape') onCancel() }}>
+      <form onSubmit={(e) => { e.preventDefault(); submit() }} className="w-full max-w-xs rounded-xl border border-border bg-surface p-5 flex flex-col gap-3 shadow-xl">
+        <h2 className="text-sm font-semibold flex items-center gap-2"><Lock size={14} aria-hidden="true" />{t('jury.pinTitle')}</h2>
+        <p className="text-xs text-muted">{t(stopping ? 'jury.pinAskStop' : 'jury.pinAsk')}</p>
+        <input type="password" autoFocus value={typed} onChange={(e) => { setTyped(e.target.value); setWrong(false) }} autoComplete="off"
+          aria-label={t('jury.pinTitle')} aria-invalid={wrong} className="bg-dark border border-field rounded px-2 py-1.5 text-sm" data-testid="jury-pin-input" />
+        {wrong && <p className="text-xs text-orange" role="alert" data-testid="jury-pin-wrong">{t('jury.pinWrong')}</p>}
+        <div className="flex justify-end gap-2">
+          <button type="button" onClick={onCancel} className="btn btn-sm btn-ghost" data-testid="jury-pin-cancel">{t('jury.pinCancel')}</button>
+          <button type="submit" className="btn btn-sm btn-primary" data-testid="jury-pin-ok">{t('jury.pinOk')}</button>
+        </div>
+      </form>
     </div>
   )
 }

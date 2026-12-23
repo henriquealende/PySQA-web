@@ -99,7 +99,10 @@ export default function JuryDocEn() {
             If the browser refuses the write (storage full or blocked), a notice appears on the listener's own screen with a <K>Download answers</K> button;
             closing while the write still fails downloads the answers as a <K>.pysqa-respostas</K> file.
             Below the thank-you, in smaller type, a line for the researcher confirms that the answers were saved and offers <K>Next listener</K> (back to Apply
-            with the next code) and <K>See results</K>; on closing, a notice confirms the saved session and how many trials it has.</li>
+            with the next code) and <K>See results</K>; on closing, a notice confirms the saved session and how many trials it has.
+            With a <K>Researcher code</K> set when building the test (step 4), every way out of the listener's screen (<K>Stop</K>, <K>Close</K>,
+            <K>Next listener</K>, <K>See results</K>) asks for it, so a listener does not open the results by mistake. It prevents slips, it is not
+            protection: it is kept in the test and in the <K>.pysqa-teste</K> file unencrypted.</li>
         </ol>
       </Section>
 
