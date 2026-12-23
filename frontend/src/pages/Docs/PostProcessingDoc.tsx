@@ -998,7 +998,8 @@ export default function PostProcessingDoc() {
           <P>
             Abaixo dos gráficos, o painel <K>Júri e regressão</K> traz as notas de um teste de júri como uma coluna <K>Júri</K> da tabela. A fonte é um teste da página
             {' '}<K>Teste de júri</K> deste navegador (só as sessões concluídas contam) ou um CSV com o nome de cada som e a sua nota por linha (<K>nome;nota</K>), de um teste
-            feito em outro lugar. Os sons são casados com os arquivos do Lote pelo nome, sem extensão, maiúsculas nem separadores; <K>Conferir correspondência</K> mostra e
+            feito em outro lugar. A nota pode usar vírgula decimal com <K>;</K> ou tabulação (<K>som;3,5</K>), ou entre aspas com vírgula (<K>som,"3,5"</K>);
+            uma linha como <K>som,3,5</K> é ambígua (3,5 ou 3 e mais uma coluna) e fica de fora com um aviso que diz a linha, como toda linha sem número. Os sons são casados com os arquivos do Lote pelo nome, sem extensão, maiúsculas nem separadores; <K>Conferir correspondência</K> mostra e
             permite corrigir cada par. Na comparação pareada, a nota é <em>ln π</em> da escala de Bradley–Terry: é a escala intervalar do modelo, porque
             {' '}<em>ln π<sub>i</sub> − ln π<sub>j</sub></em> é o logit da probabilidade de i ser escolhido contra j (também dá para usar π, a escala que a página do teste mostra,
             e deixar de fora os avaliadores com ζ &lt; 0,5). Na escala de 0 a 10 a nota é a média entre avaliadores; no diferencial semântico, a média de um par de adjetivos.

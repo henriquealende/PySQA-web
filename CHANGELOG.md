@@ -10,6 +10,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Fixed
+- **Listening test, second independent review, wave 2** (#313-#317):
+  - The answers file is read only by a test that means the same thing: its fingerprint now covers the order of the sounds,
+    the scale ends and the adjective pairs, and is checked even when the id matches (an edited copy with reordered sounds
+    took the answers for the wrong sounds). Files of 0.6 are still read by the same test.
+  - A failed write during a session is shown on the listener's full-screen page with *Download answers*; closing while it
+    still fails downloads a `.pysqa-respostas` file (the answers lived only in memory, unseen).
+  - Batch, jury CSV: quoted fields are read (`name,"3,5"` = 3.5, was dropped); `name,3,5` is left out and reported
+    instead of read as 3; later lines without a number are reported.
 - **Listening test: "New test" did nothing** (regression of wave 1, #304): a test being built has no sound yet, and the
   field-by-field check applied to tests read back from the browser refused it as corrupt. Tests in this browser are checked as
   drafts (no minimum number of sounds); a `.pysqa-teste` file still needs enough sounds to run.
@@ -145,6 +153,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   and *Warnings* / *Notes* columns, the report the same, and the verdict's reason repeats the warning text.
 
 ### Results that change
+- Listening test: a listener is also flagged when, from 6 sounds, their circular triads are not fewer than a random
+  chooser's (Kendall and Babington Smith, p > 0.10; column *p (random)* in the table and the XLSX); with fewer than 6
+  sounds a notice says consistency cannot be checked (a random chooser escaped the ζ < 0.5 flag 39-75 % of the time).
+  With fewer than 10 listeners the bootstrap interval is labelled indicative (it covers about 70-86 %, not 95 %).
 - **Post-Processing, wave 3**: LAF/LAS minimum, L50/L90/L95 and the curve near the start (the meter no longer rises from
   zero; up to +2 dB for files shorter than 10 τ, less than 0.03 dB beyond); the envelope spectrum (+6.02 dB for every component).
 - **Listening test, wave 1**: the Bradley–Terry scale of a paired test where a sound won or lost every comparison (now

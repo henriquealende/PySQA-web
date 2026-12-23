@@ -13,6 +13,15 @@ import { rng, type JurySession } from './model'
 
 /** Listeners whose ζ is below this are flagged (decision 6 of issue #25): shown, not excluded. */
 export const ZETA_FLAG = 0.5
+/**
+ * Listeners whose circular triads are as few as a listener choosing at random would make with probability above this
+ * (one-sided test of Kendall & Babington Smith) are flagged too: with few sounds ζ alone lets random choosers through.
+ */
+export const RANDOM_P_FLAG = 0.1
+/** Below this number of sounds the consistency test cannot tell a random chooser from a consistent one (P(no triad) > 10 %). */
+export const CONSISTENCY_MIN_SOUNDS = 6
+/** The percentile bootstrap over listeners covers clearly less than 95 % below about this many listeners (shown as indicative). */
+export const BOOT_MIN_LISTENERS = 10
 
 export { tQuantile }   // moved to utils/stats.ts (the Batch regression uses it too)
 
@@ -129,6 +138,36 @@ export function kendallZeta(n: number, wins: number[][]): { zeta: number; triads
   return { zeta: 1 - c / cMax, triads: Math.round(c) }
 }
 
+const RANDOM_DRAWS = 20000
+const randomCdf = new Map<number, number[]>()
+/**
+ * P(circular triads <= d) for a listener choosing every pair at random among n sounds (seeded Monte Carlo of 20 000
+ * tournaments, cached per n; the exact table for n <= 7 is in the test).
+ */
+export function randomTriadsP(n: number, d: number): number | null {
+  if (n < 3) return null
+  let cdf = randomCdf.get(n)
+  if (!cdf) {
+    const rand = rng(911 + n)
+    const cMax = n % 2 ? (n ** 3 - n) / 24 : (n ** 3 - 4 * n) / 24
+    const count = new Array(Math.round(cMax) + 1).fill(0)
+    const base = (n * (n - 1) * (2 * n - 1)) / 12
+    const a = new Array(n).fill(0)
+    for (let k = 0; k < RANDOM_DRAWS; k++) {
+      a.fill(0)
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) a[rand() < 0.5 ? i : j]++
+      let sq = 0
+      for (let i = 0; i < n; i++) sq += a[i] * a[i]
+      count[Math.round(base - sq / 2)]++
+    }
+    cdf = []
+    let cum = 0
+    for (const c of count) { cum += c; cdf.push(cum / RANDOM_DRAWS) }
+    randomCdf.set(n, cdf)
+  }
+  return cdf[Math.min(Math.max(0, Math.round(d)), cdf.length - 1)]
+}
+
 /** Kendall's u: agreement of m listeners who each judged every pair once. Null below 2 listeners. */
 export function kendallU(n: number, perListener: number[][][]): number | null {
   const m = perListener.length
@@ -145,6 +184,8 @@ export interface PairedListener {
   participant: string
   zeta: number | null
   triads: number | null
+  /** Probability that a listener choosing at random has this few circular triads or fewer (null without a complete set). */
+  pRandom: number | null
   /** Both orders: share of pairs answered the same way both times. */
   repeatAgreement: number | null
   /** Share of the choices that went to the sound played first (A): 0.5 is no bias. */
@@ -160,6 +201,10 @@ export interface PairedResult {
   regularized: boolean
   disconnected: boolean
   ci: ([number, number] | null)[]
+  /** The bootstrap interval was computed with fewer than BOOT_MIN_LISTENERS listeners: it covers less than 95 %. */
+  ciFew: boolean
+  /** Fewer than CONSISTENCY_MIN_SOUNDS sounds: ζ cannot tell a random chooser from a consistent listener. */
+  consistencyWeak: boolean
   u: number | null
   perListener: PairedListener[]
 }
@@ -171,12 +216,14 @@ export function analyzePaired(n: number, all: JurySession[], include: (s: JurySe
     const byPair = new Map<string, number[]>()
     ch.forEach((c) => { const k = `${Math.min(c.win, c.lose)}-${Math.max(c.win, c.lose)}`; byPair.set(k, [...(byPair.get(k) ?? []), c.win]) })
     const twice = [...byPair.values()].filter((v) => v.length >= 2)
+    const pRandom = z ? randomTriadsP(n, z.triads) : null
     return {
       id: s.id, participant: s.participant,
-      zeta: z?.zeta ?? null, triads: z?.triads ?? null,
+      zeta: z?.zeta ?? null, triads: z?.triads ?? null, pRandom,
       repeatAgreement: twice.length ? twice.filter((v) => v[0] === v[1]).length / twice.length : null,
       firstSide: ch.length ? ch.filter((c) => c.chosenSide === 0).length / ch.length : null,
-      flagged: z != null && z.zeta < ZETA_FLAG,
+      // ζ below 0.5, or (with enough sounds for the test to mean something) not distinguishable from random choice
+      flagged: z != null && (z.zeta < ZETA_FLAG || (n >= CONSISTENCY_MIN_SOUNDS && pRandom != null && pRandom > RANDOM_P_FLAG)),
     }
   })
   const used = all.filter(include)
@@ -203,7 +250,9 @@ export function analyzePaired(n: number, all: JurySession[], include: (s: JurySe
       return [v[Math.floor(0.025 * (v.length - 1))], v[Math.ceil(0.975 * (v.length - 1))]]
     })
   }
-  return { listeners: used.length, wins, scale, regularized: fit.regularized, disconnected: fit.disconnected, ci, u: complete.length === used.length ? kendallU(n, complete) : null, perListener }
+  return {
+    listeners: used.length, wins, scale, regularized: fit.regularized, disconnected: fit.disconnected, ci,
+    ciFew: ci.some((c) => c != null) && used.length < BOOT_MIN_LISTENERS, consistencyWeak: n < CONSISTENCY_MIN_SOUNDS, u: complete.length === used.length ? kendallU(n, complete) : null, perListener }
 }
 
 // ── Scale and semantic differential ──────────────────────────────────────────

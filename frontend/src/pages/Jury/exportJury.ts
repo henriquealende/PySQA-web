@@ -84,8 +84,8 @@ function resultSheets(test: JuryTest, sessions: JurySession[], included: Set<str
       name: t('jury.x.matrix'),
       rows: [[t('jury.x.matrixCorner'), ...test.stimuli.map((_, j) => label(j))], ...r.wins.map((row, i) => [label(i), ...row.map((v, j) => (i === j ? null : v))])],
     })
-    listenerRows.push([t('jury.x.participant'), t('jury.x.included'), 'ζ', t('jury.x.triads'), t('jury.x.repeatAgree'), t('jury.x.firstSide')])
-    r.perListener.forEach((l) => listenerRows.push([l.participant, t(included.has(l.id) ? 'jury.yes' : 'jury.no') + (l.flagged ? ` (${t('jury.x.flagged')})` : ''), r3(l.zeta), l.triads, r3(l.repeatAgreement), r3(l.firstSide)]))
+    listenerRows.push([t('jury.x.participant'), t('jury.x.included'), 'ζ', t('jury.x.triads'), t('jury.x.pRandom'), t('jury.x.repeatAgree'), t('jury.x.firstSide')])
+    r.perListener.forEach((l) => listenerRows.push([l.participant, t(included.has(l.id) ? 'jury.yes' : 'jury.no') + (l.flagged ? ` (${t('jury.x.flagged')})` : ''), r3(l.zeta), l.triads, r3(l.pRandom), r3(l.repeatAgreement), r3(l.firstSide)]))
   } else {
     const picks = test.method === 'scale' ? [{ name: t('jury.x.rating'), pick: scalePick }] : test.adjectives.map(([a, b], k) => ({ name: `${a}–${b}`, pick: adjectivePick(k) }))
     const results = picks.map((p) => ({ ...p, r: analyzeRatings(n, sessions, p.pick, inc) }))

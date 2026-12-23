@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import clsx from 'clsx'
-import { Check, Loader2, Play, Volume2, X } from 'lucide-react'
+import { AlertTriangle, Check, Download, Loader2, Play, Volume2, X } from 'lucide-react'
 import { useT } from '../../i18n'
 import { toast } from '../../store/useToast'
 import { AGE_BANDS, buildTrials, rng, type JuryAnswer, type JurySession, type JuryTest, type Trial } from './model'
 import { HEADPHONE_PASS, Player, decodeStimuli, headphoneSequence, headphoneTrials, tone } from './audio'
 import { saveSession } from './storage'
+import { downloadAnswersFile } from './exportJury'
 
 type Step = 'loading' | 'consent' | 'info' | 'headphone' | 'headphoneResult' | 'volume' | 'practice' | 'counted' | 'trial' | 'pause' | 'end'
 
@@ -33,9 +34,12 @@ export default function Runner({ test, session: initial, onClose }: { test: Jury
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // A failed write is shown inside the full-screen runner (a toast outside it is not seen) until a later write works;
+  // the answers can be downloaded from there, so they never live only in memory without the operator knowing.
+  const [saveFailed, setSaveFailed] = useState(false)
   const persist = async (s: JurySession) => {
     setSession(s)
-    try { await saveSession(s) } catch { toast.error(t('jury.err.storage')) }
+    try { await saveSession(s); setSaveFailed(false) } catch { setSaveFailed(true) }
   }
 
   const index = session.answers.length
@@ -76,6 +80,15 @@ export default function Runner({ test, session: initial, onClose }: { test: Jury
         )}
         <button onClick={interrupt} className="ml-auto btn btn-sm btn-ghost" data-testid="jury-stop"><X size={13} aria-hidden="true" />{t(step === 'end' ? 'jury.run.close' : 'jury.run.stop')}</button>
       </div>
+      {saveFailed && (
+        <div role="alert" className="flex flex-wrap items-center gap-3 px-4 py-2 text-sm bg-orange/15 border-b border-orange/40" data-testid="jury-save-failed">
+          <AlertTriangle size={16} className="text-orange shrink-0" aria-hidden="true" />
+          <span className="flex-1 min-w-[14rem]">{t('jury.run.saveFailed')}</span>
+          <button onClick={() => downloadAnswersFile(test, [latest.current])} className="btn btn-sm btn-secondary" data-testid="jury-save-failed-download">
+            <Download size={13} aria-hidden="true" />{t('jury.run.saveFailedDownload')}
+          </button>
+        </div>
+      )}
       <div className="flex-1 overflow-y-auto flex items-start sm:items-center justify-center p-6">
         <div className="w-full max-w-2xl flex flex-col gap-5">
           {step === 'loading' && <p className="flex items-center gap-2 justify-center text-muted"><Loader2 className="animate-spin" size={18} />{t('jury.loading')}</p>}

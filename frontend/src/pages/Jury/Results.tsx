@@ -6,7 +6,7 @@ import { toast } from '../../store/useToast'
 import { messageOf } from '../../api/errors'
 import Notice from '../../components/Notice'
 import { ANSWERS_EXT, headphoneText, mergeSessions, parseAnswersFile, soundNumber, type JurySession, type JuryTest } from './model'
-import { ZETA_FLAG, adjectivePick, analyzePaired, analyzeRatings, scalePick } from './juryStats'
+import { BOOT_MIN_LISTENERS, CONSISTENCY_MIN_SOUNDS, RANDOM_P_FLAG, ZETA_FLAG, adjectivePick, randomTriadsP, analyzePaired, analyzeRatings, scalePick } from './juryStats'
 import { deleteSession, isPersistent, saveSession } from './storage'
 import { downloadAnswersFile, exportCsv, exportXlsx } from './exportJury'
 
@@ -108,8 +108,9 @@ export default function Results({ test, sessions, refresh }: { test: JuryTest; s
           <p className="text-xs text-muted">{t('jury.res.btHelp')}</p>
           {paired.listeners > 0 && paired.disconnected && <Notice id="jury-bt-disconnected" signature={test.id} tone="warn">{t('jury.res.btDisconnected')}</Notice>}
           {paired.listeners > 0 && paired.regularized && !paired.disconnected && <Notice id="jury-bt-regularized" signature={test.id} tone="warn">{t('jury.res.btRegularized')}</Notice>}
+          {paired.ciFew && <Notice id="jury-ci-few" signature={`${test.id}:${paired.listeners}`} tone="warn">{t('jury.res.ciFew', { n: paired.listeners, min: BOOT_MIN_LISTENERS })}</Notice>}
           <table className="w-full text-xs" data-testid="jury-bt">
-            <thead><tr className="text-muted text-left"><th className="py-1 pr-2">{t('jury.sound')}</th><th className="pr-2">{t('jury.x.file')}</th><th className="pr-2 text-right">{t('jury.x.bt')}</th><th className="pr-2 text-right">{t('jury.x.ci')}</th><th className="w-1/3" /></tr></thead>
+            <thead><tr className="text-muted text-left"><th className="py-1 pr-2">{t('jury.sound')}</th><th className="pr-2">{t('jury.x.file')}</th><th className="pr-2 text-right">{t('jury.x.bt')}</th><th className="pr-2 text-right">{t(paired.ciFew ? 'jury.x.ciFew' : 'jury.x.ci')}</th><th className="w-1/3" /></tr></thead>
             <tbody>
               {order(paired.scale).map((i) => (
                 <tr key={i} className="border-t border-border">
@@ -153,11 +154,16 @@ export default function Results({ test, sessions, refresh }: { test: JuryTest; s
 
       <section className="rounded-xl border border-border bg-surface p-4 flex flex-col gap-2">
         <h2 className="text-sm font-semibold">{t('jury.res.listenersTitle')}</h2>
-        {test.method === 'paired' && <p className="text-xs text-muted">{t('jury.res.zetaHelp', { z: ZETA_FLAG })}</p>}
+        {test.method === 'paired' && <p className="text-xs text-muted">{t('jury.res.zetaHelp', { z: ZETA_FLAG, p: RANDOM_P_FLAG, n: CONSISTENCY_MIN_SOUNDS })}</p>}
+        {paired?.consistencyWeak && test.stimuli.length >= 3 && (
+          <Notice id="jury-consistency-weak" signature={test.id} tone="warn">
+            {t('jury.res.consistencyWeak', { n: test.stimuli.length, min: CONSISTENCY_MIN_SOUNDS, p: Math.round(100 * (randomTriadsP(test.stimuli.length, 0) ?? 0)) })}
+          </Notice>
+        )}
         <table className="w-full text-xs" data-testid="jury-listeners">
           <thead><tr className="text-muted text-left">
             <th className="py-1 pr-2">{t('jury.x.included')}</th><th className="pr-2">{t('jury.x.participant')}</th>
-            {test.method === 'paired' ? <><th className="pr-2 text-right">ζ</th><th className="pr-2 text-right">{t('jury.x.repeatAgree')}</th><th className="pr-2 text-right">{t('jury.x.firstSide')}</th></> : <th className="pr-2 text-right">{t('jury.x.repeatDiff')}</th>}
+            {test.method === 'paired' ? <><th className="pr-2 text-right">ζ</th><th className="pr-2 text-right" title={t('jury.x.pRandomTip')}>{t('jury.x.pRandom')}</th><th className="pr-2 text-right">{t('jury.x.repeatAgree')}</th><th className="pr-2 text-right">{t('jury.x.firstSide')}</th></> : <th className="pr-2 text-right">{t('jury.x.repeatDiff')}</th>}
             <th className="pr-2 text-right">{t('jury.x.headphoneScore')}</th><th className="pr-2">{t('jury.x.status')}</th><th />
           </tr></thead>
           <tbody>
@@ -168,7 +174,7 @@ export default function Results({ test, sessions, refresh }: { test: JuryTest; s
                   <td className="py-1 pr-2"><input type="checkbox" checked={included.has(s.id)} onChange={() => toggle(s.id)} aria-label={t('jury.res.include', { code: s.participant })} /></td>
                   <td className="pr-2">{s.participant}{l?.flagged && <span className="ml-1 text-amber-300" title={t('jury.res.flaggedTip')}><Flag size={11} className="inline" aria-label={t('jury.x.flagged')} /></span>}</td>
                   {test.method === 'paired'
-                    ? <><td className="pr-2 text-right tabular-nums">{fmt(l?.zeta)}</td><td className="pr-2 text-right tabular-nums">{fmt(l?.repeatAgreement)}</td><td className="pr-2 text-right tabular-nums">{fmt(l?.firstSide)}</td></>
+                    ? <><td className="pr-2 text-right tabular-nums">{fmt(l?.zeta)}</td><td className="pr-2 text-right tabular-nums">{fmt(l?.pRandom, 3)}</td><td className="pr-2 text-right tabular-nums">{fmt(l?.repeatAgreement)}</td><td className="pr-2 text-right tabular-nums">{fmt(l?.firstSide)}</td></>
                     : <td className="pr-2 text-right tabular-nums">{ratings.map((x) => fmt(x.r.repeatDiff[k], 1)).join(' · ')}</td>}
                   <td className="pr-2 text-right tabular-nums">{headphoneText(s) || '—'}</td>
                   <td className="pr-2">{s.finished ? t('jury.res.finished') : <span className="text-amber-300">{t('jury.x.unfinished')}</span>}</td>

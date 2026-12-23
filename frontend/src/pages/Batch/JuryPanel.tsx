@@ -47,6 +47,11 @@ function Source({ onUse }: { onUse: (s: JuryScores) => void }) {
   const readCsv = async (f: File) => {
     const s = parseScoresCsv(await f.text(), f.name)
     if (!s) { toast.error(t('bj.csvEmpty')); return }
+    if (s.skipped?.length) {
+      const lines = (r: string) => s.skipped!.filter(x => x.reason === r).map(x => x.line).join(', ')
+      if (lines('ambiguous')) toast.error(t('bj.csvAmbiguous', { lines: lines('ambiguous') }))
+      if (lines('number')) toast.error(t('bj.csvSkipped', { lines: lines('number') }))
+    }
     onUse(s)
   }
 
