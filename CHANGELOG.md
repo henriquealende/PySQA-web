@@ -10,6 +10,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Fixed
+- **Player on a phone**: the seek bar had almost no room and the volume slider and the time ran off the edge. On a phone the
+  seek bar now takes its own row and the buttons (play, stop, A/B/C, mute) share the row below; the volume slider is left out
+  there (iOS ignores the page's volume, the phone's buttons set it). Desktop unchanged.
 - **Listening test: "New test" did nothing** (regression of wave 1, #304): a test being built has no sound yet, and the
   field-by-field check applied to tests read back from the browser refused it as corrupt. Tests in this browser are checked as
   drafts (no minimum number of sounds); a `.pysqa-teste` file still needs enough sounds to run.
