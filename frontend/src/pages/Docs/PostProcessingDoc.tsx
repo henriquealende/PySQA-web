@@ -28,8 +28,8 @@ export default function PostProcessingDoc() {
         <P>O fluxo típico de trabalho tem cinco passos:</P>
         <ol className="text-sm text-fg leading-relaxed list-decimal pl-5 flex flex-col gap-1 max-w-[72ch]">
           <li><strong>Importar:</strong> arraste arquivos WAV ou FLAC para a área de importação ou clique para escolher. É possível enviar vários de uma vez.</li>
-          <li><strong>Escolher a vista:</strong> Tempo e frequência (forma de onda + espectro), Espectrograma, 1/3 de oitava, Envelope ou Ordens (RPM). Para uma métrica psicoacústica, escolha-a em <K>Métrica</K>.</li>
-          <li><strong>Processar (opcional):</strong> o botão de edição de cada arquivo abre filtros, janelas, ponderações e ajuste de loudness. O resultado vira um <em>novo arquivo</em>; o original nunca é alterado.</li>
+          <li><strong>Escolher a vista</strong> (aba <K>Visualizar</K>): Tempo e frequência (forma de onda + espectro), Espectrograma, 1/3 de oitava, Envelope ou Ordens (RPM). Para uma métrica psicoacústica, abra a aba <K>Métricas</K>: ela lista todas por grupo, com uma linha sobre o que cada uma diz.</li>
+          <li><strong>Processar (opcional):</strong> a aba <K>Processar</K> (ou o botão na linha do arquivo) abre filtros, janelas, ponderações e ajuste de loudness. O resultado vira um <em>novo arquivo</em>; o original nunca é alterado.</li>
           <li><strong>Comparar e analisar em lote:</strong> sobreponha até oito arquivos (<K>Comparar com</K>, com o modo Δ) ou use <K>Lote</K> para calcular várias métricas em vários arquivos.</li>
           <li><strong>Exportar:</strong> WAV, planilha (XLSX), tabela (CSV) ou relatório (HTML / PDF).</li>
         </ol>
@@ -81,7 +81,7 @@ export default function PostProcessingDoc() {
             [<K>Espaço</K>, 'Toca / pausa o arquivo ouvido (com um botão em foco, o Espaço aperta o botão).'],
             [<><K>←</K> <K>→</K></>, 'Arquivo anterior / seguinte da lista. Nas pontas, nada muda.'],
             [<K>V</K>, 'Próxima vista: Tempo e frequência, Espectrograma, 1/3 de oitava, Envelope, Ordens e de volta. Com uma métrica aberta, vai ao Espectrograma.'],
-            [<K>M</K>, 'Vai ao seletor de métrica (abre o painel lateral, se estiver fechado).'],
+            [<K>M</K>, 'Abre a aba Métricas, com a última métrica usada ou a lista para escolher.'],
             [<K>C</K>, 'Liga / desliga o modo Δ vs A. Precisa de pelo menos um arquivo comparado.'],
             [<K>Esc</K>, 'Limpa o trecho do arquivo selecionado e os marcadores dos gráficos. Dentro de uma caixa, desiste do valor; num menu, fecha.'],
             [<K>?</K>, 'Mostra a lista de atalhos.'],
@@ -365,7 +365,7 @@ export default function PostProcessingDoc() {
             <li><strong>RPM × frequência:</strong> o espectro (Hann, NFFT) de cada quadro, colocado na RPM média do quadro; quadros do mesmo passo de RPM são promediados em potência. As ordens cortadas aparecem como retas pontilhadas. O passo de RPM automático é o de cerca de 80 passos na faixa, mas nunca mais fino que a variação de RPM entre dois blocos de ordem seguidos (percentil 90), arredondado para 1, 2, 5, 10, 20, 25, 50, 100&hellip; rpm: numa aceleração rápida todo passo recebe pelo menos um bloco, e os cortes de ordem não ficam com buracos.</li>
             <li><strong>Cortes de ordem:</strong> o nível RMS de cada ordem escolhida em função da RPM (potência da linha da ordem e das duas vizinhas, dividida pela largura de banda de ruído da janela: exato para uma ordem sobre uma linha, −0,1 dB a meia linha), com o nível global tracejado. Ordens a menos de três linhas uma da outra (3 × Δordem) vazam uma no corte da outra; o resumo avisa, e uma resolução mais fina resolve. A resolução padrão é 0,125 ordem (blocos de 8 rotações), e uma ordem a cortar precisa cair numa linha (um múltiplo da resolução). Um corte acima da ordem máxima das configurações sobe a ordem máxima só nessa análise, e o resumo avisa (<em>Ordem máxima: 20 → 24</em>).</li>
             <li><strong>Vold-Kalman:</strong> o nível de cada ordem a cortar pelo filtro de Vold-Kalman <Cite ids={['vold1993', 'tuma2005']} />, em função da RPM ou do tempo. O sinal é multiplicado por e<sup>−jθ</sup>, com θ = 2π·ordem·(rotações do eixo), o que leva a ordem para perto de 0 Hz; a envoltória complexa <em>z</em> é a que minimiza o erro em relação a esse sinal mais <em>r</em>² vezes a energia da sua diferença de 1ª ou 2ª ordem (1 ou 2 polos), um sistema de bandas resolvido de uma vez (filtro de fase zero). O nível RMS da ordem é √2·|<em>z</em>|. O peso <em>r</em> sai da largura de banda B escolhida, a faixa de −3 dB em torno da ordem: <em>r</em>² = (√2 − 1)/(2 − 2·cos(π·B/fs))<sup>p</sup>. Para bandas estreitas o sinal demodulado é antes decimado para cerca de 40·B amostras por segundo. Diferente dos cortes, não há blocos de rotações: o nível acompanha variações rápidas de amplitude, limitado só pela banda. Banda estreita separa melhor ordens próximas, tons fixos e ruído; larga acompanha melhor variações rápidas. Por padrão as ordens são <strong>extraídas em conjunto</strong>: todas dividem a mesma equação de dados (o sinal ≈ soma das ordens), e o mínimo conjunto é alcançado por iterações de Gauss-Seidel em blocos, cada ordem resolvida pelo filtro de uma ordem sobre o sinal menos as estimativas atuais das outras, até que nenhuma mude mais que 0,5 % do RMS do sinal (no máximo 12 iterações; o resumo mostra quantas foram). Assim, onde duas ordens passam a menos de B uma da outra, cada uma fica com a sua parte em vez de as duas se somarem. Com <K>Uma a uma</K> (engrenagem) cada ordem é extraída sozinha, mais rápido, e ordens próximas se somam. Um tom fixo que não é ordem (uma ressonância) não entra na equação: onde uma ordem passa por ele a menos de B, ele soma no nível dessa ordem. O primeiro e o último 1/B segundo (e o trecho antes do primeiro pulso do tacômetro) ficam fora das médias por passo de RPM e aparecem sombreados no eixo do tempo. Os botões <K>Só as ordens</K> e <K>Sem as ordens</K> criam um arquivo novo, do arquivo inteiro, com a soma das ordens extraídas ou com o sinal menos elas, em todos os canais menos o do tacômetro (mantido, para que o arquivo novo possa ser analisado de novo); ouça-o, compare com o original ou calcule métricas nele.</li>
-            <li><strong>Métrica × RPM:</strong> uma métrica (loudness, sharpness, flutuação rápida, nível LAF&hellip;), escolhida no seletor acima do gráfico, em função da RPM. A curva da métrica no tempo é calculada como na vista da métrica (mesmo canal, trecho e calibração; o tipo de campo é o da barra lateral); cada ponto recebe a RPM do seu instante (interpolada na curva de RPM) e os pontos de um mesmo passo de RPM são agrupados: a linha cheia é a média do passo (média de energia para níveis em dB, como o LAF) e a pontilhada o máximo. O passo de RPM é o da análise de ordens, então os gráficos se alinham. Só vale para métricas com curva no tempo; as de valor único (TNR, PR, SII, IPM&hellip;) mostram um aviso. Numa aceleração lenta cada passo junta mais pontos; numa rápida, a média de um passo vem de poucos instantes, e o número de pontos aparece ao passar o mouse.</li>
+            <li><strong>Métrica × RPM:</strong> uma métrica (loudness, sharpness, flutuação rápida, nível LAF&hellip;), escolhida no seletor acima do gráfico, em função da RPM. A curva da métrica no tempo é calculada como na vista da métrica (mesmo canal, trecho e calibração; o tipo de campo e a precisão ficam ao lado do seletor); cada ponto recebe a RPM do seu instante (interpolada na curva de RPM) e os pontos de um mesmo passo de RPM são agrupados: a linha cheia é a média do passo (média de energia para níveis em dB, como o LAF) e a pontilhada o máximo. O passo de RPM é o da análise de ordens, então os gráficos se alinham. Só vale para métricas com curva no tempo; as de valor único (TNR, PR, SII, IPM&hellip;) mostram um aviso. Numa aceleração lenta cada passo junta mais pontos; numa rápida, a média de um passo vem de poucos instantes, e o número de pontos aparece ao passar o mouse.</li>
             <li><strong>Métrica das ordens:</strong> quanto de uma métrica vem de cada ordem. O botão <K>Separar as ordens</K> divide o arquivo inteiro, por uma extração Vold-Kalman com as ordens, a banda e os polos do gráfico Vold-Kalman, em um arquivo por ordem e um com o resto (o arquivo sem as ordens); as partes somam exatamente o arquivo e entram na lista de arquivos, para ouvir, comparar ou usar no Lote. A métrica escolhida acima do gráfico é calculada no arquivo inteiro e em cada parte (mesmo canal, trecho, calibração e tipo de campo): em <K>Valor global</K>, lado a lado em barras; em <K>× RPM</K>, a curva de cada parte agrupada por passo de RPM, como em Métrica × RPM. Os valores ficam na linha abaixo do gráfico. Métricas psicoacústicas não se somam: a loudness das partes não dá a do arquivo inteiro, e uma ordem sozinha pode soar diferente de quando mascarada pelas outras. As partes são refeitas, com os mesmos dados, quando a sessão é restaurada; mudar as ordens, a banda, os polos ou a fonte da RPM pede uma nova separação. O botão <K>Remover as partes</K> apaga da lista os arquivos das partes (o arquivo original fica).</li>
             <li><strong>RPM × tempo:</strong> a curva de RPM usada, para conferir.</li>
           </UL>
@@ -455,7 +455,7 @@ export default function PostProcessingDoc() {
       {/* ── 6 ── */}
       <Section id="processamento" title="Processamento">
         <P>
-          O botão de edição de cada arquivo abre quatro abas. Todas geram um <strong>novo arquivo</strong> (em ponto flutuante de 32 bits, para
+          A aba <K>Processar</K> age sobre o arquivo selecionado; o botão na linha de cada arquivo da lista faz o mesmo para aquele arquivo. São quatro ferramentas. Todas geram um <strong>novo arquivo</strong> (em ponto flutuante de 32 bits, para
           não saturar) e preservam o original.
         </P>
         <P>
@@ -666,7 +666,7 @@ export default function PostProcessingDoc() {
           </P>
           <P>
             <strong>Como o PySQA calcula:</strong> com a MoSQITo, a partir da loudness específica no campo escolhido (livre ou difuso), exatamente como na DIN. A curva por Bark é a
-            contribuição de cada banda; a área sob ela é o valor global. Estão no grupo <K>Sharpness</K> do menu Métrica e no lote.
+            contribuição de cada banda; a área sob ela é o valor global. Estão no grupo <K>Agudeza</K> da aba Métricas e no lote.
           </P>
         </Section>
 
@@ -749,7 +749,7 @@ export default function PostProcessingDoc() {
             servidor aceita trechos de até uns 23 s dessa métrica. Ela usa cerca de 55 MB de memória por segundo de áudio. Para arquivos longos, selecione um trecho.
           </P>
           <P>
-            Na coluna da esquerda (e na barra do cálculo em lote) o seletor <strong>Precisão da tonalidade</strong> escolhe entre <strong>Exato</strong>, o padrão,
+            Na aba Métricas (e na barra do cálculo em lote) o seletor <strong>Precisão da tonalidade</strong> escolhe entre <strong>Exato</strong>, o padrão,
             e <strong>Rápido</strong>. O Rápido usa uma transformada mais curta na janela de atraso e interpola o pico: leva de 55% a 65% do tempo do Exato (no site, cerca de
             1,5 s por segundo de áudio), com o valor
             global a até 0,2% do exato e a frequência do tom a cerca de 1 Hz. Os dois resultados ficam guardados separados, e a escolha vale também para a
@@ -899,7 +899,7 @@ export default function PostProcessingDoc() {
             Ouvidos iguais dão o valor de um ouvido; um ouvido em silêncio dá 1/√2 do outro. A tonalidade da norma não tem forma binaural.
           </P>
           <P>
-            Com a loudness ou a roughness ECMA-418-2 escolhida e um arquivo de dois canais ou mais, a coluna da esquerda (e a barra do Lote) mostra <K>Binaural (L+R)</K>: os canais 1 e 2 são
+            Com a loudness ou a roughness ECMA-418-2 escolhida e um arquivo de dois canais ou mais, a aba Métricas (e a barra do Lote) mostra <K>Binaural (L+R)</K>: os canais 1 e 2 são
             o ouvido esquerdo e o direito. O cartão traz o valor binaural e o de cada ouvido; a exportação diz que o cálculo foi binaural. Custa o dobro de tempo e de memória, e os limites do site contam os dois ouvidos.
           </P>
         </Section>
@@ -937,7 +937,7 @@ export default function PostProcessingDoc() {
         <P>
           Um microfone mede a pressão num ponto; o ouvido, porém, recebe o som de forma diferente conforme o ambiente. Em <strong>campo livre</strong>,
           o som vem de uma direção (sala anecoica, ar livre); em <strong>campo difuso</strong>, chega igualmente de todas as direções (sala reverberante).
-          Os modelos corrigem a resposta do ouvido de acordo com essa escolha. Na barra lateral, <K>Tipo de campo</K> aplica-se a: loudness ISO 532-1,
+          Os modelos corrigem a resposta do ouvido de acordo com essa escolha. Na aba Métricas, <K>Tipo de campo</K> aparece ao lado das métricas que o usam: loudness ISO 532-1,
           sharpness (DIN, Aures, Bismarck e Fastl), loudness ECMA-418-2, roughness ECMA-418-2, fluctuation strength ECMA-418-2, tonalidade ECMA-418-2 e tonalidade de Aures (na loudness do w<sub>Gr</sub>). As demais métricas (roughness D&amp;W, IPM, TNR, PR, SII, audibilidade tonal ISO/TS 20065, níveis LAF/LAS e espectro de modulação)
           não dependem do campo. O padrão é campo livre.
         </P>

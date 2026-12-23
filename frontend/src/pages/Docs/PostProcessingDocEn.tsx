@@ -28,8 +28,8 @@ export default function PostProcessingDocEn() {
         <P>The typical workflow has five steps:</P>
         <ol className="text-sm text-fg leading-relaxed list-decimal pl-5 flex flex-col gap-1 max-w-[72ch]">
           <li><strong>Import:</strong> drag WAV or FLAC files onto the import area or click to choose them. You can upload several at once.</li>
-          <li><strong>Choose the view:</strong> Time & Frequency (waveform + spectrum), Spectrogram, 1/3 Octave, Envelope or Orders (RPM). For a psychoacoustic metric, pick it in <K>Metric</K>.</li>
-          <li><strong>Process (optional):</strong> the edit button of each file opens filters, windows, weightings and loudness adjustment. The result becomes a <em>new file</em>; the original is never changed.</li>
+          <li><strong>Choose the view</strong> (<K>View</K> tab): Time & Frequency (waveform + spectrum), Spectrogram, 1/3 Octave, Envelope or Orders (RPM). For a psychoacoustic metric, open the <K>Metrics</K> tab: it lists them all by group, with one line on what each one tells.</li>
+          <li><strong>Process (optional):</strong> the <K>Process</K> tab (or the button on the file's row) opens filters, windows, weightings and loudness adjustment. The result becomes a <em>new file</em>; the original is never changed.</li>
           <li><strong>Compare and analyze in batch:</strong> overlay up to eight files (<K>Compare with</K>, with the Δ mode) or use <K>Batch</K> to compute several metrics on several files.</li>
           <li><strong>Export:</strong> WAV, spreadsheet (XLSX), table (CSV) or report (HTML / PDF).</li>
         </ol>
@@ -81,7 +81,7 @@ export default function PostProcessingDocEn() {
             [<K>Space</K>, 'Play / pause the file being heard (with a button in focus, Space presses the button).'],
             [<><K>←</K> <K>→</K></>, 'Previous / next file in the list. At the ends nothing changes.'],
             [<K>V</K>, 'Next view: Time & Frequency, Spectrogram, 1/3 Octave, Envelope, Orders and back. With a metric open, it goes to the Spectrogram.'],
-            [<K>M</K>, 'Go to the metric selector (opens the side panel if it is closed).'],
+            [<K>M</K>, 'Open the Metrics tab, on the last metric used or on the list to choose from.'],
             [<K>C</K>, 'Turn the Δ vs A mode on / off. Needs at least one compared file.'],
             [<K>Esc</K>, 'Clear the section of the selected file and the pins on the charts. Inside a box it gives the value up; in a menu it closes it.'],
             [<K>?</K>, 'Show the list of shortcuts.'],
@@ -363,7 +363,7 @@ export default function PostProcessingDocEn() {
             <li><strong>RPM × frequency:</strong> the spectrum (Hann, NFFT) of each frame, placed at the frame's mean RPM; frames of the same RPM step are averaged in power. The cut orders are drawn as dotted lines. The automatic RPM step is that of about 80 steps over the range, but never finer than the RPM change between two consecutive order blocks (90th percentile), rounded to 1, 2, 5, 10, 20, 25, 50, 100&hellip; rpm: on a fast run-up every step gets at least one block, and the order cuts have no holes.</li>
             <li><strong>Order cuts:</strong> the RMS level of each chosen order against RPM (power of the order's line and its two neighbours, divided by the window's noise bandwidth: exact for an order on a line, −0.1 dB half a line off), with the overall level dashed. Orders less than three lines apart (3 × Δorder) leak into each other's cut; the summary warns, and a finer resolution solves it. The default resolution is 0.125 order (blocks of 8 revolutions), and an order to cut must fall on a line (a multiple of the resolution). A cut above the highest order of the settings raises the highest order for that analysis only, and the summary says so (<em>Highest order: 20 → 24</em>).</li>
             <li><strong>Vold-Kalman:</strong> the level of each order to cut from the Vold-Kalman filter <Cite ids={['vold1993', 'tuma2005']} />, against RPM or time. The signal is multiplied by e<sup>−jθ</sup>, with θ = 2π·order·(shaft revolutions), which brings the order near 0 Hz; the complex envelope <em>z</em> is the one that minimises the error to that signal plus <em>r</em>² times the energy of its 1st or 2nd difference (1 or 2 poles), a banded system solved at once (a zero-phase filter). The order's RMS level is √2·|<em>z</em>|. The weight <em>r</em> comes from the chosen bandwidth B, the −3 dB band around the order: <em>r</em>² = (√2 − 1)/(2 − 2·cos(π·B/fs))<sup>p</sup>. For narrow bands the demodulated signal is first decimated to about 40·B samples per second. Unlike the cuts there are no blocks of revolutions: the level follows fast changes of amplitude, limited only by the band. A narrow band separates close orders, fixed tones and noise better; a wide one follows fast changes better. By default the orders are <strong>extracted jointly</strong>: they all share the same data equation (the signal ≈ the sum of the orders), and the joint minimum is reached by block Gauss-Seidel sweeps, each order solved by the single-order filter on the signal minus the other orders' current estimates, until no order changes by more than 0.5 % of the signal's RMS (12 sweeps at most; the summary shows how many). So where two orders come within B of each other, each keeps its own part instead of both adding up. With <K>One at a time</K> (gear) each order is extracted alone, faster, and close orders add up. A fixed tone that is not an order (a resonance) is not in the equation: where an order passes it within B, it adds to that order's level. The first and last 1/B second (and the stretch before the first tachometer pulse) stay out of the means per RPM step and are shaded on the time axis. The <K>Orders only</K> and <K>Without the orders</K> buttons make a new file, from the whole file, with the sum of the extracted orders or with the signal minus them, on every channel but the tachometer one (kept, so the new file can be analysed again); listen to it, compare it with the original or compute metrics on it.</li>
-            <li><strong>Metric × RPM:</strong> a metric (loudness, sharpness, roughness, LAF level&hellip;), chosen in the selector above the chart, against RPM. The metric's time curve is calculated as in the metric view (same channel, section and calibration; the field type is the sidebar's); each point gets the RPM of its instant (interpolated on the RPM curve) and the points of one RPM step are grouped: the solid line is the step's mean (energy mean for levels in dB, such as LAF) and the dotted one the maximum. The RPM step is the order analysis one, so the charts line up. It applies only to metrics with a time curve; single-value ones (TNR, PR, SII, IPM&hellip;) show a notice. In a slow run-up each step gathers more points; in a fast one a step's mean comes from few instants, and the number of points shows on hover.</li>
+            <li><strong>Metric × RPM:</strong> a metric (loudness, sharpness, roughness, LAF level&hellip;), chosen in the selector above the chart, against RPM. The metric's time curve is calculated as in the metric view (same channel, section and calibration; the field type and the precision sit beside the selector); each point gets the RPM of its instant (interpolated on the RPM curve) and the points of one RPM step are grouped: the solid line is the step's mean (energy mean for levels in dB, such as LAF) and the dotted one the maximum. The RPM step is the order analysis one, so the charts line up. It applies only to metrics with a time curve; single-value ones (TNR, PR, SII, IPM&hellip;) show a notice. In a slow run-up each step gathers more points; in a fast one a step's mean comes from few instants, and the number of points shows on hover.</li>
             <li><strong>Metric of the orders:</strong> how much of a metric each order brings. The <K>Split the orders</K> button divides the whole file, by one Vold-Kalman extraction with the orders, bandwidth and poles of the Vold-Kalman chart, into one file per order and one with the rest (the file without the orders); the parts add up exactly to the file and join the file list, to listen to, compare or use in Batch. The metric chosen above the chart is computed on the whole file and on each part (same channel, section, calibration and field type): under <K>Global value</K>, side by side as bars; under <K>× RPM</K>, each part's curve grouped by RPM step, as in Metric × RPM. The values are in the row under the chart. Psychoacoustic metrics do not add up: the loudness of the parts does not give that of the whole file, and an order alone can sound different from when the others mask it. The parts are remade, with the same data, when the session is restored; changing the orders, bandwidth, poles or RPM source needs a new split. The <K>Remove the parts</K> button deletes the part files from the list (the original file stays).</li>
             <li><strong>RPM × time:</strong> the RPM curve used, to check it.</li>
           </UL>
@@ -453,7 +453,7 @@ export default function PostProcessingDocEn() {
       {/* ── 6 ── */}
       <Section id="processamento" title="Processing">
         <P>
-          The edit button of each file opens four tabs. All of them generate a <strong>new file</strong> (32-bit floating point, so it does
+          The <K>Process</K> tab works on the selected file; the button on each row of the list does the same for that file. There are four tools. All of them generate a <strong>new file</strong> (32-bit floating point, so it does
           not clip) and preserve the original.
         </P>
         <P>
@@ -664,7 +664,7 @@ export default function PostProcessingDocEn() {
           </P>
           <P>
             <strong>How PySQA computes it:</strong> with MoSQITo, from the specific loudness in the chosen field (free or diffuse), exactly as for DIN. The per-Bark curve is the
-            contribution of each band; the area under it is the global value. They are in the <K>Sharpness</K> group of the Metric menu and in the batch.
+            contribution of each band; the area under it is the global value. They are in the <K>Sharpness</K> group of the Metrics tab and in the batch.
           </P>
         </Section>
 
@@ -747,7 +747,7 @@ export default function PostProcessingDocEn() {
             server accepts segments of up to about 23 s for this metric. It uses about 55 MB of memory per second of audio. For long files, select a segment.
           </P>
           <P>
-            In the left column (and in the batch bar) the <strong>Tonality precision</strong> selector chooses between <strong>Exact</strong>, the default,
+            In the Metrics tab (and in the batch bar) the <strong>Tonality precision</strong> selector chooses between <strong>Exact</strong>, the default,
             and <strong>Fast</strong>. Fast uses a shorter transform in the lag window and interpolates the peak: it takes 55% to 65% of the time of Exact (about
             1.5 s per second of audio on the site), with the
             overall value within 0.2% of the exact one and the tonal frequency within about 1 Hz. The two results are kept apart, and the choice also
@@ -896,7 +896,7 @@ export default function PostProcessingDocEn() {
             Equal ears give the value of one ear; a silent ear gives 1/√2 of the other. The tonality of the standard has no binaural form.
           </P>
           <P>
-            With ECMA-418-2 loudness or roughness selected and a file of two channels or more, the left column (and the Batch bar) shows <K>Binaural (L+R)</K>: channels 1 and 2 are
+            With ECMA-418-2 loudness or roughness selected and a file of two channels or more, the Metrics tab (and the Batch bar) shows <K>Binaural (L+R)</K>: channels 1 and 2 are
             the left and the right ear. The card gives the binaural value and that of each ear; the export says the calculation was binaural. It takes twice the time and memory, and the limits of the site count both ears.
           </P>
         </Section>
@@ -934,7 +934,7 @@ export default function PostProcessingDocEn() {
         <P>
           A microphone measures the pressure at a point; the ear, however, receives sound differently depending on the environment. In a <strong>free field</strong>,
           the sound comes from one direction (anechoic room, open air); in a <strong>diffuse field</strong>, it arrives equally from all directions (reverberant room).
-          The models correct the response of the ear according to this choice. In the sidebar, <K>Field Type</K> applies to: ISO 532-1 loudness,
+          The models correct the response of the ear according to this choice. In the Metrics tab, <K>Field Type</K> appears beside the metrics that use it: ISO 532-1 loudness,
           sharpness (DIN, Aures, Bismarck and Fastl), ECMA-418-2 loudness, ECMA-418-2 roughness, ECMA-418-2 fluctuation strength, ECMA-418-2 tonality and Aures tonality (in the loudness of w<sub>Gr</sub>). The other metrics (D&amp;W roughness, IPM, TNR, PR, SII, ISO/TS 20065 tonal audibility, LAF/LAS levels and modulation spectrum)
           do not depend on the field. The default is free field.
         </P>

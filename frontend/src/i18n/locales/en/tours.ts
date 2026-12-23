@@ -18,7 +18,7 @@ export default {
   'tour.post.calibrate.title': 'Calibrate',
   'tour.post.calibrate.body': 'Give the microphone sensitivity in mV/Pa, or measure it from a calibrator recording. Without calibration, dB SPL and metrics are not absolute values.',
   'tour.post.analyse.title': 'Choose what to see',
-  'tour.post.analyse.body': 'In the sidebar, choose a view (time, spectrogram, octaves, envelope, orders) or a metric. The result card shows the value and what it means in words.',
+  'tour.post.analyse.body': 'Three tabs above the chart: View (spectrum, spectrogram, octaves, orders…), Metrics (loudness, sharpness…, with the result explained) and Process (filters, windows).',
   'tour.post.compare.title': 'Compare',
   'tour.post.compare.body': 'Add up to seven files to A to see the curves together; “Δ vs A” shows the difference. The player plays each one with the keys A, B and 1 to 8.',
   'tour.post.keep.title': 'Keep and share',

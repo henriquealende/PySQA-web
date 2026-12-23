@@ -15,12 +15,11 @@ function targetInfo(el: EventTarget | null): TargetInfo {
   return { tag: e.tagName.toUpperCase(), editable: !!e.isContentEditable, role: e.getAttribute('role'), inInteractive: !!e.closest?.(INTERACTIVE) }
 }
 
-/** Open the folded block of the side panel that holds the metric selector (and, on a phone, the panel itself), then focus the selector. */
-export function focusMetricSelector(openPanel: () => void): void {
-  openPanel()
-  window.dispatchEvent(new CustomEvent('pysqa:open-section', { detail: 'analysis' }))
+/** Open the Metrics tab and focus the metric on screen (or the first one to choose). */
+export function focusMetricSelector(): void {
+  useStore.getState().openMetrics()
   const tryFocus = (left: number) => {
-    const el = document.querySelector<HTMLSelectElement>('[data-shortcut="metric"]')
+    const el = document.querySelector<HTMLButtonElement>('[data-shortcut="metric"]')
     if (el && !el.disabled) { el.focus(); el.scrollIntoView?.({ block: 'nearest' }) }
     else if (left > 0) requestAnimationFrame(() => tryFocus(left - 1))
   }
@@ -29,12 +28,11 @@ export function focusMetricSelector(openPanel: () => void): void {
 
 /**
  * The keyboard shortcuts of Post-Processing (see utils/shortcuts.ts for the rules and the list). Everything is read from the store when the
- * key is pressed, so the handler is installed once. `openHelp` shows the shortcut list; `openPanel` opens the side panel on a phone.
+ * key is pressed, so the handler is installed once. `openHelp` shows the shortcut list.
  */
-export function useShortcuts(openHelp: () => void, openPanel: () => void) {
-  const help = useRef(openHelp), panel = useRef(openPanel)
+export function useShortcuts(openHelp: () => void) {
+  const help = useRef(openHelp)
   help.current = openHelp
-  panel.current = openPanel
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -63,7 +61,7 @@ export function useShortcuts(openHelp: () => void, openPanel: () => void) {
         case 'focusMetric':
           if (!s.selectedId) return
           e.preventDefault()
-          focusMetricSelector(() => { if (window.matchMedia('(max-width: 639px)').matches) panel.current() })
+          focusMetricSelector()
           return
         case 'toggleDelta':
           if (s.compareIds.length === 0) { if (s.selectedId) toast.info(t('sc.noCompare')); return }

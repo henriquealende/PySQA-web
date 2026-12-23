@@ -24,7 +24,7 @@ export default {
   'plot.cancelled.running': 'O servidor já tinha começado, então ele termina em segundo plano e pedir de novo será instantâneo.',
   'plot.cancelled.queued': 'Ele saiu da fila do servidor antes de começar.',
   'plot.cancelled.retry': 'Calcular de novo',
-  'plot.cancelled.back': 'Voltar à forma de onda',
+  'plot.cancelled.back': 'Escolher outra métrica',
   'plot.set': 'Definir',
   'plot.settings': 'Configurações',
   'plot.apply': 'Aplicar',

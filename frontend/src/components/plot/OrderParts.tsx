@@ -9,6 +9,7 @@ import { useT } from '../../i18n'
 import type { MetricResult, OrderData, OrderParams, Section } from '../../types'
 import { metricByRpm } from '../../utils/orderMetric'
 import MetricSelector, { metricLabel } from '../MetricSelector'
+import MetricOptions from '../MetricOptions'
 import { sectionKey } from '../SectionBar'
 import { PLOT_CONFIG, BASE_LAYOUT, C_TEAL, C_ORANGE, C_AMBER, C_RIGHT, C_VIOLET, C_PINK } from './common'
 import { Spinner, ErrorMsg } from './parts'
@@ -115,7 +116,8 @@ export default function OrderParts({ data, params, sessionId, audioId, section, 
     <div className="flex w-full flex-col sm:h-full" data-testid="ord-parts">
       <div className="flex flex-wrap items-center gap-2 px-1 pb-1 shrink-0">
         <span className="eyebrow shrink-0">{t('ord.metric.label')}</span>
-        <div className="w-72 max-w-full"><MetricSelector value={metricKey} onChange={setOrderMetric} shortcut={false} testId="ord-parts-metric" /></div>
+        <div className="w-72 max-w-full"><MetricSelector value={metricKey} onChange={setOrderMetric} testId="ord-parts-metric" /></div>
+        <MetricOptions metric={metricKey} />
         {parts && (
           <div className="seg" role="group" aria-label={t('ord.parts.axis')}>
             <button aria-pressed={axis === 'global'} onClick={() => setAxis('global')} data-testid="ord-parts-global">{t('ord.parts.global')}</button>

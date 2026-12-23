@@ -64,6 +64,7 @@ jobs:
           node ../dev-tests/test_stats.js
           node ../dev-tests/test_fits.js
           node ../dev-tests/test_shortcuts.js
+          node ../dev-tests/test_metric_tabs.js
           node ../dev-tests/test_annoyance.js
           node ../dev-tests/test_roadmap.js
           node ../dev-tests/test_jury.js

@@ -4,8 +4,6 @@ export default {
   'ui.info': 'Mais informações',
   'ui.infoAbout': 'Sobre: {what}',
 
-  'pp.page.fieldShortFree': 'Som de uma direção (padrão).',
-  'pp.page.fieldShortDiffuse': 'Som de todas as direções (sala reverberante).',
   'cmp.helpShort': 'Até {n} arquivos · ouça com A, B, 1–{n}',
   'plot.section.hintShort': 'Arraste no gráfico para escolher',
 

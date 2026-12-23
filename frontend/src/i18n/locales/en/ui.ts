@@ -4,8 +4,6 @@ export default {
   'ui.info': 'More information',
   'ui.infoAbout': 'About: {what}',
 
-  'pp.page.fieldShortFree': 'Sound from one direction (default).',
-  'pp.page.fieldShortDiffuse': 'Sound from all directions (reverberant room).',
   'cmp.helpShort': 'Up to {n} files · listen with A, B, 1–{n}',
   'plot.section.hintShort': 'Drag on the chart to choose',
 
