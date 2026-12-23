@@ -52,4 +52,22 @@ const now = L.workingNow(parsed)
 check('working now = open PRs and in-progress issues, newest first', now.map((i) => i.number).join() === '99,20')
 const p = L.progress([{ issue: 20 }, { issue: 21 }, { issue: 25 }], 'next', live)
 check('progress counts closed issues', p.done === 1 && p.total === 3)
+
+// "by page" view
+const it = (id, area, issue) => ({ id, area, issue, title: { pt: id, en: id } })
+const phases = [
+  { id: 'old', status: 'done', items: [it('o1', 'pp'), it('o2', 'jury')] },
+  { id: 'nx', status: 'next', items: [it('n1', 'pp', 21), it('n2', 'pp', 1234), it('n3', 'pp', 20)] },
+  { id: 'lt', status: 'later', items: [it('l1', 'pp', 25), it('l2', 'infra', 26)] },
+]
+const areas = L.byArea(phases, live)
+const ppv = areas.find((a) => a.area === 'pp')
+check('by page: every area, in the order of the side navigation', areas.map((a) => a.area).join() === L.AREA_ORDER.join() && L.AREA_ORDER.length === AREAS.length)
+check('by page: in progress first, then waiting for a decision, then to do', ppv.next.map((e) => e.item.id).join() === 'n3,l1,n2', ppv.next.map((e) => e.item.id))
+check('by page: delivered = closed issues of open phases first, then finished phases', ppv.done.map((e) => e.item.id).join() === 'n1,o1')
+check('by page: no item lost or repeated', areas.reduce((n, a) => n + a.next.length + a.done.length, 0) === 7)
+const real = L.byArea(R.PHASES, null)
+check('by page on the real roadmap: every item appears once', real.reduce((n, a) => n + a.next.length + a.done.length, 0) === R.PHASES.reduce((n, p) => n + p.items.length, 0))
+const MOD = R.MODULES.map((m) => m.id)
+check('by page: an area without a module has its own name in both languages', L.AREA_ORDER.filter((a) => !MOD.includes(a)).every((a) => pt.includes(`rm.areaName.${a}`)))
 done()

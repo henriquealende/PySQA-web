@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { CheckCircle2, Circle, CircleDot, CirclePause, CircleHelp, ExternalLink, GitPullRequest, Milestone } from 'lucide-react'
+import { CheckCircle2, ChevronRight, Circle, CircleDot, CirclePause, CircleHelp, ExternalLink, GitPullRequest, LayoutGrid, ListTree, Milestone } from 'lucide-react'
 import clsx from 'clsx'
 import { useLang, useT } from '../../i18n'
 import { MODULES, PHASES, REPO, type Phase, type PhaseStatus } from './roadmap'
-import { fetchIssues, issueUrl, itemStatus, MILESTONE_URL, NEW_ISSUE_URL, progress, prUrl, workingNow, type ItemStatus, type LiveIssue } from './live'
+import { byArea, fetchIssues, issueUrl, itemStatus, MILESTONE_URL, NEW_ISSUE_URL, progress, prUrl, workingNow, type AreaEntry, type AreaView, type ItemStatus, type LiveIssue } from './live'
 
 type Live = { state: 'loading' } | { state: 'ok'; issues: LiveIssue[] } | { state: 'off' }
 
@@ -70,10 +70,85 @@ function PhaseCard({ phase, live }: { phase: Phase; live: Map<number, LiveIssue>
   )
 }
 
+type View = 'page' | 'phase'
+const VIEW_KEY = 'pysqa.roadmapView'
+const readView = (): View => { try { return localStorage.getItem(VIEW_KEY) === 'phase' ? 'phase' : 'page' } catch { return 'page' } }
+
+/** In a page's card the page name in front of a title repeats the card's heading ("Teste de júri: ..."): leave it out. */
+const withoutPrefix = (title: string, page?: string) => {
+  if (!page || !title.toLowerCase().startsWith(`${page.toLowerCase()}: `)) return title
+  const rest = title.slice(page.length + 2)
+  return rest.charAt(0).toUpperCase() + rest.slice(1)
+}
+const NEXT_SHOWN = 8
+
+function ItemRow({ e, showPhase, page }: { e: AreaEntry; showPhase?: boolean; page?: string }) {
+  const t = useT()
+  const lang = useLang((s) => s.lang)
+  const { Icon, cls } = ITEM_ICON[e.status]
+  return (
+    <li className="flex items-start gap-2 text-sm">
+      <Icon size={16} className={clsx('shrink-0 mt-0.5', cls)} aria-label={t(`rm.item.${e.status}`)} />
+      <span className={clsx('flex-1 min-w-0', e.status === 'done' ? 'text-fg-soft' : 'text-fg')}>{withoutPrefix(e.item.title[lang], page)}</span>
+      {showPhase && <span className={clsx('shrink-0 text-[11px] px-1.5 py-px rounded border', PHASE_BADGE[e.phase.status])}>{t(`rm.phase.${e.phase.status}`)}</span>}
+      {e.item.issue != null && <A href={issueUrl(e.item.issue)} className="shrink-0 text-xs tabular-nums w-9 text-right">#{e.item.issue}</A>}
+    </li>
+  )
+}
+
+/** One page of the site: what comes next, what it does today and what was delivered (both folded). */
+function AreaCard({ view }: { view: AreaView }) {
+  const t = useT()
+  const lang = useLang((s) => s.lang)
+  const mod = MODULES.find((m) => m.id === view.area)
+  const name = mod ? t(mod.label) : t(`rm.areaName.${view.area}`)
+  const working = view.next.filter((e) => e.status === 'progress').length
+  const [all, setAll] = useState(false)
+  const shown = all ? view.next : view.next.slice(0, NEXT_SHOWN)
+  return (
+    <article className="rounded-xl border border-border bg-surface p-4 flex flex-col gap-3" data-testid={`area-${view.area}`}>
+      <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <h3 className="text-base font-semibold">{mod ? <Link to={mod.to} className="hover:text-teal">{name}</Link> : name}</h3>
+        <span className="text-xs text-muted">{t('rm.page.count', { next: view.next.length, done: view.done.length })}</span>
+        {working > 0 && <span className="text-[11px] px-2 py-0.5 rounded-full border bg-orange/15 text-orange border-orange/50">{t('rm.page.working', { n: working })}</span>}
+      </header>
+      <div className="flex flex-col gap-1.5">
+        <p className="eyebrow">{t('rm.page.next')}</p>
+        {view.next.length === 0
+          ? <p className="text-sm text-muted">{t('rm.page.none')}</p>
+          : <ul className="flex flex-col gap-1.5">{shown.map((e) => <ItemRow key={e.item.id} e={e} showPhase page={name} />)}</ul>}
+        {view.next.length > NEXT_SHOWN && (
+          <button type="button" onClick={() => setAll(!all)} className="self-start text-xs text-teal hover:underline" aria-expanded={all} data-testid={`area-more-${view.area}`}>
+            {all ? t('rm.page.less') : t('rm.page.more', { n: view.next.length - NEXT_SHOWN })}
+          </button>
+        )}
+      </div>
+      {mod && (
+        <details className="group">
+          <summary className="cursor-pointer list-none flex items-center gap-1 text-sm text-fg-soft hover:text-fg">
+            <ChevronRight size={14} className="transition-transform group-open:rotate-90" aria-hidden="true" />{t('rm.page.today')}
+          </summary>
+          <ul className="mt-2 list-disc pl-5 flex flex-col gap-1 text-sm text-fg-soft marker:text-teal">{mod.features.map((f, i) => <li key={i}>{f[lang]}</li>)}</ul>
+        </details>
+      )}
+      {view.done.length > 0 && (
+        <details className="group">
+          <summary className="cursor-pointer list-none flex items-center gap-1 text-sm text-fg-soft hover:text-fg">
+            <ChevronRight size={14} className="transition-transform group-open:rotate-90" aria-hidden="true" />{t('rm.page.done', { n: view.done.length })}
+          </summary>
+          <ul className="mt-2 flex flex-col gap-1.5">{view.done.map((e) => <ItemRow key={e.item.id} e={e} page={name} />)}</ul>
+        </details>
+      )}
+    </article>
+  )
+}
+
 export default function RoadmapPage() {
   const t = useT()
   const lang = useLang((s) => s.lang)
   const [live, setLive] = useState<Live>({ state: 'loading' })
+  const [view, setViewState] = useState<View>(readView)
+  const setView = (v: View) => { setViewState(v); try { localStorage.setItem(VIEW_KEY, v) } catch { /* private mode */ } }
 
   useEffect(() => {
     const ctl = new AbortController()
@@ -85,12 +160,13 @@ export default function RoadmapPage() {
   const now = live.state === 'ok' ? workingNow(live.issues) : []
   const open = ORDER.flatMap((s) => PHASES.filter((p) => p.status === s))
   const done = PHASES.filter((p) => p.status === 'done').reverse()
+  const areas = useMemo(() => byArea(PHASES, byNumber), [byNumber])
 
   const sections = [
     { id: 'agora', title: t('rm.now.title') },
-    { id: 'fases', title: t('rm.phases.title') },
-    { id: 'hoje', title: t('rm.today.title') },
-    { id: 'concluido', title: t('rm.done.title') },
+    ...(view === 'page'
+      ? [{ id: 'paginas', title: t('rm.pages.title') }]
+      : [{ id: 'fases', title: t('rm.phases.title') }, { id: 'hoje', title: t('rm.today.title') }, { id: 'concluido', title: t('rm.done.title') }]),
     { id: 'registrar', title: t('rm.how.title') },
   ]
 
@@ -112,6 +188,16 @@ export default function RoadmapPage() {
                 className="text-xs px-3 py-1.5 rounded-full border border-border text-fg-soft hover:border-teal hover:text-fg transition-colors">{s.title}</a>
             ))}
           </nav>
+          <div className="flex flex-wrap items-center gap-2 text-sm" role="group" aria-label={t('rm.view.label')}>
+            <span className="text-xs text-muted">{t('rm.view.label')}</span>
+            {([['page', LayoutGrid], ['phase', ListTree]] as const).map(([v, Icon]) => (
+              <button key={v} type="button" onClick={() => setView(v)} aria-pressed={view === v} data-testid={`roadmap-view-${v}`}
+                className={clsx('flex items-center gap-1.5 px-3 py-1.5 rounded-md border text-xs transition-colors',
+                  view === v ? 'border-teal bg-teal/15 text-fg' : 'border-border text-fg-soft hover:border-teal')}>
+                <Icon size={14} aria-hidden="true" />{t(`rm.view.${v}`)}
+              </button>
+            ))}
+          </div>
           <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
             {(Object.keys(ITEM_ICON) as ItemStatus[]).map((s) => {
               const { Icon, cls } = ITEM_ICON[s]
@@ -138,6 +224,17 @@ export default function RoadmapPage() {
             ))}
         </section>
 
+        {view === 'page' && (
+          <section id="paginas" className="flex flex-col gap-3 scroll-mt-4">
+            <h2 className="text-lg font-semibold">{t('rm.pages.title')}</h2>
+            <p className="text-sm text-muted max-w-[75ch]">{t('rm.pages.help')}</p>
+            <div className="grid gap-4 md:grid-cols-2">
+              {areas.map((a) => <AreaCard key={a.area} view={a} />)}
+            </div>
+          </section>
+        )}
+
+        {view === 'phase' && (<>
         <section id="fases" className="flex flex-col gap-3 scroll-mt-4">
           <h2 className="text-lg font-semibold">{t('rm.phases.title')}</h2>
           <div className="grid gap-4 md:grid-cols-2">
@@ -166,6 +263,7 @@ export default function RoadmapPage() {
             {done.map((p) => <PhaseCard key={p.id} phase={p} live={byNumber} />)}
           </div>
         </section>
+        </>)}
 
         <section id="registrar" className="flex flex-col gap-3 scroll-mt-4 rounded-xl border border-teal/40 bg-teal/5 p-4">
           <h2 className="text-lg font-semibold">{t('rm.how.title')}</h2>
