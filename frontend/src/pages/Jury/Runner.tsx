@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import clsx from 'clsx'
-import { AlertTriangle, Check, Download, Loader2, Play, Volume2, X } from 'lucide-react'
+import { AlertTriangle, BarChart3, Check, Download, Loader2, Play, UserPlus, Volume2, X } from 'lucide-react'
 import { useT } from '../../i18n'
 import { toast } from '../../store/useToast'
 import { AGE_BANDS, buildTrials, rng, type JuryAnswer, type JurySession, type JuryTest, type Trial } from './model'
@@ -13,7 +13,10 @@ type Step = 'loading' | 'consent' | 'info' | 'headphone' | 'headphoneResult' | '
 const REF_DBFS = -20
 
 /** The listener's screens, full screen and without the app's menus: consent, code and questions, headphone check, volume, practice, trials, end. */
-export default function Runner({ test, session: initial, onClose }: { test: JuryTest; session: JurySession; onClose: (s: JurySession) => void }) {
+/** Where the researcher goes after the end screen: the Apply tab for the next listener, or the Results tab. */
+export type AfterRun = 'next' | 'results'
+
+export default function Runner({ test, session: initial, onClose }: { test: JuryTest; session: JurySession; onClose: (s: JurySession, then?: AfterRun) => void }) {
   const t = useT()
   const [session, setSession] = useState(initial)
   const [buffers, setBuffers] = useState<AudioBuffer[] | null>(null)
@@ -171,6 +174,18 @@ export default function Runner({ test, session: initial, onClose }: { test: Jury
               <h2 className="jury-end-rise relative text-3xl font-semibold" style={{ animationDelay: '0.45s' }}>{t('jury.run.thanks')}</h2>
               <p className="jury-end-rise relative text-fg-soft" style={{ animationDelay: '0.6s' }}>{t('jury.run.thanksDone', { n: countedDone })}</p>
               <p className="jury-end-rise relative text-muted text-sm" style={{ animationDelay: '0.75s' }}>{t('jury.run.thanksText')}</p>
+              {/* For the researcher, below a rule and small, so the listener does not take it for a question */}
+              <div className="jury-end-rise relative w-full mt-4 pt-4 border-t border-border/70 flex flex-col items-center gap-2" style={{ animationDelay: '0.9s' }} data-testid="jury-end-researcher">
+                <p className="text-xs text-muted flex items-center gap-1.5">
+                  {saveFailed
+                    ? <><AlertTriangle size={12} className="text-orange" aria-hidden="true" />{t('jury.run.endNotSaved')}</>
+                    : <><Check size={12} className="text-teal" aria-hidden="true" />{t('jury.run.endSaved')}</>}
+                </p>
+                <div className="flex flex-wrap justify-center gap-2">
+                  <button onClick={() => onClose(latest.current, 'next')} className="btn btn-sm btn-secondary" data-testid="jury-end-next"><UserPlus size={13} aria-hidden="true" />{t('jury.run.endNext')}</button>
+                  <button onClick={() => onClose(latest.current, 'results')} className="btn btn-sm btn-ghost" data-testid="jury-end-results"><BarChart3 size={13} aria-hidden="true" />{t('jury.run.endResults')}</button>
+                </div>
+              </div>
             </div>
           )}
         </div>

@@ -185,7 +185,7 @@ export default function JuryPage() {
               ))}
             </nav>
             {tab === 'build' && <Builder test={test} update={update} locked={locked} onDuplicate={() => void duplicate()} />}
-            {tab === 'apply' && <Apply test={test} sessions={sessions} refresh={() => refreshSessions(test.id)} />}
+            {tab === 'apply' && <Apply test={test} sessions={sessions} refresh={() => refreshSessions(test.id)} onShowResults={() => setTab('results')} />}
             {tab === 'results' && <Results test={test} sessions={sessions} refresh={() => refreshSessions(test.id)} />}
           </>
         )}

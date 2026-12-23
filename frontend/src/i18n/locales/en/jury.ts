@@ -166,6 +166,13 @@ export default {
   'jury.run.listenFirst': 'Listen to the sound to the end to answer.',
   'jury.run.confirm': 'Confirm',
   'jury.run.thanks': 'Thank you!',
+  'jury.run.endSaved': 'For the researcher: answers saved in this browser.',
+  'jury.run.endNotSaved': 'For the researcher: the answers were not saved; use Download answers above.',
+  'jury.run.endNext': 'Next listener',
+  'jury.run.endResults': 'See results',
+  'jury.apply.savedDone': 'Session {code} saved: {n} trials answered.',
+  'jury.apply.savedPart': 'Session {code} saved unfinished ({n} trials); it can be resumed from this list.',
+  'jury.res.backupHint': 'The answers live only in this browser. At the end of each day of testing use Save answers to keep a copy (.pysqa-respostas); clearing the browser data deletes them. To relate the scores to the metrics, open Batch > Jury and regression.',
   'jury.run.thanksDone': 'You answered {n} trials. Your help shows how people hear these sounds.',
   'jury.run.thanksText': 'The test is over. Please tell the researcher.',
 

@@ -97,7 +97,9 @@ export default function JuryDocEn() {
           </li>
           <li><strong>End:</strong> "Thank you". Answers are saved after every trial; an interrupted test shows as unfinished and can be resumed.
             If the browser refuses the write (storage full or blocked), a notice appears on the listener's own screen with a <K>Download answers</K> button;
-            closing while the write still fails downloads the answers as a <K>.pysqa-respostas</K> file.</li>
+            closing while the write still fails downloads the answers as a <K>.pysqa-respostas</K> file.
+            Below the thank-you, in smaller type, a line for the researcher confirms that the answers were saved and offers <K>Next listener</K> (back to Apply
+            with the next code) and <K>See results</K>; on closing, a notice confirms the saved session and how many trials it has.</li>
         </ol>
       </Section>
 

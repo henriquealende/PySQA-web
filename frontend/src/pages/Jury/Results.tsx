@@ -98,6 +98,9 @@ export default function Results({ test, sessions, refresh }: { test: JuryTest; s
             onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void openAnswers(f) }} />
         </span>
       </div>
+      {sessions.length > 0 && persistent !== false && (   // when storage is not persistent the warning below already says it
+        <Notice id="jury-backup" signature="backup" tone="info" hideable>{t('jury.res.backupHint')}</Notice>
+      )}
       {persistent === false && (
         <Notice id="jury-storage" signature="not-persistent" tone="warn" hideable>{t('jury.res.notPersistent')}</Notice>
       )}
