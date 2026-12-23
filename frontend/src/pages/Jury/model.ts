@@ -295,15 +295,35 @@ export const ANSWERS_EXT = '.pysqa-respostas'
  * What the answers mean: method, question, scale ends, adjective pairs (with their poles in order) and the sounds in their
  * order (answers keep sound indices). Two tests with the same fingerprint read answers the same way.
  */
-export function testFingerprint(t: Pick<JuryTest, 'method' | 'question' | 'stimuli' | 'scaleEnds' | 'adjectives'>): string {
-  return JSON.stringify([2, t.method, t.question, t.method === 'scale' ? t.scaleEnds : null, t.method === 'semantic' ? t.adjectives : null,
-    t.stimuli.map((s) => [s.name, Math.round(s.durationS * 1000), Math.round(s.rmsDbfs * 10)])])
+type Fingerprinted = Pick<JuryTest, 'method' | 'question' | 'stimuli' | 'scaleEnds' | 'adjectives' | 'bothOrders' | 'presentations'>
+const stimKey = (t: Pick<JuryTest, 'stimuli'>) => t.stimuli.map((s) => [s.name, Math.round(s.durationS * 1000), Math.round(s.rmsDbfs * 10)])
+
+/** Also the design: each pair in both orders (paired) or the number of presentations (scale, semantic). */
+export function testFingerprint(t: Fingerprinted): string {
+  return JSON.stringify([3, t.method, t.question, t.method === 'scale' ? t.scaleEnds : null, t.method === 'semantic' ? t.adjectives : null,
+    t.method === 'paired' ? !!t.bothOrders : t.presentations, stimKey(t)])
 }
 
-/** The fingerprint written by 0.6.x files before the scale ends and adjectives were part of it (still accepted). */
-function legacyFingerprint(t: Pick<JuryTest, 'method' | 'question' | 'stimuli' | 'adjectives'>): string | null {
-  if (t.method === 'semantic') return null   // the adjectives were not in it: a semantic test needs the new fingerprint
-  return JSON.stringify([t.method, t.question, t.stimuli.map((s) => [s.name, Math.round(s.durationS * 1000), Math.round(s.rmsDbfs * 10)])])
+/** Fingerprints written by earlier files, accepted only by the test with the same id (it cannot have changed: a test with answers is locked). */
+function legacyFingerprints(t: Fingerprinted): string[] {
+  const v2 = JSON.stringify([2, t.method, t.question, t.method === 'scale' ? t.scaleEnds : null, t.method === 'semantic' ? t.adjectives : null, stimKey(t)])
+  return t.method === 'semantic' ? [v2] : [v2, JSON.stringify([t.method, t.question, stimKey(t)])]
+}
+
+/** Short stable hash (FNV-1a, base 36) for ids derived from other ids. */
+function shortHash(s: string): string {
+  let h = 0x811c9dc5
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0 }
+  return h.toString(36)
+}
+
+/**
+ * The id a session from another test takes here. Sessions are stored by id across every test, so keeping it would move
+ * the session out of the test it came from (opening a test's answers in its copy emptied the original). The id is
+ * derived, not random: opening the same file again merges instead of duplicating.
+ */
+export function importedSessionId(id: string, testId: string): string {
+  return `${id.slice(0, 60)}-i${shortHash(`${id}|${testId}`)}`
 }
 
 export function answersFile(test: JuryTest, sessions: JurySession[]) {
@@ -332,11 +352,12 @@ function validSession(s: any, n: number, method: JuryMethod, adjectives: number)
 export function parseAnswersFile(x: any, test: JuryTest): { sessions: JurySession[] } | { errors: string[] } {
   if (!x || typeof x !== 'object' || x.format !== ANSWERS_FORMAT || !isInt(x.formatVersion, 1, ANSWERS_FORMAT_VERSION)) return { errors: ['format'] }
   // the id alone is not enough: an edited copy keeps it while its sounds may be reordered or its poles swapped
-  if (x.fingerprint !== testFingerprint(test) && (x.testId !== test.id || x.fingerprint !== legacyFingerprint(test))) return { errors: ['test'] }
+  if (x.fingerprint !== testFingerprint(test) && (x.testId !== test.id || !legacyFingerprints(test).includes(x.fingerprint))) return { errors: ['test'] }
   if (!Array.isArray(x.sessions)) return { errors: ['sessions'] }
   const bad = x.sessions.map((s: any, i: number) => (validSession(s, test.stimuli.length, test.method, test.adjectives.length) ? null : `sessions[${i + 1}]`)).filter(Boolean)
   if (bad.length) return { errors: bad }
-  return { sessions: x.sessions.map((s: JurySession) => ({ ...s, testId: test.id })) }
+  const foreign = x.testId !== test.id
+  return { sessions: x.sessions.map((s: JurySession) => ({ ...s, testId: test.id, ...(foreign ? { id: importedSessionId(s.id, test.id) } : {}) })) }
 }
 
 /** Whether `typed` opens the researcher's actions of `test` (always, when the test has no code). Spaces around are ignored. */
@@ -346,7 +367,7 @@ export function pinMatches(test: Pick<JuryTest, 'researcherPin'>, typed: string)
 }
 
 /** Joins sessions read from a file with those of this browser, by session id: the one with more answers wins (a finished one over an unfinished one). */
-export function mergeSessions(mine: JurySession[], theirs: JurySession[]): { sessions: JurySession[]; added: number; updated: number } {
+export function mergeSessions(mine: JurySession[], theirs: JurySession[]): { sessions: JurySession[]; added: number; updated: number; duplicateCodes: string[] } {
   const byId = new Map(mine.map((s) => [s.id, s]))
   let added = 0, updated = 0
   for (const s of theirs) {
@@ -355,7 +376,15 @@ export function mergeSessions(mine: JurySession[], theirs: JurySession[]): { ses
     const better = (!!s.finished && !cur.finished) || (!!s.finished === !!cur.finished && s.answers.length > cur.answers.length)
     if (better) { byId.set(s.id, s); updated++ }
   }
-  return { sessions: [...byId.values()].sort((a, b) => a.started.localeCompare(b.started)), added, updated }
+  const sessions = [...byId.values()].sort((a, b) => a.started.localeCompare(b.started))
+  return { sessions, added, updated, duplicateCodes: duplicateCodes(sessions) }
+}
+
+/** Participant codes used by more than one session (two computers both started at P01): they must be told apart by session. */
+export function duplicateCodes(sessions: Pick<JurySession, 'participant'>[]): string[] {
+  const n = new Map<string, number>()
+  for (const s of sessions) n.set(s.participant, (n.get(s.participant) ?? 0) + 1)
+  return [...n].filter(([, k]) => k > 1).map(([c]) => c).sort()
 }
 
 /** Expected level at the ear of a stimulus (dB SPL, unweighted): the full-scale sine level plus the stimulus RMS re a full-scale sine. */

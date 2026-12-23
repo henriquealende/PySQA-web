@@ -115,8 +115,9 @@ export default function JuryDocEn() {
         <P>
           The 95 % interval of each p<sub>i</sub> comes from 1000 resamples of the listeners with replacement (percentile bootstrap <Cite ids={['efron1993']} />);
           it needs at least 3 listeners and measures the variation between people, not only between choices. With few listeners the percentile bootstrap is
-          too narrow: in simulation the "95 %" interval covers the true value about 70–80 % of the time with 3 listeners and 80–86 % with 5. Below 10 listeners
-          the column reads <K>≈95 % CI (indicative)</K>, with a notice.
+          too narrow: in simulation the "95 %" interval covers the true value about 70–80 % of the time with 3 listeners, 80–86 % with 5, 85–89 % with 10 and
+          92–93 % with 20 to 30. Below 20 listeners the column reads <K>≈95 % CI (indicative)</K>, with a notice. When every listener chose the same way in a
+          pair, the resamples do not vary: those sounds get no interval (—), with a notice, instead of a zero-width one.
         </P>
         <P>
           When a sound wins (or loses) every comparison it was in, the maximum-likelihood estimate does not exist <Cite ids={['hunter2004']} />: p<sub>i</sub>
@@ -169,8 +170,11 @@ export default function JuryDocEn() {
             The answers stay in this computer's browser (IndexedDB); the page asks the browser for persistent storage and warns when it was not granted.
             Clearing the browser data deletes them: at the end of each session use <K>Save answers</K> (a <K>.pysqa-respostas</K> file), which
             <K>Open answers</K> reads again here or on another computer with the same test, joining the sessions. The file is accepted only by an
-            identical test: the same sounds in the same order, question, scale ends and adjectives; an edited copy with its sounds reordered is refused even
-            with the same identifier.
+            identical test: the same sounds in the same order, question, scale ends, adjectives and design (each pair in both orders, number of presentations);
+            an edited copy with its sounds reordered is refused even with the same identifier. The button is there on a test with no answers yet too, which is
+            the case on another computer. Opened in a copy of the test, the file gives the sessions identifiers of their own: the original keeps its sessions.
+            If the same listener code appears in two sessions (two computers that both started at P01), the page says so and the exports carry the
+            <K>Session</K> column that tells the people apart.
           </li>
           <li>Listener exclusions (the <K>In the analysis</K> box) are saved with the answers and apply to Results, the exports and Batch.</li>
           <li>

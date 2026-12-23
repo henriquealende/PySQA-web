@@ -279,8 +279,29 @@ const key = (t) => t.kind === 'pair' ? `${Math.min(t.a, t.b)}-${Math.max(t.a, t.
     check('consistency: with fewer than 6 sounds the result says ζ cannot separate random choice (#316)', four.consistencyWeak === true && S.analyzePaired(n6, [perfect], () => true, 0).consistencyWeak === false)
 
     // #313: the bootstrap interval with few listeners is marked indicative
-    const r5 = S.analyzePaired(n6, sims.slice(0, 5), () => true, 100), r12 = S.analyzePaired(n6, sims.slice(0, 12), () => true, 100)
-    check('bootstrap: with 5 listeners the interval is flagged as covering less than 95 %, with 12 not (#313)', r5.ciFew === true && r12.ciFew === false && r5.ci.every((c) => c != null))
+    const r5 = S.analyzePaired(n6, sims.slice(0, 5), () => true, 100), r10 = S.analyzePaired(n6, sims.slice(0, 10), () => true, 100), r25 = S.analyzePaired(n6, sims.slice(0, 25), () => true, 100)
+    check('bootstrap: with 5 and 10 listeners the interval is flagged as covering less than 95 % (10 covers 85-89 %, #323), with 25 not (#313)', r5.ciFew === true && r10.ciFew === true && r25.ciFew === false && r5.ci.every((c) => c != null))
+
+    // ── wave 3 of the third independent review (#321-#325) ──
+    // #324: 20 listeners who all agree: every resample is the same, no zero-width "95 %" interval
+    const unanimous = Array.from({ length: 20 }, (_, k) => ({ ...perfect, id: `u${k}`, participant: `U${k}` }))
+    const ru = S.analyzePaired(n6, unanimous, () => true, 200)
+    check('bootstrap: unanimous listeners give no interval and say so, instead of [π, π] labelled 95 % (#324)', ru.ciDegenerate === true && ru.ci.every((c) => c == null) && ru.regularized === true)
+    check('bootstrap: varied listeners keep their intervals (#324)', r25.ciDegenerate === false && r25.ci.every((c) => c != null && c[1] > c[0]))
+
+    // #321: answers of a test opened in its copy must not take the original's sessions (sessions are stored by id)
+    const orig = { ...testA, id: 'test-orig' }, copy = { ...testA, id: 'test-copy' }
+    const fo = JSON.parse(JSON.stringify(M.answersFile(orig, [ses('p1', 1, 'x')])))
+    const inCopy = M.parseAnswersFile(fo, copy), again = M.parseAnswersFile(fo, copy), inOrig = M.parseAnswersFile(fo, orig)
+    check('answers file: opened in a copy, the sessions get ids of their own (the original kept its sessions), the same ids every time (#321)',
+      'sessions' in inCopy && inCopy.sessions[0].id !== 'p1' && inCopy.sessions[0].id === again.sessions[0].id && inOrig.sessions[0].id === 'p1' && /^[A-Za-z0-9_-]+$/.test(inCopy.sessions[0].id))
+    check('answers file: a copy with another design (each pair in both orders) is refused (#321)', 'errors' in M.parseAnswersFile(fo, { ...copy, bothOrders: true }))
+    const v2 = { ...fo, fingerprint: JSON.stringify([2, 'paired', 'q', null, null, testA.stimuli.map((s) => [s.name, 4000, -200])]) }
+    check('answers file: a file of the previous version opens on the same test, not on a copy (#321)', 'sessions' in M.parseAnswersFile(v2, orig) && 'errors' in M.parseAnswersFile(v2, copy))
+
+    // #325: two computers both started at P01
+    const twoP01 = M.mergeSessions([{ ...ses('a1', 1, 'x'), participant: 'P01' }], [{ ...ses('b1', 1, 'x'), participant: 'P01' }])
+    check('merge: the same code in two sessions is reported (#325)', JSON.stringify(twoP01.duplicateCodes) === '["P01"]' && twoP01.sessions.length === 2)
 
     // #317: decimal comma in a comma-separated CSV
     const Jc = loadTs('pages/Batch/jury.ts')
