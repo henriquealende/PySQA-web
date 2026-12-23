@@ -41,6 +41,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   calculating, remembers the recent ones and shows the options the metric uses (field type, tonality precision, binaural)
   beside it (they were in the side panel). Each tab comes back to what it showed. The processing button on a file's row no longer waits for the pointer.
   The M key opens the Metrics tab.
+- **Post-Processing on a phone: file switcher** (#338): the name of the file on screen is a button at the top; it opens a sheet to
+  change the file, compare another one with it, open more files or go to the calibration.
 - **Post-Processing: Process tab** (#337): the filters, equaliser, weighting, window, trim and loudness adjustment left their
   window for an area of the page, with a preview of the spectrum or waveform before and after that follows every change. Trim is
   new as a tool; stretches are given in seconds. After Apply the new file is selected and *Compare with the original* overlays

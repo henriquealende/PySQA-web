@@ -112,7 +112,6 @@ export default {
   'pp.page.micCal': 'Mic Calibration',
   'pp.page.clear': 'Clear',
   'pp.page.set': 'Set',
-  'pp.page.toggleSidebar': 'Toggle sidebar',
   'pp.page.batch': 'Batch',
   'pp.page.export': 'Export',
   'pp.export.title': 'Export',

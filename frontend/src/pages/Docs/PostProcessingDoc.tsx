@@ -465,6 +465,10 @@ export default function PostProcessingDoc() {
           original</K> sobrepõe os dois. Na lista de arquivos, cada arquivo processado mostra a sequência do que foi aplicado.
         </P>
         <P>
+          <strong>No celular</strong>, o botão com o nome do arquivo A, no topo da página, abre a lista de arquivos: um toque troca o arquivo, <K>Comparar</K> o
+          sobrepõe ao A, e <K>Calibração e mais</K> abre o painel lateral.
+        </P>
+        <P>
           <strong>Desfazer e refazer.</strong> Os botões de seta na barra de cima (e <K>Ctrl</K> <K>Z</K> / <K>Ctrl</K> <K>Shift</K> <K>Z</K>) desfazem e refazem as
           etapas de processamento: filtros, janela, ponderação, ajuste de sonoridade e os filtros e separações de ordens. Desfazer remove o arquivo criado pela etapa e
           volta ao arquivo de origem; refazer pede o mesmo arquivo ao servidor de novo, com o mesmo identificador, então ele sai idêntico e volta com a calibração e os

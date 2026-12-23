@@ -463,6 +463,10 @@ export default function PostProcessingDocEn() {
           overlays the two. In the file list, each processed file shows the sequence of what was applied.
         </P>
         <P>
+          <strong>On a phone</strong>, the button with the name of file A, at the top of the page, opens the file list: a tap changes the file, <K>Compare</K>
+          overlays it on A, and <K>Calibration and more</K> opens the side panel.
+        </P>
+        <P>
           <strong>Undo and redo.</strong> The arrow buttons in the top bar (and <K>Ctrl</K> <K>Z</K> / <K>Ctrl</K> <K>Shift</K> <K>Z</K>) undo and redo the
           processing steps: filters, window, weighting, loudness adjustment and the order filters and splits. Undo removes the file the step made and goes back
           to the source file; redo asks the server for the same file again, with the same id, so it comes out identical and returns with the calibration and

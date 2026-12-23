@@ -111,7 +111,8 @@ drop-down is still `MetricSelector`). Names and descriptions `mc.*` in `locales/
 three texts (`dev-tests/test_metric_tabs.js`). **Process**: `processOpen` covers the tab under it (`currentTab`); `components/ProcessPanel.tsx`
 (tools `PROC_TOOLS`, settings kept for the visit) with the before/after preview of `utils/processPreview.ts`, which repeats the server's formulas and is
 checked against them by `dev-tests/test_process_preview.py`: **a change in `processing/filtering.py` or `windowing.py` goes there too**. The files
-carry `history` (`_derive`'s `step`, returned by the processing endpoints and `/audio/list`), shown in `AudioList`.
+carry `history` (`_derive`'s `step`, returned by the processing endpoints and `/audio/list`), shown in `AudioList`. **Phones** (#338):
+`components/FileSwitcher.tsx` (button with file A, bottom sheet) replaces the button of the side panel, which opens from the sheet.
 
 ## Learning paths (#118)
 

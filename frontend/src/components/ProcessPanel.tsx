@@ -297,7 +297,7 @@ export default function ProcessPanel({ tool, file, others }: { tool: ProcTool; f
             <p className="text-[11px] text-muted">{t('pr.newFile', { name: short(file) })}</p>
           </Card>
           {tool !== 'loudness' && (
-            <Card title={t(spectral ? 'pr.previewSpec' : 'pr.previewWave')} className="order-first shrink-0 sm:order-none lg:flex-1" bodyClassName="relative h-52 sm:h-72 lg:h-auto lg:min-h-[18rem] lg:flex-1" testId="process-preview">
+            <Card title={t(spectral ? 'pr.previewSpec' : 'pr.previewWave')} className="order-first shrink-0 sm:order-none lg:flex-1" bodyClassName="relative h-64 sm:h-72 lg:h-auto lg:min-h-[18rem] lg:flex-1" testId="process-preview">
               <div className="absolute inset-0">
                 {spectral ? <SpectrumPreview sessionId={sessionId} file={file} gain={gain} />
                   : <RangePreview sessionId={sessionId} file={file} range={[range[0], range[1]]} window={tool === 'window' ? s.window : null} onRange={setRange} />}

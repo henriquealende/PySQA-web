@@ -112,7 +112,6 @@ export default {
   'pp.page.micCal': 'Calibração do microfone',
   'pp.page.clear': 'Limpar',
   'pp.page.set': 'Definir',
-  'pp.page.toggleSidebar': 'Mostrar ou ocultar a barra lateral',
   'pp.page.batch': 'Lote',
   'pp.page.export': 'Exportar',
   'pp.export.title': 'Exportar',

@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useEffect, useMemo, useRef, lazy, Suspense } from 'react'
 import { Link } from 'react-router'
-import { Download, GraduationCap, Keyboard, Music, PanelLeftOpen, PanelLeftClose, BarChart3, Waves, LayoutGrid, BarChart2, TrendingUp, Gauge, Eye, Calculator, SlidersHorizontal } from 'lucide-react'
+import { Download, GraduationCap, Keyboard, Music, BarChart3, Waves, LayoutGrid, BarChart2, TrendingUp, Gauge, Eye, Calculator, SlidersHorizontal } from 'lucide-react'
 import clsx from 'clsx'
 import { useStore } from '../../store/useStore'
 import { toast } from '../../store/useToast'
@@ -21,6 +21,7 @@ import ConfigMenu from '../../components/ConfigMenu'
 import ProjectMenu from '../../components/ProjectMenu'
 const ExamplesDialog = lazy(() => import('../../components/ExamplesDialog'))
 import SideSection from '../../components/SideSection'
+import FileSwitcher from '../../components/FileSwitcher'
 import AudioList from '../../components/AudioList'
 import CompareSelect from '../../components/CompareSelect'
 import { useCompare } from '../../hooks/useCompare'
@@ -211,15 +212,8 @@ export default function PostProcessingPage() {
           </div>
 
           <div className="-order-1 flex shrink-0 flex-wrap items-center gap-2 px-3 py-2 sm:order-none sm:flex-1 sm:p-0">
-            <button
-              className="sm:hidden flex items-center gap-1.5 px-2.5 py-1.5 text-xs rounded border border-border text-muted hover:text-fg hover:bg-panel transition-colors"
-              onClick={() => setSidebarOpen(!sidebarOpen)}
-              aria-expanded={sidebarOpen}
-              aria-label={t('pp.page.toggleSidebar')}
-            >
-              {sidebarOpen ? <PanelLeftClose size={15} aria-hidden="true" /> : <PanelLeftOpen size={15} aria-hidden="true" />}
-              {t('pp.page.sectFiles')}
-            </button>
+            {/* its own row on a phone; the side panel (calibration, set-up) opens from its sheet */}
+            <div className="basis-full sm:hidden"><FileSwitcher files={files} onFiles={handleFiles} onPanel={() => setSidebarOpen(true)} /></div>
 
             <span className="hidden sm:block w-px h-5 bg-border mx-1" aria-hidden="true" />
 
