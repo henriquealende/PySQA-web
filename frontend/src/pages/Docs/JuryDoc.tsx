@@ -94,7 +94,9 @@ export default function JuryDoc() {
             <strong>Ensaios.</strong> Na pareada, a resposta só libera depois que A e B tocaram até o fim (as teclas A e B também tocam). Nas escalas, o som toca
             sozinho e pode ser repetido. O tempo de resposta é contado a partir do momento em que a resposta fica liberada. Há uma pausa a cada N ensaios, se você pedir.
           </li>
-          <li><strong>Fim:</strong> "Obrigado". As respostas são salvas a cada ensaio; um teste interrompido aparece como incompleto e pode ser continuado.</li>
+          <li><strong>Fim:</strong> "Obrigado". As respostas são salvas a cada ensaio; um teste interrompido aparece como incompleto e pode ser continuado.
+            Se o navegador recusar a gravação (armazenamento cheio ou bloqueado), um aviso aparece na própria tela do avaliador com o botão
+            <K>Baixar respostas</K>; ao fechar com a gravação ainda falhando, as respostas são baixadas automaticamente num <K>.pysqa-respostas</K>.</li>
         </ol>
       </Section>
 
@@ -108,7 +110,9 @@ export default function JuryDoc() {
         </Eq>
         <P>
           O intervalo de 95 % de cada p<sub>i</sub> vem de 1000 reamostras dos avaliadores, com reposição (bootstrap percentil <Cite ids={['efron1993']} />); ele
-          precisa de pelo menos 3 avaliadores e mede a variação entre pessoas, não só entre escolhas.
+          precisa de pelo menos 3 avaliadores e mede a variação entre pessoas, não só entre escolhas. Com poucos avaliadores o bootstrap percentil é
+          estreito demais: em simulação, o intervalo "95 %" cobre o valor verdadeiro em cerca de 70–80 % das vezes com 3 avaliadores e 80–86 % com 5.
+          Abaixo de 10 avaliadores a coluna aparece como <K>IC ≈95 % (indicativo)</K>, com um aviso.
         </P>
         <P>
           Quando um som vence (ou perde) todas as comparações em que entrou, a estimativa de máxima verossimilhança não existe <Cite ids={['hunter2004']} />: o
@@ -124,7 +128,12 @@ export default function JuryDoc() {
           c = n(n − 1)(2n − 1)/12 − ½ Σ a<sub>i</sub>² ,&nbsp;&nbsp; ζ = 1 − c / c<sub>máx</sub>
         </Eq>
         <P>
-          Avaliadores com ζ abaixo de 0,5 são <strong>sinalizados</strong>, não excluídos: você decide. <K>Tirar os sinalizados</K> refaz a análise sem eles, e cada
+          ζ sozinho não separa quem escolhe ao acaso de quem é consistente quando há poucos sons: um avaliador que escolhe ao acaso não faz nenhuma
+          tríade circular em 75 % das vezes com 3 sons, 38 % com 4 e 12 % com 5. Por isso a tabela mostra também <K>p (acaso)</K>, a probabilidade de quem escolhe
+          ao acaso ter tão poucas tríades circulares (teste de Kendall e Babington Smith <Cite ids={['kendall1940']} />; distribuição por simulação de 20 000
+          avaliadores aleatórios, conferida com a enumeração exata até 7 sons). A partir de 6 sons, um avaliador com p acima de 0,10 também é sinalizado;
+          com menos de 6 sons a página avisa que a consistência não pode ser verificada.
+          Avaliadores com ζ abaixo de 0,5 (ou p acima de 0,10) são <strong>sinalizados</strong>, não excluídos: você decide. <K>Tirar os sinalizados</K> refaz a análise sem eles, e cada
           avaliador tem a sua caixa <K>Na análise</K>. Com <K>Cada par nas duas ordens</K>, a tabela mostra também a parcela de pares respondidos igual nas duas vezes,
           e a coluna <K>Escolhas do primeiro som (A)</K> mostra se alguém tende a escolher sempre o mesmo lado (0,5 = sem tendência).
         </P>
@@ -155,7 +164,9 @@ export default function JuryDoc() {
           <li>
             As respostas ficam no navegador deste computador (IndexedDB); a página pede ao navegador armazenamento persistente e avisa quando ele não foi
             concedido. Limpar os dados do navegador as apaga: ao fim de cada sessão use <K>Salvar respostas</K> (arquivo <K>.pysqa-respostas</K>), que
-            <K>Abrir respostas</K> lê de novo aqui ou em outro computador com o mesmo teste, juntando as sessões.
+            <K>Abrir respostas</K> lê de novo aqui ou em outro computador com o mesmo teste, juntando as sessões. O arquivo só é aceito por um teste igual:
+            mesmos sons na mesma ordem, mesma pergunta, mesmos extremos da escala e mesmos adjetivos; uma cópia editada com os sons reordenados é recusada,
+            mesmo que tenha o mesmo identificador.
           </li>
           <li>As exclusões de avaliadores (caixa <K>Na análise</K>) ficam guardadas com as respostas e valem nos Resultados, nas exportações e no Lote.</li>
           <li>

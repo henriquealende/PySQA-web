@@ -18,6 +18,8 @@ export default {
   'bj.csv': 'Import CSV',
   'bj.csvTip': 'A file with the name of each sound and its score per line (name;score), from a test run elsewhere.',
   'bj.csvEmpty': 'The CSV has no line with a name and a number (name;score).',
+  'bj.csvAmbiguous': 'Lines {lines} of the CSV were left out: "name,3,5" may be 3.5 or 3 and another column. Use a semicolon (name;3,5), a decimal point (name,3.5) or quotes (name,"3,5").',
+  'bj.csvSkipped': 'Lines {lines} of the CSV were left out: the second column is not a number. Check those lines and open the file again.',
   'bj.finished': '{n} finished sessions count.',
   'bj.noFinished': 'This test has no finished sessions yet.',
   'bj.fewListeners': 'With fewer than 3 listeners the scale is not reliable.',

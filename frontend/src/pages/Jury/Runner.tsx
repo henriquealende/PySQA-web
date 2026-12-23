@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import clsx from 'clsx'
-import { Check, Loader2, Play, Volume2, X } from 'lucide-react'
+import { AlertTriangle, Check, Download, Loader2, Play, Volume2, X } from 'lucide-react'
 import { useT } from '../../i18n'
 import { toast } from '../../store/useToast'
 import { AGE_BANDS, buildTrials, rng, type JuryAnswer, type JurySession, type JuryTest, type Trial } from './model'
 import { HEADPHONE_PASS, Player, decodeStimuli, headphoneSequence, headphoneTrials, tone } from './audio'
 import { saveSession } from './storage'
+import { downloadAnswersFile } from './exportJury'
 
 type Step = 'loading' | 'consent' | 'info' | 'headphone' | 'headphoneResult' | 'volume' | 'practice' | 'counted' | 'trial' | 'pause' | 'end'
 
@@ -33,9 +34,12 @@ export default function Runner({ test, session: initial, onClose }: { test: Jury
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // A failed write is shown inside the full-screen runner (a toast outside it is not seen) until a later write works;
+  // the answers can be downloaded from there, so they never live only in memory without the operator knowing.
+  const [saveFailed, setSaveFailed] = useState(false)
   const persist = async (s: JurySession) => {
     setSession(s)
-    try { await saveSession(s) } catch { toast.error(t('jury.err.storage')) }
+    try { await saveSession(s); setSaveFailed(false) } catch { setSaveFailed(true) }
   }
 
   const index = session.answers.length
@@ -76,6 +80,15 @@ export default function Runner({ test, session: initial, onClose }: { test: Jury
         )}
         <button onClick={interrupt} className="ml-auto btn btn-sm btn-ghost" data-testid="jury-stop"><X size={13} aria-hidden="true" />{t(step === 'end' ? 'jury.run.close' : 'jury.run.stop')}</button>
       </div>
+      {saveFailed && (
+        <div role="alert" className="flex flex-wrap items-center gap-3 px-4 py-2 text-sm bg-orange/15 border-b border-orange/40" data-testid="jury-save-failed">
+          <AlertTriangle size={16} className="text-orange shrink-0" aria-hidden="true" />
+          <span className="flex-1 min-w-[14rem]">{t('jury.run.saveFailed')}</span>
+          <button onClick={() => downloadAnswersFile(test, [latest.current])} className="btn btn-sm btn-secondary" data-testid="jury-save-failed-download">
+            <Download size={13} aria-hidden="true" />{t('jury.run.saveFailedDownload')}
+          </button>
+        </div>
+      )}
       <div className="flex-1 overflow-y-auto flex items-start sm:items-center justify-center p-6">
         <div className="w-full max-w-2xl flex flex-col gap-5">
           {step === 'loading' && <p className="flex items-center gap-2 justify-center text-muted"><Loader2 className="animate-spin" size={18} />{t('jury.loading')}</p>}
@@ -147,10 +160,17 @@ export default function Runner({ test, session: initial, onClose }: { test: Jury
           )}
 
           {step === 'end' && (
-            <div className="text-center flex flex-col gap-3 items-center" data-testid="jury-end">
-              <Check size={40} className="text-teal" />
-              <h2 className="text-2xl font-semibold">{t('jury.run.thanks')}</h2>
-              <p className="text-muted">{t('jury.run.thanksText')}</p>
+            <div className="jury-end-card relative overflow-hidden self-center w-full max-w-md rounded-2xl border border-teal/40 bg-gradient-to-br from-teal/25 via-surface to-amber/20 px-8 py-10 text-center flex flex-col gap-3 items-center shadow-xl" data-testid="jury-end">
+              {/* soft glow behind the check; decorative only, still without motion when motion is reduced */}
+              <div aria-hidden="true" className="jury-end-glow pointer-events-none absolute -top-16 left-1/2 -translate-x-1/2 w-64 h-64 rounded-full bg-teal/20 blur-3xl" />
+              <svg viewBox="0 0 80 80" width="88" height="88" aria-hidden="true" className="relative">
+                <circle cx="40" cy="40" r="36" className="jury-end-ripple" fill="none" stroke="rgb(var(--c-teal))" strokeWidth="2" />
+                <circle cx="40" cy="40" r="32" className="jury-end-ring" fill="rgb(var(--c-teal) / 0.15)" stroke="rgb(var(--c-teal))" strokeWidth="3" />
+                <path d="M26 41 l9 9 l19 -20" className="jury-end-tick" fill="none" stroke="rgb(var(--c-teal))" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <h2 className="jury-end-rise relative text-3xl font-semibold" style={{ animationDelay: '0.45s' }}>{t('jury.run.thanks')}</h2>
+              <p className="jury-end-rise relative text-fg-soft" style={{ animationDelay: '0.6s' }}>{t('jury.run.thanksDone', { n: countedDone })}</p>
+              <p className="jury-end-rise relative text-muted text-sm" style={{ animationDelay: '0.75s' }}>{t('jury.run.thanksText')}</p>
             </div>
           )}
         </div>

@@ -27,6 +27,8 @@ export interface JuryScores {
   /** Paired: the compared pairs do not link every sound; no score is given (the groups are not comparable). */
   disconnected?: boolean
   items: JuryItem[]
+  /** CSV: line numbers left out (no number, or "name,3,5": a decimal comma that cannot be told from a third column). */
+  skipped?: { line: number; reason: 'ambiguous' | 'number' }[]
 }
 
 /** The scores and, per Batch file (audio_id), the index of the sound that file is (null: none). */
@@ -84,24 +86,59 @@ export function scoresFromTest(test: JuryTest, sessions: JurySession[], opt: Fro
   }
 }
 
+/** Splits one CSV line on `sep`, keeping separators inside double quotes ("" is a quote). */
+export function splitCsvLine(line: string, sep: string): string[] {
+  const out: string[] = []
+  let cur = '', quoted = false
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i]
+    if (quoted) {
+      if (c === '"' && line[i + 1] === '"') { cur += '"'; i++ } else if (c === '"') quoted = false
+      else cur += c
+    } else if (c === '"') quoted = true
+    else if (c === sep) { out.push(cur.trim()); cur = '' }
+    else cur += c
+  }
+  out.push(cur.trim())
+  return out
+}
+
+/** A number written with a decimal point or a decimal comma (not both, no thousands separator). */
+function readNumber(txt: string): number {
+  const s = txt.trim()
+  if (!/^[-+]?(\d+([.,]\d*)?|[.,]\d+)([eE][-+]?\d+)?$/.test(s)) return NaN
+  return Number(s.replace(',', '.'))
+}
+
 /**
  * A CSV with the name of each sound and its score: "name;score", "name,score" or tab separated, an optional header,
- * decimal comma accepted with ";" or tab, lines starting with # ignored. Null when no line has a name and a number.
+ * lines starting with # ignored. A decimal comma is read with ";" or tab, or inside quotes with "," ("name,\"3,5\"");
+ * "name,3,5" is ambiguous (3.5, or 3 and a third column?) and is left out and reported, never read as 3.
+ * Null when no line has a name and a number.
  */
 export function parseScoresCsv(text: string, label: string): JuryScores | null {
   const items: JuryItem[] = []
-  for (const raw of text.replace(/^﻿/, '').split(/\r?\n/)) {
+  const skipped: NonNullable<JuryScores['skipped']> = []
+  let sawHeader = false
+  text.replace(/^\uFEFF/, '').split(/\r?\n/).forEach((raw, k) => {
     const line = raw.trim()
-    if (!line || line.startsWith('#')) continue
+    if (!line || line.startsWith('#')) return
     const sep = line.includes(';') ? ';' : line.includes('\t') ? '\t' : ','
-    const parts = line.split(sep).map((p) => p.trim().replace(/^"(.*)"$/, '$1'))
-    if (parts.length < 2 || !parts[0]) continue
-    const txt = sep === ',' ? parts[1] : parts[1].replace(',', '.')
-    const v = txt === '' ? NaN : Number(txt)
-    if (!Number.isFinite(v)) continue          // the header, or a line without a number
+    const parts = splitCsvLine(line, sep)
+    if (parts.length < 2 || !parts[0]) return
+    if (sep === ',' && parts.length === 3 && /^\d+$/.test(parts[1]) && /^\d+$/.test(parts[2])) {
+      skipped.push({ line: k + 1, reason: 'ambiguous' }); return
+    }
+    const v = parts[1] === '' ? NaN : readNumber(parts[1])
+    if (!Number.isFinite(v)) {
+      // the first line without a number is the header; any later one is reported
+      if (items.length || sawHeader) skipped.push({ line: k + 1, reason: 'number' })
+      sawHeader = true
+      return
+    }
     items.push({ name: parts[0], value: v })
-  }
-  return items.length ? { source: 'csv', label, kind: 'csv', listeners: null, items } : null
+  })
+  return items.length ? { source: 'csv', label, kind: 'csv', listeners: null, items, ...(skipped.length ? { skipped } : {}) } : null
 }
 
 /** The jury score of a Batch file, or null. */

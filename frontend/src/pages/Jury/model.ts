@@ -284,7 +284,18 @@ export const ANSWERS_FORMAT_VERSION = 1
 export const ANSWERS_EXT = '.pysqa-respostas'
 
 /** What identifies the same test made on two computers: method, question and the stimuli (name, length, level). */
-export function testFingerprint(t: Pick<JuryTest, 'method' | 'question' | 'stimuli'>): string {
+/**
+ * What the answers mean: method, question, scale ends, adjective pairs (with their poles in order) and the sounds in their
+ * order (answers keep sound indices). Two tests with the same fingerprint read answers the same way.
+ */
+export function testFingerprint(t: Pick<JuryTest, 'method' | 'question' | 'stimuli' | 'scaleEnds' | 'adjectives'>): string {
+  return JSON.stringify([2, t.method, t.question, t.method === 'scale' ? t.scaleEnds : null, t.method === 'semantic' ? t.adjectives : null,
+    t.stimuli.map((s) => [s.name, Math.round(s.durationS * 1000), Math.round(s.rmsDbfs * 10)])])
+}
+
+/** The fingerprint written by 0.6.x files before the scale ends and adjectives were part of it (still accepted). */
+function legacyFingerprint(t: Pick<JuryTest, 'method' | 'question' | 'stimuli' | 'adjectives'>): string | null {
+  if (t.method === 'semantic') return null   // the adjectives were not in it: a semantic test needs the new fingerprint
   return JSON.stringify([t.method, t.question, t.stimuli.map((s) => [s.name, Math.round(s.durationS * 1000), Math.round(s.rmsDbfs * 10)])])
 }
 
@@ -307,12 +318,14 @@ function validSession(s: any, n: number, method: JuryMethod, adjectives: number)
 }
 
 /**
- * Reads an answers file for `test`: refused when it belongs to another test (neither the same id nor the same fingerprint)
- * or when a session is malformed. The sessions come back attached to `test.id`.
+ * Reads an answers file for `test`: refused when the file describes another test (its fingerprint differs: other sounds,
+ * other order, other question, scale ends or adjectives), even with the same id, or when a session is malformed. The
+ * sessions come back attached to `test.id`.
  */
 export function parseAnswersFile(x: any, test: JuryTest): { sessions: JurySession[] } | { errors: string[] } {
   if (!x || typeof x !== 'object' || x.format !== ANSWERS_FORMAT || !isInt(x.formatVersion, 1, ANSWERS_FORMAT_VERSION)) return { errors: ['format'] }
-  if (x.testId !== test.id && x.fingerprint !== testFingerprint(test)) return { errors: ['test'] }
+  // the id alone is not enough: an edited copy keeps it while its sounds may be reordered or its poles swapped
+  if (x.fingerprint !== testFingerprint(test) && (x.testId !== test.id || x.fingerprint !== legacyFingerprint(test))) return { errors: ['test'] }
   if (!Array.isArray(x.sessions)) return { errors: ['sessions'] }
   const bad = x.sessions.map((s: any, i: number) => (validSession(s, test.stimuli.length, test.method, test.adjectives.length) ? null : `sessions[${i + 1}]`)).filter(Boolean)
   if (bad.length) return { errors: bad }

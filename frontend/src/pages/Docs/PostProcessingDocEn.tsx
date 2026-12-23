@@ -995,7 +995,8 @@ export default function PostProcessingDocEn() {
           <P>
             Below the charts, the <K>Jury and regression</K> panel brings the scores of a listening test in as a <K>Jury</K> column of the table. The source is a test of the
             {' '}<K>Listening test</K> page in this browser (only finished sessions count) or a CSV with the name of each sound and its score per line (<K>name;score</K>), from a
-            test run elsewhere. Sounds are matched to the Batch files by name, ignoring extension, case and separators; <K>Check the matching</K> shows each pair and lets you fix it.
+            test run elsewhere. The score may use a decimal comma with <K>;</K> or a tab (<K>sound;3,5</K>), or in quotes with a comma (<K>sound,"3,5"</K>);
+            a line such as <K>sound,3,5</K> is ambiguous (3.5, or 3 and another column) and is left out with a notice naming the line, like every line without a number. Sounds are matched to the Batch files by name, ignoring extension, case and separators; <K>Check the matching</K> shows each pair and lets you fix it.
             In a paired comparison the score is <em>ln π</em> of the Bradley–Terry scale: it is the interval scale of the model, because
             {' '}<em>ln π<sub>i</sub> − ln π<sub>j</sub></em> is the logit of the probability of i being chosen over j (π, the scale the test page shows, is also available, and the
             listeners with ζ &lt; 0.5 can be left out). On the 0 to 10 scale the score is the mean over listeners; on the semantic differential, the mean of one adjective pair.

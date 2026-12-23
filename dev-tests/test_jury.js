@@ -245,6 +245,52 @@ const key = (t) => t.kind === 'pair' ? `${Math.min(t.a, t.b)}-${Math.max(t.a, t.
   const draft = { ...okTest, stimuli: [] }
   check('a test being built (no sound yet) opens from the browser, but is not a valid test file', 'test' in M.validateTest(draft, { draft: true }) && 'test' in M.validateTest({ ...okTest, stimuli: [full[0]] }, { draft: true }) && 'errors' in M.validateTest(draft))
   const noRms = { ...okTest, stimuli: [{ ...full[0], rmsDbfs: undefined }, full[1]] }
+  // ── wave 2 of the second independent review (#313-#317); every case failed on the version before ──
+  {
+    // #314: an answers file is read only by a test that means the same thing, whatever its id
+    const t3 = { ...testA, stimuli: stim(3).map((s) => ({ ...s, data: 'AA==' })) }
+    const f3 = JSON.parse(JSON.stringify(M.answersFile(t3, [ses('p1', 1, 'x')])))
+    const reordered = { ...t3, stimuli: [t3.stimuli[1], t3.stimuli[0], t3.stimuli[2]] }
+    check('answers file: the same id with the sounds reordered is refused (#314; answers were attached to the wrong sounds)', 'errors' in M.parseAnswersFile(f3, reordered))
+    const sem = { ...t3, method: 'semantic', adjectives: [['calmo', 'agitado']], scaleEnds: ['a', 'b'] }
+    const semAns = (v) => ({ ...ses('p1', 0, 'x'), answers: [{ trial: 0, stimuli: [0], training: false, value: [v], rtMs: 800, at: '' }] })
+    const fs = JSON.parse(JSON.stringify(M.answersFile(sem, [semAns(2)])))
+    check('answers file: a copy with the adjective poles swapped is refused (#314)', 'errors' in M.parseAnswersFile(fs, { ...sem, id: 'other', adjectives: [['agitado', 'calmo']] }) && 'sessions' in M.parseAnswersFile(fs, { ...sem, id: 'other' }))
+    const sc = { ...t3, method: 'scale', scaleEnds: ['nada', 'muito'] }
+    check('answers file: a scale test with other ends is refused (#314)', 'errors' in M.parseAnswersFile(JSON.parse(JSON.stringify(M.answersFile(sc, []))), { ...sc, scaleEnds: ['muito', 'nada'] }))
+    const legacy = { ...file, fingerprint: JSON.stringify(['paired', 'q', testA.stimuli.map((s) => [s.name, 4000, -200])]) }
+    check('answers file: a 0.6 file (old fingerprint) still opens on the same test', 'sessions' in M.parseAnswersFile(legacy, testA))
+
+    // #316: Kendall's test of random choice; exact P(triads <= d) by enumeration of every tournament (Python, scratch triads.py)
+    const exact = { 5: [0.1172, 0.2344, 0.4688, 0.7031, 0.9766, 1], 6: [0.022, 0.0513, 0.1196, 0.2075, 0.3979, 0.5093, 0.7729, 0.9194, 1], 7: [0.0024, 0.0064, 0.0168, 0.0328, 0.0689, 0.112, 0.1977, 0.2874, 0.4196, 0.5534, 0.7365, 0.8529, 0.9643, 0.9987, 1] }
+    const worst = Math.max(...Object.entries(exact).flatMap(([n, v]) => v.map((p, d) => Math.abs(S.randomTriadsP(+n, d) - p))))
+    check('consistency: P(triads <= d) of a random chooser matches the exact enumeration for 5-7 sounds within 0.01 (#316)', worst < 0.01, String(worst))
+    // random choosers with 6 sounds: the share that escapes the flag (was 39 %)
+    const n6 = 6, pairs = []
+    for (let i = 0; i < n6; i++) for (let j = i + 1; j < n6; j++) pairs.push([i, j])
+    const rand = M.rng(5)
+    const randomSes = (k) => ({ ...ses(`r${k}`, 0, 'x'), answers: pairs.map(([i, j], q) => ({ trial: q, stimuli: [i, j], training: false, value: rand() < 0.5 ? i : j, rtMs: 800, at: '' })) })
+    const sims = Array.from({ length: 400 }, (_, k) => randomSes(k))
+    const escaped = S.analyzePaired(n6, sims, () => true, 0).perListener.filter((l) => !l.flagged).length / sims.length
+    check('consistency: with 6 sounds at most ~10 % of random choosers escape the flag (#316; 39 % escaped with ζ < 0.5 alone)', escaped < 0.13, String(escaped))
+    const perfect = { ...ses('c1', 0, 'x'), answers: pairs.map(([i, j], q) => ({ trial: q, stimuli: [i, j], training: false, value: i, rtMs: 800, at: '' })) }
+    check('consistency: a perfectly consistent listener with 6 sounds is not flagged, p = P(no triad) ≈ 0.022', (() => { const l = S.analyzePaired(n6, [perfect], () => true, 0).perListener[0]; return !l.flagged && Math.abs(l.pRandom - 0.022) < 0.005 })())
+    const four = S.analyzePaired(4, [], () => true, 0)
+    check('consistency: with fewer than 6 sounds the result says ζ cannot separate random choice (#316)', four.consistencyWeak === true && S.analyzePaired(n6, [perfect], () => true, 0).consistencyWeak === false)
+
+    // #313: the bootstrap interval with few listeners is marked indicative
+    const r5 = S.analyzePaired(n6, sims.slice(0, 5), () => true, 100), r12 = S.analyzePaired(n6, sims.slice(0, 12), () => true, 100)
+    check('bootstrap: with 5 listeners the interval is flagged as covering less than 95 %, with 12 not (#313)', r5.ciFew === true && r12.ciFew === false && r5.ci.every((c) => c != null))
+
+    // #317: decimal comma in a comma-separated CSV
+    const Jc = loadTs('pages/Batch/jury.ts')
+    const amb = Jc.parseScoresCsv('nome,nota\nA,3,5\nB,"3,5"\nC,2.25\nD,x\n', 'c.csv')
+    check('CSV: "A,3,5" is left out and reported (was read as 3), "B,\"3,5\"" is 3.5 (was dropped), a later line without a number is reported (#317)',
+      amb.items.length === 2 && amb.items[0].name === 'B' && amb.items[0].value === 3.5 && amb.items[1].value === 2.25
+      && JSON.stringify(amb.skipped) === JSON.stringify([{ line: 2, reason: 'ambiguous' }, { line: 5, reason: 'number' }]), JSON.stringify(amb))
+    check('CSV: "1.234,5" style or text in the number is not read as a number', Jc.parseScoresCsv('A;1.234,5\nB;2', 'd').items.length === 1)
+  }
+
   const r304 = [noRms, { ...okTest, fsDbSpl: '100' }, { ...okTest, presentations: 5000000 }, { ...okTest, id: '../x' }, { ...okTest, adjectives: [['a']] }].map((x) => M.validateTest(x))
   check('test file: missing level, level as text, 5 000 000 presentations, unsafe id, bad adjective pair are refused with the field (#304; the page went blank for good)', r304.every((r) => 'errors' in r) && r304[0].errors[0] === 'stimuli[1]' && r304[1].errors.includes('fsDbSpl') && r304[2].errors.includes('presentations'), JSON.stringify(r304.map((r) => r.errors)))
 }

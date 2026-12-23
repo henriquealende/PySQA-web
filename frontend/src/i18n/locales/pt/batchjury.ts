@@ -18,6 +18,8 @@ export default {
   'bj.csv': 'Importar CSV',
   'bj.csvTip': 'Um arquivo com o nome de cada som e a sua nota por linha (nome;nota), de um teste feito em outro lugar.',
   'bj.csvEmpty': 'O CSV não tem nenhuma linha com um nome e um número (nome;nota).',
+  'bj.csvAmbiguous': 'Linhas {lines} do CSV ficaram de fora: "nome,3,5" pode ser 3,5 ou 3 com mais uma coluna. Use ponto e vírgula (nome;3,5), ponto decimal (nome,3.5) ou aspas (nome,"3,5").',
+  'bj.csvSkipped': 'Linhas {lines} do CSV ficaram de fora: a segunda coluna não é um número. Confira essas linhas e abra o arquivo de novo.',
   'bj.finished': '{n} sessões concluídas entram na conta.',
   'bj.noFinished': 'Este teste ainda não tem sessões concluídas.',
   'bj.fewListeners': 'Com menos de 3 avaliadores a escala é pouco confiável.',

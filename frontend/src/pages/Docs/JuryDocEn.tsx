@@ -95,7 +95,9 @@ export default function JuryDocEn() {
             <strong>Trials.</strong> In paired trials the answer opens once A and B have played to the end (the A and B keys play them too). In the scales the
             sound plays by itself and can be repeated. The response time counts from the moment the answer opens. There is a break every N trials if you ask for one.
           </li>
-          <li><strong>End:</strong> "Thank you". Answers are saved after every trial; an interrupted test shows as unfinished and can be resumed.</li>
+          <li><strong>End:</strong> "Thank you". Answers are saved after every trial; an interrupted test shows as unfinished and can be resumed.
+            If the browser refuses the write (storage full or blocked), a notice appears on the listener's own screen with a <K>Download answers</K> button;
+            closing while the write still fails downloads the answers as a <K>.pysqa-respostas</K> file.</li>
         </ol>
       </Section>
 
@@ -107,7 +109,9 @@ export default function JuryDocEn() {
         </Eq>
         <P>
           The 95 % interval of each p<sub>i</sub> comes from 1000 resamples of the listeners with replacement (percentile bootstrap <Cite ids={['efron1993']} />);
-          it needs at least 3 listeners and measures the variation between people, not only between choices.
+          it needs at least 3 listeners and measures the variation between people, not only between choices. With few listeners the percentile bootstrap is
+          too narrow: in simulation the "95 %" interval covers the true value about 70–80 % of the time with 3 listeners and 80–86 % with 5. Below 10 listeners
+          the column reads <K>≈95 % CI (indicative)</K>, with a notice.
         </P>
         <P>
           When a sound wins (or loses) every comparison it was in, the maximum-likelihood estimate does not exist <Cite ids={['hunter2004']} />: p<sub>i</sub>
@@ -123,7 +127,12 @@ export default function JuryDocEn() {
           c = n(n − 1)(2n − 1)/12 − ½ Σ a<sub>i</sub>² ,&nbsp;&nbsp; ζ = 1 − c / c<sub>max</sub>
         </Eq>
         <P>
-          Listeners with ζ below 0.5 are <strong>flagged</strong>, not excluded: you decide. <K>Leave out the flagged</K> redoes the analysis without them, and
+          ζ alone cannot separate a random chooser from a consistent listener when there are few sounds: someone choosing at random makes no circular triad
+          75 % of the time with 3 sounds, 38 % with 4 and 12 % with 5. So the table also shows <K>p (random)</K>, the probability that a random chooser has this few
+          circular triads (Kendall and Babington Smith's test <Cite ids={['kendall1940']} />; distribution by simulating 20 000 random listeners, checked against
+          the exact enumeration up to 7 sounds). From 6 sounds a listener with p above 0.10 is flagged too; with fewer than 6 sounds the page says that
+          consistency cannot be checked.
+          Listeners with ζ below 0.5 (or p above 0.10) are <strong>flagged</strong>, not excluded: you decide. <K>Leave out the flagged</K> redoes the analysis without them, and
           each listener has an <K>In the analysis</K> box. With <K>Each pair in both orders</K> the table also shows the share of pairs answered the same way both
           times, and the column <K>Choices of the first sound (A)</K> shows whether someone tends to pick the same side (0.5 = no bias).
         </P>
@@ -154,7 +163,9 @@ export default function JuryDocEn() {
           <li>
             The answers stay in this computer's browser (IndexedDB); the page asks the browser for persistent storage and warns when it was not granted.
             Clearing the browser data deletes them: at the end of each session use <K>Save answers</K> (a <K>.pysqa-respostas</K> file), which
-            <K>Open answers</K> reads again here or on another computer with the same test, joining the sessions.
+            <K>Open answers</K> reads again here or on another computer with the same test, joining the sessions. The file is accepted only by an
+            identical test: the same sounds in the same order, question, scale ends and adjectives; an edited copy with its sounds reordered is refused even
+            with the same identifier.
           </li>
           <li>Listener exclusions (the <K>In the analysis</K> box) are saved with the answers and apply to Results, the exports and Batch.</li>
           <li>

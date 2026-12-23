@@ -4,6 +4,8 @@ import { useT } from '../../i18n'
 import { countedTrials, headphoneText, levelRisk, nextParticipant, newId, type JurySession, type JuryTest } from './model'
 import { requestPersistence, saveSession } from './storage'
 import Runner from './Runner'
+import { downloadAnswersFile } from './exportJury'
+import { toast } from '../../store/useToast'
 
 /** Step "Apply": the listeners of this test so far and the button that starts the next one (full screen). */
 export default function Apply({ test, sessions, refresh }: { test: JuryTest; sessions: JurySession[]; refresh: () => Promise<void> }) {
@@ -29,7 +31,13 @@ export default function Apply({ test, sessions, refresh }: { test: JuryTest; ses
   }
 
   const close = async (s: JurySession) => {
-    if (s.answers.length || s.finished || s.headphoneScore) await saveSession(s)
+    if (s.answers.length || s.finished || s.headphoneScore) {
+      try { await saveSession(s) } catch {
+        // the browser refused the write: hand the answers over as a file before the runner goes away
+        downloadAnswersFile(test, [s])
+        toast.error(t('jury.err.storageDownloaded'))
+      }
+    }
     setRunning(null)
     await refresh()
   }
