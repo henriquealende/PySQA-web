@@ -57,7 +57,9 @@ export default function AudioPlayer({ src, fileName, alts = [], refColor, onErro
   const heard = hasAb ? heardList[side]?.name : fileName
 
   return (
-    <div className="flex items-center gap-3 px-4 py-2 bg-panel border-t border-border rounded-b-lg">
+    // On a phone the seek bar takes its own row on top and the buttons share the row below; the volume slider is left
+    // out there (iOS ignores the page's volume: the phone's buttons set it), only mute stays.
+    <div className="flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-1.5 px-3 sm:px-4 py-2 bg-panel border-t border-border rounded-b-lg" data-testid="audio-player">
       {/* Controls */}
       <div className="flex items-center gap-1 shrink-0">
         <button title={t(isPlaying ? 'aur.ab.pause' : 'aur.ab.play')}
@@ -79,8 +81,8 @@ export default function AudioPlayer({ src, fileName, alts = [], refColor, onErro
       </div>
 
       {/* Seek bar */}
-      <div className="flex items-center gap-2 flex-1 min-w-0">
-        <span className="text-[11px] text-muted w-8 text-right shrink-0">{fmtTime(currentTime)}</span>
+      <div className="flex items-center gap-2 basis-full order-first sm:order-none sm:basis-auto flex-1 min-w-0">
+        <span className="text-[11px] text-muted w-8 text-right shrink-0 tabular-nums">{fmtTime(currentTime)}</span>
         <input
           type="range"
           min={0}
@@ -90,9 +92,9 @@ export default function AudioPlayer({ src, fileName, alts = [], refColor, onErro
           disabled={!src}
           onChange={(e) => seek(Number(e.target.value))}
           aria-label={t('aur.ab.seek')}
-          className="flex-1 min-w-0"
+          className="flex-1 min-w-0 mx-1.5"
         />
-        <span className="text-[11px] text-muted w-8 shrink-0">{fmtTime(duration)}</span>
+        <span className="text-[11px] text-muted w-8 shrink-0 tabular-nums">{fmtTime(duration)}</span>
       </div>
 
       {/* A/B/C...: the selected file against the ones it is compared with (keys A, B and 1-8) */}
@@ -113,8 +115,8 @@ export default function AudioPlayer({ src, fileName, alts = [], refColor, onErro
       )}
 
       {/* Volume */}
-      <div className="flex items-center gap-1.5 shrink-0">
-        <button onClick={toggleMute} aria-label={t('aur.ab.mute')} className="icon-btn icon-btn-ghost !w-8 !h-8">
+      <div className="flex items-center gap-1.5 shrink-0 ml-auto sm:ml-0">
+        <button onClick={toggleMute} title={t('aur.ab.mute')} aria-label={t('aur.ab.mute')} className="icon-btn icon-btn-ghost !w-8 !h-8">
           {isMuted || volume === 0 ? <VolumeX size={16} /> : <Volume2 size={16} />}
         </button>
         <input
@@ -125,7 +127,7 @@ export default function AudioPlayer({ src, fileName, alts = [], refColor, onErro
           value={isMuted ? 0 : volume}
           onChange={(e) => setVolume(Number(e.target.value))}
           aria-label={t('aur.ab.volume')}
-          className="w-16"
+          className="w-16 mr-1 hidden sm:block"
         />
       </div>
 
