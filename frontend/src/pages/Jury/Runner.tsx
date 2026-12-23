@@ -395,16 +395,17 @@ function SingleTrial({ test, trial, buffers, onAnswer }: {
       ) : (
         <div className="flex flex-col gap-2">
           {test.adjectives.map(([a, b], k) => (
-            <div key={k} className="grid grid-cols-[8rem_1fr_8rem] items-center gap-2" role="radiogroup" aria-label={`${a} – ${b}`}>
-              <span className="text-sm text-right">{a}</span>
-              <div className="grid grid-cols-7 gap-1">
+            // On a phone the two adjectives go above the seven points, which then take the whole width (each about a finger wide).
+            <div key={k} className="grid grid-cols-2 sm:grid-cols-[8rem_1fr_8rem] items-center gap-x-2 gap-y-1" role="radiogroup" aria-label={`${a} – ${b}`}>
+              <span className="text-sm sm:text-right">{a}</span>
+              <div className="grid grid-cols-7 gap-1 col-span-2 order-last sm:order-none sm:col-span-1">
                 {Array.from({ length: 7 }, (_, j) => (
                   <button key={j} role="radio" aria-checked={sem[k] === j + 1} aria-label={`${j + 1}`} disabled={!heard} data-testid={`jury-sem-${k}-${j + 1}`}
                     onClick={() => setSem((s) => s.map((x, i) => (i === k ? j + 1 : x)))}
-                    className={clsx('h-8 rounded-full border disabled:opacity-40', sem[k] === j + 1 ? 'bg-teal border-teal' : 'bg-panel border-field hover:border-teal')} />
+                    className={clsx('h-10 sm:h-8 rounded-full border disabled:opacity-40', sem[k] === j + 1 ? 'bg-teal border-teal' : 'bg-panel border-field hover:border-teal')} />
                 ))}
               </div>
-              <span className="text-sm">{b}</span>
+              <span className="text-sm text-right sm:text-left">{b}</span>
             </div>
           ))}
         </div>

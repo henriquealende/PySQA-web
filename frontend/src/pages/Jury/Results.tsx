@@ -101,7 +101,7 @@ export default function Results({ test, sessions, refresh }: { test: JuryTest; s
             <Flag size={12} aria-hidden="true" />{t(flaggedIds.every((id) => excluded.has(id)) ? 'jury.res.withFlagged' : 'jury.res.withoutFlagged')}
           </button>
         )}
-        <span className="ml-auto flex gap-2">
+        <span className="w-full sm:w-auto sm:ml-auto flex flex-wrap gap-2" data-testid="jury-export-row">
           <button onClick={() => doExport('xlsx')} className="btn btn-sm btn-secondary" data-testid="jury-export-xlsx"><FileSpreadsheet size={13} aria-hidden="true" />XLSX</button>
           <button onClick={() => doExport('csv')} className="btn btn-sm btn-secondary" data-testid="jury-export-csv"><FileText size={13} aria-hidden="true" />CSV</button>
           <button onClick={() => downloadAnswersFile(test, sessions)} className="btn btn-sm btn-secondary" title={t('jury.res.saveAnswersTip')} data-testid="jury-save-answers"><Save size={13} aria-hidden="true" />{t('jury.res.saveAnswers')}</button>
@@ -127,20 +127,22 @@ export default function Results({ test, sessions, refresh }: { test: JuryTest; s
           {paired.listeners > 0 && paired.regularized && !paired.disconnected && <Notice id="jury-bt-regularized" signature={test.id} tone="warn">{t('jury.res.btRegularized')}</Notice>}
           {paired.ciDegenerate && <Notice id="jury-ci-degenerate" signature={`${test.id}:${paired.listeners}`} tone="warn">{t('jury.res.ciDegenerate')}</Notice>}
           {paired.ciFew && <Notice id="jury-ci-few" signature={`${test.id}:${paired.listeners}`} tone="warn">{t('jury.res.ciFew', { n: paired.listeners, min: BOOT_MIN_LISTENERS })}</Notice>}
-          <table className="w-full text-xs" data-testid="jury-bt">
-            <thead><tr className="text-muted text-left"><th className="py-1 pr-2">{t('jury.sound')}</th><th className="pr-2">{t('jury.x.file')}</th><th className="pr-2 text-right">{t('jury.x.bt')}</th><th className="pr-2 text-right">{t(paired.ciFew ? 'jury.x.ciFew' : 'jury.x.ci')}</th><th className="w-1/3" /></tr></thead>
-            <tbody>
-              {order(paired.scale).map((i) => (
-                <tr key={i} className="border-t border-border">
-                  <td className="py-1 pr-2">{soundNumber(i)}</td>
-                  <td className="pr-2 truncate max-w-[14rem]" title={test.stimuli[i].name}>{test.stimuli[i].name}</td>
-                  <td className="pr-2 text-right tabular-nums">{fmt(paired.scale[i], 3)}</td>
-                  <td className="pr-2 text-right tabular-nums">{paired.ci[i] ? `${fmt(paired.ci[i]![0], 3)} – ${fmt(paired.ci[i]![1], 3)}` : '—'}</td>
-                  <td><Bar value={paired.scale[i]} ci={paired.ci[i]} max={Math.max(...paired.scale, 1e-9)} /></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs" data-testid="jury-bt">
+              <thead><tr className="text-muted text-left"><th className="py-1 pr-2">{t('jury.sound')}</th><th className="pr-2">{t('jury.x.file')}</th><th className="pr-2 text-right">{t('jury.x.bt')}</th><th className="pr-2 text-right">{t(paired.ciFew ? 'jury.x.ciFew' : 'jury.x.ci')}</th><th className="w-1/3 hidden sm:table-cell" /></tr></thead>
+              <tbody>
+                {order(paired.scale).map((i) => (
+                  <tr key={i} className="border-t border-border">
+                    <td className="py-1 pr-2">{soundNumber(i)}</td>
+                    <td className="pr-2 truncate max-w-[9rem] sm:max-w-[14rem]" title={test.stimuli[i].name}>{test.stimuli[i].name}</td>
+                    <td className="pr-2 text-right tabular-nums">{fmt(paired.scale[i], 3)}</td>
+                    <td className="pr-2 text-right tabular-nums">{paired.ci[i] ? `${fmt(paired.ci[i]![0], 3)} – ${fmt(paired.ci[i]![1], 3)}` : '—'}</td>
+                    <td className="hidden sm:table-cell"><Bar value={paired.scale[i]} ci={paired.ci[i]} max={Math.max(...paired.scale, 1e-9)} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <p className="text-xs text-muted">{t('jury.res.u', { u: fmt(paired.u) })}{paired.listeners < 3 && ` ${t('jury.res.ciNeeds3')}`}</p>
         </section>
       )}
@@ -148,24 +150,26 @@ export default function Results({ test, sessions, refresh }: { test: JuryTest; s
       {ratings.map(({ name, max, r }) => (
         <section key={name} className="rounded-xl border border-border bg-surface p-4 flex flex-col gap-2">
           <h2 className="text-sm font-semibold">{test.method === 'scale' ? t('jury.res.scaleTitle') : name}</h2>
-          <table className="w-full text-xs" data-testid="jury-ratings">
-            <thead><tr className="text-muted text-left"><th className="py-1 pr-2">{t('jury.sound')}</th><th className="pr-2">{t('jury.x.file')}</th><th className="pr-2 text-right">{t('jury.x.mean')}</th><th className="pr-2 text-right">{t('jury.x.sd')}</th><th className="pr-2 text-right">{t('jury.x.ci')}</th><th className="w-1/3" /></tr></thead>
-            <tbody>
-              {order(r.perStimulus.map((p) => p.mean)).map((i) => {
-                const p = r.perStimulus[i]
-                return (
-                  <tr key={i} className="border-t border-border">
-                    <td className="py-1 pr-2">{soundNumber(i)}</td>
-                    <td className="pr-2 truncate max-w-[14rem]" title={test.stimuli[i].name}>{test.stimuli[i].name}</td>
-                    <td className="pr-2 text-right tabular-nums">{fmt(p.mean)}</td>
-                    <td className="pr-2 text-right tabular-nums">{fmt(p.sd)}</td>
-                    <td className="pr-2 text-right tabular-nums">{p.ci ? `${fmt(p.ci[0])} – ${fmt(p.ci[1])}` : '—'}</td>
-                    <td><Bar value={p.mean} ci={p.ci} max={max} color={test.method === 'scale' ? 'bg-amber' : 'bg-teal'} /></td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs" data-testid="jury-ratings">
+              <thead><tr className="text-muted text-left"><th className="py-1 pr-2">{t('jury.sound')}</th><th className="pr-2">{t('jury.x.file')}</th><th className="pr-2 text-right">{t('jury.x.mean')}</th><th className="pr-2 text-right">{t('jury.x.sd')}</th><th className="pr-2 text-right">{t('jury.x.ci')}</th><th className="w-1/3 hidden sm:table-cell" /></tr></thead>
+              <tbody>
+                {order(r.perStimulus.map((p) => p.mean)).map((i) => {
+                  const p = r.perStimulus[i]
+                  return (
+                    <tr key={i} className="border-t border-border">
+                      <td className="py-1 pr-2">{soundNumber(i)}</td>
+                      <td className="pr-2 truncate max-w-[9rem] sm:max-w-[14rem]" title={test.stimuli[i].name}>{test.stimuli[i].name}</td>
+                      <td className="pr-2 text-right tabular-nums">{fmt(p.mean)}</td>
+                      <td className="pr-2 text-right tabular-nums">{fmt(p.sd)}</td>
+                      <td className="pr-2 text-right tabular-nums">{p.ci ? `${fmt(p.ci[0])} – ${fmt(p.ci[1])}` : '—'}</td>
+                      <td className="hidden sm:table-cell"><Bar value={p.mean} ci={p.ci} max={max} color={test.method === 'scale' ? 'bg-amber' : 'bg-teal'} /></td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
           <p className="text-xs text-muted">{t('jury.res.w', { w: fmt(r.w) })}</p>
         </section>
       ))}
@@ -178,30 +182,32 @@ export default function Results({ test, sessions, refresh }: { test: JuryTest; s
             {t('jury.res.consistencyWeak', { n: test.stimuli.length, min: CONSISTENCY_MIN_SOUNDS, p: Math.round(100 * (randomTriadsP(test.stimuli.length, 0) ?? 0)) })}
           </Notice>
         )}
-        <table className="w-full text-xs" data-testid="jury-listeners">
-          <thead><tr className="text-muted text-left">
-            <th className="py-1 pr-2">{t('jury.x.included')}</th><th className="pr-2">{t('jury.x.participant')}</th>
-            {test.method === 'paired' ? <><th className="pr-2 text-right">ζ</th><th className="pr-2 text-right" title={t('jury.x.pRandomTip')}>{t('jury.x.pRandom')}</th><th className="pr-2 text-right">{t('jury.x.repeatAgree')}</th><th className="pr-2 text-right">{t('jury.x.firstSide')}</th></> : <th className="pr-2 text-right">{t('jury.x.repeatDiff')}</th>}
-            <th className="pr-2 text-right">{t('jury.x.headphoneScore')}</th><th className="pr-2">{t('jury.x.status')}</th><th />
-          </tr></thead>
-          <tbody>
-            {usable.map((s, k) => {
-              const l = paired?.perListener[k]
-              return (
-                <tr key={s.id} className="border-t border-border" data-testid="jury-listener-row">
-                  <td className="py-1 pr-2"><input type="checkbox" checked={included.has(s.id)} onChange={() => toggle(s.id)} aria-label={t('jury.res.include', { code: s.participant })} /></td>
-                  <td className="pr-2">{s.participant}{l?.flagged && <span className="ml-1 text-amber-300" title={t('jury.res.flaggedTip')}><Flag size={11} className="inline" aria-label={t('jury.x.flagged')} /></span>}</td>
-                  {test.method === 'paired'
-                    ? <><td className="pr-2 text-right tabular-nums">{fmt(l?.zeta)}</td><td className="pr-2 text-right tabular-nums">{fmt(l?.pRandom, 3)}</td><td className="pr-2 text-right tabular-nums">{fmt(l?.repeatAgreement)}</td><td className="pr-2 text-right tabular-nums">{fmt(l?.firstSide)}</td></>
-                    : <td className="pr-2 text-right tabular-nums">{ratings.map((x) => fmt(x.r.repeatDiff[k], 1)).join(' · ')}</td>}
-                  <td className="pr-2 text-right tabular-nums">{headphoneText(s) || '—'}</td>
-                  <td className="pr-2">{s.finished ? t('jury.res.finished') : <span className="text-amber-300">{t('jury.x.unfinished')}</span>}</td>
-                  <td className="text-right"><button title={t('jury.res.deleteSession', { code: s.participant })} onClick={() => void remove(s)} className="icon-btn icon-btn-ghost !w-7 !h-7 hover:!text-orange" aria-label={t('jury.res.deleteSession', { code: s.participant })}><Trash2 size={12} /></button></td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs" data-testid="jury-listeners">
+            <thead><tr className="text-muted text-left">
+              <th className="py-1 pr-2">{t('jury.x.included')}</th><th className="pr-2">{t('jury.x.participant')}</th>
+              {test.method === 'paired' ? <><th className="pr-2 text-right">ζ</th><th className="pr-2 text-right" title={t('jury.x.pRandomTip')}>{t('jury.x.pRandom')}</th><th className="pr-2 text-right">{t('jury.x.repeatAgree')}</th><th className="pr-2 text-right">{t('jury.x.firstSide')}</th></> : <th className="pr-2 text-right">{t('jury.x.repeatDiff')}</th>}
+              <th className="pr-2 text-right">{t('jury.x.headphoneScore')}</th><th className="pr-2">{t('jury.x.status')}</th><th />
+            </tr></thead>
+            <tbody>
+              {usable.map((s, k) => {
+                const l = paired?.perListener[k]
+                return (
+                  <tr key={s.id} className="border-t border-border" data-testid="jury-listener-row">
+                    <td className="py-1 pr-2"><input type="checkbox" checked={included.has(s.id)} onChange={() => toggle(s.id)} aria-label={t('jury.res.include', { code: s.participant })} /></td>
+                    <td className="pr-2">{s.participant}{l?.flagged && <span className="ml-1 text-amber-300" title={t('jury.res.flaggedTip')}><Flag size={11} className="inline" aria-label={t('jury.x.flagged')} /></span>}</td>
+                    {test.method === 'paired'
+                      ? <><td className="pr-2 text-right tabular-nums">{fmt(l?.zeta)}</td><td className="pr-2 text-right tabular-nums">{fmt(l?.pRandom, 3)}</td><td className="pr-2 text-right tabular-nums">{fmt(l?.repeatAgreement)}</td><td className="pr-2 text-right tabular-nums">{fmt(l?.firstSide)}</td></>
+                      : <td className="pr-2 text-right tabular-nums">{ratings.map((x) => fmt(x.r.repeatDiff[k], 1)).join(' · ')}</td>}
+                    <td className="pr-2 text-right tabular-nums">{headphoneText(s) || '—'}</td>
+                    <td className="pr-2">{s.finished ? t('jury.res.finished') : <span className="text-amber-300">{t('jury.x.unfinished')}</span>}</td>
+                    <td className="text-right"><button title={t('jury.res.deleteSession', { code: s.participant })} onClick={() => void remove(s)} className="icon-btn icon-btn-ghost !w-7 !h-7 hover:!text-orange" aria-label={t('jury.res.deleteSession', { code: s.participant })}><Trash2 size={12} /></button></td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
       </section>
       <p className="text-[11px] text-muted flex items-start gap-1.5"><AlertTriangle size={12} className="shrink-0 mt-0.5" aria-hidden="true" />{t('jury.res.toBatch')}</p>
     </div>

@@ -10,6 +10,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Fixed
+- **Listening test on a phone** (#328): the Results export buttons wrap instead of being cut, the tables scroll inside
+  their card (bars hidden under 640 px), and the semantic differential shows both adjectives above seven points as wide as
+  a finger (were about 16 px).
 - **Listening test, third independent review, wave 3** (#321-#325):
   - Opening a test's answers file in its copy moved the sessions out of the original (same session ids): sessions from
     another test now get ids of their own, stable across reopenings; the fingerprint also covers the design (both orders,

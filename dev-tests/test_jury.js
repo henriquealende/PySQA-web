@@ -318,6 +318,17 @@ const key = (t) => t.kind === 'pair' ? `${Math.min(t.a, t.b)}-${Math.max(t.a, t.
   const vp = M.validateTest(okTest)
   check('researcher code: an older test file opens with no code; a code that is not text is refused', 'test' in vp && vp.test.researcherPin === '' && 'errors' in M.validateTest({ ...okTest, researcherPin: 1234 }))
 
+  // #328 phone layout (checked at 390 x 664 in Chromium): the export row wraps, the result tables scroll inside their card,
+  // and the semantic scale puts both adjectives above seven full-width points
+  {
+    const fs = require('fs'), path = require('path')
+    const res = fs.readFileSync(path.join(__dirname, '../frontend/src/pages/Jury/Results.tsx'), 'utf8')
+    const run = fs.readFileSync(path.join(__dirname, '../frontend/src/pages/Jury/Runner.tsx'), 'utf8')
+    check('phone: the export buttons of Results wrap', /data-testid="jury-export-row"/.test(res) && /flex flex-wrap gap-2" data-testid="jury-export-row"/.test(res))
+    check('phone: every result table scrolls inside its card', (res.match(/<div className="overflow-x-auto">\s*<table/g) || []).length === 3)
+    check('phone: semantic points take the whole width under the adjectives', /grid-cols-2 sm:grid-cols-\[8rem_1fr_8rem\]/.test(run) && /col-span-2 order-last sm:order-none/.test(run))
+  }
+
   const r304 = [noRms, { ...okTest, fsDbSpl: '100' }, { ...okTest, presentations: 5000000 }, { ...okTest, id: '../x' }, { ...okTest, adjectives: [['a']] }].map((x) => M.validateTest(x))
   check('test file: missing level, level as text, 5 000 000 presentations, unsafe id, bad adjective pair are refused with the field (#304; the page went blank for good)', r304.every((r) => 'errors' in r) && r304[0].errors[0] === 'stimuli[1]' && r304[1].errors.includes('fsDbSpl') && r304[2].errors.includes('presentations'), JSON.stringify(r304.map((r) => r.errors)))
 }
