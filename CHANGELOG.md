@@ -9,6 +9,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 
 ## [Unreleased]
 
+### Fixed
+- **Listening test: "New test" did nothing** (regression of wave 1, #304): a test being built has no sound yet, and the
+  field-by-field check applied to tests read back from the browser refused it as corrupt. Tests in this browser are checked as
+  drafts (no minimum number of sounds); a `.pysqa-teste` file still needs enough sounds to run.
+
 ### Added
 - **Post-Processing, independent review, wave 3** (#308-#310): the LAF/LAS meter starts as if it had been running before the
   recording (initial state = mean square of the first τ), so a stationary sound reads its level at any length (a 60 dB tone of

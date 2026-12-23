@@ -222,7 +222,7 @@ const isPair = (v: unknown): v is [string, string] => Array.isArray(v) && v.leng
  * Checks a parsed `.pysqa-teste` file (also a test read back from this browser), field by field: types and ranges of
  * everything the page reads. Returns the test or the list of the fields that are wrong; nothing is saved before this.
  */
-export function validateTest(raw: any): { test: JuryTest } | { errors: string[] } {
+export function validateTest(raw: any, opts: { draft?: boolean } = {}): { test: JuryTest } | { errors: string[] } {
   const errors: string[] = []
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { errors: ['not an object'] }
   // settings a file may leave out take the value of a plain test; a field that is there must have the right type
@@ -247,7 +247,9 @@ export function validateTest(raw: any): { test: JuryTest } | { errors: string[] 
   bad(typeof x.askAge === 'boolean' && typeof x.askHearing === 'boolean' && typeof x.headphoneCheck === 'boolean', 'askAge/askHearing/headphoneCheck')
   bad(x.fsDbSpl === null || isNum(x.fsDbSpl, 0, 200), 'fsDbSpl')
   bad(isStr(x.headphone, 300), 'headphone')
-  if (!Array.isArray(x.stimuli) || x.stimuli.length < (x.method === 'paired' ? 2 : 1) || x.stimuli.length > MAX_STIMULI) errors.push('stimuli')
+  // a test being built in this browser may have no sound yet (draft); a test file must have enough to run
+  const minStimuli = opts.draft ? 0 : x.method === 'paired' ? 2 : 1
+  if (!Array.isArray(x.stimuli) || x.stimuli.length < minStimuli || x.stimuli.length > MAX_STIMULI) errors.push('stimuli')
   else x.stimuli.forEach((s: any, i: number) => {
     const ok = s && typeof s === 'object' && isStr(s.id, 80) && isStr(s.name, 300) && isStr(s.mime, 100) && typeof s.data === 'string'
       && isNum(s.durationS, 0, 3600) && isInt(s.sampleRate, 1, 1_000_000) && isInt(s.channels, 1, 64)
