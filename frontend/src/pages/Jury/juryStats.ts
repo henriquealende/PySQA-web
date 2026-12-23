@@ -21,7 +21,7 @@ export const RANDOM_P_FLAG = 0.1
 /** Below this number of sounds the consistency test cannot tell a random chooser from a consistent one (P(no triad) > 10 %). */
 export const CONSISTENCY_MIN_SOUNDS = 6
 /** The percentile bootstrap over listeners covers clearly less than 95 % below about this many listeners (shown as indicative). */
-export const BOOT_MIN_LISTENERS = 10
+export const BOOT_MIN_LISTENERS = 20
 
 export { tQuantile }   // moved to utils/stats.ts (the Batch regression uses it too)
 
@@ -203,6 +203,8 @@ export interface PairedResult {
   ci: ([number, number] | null)[]
   /** The bootstrap interval was computed with fewer than BOOT_MIN_LISTENERS listeners: it covers less than 95 %. */
   ciFew: boolean
+  /** Every resample gave the same value for some sound (unanimous listeners): no interval can be given from the bootstrap. */
+  ciDegenerate: boolean
   /** Fewer than CONSISTENCY_MIN_SOUNDS sounds: ζ cannot tell a random chooser from a consistent listener. */
   consistencyWeak: boolean
   u: number | null
@@ -232,6 +234,7 @@ export function analyzePaired(n: number, all: JurySession[], include: (s: JurySe
   const scale = fit.scale
   const complete = used.map((s) => winMatrix(n, [s], true)).filter((w) => kendallZeta(n, w) != null || n < 3)
   let ci: ([number, number] | null)[] = scale.map(() => null)
+  let degenerate = false
   if (used.length >= 3 && bootstrap > 0) {
     const rand = rng(20260212)
     const perSession = used.map((s) => winMatrix(n, [s]))
@@ -247,12 +250,15 @@ export function analyzePaired(n: number, all: JurySession[], include: (s: JurySe
     }
     ci = scale.map((_, i) => {
       const v = draws.map((d) => d[i]).sort((x, y) => x - y)
-      return [v[Math.floor(0.025 * (v.length - 1))], v[Math.ceil(0.975 * (v.length - 1))]]
+      const lo = v[Math.floor(0.025 * (v.length - 1))], hi = v[Math.ceil(0.975 * (v.length - 1))]
+      // a zero-width interval is not "95 %": every listener chose the same way, the resamples cannot vary
+      return hi - lo > 1e-9 * Math.max(1, Math.abs(hi)) ? [lo, hi] as [number, number] : null
     })
+    degenerate = ci.some((c) => c == null)
   }
   return {
     listeners: used.length, wins, scale, regularized: fit.regularized, disconnected: fit.disconnected, ci,
-    ciFew: ci.some((c) => c != null) && used.length < BOOT_MIN_LISTENERS, consistencyWeak: n < CONSISTENCY_MIN_SOUNDS, u: complete.length === used.length ? kendallU(n, complete) : null, perListener }
+    ciFew: ci.some((c) => c != null) && used.length < BOOT_MIN_LISTENERS, ciDegenerate: degenerate, consistencyWeak: n < CONSISTENCY_MIN_SOUNDS, u: complete.length === used.length ? kendallU(n, complete) : null, perListener }
 }
 
 // ── Scale and semantic differential ──────────────────────────────────────────

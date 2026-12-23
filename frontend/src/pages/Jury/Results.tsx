@@ -5,7 +5,7 @@ import { useT } from '../../i18n'
 import { toast } from '../../store/useToast'
 import { messageOf } from '../../api/errors'
 import Notice from '../../components/Notice'
-import { ANSWERS_EXT, headphoneText, mergeSessions, parseAnswersFile, soundNumber, type JurySession, type JuryTest } from './model'
+import { ANSWERS_EXT, duplicateCodes, headphoneText, mergeSessions, parseAnswersFile, soundNumber, type JurySession, type JuryTest } from './model'
 import { BOOT_MIN_LISTENERS, CONSISTENCY_MIN_SOUNDS, RANDOM_P_FLAG, ZETA_FLAG, adjectivePick, randomTriadsP, analyzePaired, analyzeRatings, scalePick } from './juryStats'
 import { deleteSession, isPersistent, saveSession } from './storage'
 import { downloadAnswersFile, exportCsv, exportXlsx } from './exportJury'
@@ -58,11 +58,12 @@ export default function Results({ test, sessions, refresh }: { test: JuryTest; s
     try {
       const parsed = parseAnswersFile(JSON.parse(await f.text()), test)
       if ('errors' in parsed) { toast.error(t(parsed.errors[0] === 'test' ? 'jury.err.answersOther' : 'jury.err.answersFile', { list: parsed.errors.join(', ') })); return }
-      const { sessions: merged, added, updated } = mergeSessions(sessions, parsed.sessions)
+      const { sessions: merged, added, updated, duplicateCodes: dup } = mergeSessions(sessions, parsed.sessions)
       const changed = new Set(parsed.sessions.map((s) => s.id))
       for (const s of merged) if (changed.has(s.id)) await saveSession(s)
       await refresh()
       toast.success(t('jury.res.answersOpened', { added, updated }))
+      if (dup.length) toast.error(t('jury.res.duplicateCodes', { codes: dup.join(', ') }))
     } catch (e) { toast.error(t('jury.err.answersFile', { list: messageOf(e) })) }
   }
 
@@ -76,7 +77,18 @@ export default function Results({ test, sessions, refresh }: { test: JuryTest; s
     run(test, sessions, included).catch(() => toast.error(t('jury.err.export')))
   }
 
-  if (!sessions.length) return <p className="text-sm text-muted" data-testid="jury-results">{t('jury.res.none')}</p>
+  const answersInputEl = (
+    <input ref={answersInput} type="file" accept={`${ANSWERS_EXT},.json,application/json`} className="hidden" aria-label={t('jury.res.openAnswers')}
+      onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void openAnswers(f) }} />
+  )
+  // with no answers yet the answers file can still be opened: it is how a test's answers come back on another computer
+  if (!sessions.length) return (
+    <div className="flex flex-wrap items-center gap-3" data-testid="jury-results">
+      <p className="text-sm text-muted">{t('jury.res.none')}</p>
+      <button onClick={() => answersInput.current?.click()} className="btn btn-sm btn-secondary" title={t('jury.res.openAnswersTip')} data-testid="jury-open-answers"><FolderOpen size={13} aria-hidden="true" />{t('jury.res.openAnswers')}</button>
+      {answersInputEl}
+    </div>
+  )
   const order = (vals: (number | null)[]) => vals.map((v, i) => [v ?? -Infinity, i] as const).sort((a, b) => b[0] - a[0]).map(([, i]) => i)
 
   return (
@@ -94,10 +106,12 @@ export default function Results({ test, sessions, refresh }: { test: JuryTest; s
           <button onClick={() => doExport('csv')} className="btn btn-sm btn-secondary" data-testid="jury-export-csv"><FileText size={13} aria-hidden="true" />CSV</button>
           <button onClick={() => downloadAnswersFile(test, sessions)} className="btn btn-sm btn-secondary" title={t('jury.res.saveAnswersTip')} data-testid="jury-save-answers"><Save size={13} aria-hidden="true" />{t('jury.res.saveAnswers')}</button>
           <button onClick={() => answersInput.current?.click()} className="btn btn-sm btn-secondary" title={t('jury.res.openAnswersTip')} data-testid="jury-open-answers"><FolderOpen size={13} aria-hidden="true" />{t('jury.res.openAnswers')}</button>
-          <input ref={answersInput} type="file" accept={`${ANSWERS_EXT},.json,application/json`} className="hidden" aria-label={t('jury.res.openAnswers')}
-            onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void openAnswers(f) }} />
+          {answersInputEl}
         </span>
       </div>
+      {duplicateCodes(sessions).length > 0 && (
+        <Notice id="jury-dup-codes" signature={duplicateCodes(sessions).join(',')} tone="warn">{t('jury.res.duplicateCodes', { codes: duplicateCodes(sessions).join(', ') })}</Notice>
+      )}
       {sessions.length > 0 && persistent !== false && (   // when storage is not persistent the warning below already says it
         <Notice id="jury-backup" signature="backup" tone="info" hideable>{t('jury.res.backupHint')}</Notice>
       )}
@@ -111,6 +125,7 @@ export default function Results({ test, sessions, refresh }: { test: JuryTest; s
           <p className="text-xs text-muted">{t('jury.res.btHelp')}</p>
           {paired.listeners > 0 && paired.disconnected && <Notice id="jury-bt-disconnected" signature={test.id} tone="warn">{t('jury.res.btDisconnected')}</Notice>}
           {paired.listeners > 0 && paired.regularized && !paired.disconnected && <Notice id="jury-bt-regularized" signature={test.id} tone="warn">{t('jury.res.btRegularized')}</Notice>}
+          {paired.ciDegenerate && <Notice id="jury-ci-degenerate" signature={`${test.id}:${paired.listeners}`} tone="warn">{t('jury.res.ciDegenerate')}</Notice>}
           {paired.ciFew && <Notice id="jury-ci-few" signature={`${test.id}:${paired.listeners}`} tone="warn">{t('jury.res.ciFew', { n: paired.listeners, min: BOOT_MIN_LISTENERS })}</Notice>}
           <table className="w-full text-xs" data-testid="jury-bt">
             <thead><tr className="text-muted text-left"><th className="py-1 pr-2">{t('jury.sound')}</th><th className="pr-2">{t('jury.x.file')}</th><th className="pr-2 text-right">{t('jury.x.bt')}</th><th className="pr-2 text-right">{t(paired.ciFew ? 'jury.x.ciFew' : 'jury.x.ci')}</th><th className="w-1/3" /></tr></thead>

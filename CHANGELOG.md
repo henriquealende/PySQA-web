@@ -10,6 +10,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Fixed
+- **Listening test, third independent review, wave 3** (#321-#325):
+  - Opening a test's answers file in its copy moved the sessions out of the original (same session ids): sessions from
+    another test now get ids of their own, stable across reopenings; the fingerprint also covers the design (both orders,
+    presentations).
+  - *Open answers* is offered on a test with no answers yet (another computer), where it was missing.
+  - A listener code used by two sessions (two computers at P01) is reported; the answers export has a *Session* column.
+  - With unanimous listeners the bootstrap interval had zero width and was labelled 95 %: no interval, with a notice.
 - **Listening test, second independent review, wave 2** (#313-#317):
   - The answers file is read only by a test that means the same thing: its fingerprint now covers the order of the sounds,
     the scale ends and the adjective pairs, and is checked even when the id matches (an edited copy with reordered sounds
@@ -160,6 +167,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   and *Warnings* / *Notes* columns, the report the same, and the verdict's reason repeats the warning text.
 
 ### Results that change
+- Listening test: the bootstrap interval is labelled indicative below 20 listeners (was 10: it covers 85-89 % with 10).
 - Listening test: a listener is also flagged when, from 6 sounds, their circular triads are not fewer than a random
   chooser's (Kendall and Babington Smith, p > 0.10; column *p (random)* in the table and the XLSX); with fewer than 6
   sounds a notice says consistency cannot be checked (a random chooser escaped the ζ < 0.5 flag 39-75 % of the time).
