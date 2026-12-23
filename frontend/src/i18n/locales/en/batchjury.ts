@@ -63,7 +63,7 @@ export default {
   'bj.observed': 'observed',
   'bj.fit': 'fit',
   'bj.loo': 'leave-one-out',
-  'bj.regularized': 'A sound won (or lost) every comparison: the Bradley–Terry scale was estimated with half a win added to each side of every pair (regularization), so every sound has an ln π and enters the regression. The extremes are approximate.',
+  'bj.regularized': 'A sound won (or lost) every comparison: the Bradley–Terry scale was estimated with half a win added to each side of every pair (regularization), so every sound has an ln π and enters the regression. The extremes are approximate: their distance comes from the added half win, not from the data, and it weighs on the regression.',
   'bj.disconnected': 'Some groups of sounds were never compared with each other: there is no jury score. Use finished tests.',
   'bj.neverWon': 'No ln π (the sound was never chosen, π = 0): {list}. It is left out of the regression; with more listeners this usually goes away.',
   'bj.xlsx.t': 't statistic',

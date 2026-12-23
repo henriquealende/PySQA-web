@@ -118,9 +118,9 @@ function resultSheets(test: JuryTest, sessions: JurySession[], included: Set<str
 function answerColumns(test: JuryTest, sessions: JurySession[], included: Set<string>): Record<string, XlsxCell[]> {
   const cols: Record<string, XlsxCell[]> = {}
   const add = (k: string, v: XlsxCell) => { (cols[k] ??= []).push(v) }
-  const P = t('jury.x.participant'), I = t('jury.x.included'), ST = t('jury.x.status'), N = t('jury.x.trial'), TR = t('jury.x.practice')
+  const P = t('jury.x.participant'), SE = t('jury.x.session'), I = t('jury.x.included'), ST = t('jury.x.status'), N = t('jury.x.trial'), TR = t('jury.x.practice')
   for (const s of sessions) s.answers.forEach((a, k) => {
-    add(P, s.participant); add(I, t(included.has(s.id) ? 'jury.yes' : 'jury.no')); add(ST, s.finished ? t('jury.res.finished') : t('jury.x.unfinished'))
+    add(P, s.participant); add(SE, s.id); add(I, t(included.has(s.id) ? 'jury.yes' : 'jury.no')); add(ST, s.finished ? t('jury.res.finished') : t('jury.x.unfinished'))
     add(N, k + 1); add(TR, t(a.training ? 'jury.yes' : 'jury.no'))
     if (test.method === 'paired') {
       add(t('jury.x.soundA'), soundNumber(a.stimuli[0])); add(t('jury.x.soundB'), soundNumber(a.stimuli[1]))

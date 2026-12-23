@@ -114,7 +114,9 @@ export default function JuryDoc() {
           O intervalo de 95 % de cada p<sub>i</sub> vem de 1000 reamostras dos avaliadores, com reposição (bootstrap percentil <Cite ids={['efron1993']} />); ele
           precisa de pelo menos 3 avaliadores e mede a variação entre pessoas, não só entre escolhas. Com poucos avaliadores o bootstrap percentil é
           estreito demais: em simulação, o intervalo "95 %" cobre o valor verdadeiro em cerca de 70–80 % das vezes com 3 avaliadores e 80–86 % com 5.
-          Abaixo de 10 avaliadores a coluna aparece como <K>IC ≈95 % (indicativo)</K>, com um aviso.
+          Com 10 avaliadores ainda cobre só 85–89 %; com 20 a 30, 92–93 %. Abaixo de 20 avaliadores a coluna aparece como <K>IC ≈95 % (indicativo)</K>, com
+          um aviso. Quando todos os avaliadores escolhem igual num par, as reamostras não variam: esses sons ficam sem intervalo (—), com um aviso, em vez de
+          um intervalo de largura zero.
         </P>
         <P>
           Quando um som vence (ou perde) todas as comparações em que entrou, a estimativa de máxima verossimilhança não existe <Cite ids={['hunter2004']} />: o
@@ -167,8 +169,11 @@ export default function JuryDoc() {
             As respostas ficam no navegador deste computador (IndexedDB); a página pede ao navegador armazenamento persistente e avisa quando ele não foi
             concedido. Limpar os dados do navegador as apaga: ao fim de cada sessão use <K>Salvar respostas</K> (arquivo <K>.pysqa-respostas</K>), que
             <K>Abrir respostas</K> lê de novo aqui ou em outro computador com o mesmo teste, juntando as sessões. O arquivo só é aceito por um teste igual:
-            mesmos sons na mesma ordem, mesma pergunta, mesmos extremos da escala e mesmos adjetivos; uma cópia editada com os sons reordenados é recusada,
-            mesmo que tenha o mesmo identificador.
+            mesmos sons na mesma ordem, mesma pergunta, mesmos extremos da escala, mesmos adjetivos e o mesmo desenho (cada par nas duas ordens, número de
+            apresentações); uma cópia editada com os sons reordenados é recusada, mesmo que tenha o mesmo identificador. O botão aparece também num teste
+            ainda sem respostas, que é o caso de outro computador. Aberto numa cópia do teste, o arquivo dá às sessões identificadores próprios: o teste
+            original fica com as suas. Se o mesmo código de avaliador aparecer em duas sessões (dois computadores que começaram em P01), a página avisa e
+            as exportações trazem a coluna <K>Sessão</K>, que separa as pessoas.
           </li>
           <li>As exclusões de avaliadores (caixa <K>Na análise</K>) ficam guardadas com as respostas e valem nos Resultados, nas exportações e no Lote.</li>
           <li>
