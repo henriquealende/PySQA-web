@@ -3,7 +3,7 @@
  * One request (issues and pull requests share the endpoint), kept 10 minutes in sessionStorage; anonymous calls are limited
  * to 60 an hour per address, and when the API cannot be reached the page shows the status written in roadmap.ts.
  */
-import { REPO, type PhaseStatus, type RoadmapItem } from './roadmap'
+import { REPO, type Area, type Phase, type PhaseStatus, type RoadmapItem } from './roadmap'
 
 export interface LiveIssue { number: number; title: string; state: 'open' | 'closed'; labels: string[]; pr: boolean; url: string; updated: string }
 
@@ -75,3 +75,29 @@ export const issueUrl = (n: number) => `https://github.com/${REPO}/issues/${n}`
 export const prUrl = (n: number) => `https://github.com/${REPO}/pull/${n}`
 export const NEW_ISSUE_URL = `https://github.com/${REPO}/issues/new/choose`
 export const MILESTONE_URL = (n: number) => `https://github.com/${REPO}/milestone/${n}`
+
+/** Pages of the "by page" view, in the order of the side navigation; `infra` = server and quality. */
+export const AREA_ORDER: Area[] = ['daq', 'pp', 'batch', 'sa', 'ap', 'jury', 'docs', 'infra']
+const PHASE_RANK: Record<PhaseStatus, number> = { next: 0, planned: 1, continuous: 2, later: 3, done: 4 }
+const STATUS_RANK: Record<ItemStatus, number> = { progress: 0, decision: 1, open: 2, blocked: 3, done: 4 }
+
+export interface AreaEntry { item: RoadmapItem; phase: Phase; status: ItemStatus }
+export interface AreaView { area: Area; next: AreaEntry[]; done: AreaEntry[] }
+
+/**
+ * Every roadmap item grouped by the page it belongs to. `next` = what is not done yet, in work first (in progress, waiting for a
+ * decision, to do, blocked), then by phase (next before later); `done` = what was delivered, newest first (items of open phases
+ * whose issue closed, then finished phases from the newest).
+ */
+export function byArea(phases: Phase[], live: Map<number, LiveIssue> | null): AreaView[] {
+  const all = phases.flatMap((phase, pi) => phase.items.map((item, ii) => ({ item, phase, status: itemStatus(item, phase.status, live), pi, ii })))
+  return AREA_ORDER.map((area) => {
+    const mine = all.filter((e) => e.item.area === area)
+    const next = mine.filter((e) => e.status !== 'done')
+      .sort((a, b) => STATUS_RANK[a.status] - STATUS_RANK[b.status] || PHASE_RANK[a.phase.status] - PHASE_RANK[b.phase.status] || a.pi - b.pi || a.ii - b.ii)
+    const done = mine.filter((e) => e.status === 'done')
+      .sort((a, b) => (a.phase.status === 'done' ? 1 : 0) - (b.phase.status === 'done' ? 1 : 0) || b.pi - a.pi || b.ii - a.ii)
+    const strip = ({ item, phase, status }: AreaEntry) => ({ item, phase, status })
+    return { area, next: next.map(strip), done: done.map(strip) }
+  })
+}

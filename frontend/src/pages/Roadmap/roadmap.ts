@@ -267,16 +267,6 @@ export const PHASES: Phase[] = [
       it('nvh-flow-map', 'batch', 'Fluxo do Lote: mapa de ordens e Campbell por arquivo', 'Batch flow: order map and Campbell per file', 187),
       it('nvh-flow-stats', 'batch', 'Fluxo do Lote: média, desvio e envoltória do lote', 'Batch flow: mean, deviation and envelope of the batch', 188),
       it('nvh-flow-target', 'batch', 'Fluxo do Lote: curva-alvo com aprovado e reprovado', 'Batch flow: target curve with pass and fail', 189),
-      // Post-Processing, independent review (Dec 2026): what the user gains (the bug fixes stay in the issues and the changelog)
-      it('pp-export-head', 'pp', 'Exportação e relatório com o valor do cartão (N5), aba de estatísticas e histórico de processamento', 'Export and report with the card\'s value (N5), a statistics sheet and the processing history', 280),
-      it('pp-section-stats', 'pp', 'Estatísticas do sinal seguem o trecho', 'Signal statistics follow the section', 282),
-      it('pp-signal-warn', 'pp', 'Avisos de DC, saturação e dupla ponderação no cartão de resultado', 'DC, clipping and double-weighting warnings on the result card', 284),
-      it('pp-envelope-cal', 'pp', 'Envelope em pascais e dB SPL num arquivo calibrado', 'Envelope in pascals and dB SPL for a calibrated file', 291),
-      // Listening test, independent review (Dec 2026): what the researcher gains
-      it('jury-answers', 'jury', 'Teste de júri: salvar e abrir as respostas, juntando computadores', 'Listening test: save and open the answers, joining computers', 303),
-      it('jury-level', 'jury', 'Teste de júri: aviso e confirmação de nível alto na orelha', 'Listening test: warning and confirmation of high levels at the ear', 301),
-      it('jury-exclude', 'jury', 'Teste de júri: exclusões de avaliadores guardadas e levadas ao Lote', 'Listening test: listener exclusions saved and carried to Batch', 305),
-      it('jury-bt-reg', 'jury', 'Teste de júri: escala de Bradley–Terry também quando um som vence todas', 'Listening test: Bradley–Terry scale also when a sound wins every comparison', 299),
       // Batch processing flow (#174): the stages and what end-of-line checks gained
       it('flow-chain', 'batch', 'Fluxo do Lote: cadeia em série e curvas comparativas', 'Batch flow: a serial chain and overlaid curves', 175),
       it('flow-branches', 'batch', 'Fluxo do Lote: canvas com ramos, salvar e abrir o fluxo', 'Batch flow: canvas with branches, save and open the flow', 176),
@@ -299,6 +289,30 @@ export const PHASES: Phase[] = [
       it('flow-nvh', 'batch', 'Fluxo do Lote: impulsos, waterfall, ordem integrada e recorte por RPM', 'Batch flow: impulses, waterfall, integrated order and RPM gating', 209),
       it('flow-multich', 'batch', 'Fluxo do Lote: vários canais por arquivo (soma, transmissibilidade)', 'Batch flow: several channels per file (sum, transmissibility)', 210),
       it('flow-cpk', 'batch', 'Fluxo do Lote: Cpk e estatística salva como máscara', 'Batch flow: Cpk and statistics saved as a mask', 225),
+    ],
+  },
+  {
+    id: 'rev', status: 'next', milestone: 8,
+    title: l('Revisões independentes · Uso real de cada página', 'Independent reviews · Real use of each page'),
+    summary: l('Avaliações feitas por especialistas sem histórico do projeto (dez/2026), página a página: o que o usuário ganhou e o que ainda vem. As correções internas ficam nas issues e no histórico de versões.',
+      'Reviews by specialists with no history of the project (Dec 2026), page by page: what the user gained and what is still to come. Internal fixes stay in the issues and the changelog.'),
+    items: [
+      // Post-Processing, independent review (Dec 2026): what the user gains (the bug fixes stay in the issues and the changelog)
+      it('pp-export-head', 'pp', 'Exportação e relatório com o valor do cartão (N5), aba de estatísticas e histórico de processamento', 'Export and report with the card\'s value (N5), a statistics sheet and the processing history', 280),
+      it('pp-section-stats', 'pp', 'Estatísticas do sinal seguem o trecho', 'Signal statistics follow the section', 282),
+      it('pp-signal-warn', 'pp', 'Avisos de DC, saturação e dupla ponderação no cartão de resultado', 'DC, clipping and double-weighting warnings on the result card', 284),
+      it('pp-envelope-cal', 'pp', 'Envelope em pascais e dB SPL num arquivo calibrado', 'Envelope in pascals and dB SPL for a calibrated file', 291),
+      // Listening test, independent review (Dec 2026): what the researcher gains
+      it('jury-answers', 'jury', 'Teste de júri: salvar e abrir as respostas, juntando computadores', 'Listening test: save and open the answers, joining computers', 303),
+      it('jury-level', 'jury', 'Teste de júri: aviso e confirmação de nível alto na orelha', 'Listening test: warning and confirmation of high levels at the ear', 301),
+      it('jury-exclude', 'jury', 'Teste de júri: exclusões de avaliadores guardadas e levadas ao Lote', 'Listening test: listener exclusions saved and carried to Batch', 305),
+      it('jury-bt-reg', 'jury', 'Teste de júri: escala de Bradley–Terry também quando um som vence todas', 'Listening test: Bradley–Terry scale also when a sound wins every comparison', 299),
+      it('jury-pin', 'jury', 'Teste de júri: código do pesquisador antes de sair da tela do avaliador', 'Listening test: researcher code before leaving the listener\'s screen', 333),
+      it('jury-phone', 'jury', 'Teste de júri: Resultados e diferencial semântico no celular', 'Listening test: Results and semantic differential on a phone', 328),
+      it('jury-familiar', 'jury', 'Teste de júri: ouvir todos os sons antes de começar (familiarização)', 'Listening test: hear every sound before starting (familiarisation)', 329),
+      it('jury-ramps', 'jury', 'Teste de júri: rampas sem clique e tons de checagem no nível dos estímulos', 'Listening test: click-free ramps and check tones at the stimuli\'s level', 330),
+      it('jury-signif', 'jury', 'Teste de júri: significância de u, W e da preferência pelo primeiro som', 'Listening test: significance of u, W and of the first-sound preference', 331),
+      it('pp-labels', 'pp', 'Pós-processamento: rótulos dBFS(A), Δ sem % em dB e aviso de saturação analógica', 'Post-Processing: dBFS(A) labels, no Δ % on dB values and an analogue clipping warning', 297),
       // System Analysis: modal analysis in use (Dec 2026 reviews)
       it('sa-roving', 'sa', 'Análise modal: martelo itinerante (1 resposta × N referências)', 'Modal analysis: roving hammer (1 response × N references)', 239),
       it('sa-roving-multi', 'sa', 'Martelo itinerante com vários acelerômetros fixos e um arquivo por ponto', 'Roving hammer with several fixed accelerometers and one file per point', 266),

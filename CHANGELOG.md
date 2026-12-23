@@ -33,6 +33,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   drafts (no minimum number of sounds); a `.pysqa-teste` file still needs enough sounds to run.
 
 ### Added
+- **Roadmap by page**: the Roadmap opens with one card per page of the site (what comes next, in work first, what it does
+  today and what was delivered); the phases are the second view. The independent reviews have a phase of their own, and the
+  listening test's next improvements are on it (phone layout, familiarisation, ramps, significance tests).
 - **Listening test, researcher code**: an optional code set when building the test; leaving the listener's screen (Stop,
   Close, Next listener, See results) asks for it, so a listener does not open the results by mistake (a guard against
   slips, kept unencrypted in the test file).
