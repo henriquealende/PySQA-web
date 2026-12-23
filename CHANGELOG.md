@@ -39,9 +39,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 - **Post-Processing: View, Metrics and Process tabs** (#336): three tabs above the chart, in sight on a phone too. *View* has
   the five views; *Metrics* lists every metric by group with one line on what it tells, says how much of the file fits before
   calculating, remembers the recent ones and shows the options the metric uses (field type, tonality precision, binaural)
-  beside it (they were in the side panel); *Process* opens the filters, window, weighting and loudness adjustment of the
-  selected file. Each tab comes back to what it showed. The processing button on a file's row no longer waits for the pointer.
+  beside it (they were in the side panel). Each tab comes back to what it showed. The processing button on a file's row no longer waits for the pointer.
   The M key opens the Metrics tab.
+- **Post-Processing: Process tab** (#337): the filters, equaliser, weighting, window, trim and loudness adjustment left their
+  window for an area of the page, with a preview of the spectrum or waveform before and after that follows every change. Trim is
+  new as a tool; stretches are given in seconds. After Apply the new file is selected and *Compare with the original* overlays
+  the two. Each processed file shows in the list what was applied to it, from the original. The Kaiser window was drawn with
+  another shape than the one applied; the file was right.
 - **Roadmap by page**: the Roadmap opens with one card per page of the site (what comes next, in work first, what it does
   today and what was delivered); the phases are the second view. The independent reviews have a phase of their own, and the
   listening test's next improvements are on it (phone layout, familiarisation, ramps, significance tests).

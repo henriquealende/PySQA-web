@@ -15,7 +15,7 @@ const BRAND = new Set(['pages/Auralization/AuralizeSalasCard.tsx', 'pages/Aurali
 // files that may write hex colours: Plotly figures (drawn through components/Plot.tsx, which maps them with utils/chartTheme.ts),
 // the canvases of Data Acquisition (cc() at draw time), the logo (brand colours) and the brand card. A new screen uses classes.
 const HEX_OK = new Set([
-  'components/Logo.tsx', 'components/ProcessingModal.tsx', 'components/plot/MetricView.tsx', 'components/plot/OrderParts.tsx',
+  'components/Logo.tsx', 'components/ProcessPanel.tsx', 'components/plot/MetricView.tsx', 'components/plot/OrderParts.tsx',
   'components/plot/OrderView.tsx', 'components/plot/SpectrogramView.tsx', 'components/plot/TfCursorBar.tsx',
   'pages/Auralization/DecayPlot.tsx', 'pages/Auralization/HeadphonePlot.tsx', 'pages/Auralization/NoisePlot.tsx', 'pages/Auralization/ResponsePlot.tsx',
   'pages/Batch/charts/BarCard.tsx', 'pages/Batch/charts/CorrelationCard.tsx', 'pages/Batch/charts/ScatterCard.tsx', 'pages/Batch/charts/shared.tsx',

@@ -53,6 +53,7 @@ class AudioMeta(BaseModel):
     duration_s: float
     sensitivity_mv_pa: Optional[float] = None    # the calibration the server holds (the list after a reload shows it, #31)
     fs_voltage: Optional[float] = None
+    history: List[str] = []                      # processing steps applied, first to last (#337)
 
 
 class MetricRequest(BaseModel):
@@ -178,7 +179,8 @@ def list_audio(session_id: str):
                   sample_rate=e.sample_rate, channels=e.channels,
                   duration_s=e.duration_s,
                   sensitivity_mv_pa=e.sensitivity_mv_pa if e.calibration_pa else None,
-                  fs_voltage=e.fs_voltage if e.calibration_pa else None)
+                  fs_voltage=e.fs_voltage if e.calibration_pa else None,
+                  history=list(getattr(e, "history", None) or []))
         for e in list_entries(session_id)
     ]
 

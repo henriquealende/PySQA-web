@@ -88,6 +88,12 @@ def _entry(session_id, audio_id):
     return e
 
 
+def _file(e) -> dict:
+    """A new file for the browser's list; `history` = the processing steps applied so far, first to last (#337)."""
+    return {"audio_id": e.audio_id, "name": e.name, "sample_rate": e.sample_rate, "channels": e.channels,
+            "duration_s": e.duration_s, "history": list(getattr(e, "history", None) or [])}
+
+
 @router.post("/filter")
 def apply_filter(body: FilterRequest):
     entry = _entry(body.session_id, body.audio_id)
@@ -105,13 +111,13 @@ def apply_filter(body: FilterRequest):
     except ValueError as e:
         raise HTTPException(400, str(e)) from None
     add_entry(body.session_id, new_entry)
-    return {
-        "audio_id": new_entry.audio_id,
-        "name": new_entry.name,
-        "sample_rate": new_entry.sample_rate,
-        "channels": new_entry.channels,
-        "duration_s": new_entry.duration_s,
-    }
+    return _file(new_entry)
+
+
+def _order_step(mode: str, orders: str, bandwidth: float) -> str:
+    """The history line of a Vold-Kalman file: the same for a part of a split and for the order filter that remakes it."""
+    return (msg("Só as ordens ", "Only orders ") if mode == "extract" else msg("Sem as ordens ", "Without orders ")) \
+        + f"{orders} (Vold-Kalman, {bandwidth:g} Hz)"
 
 
 @router.post("/order-filter")
@@ -124,15 +130,10 @@ def order_filter(body: OrderFilterRequest):
         data, tag = vold_kalman_data(entry, p)
     except (OrderError, ChannelError) as exc:
         raise HTTPException(400, str(exc)) from None
-    new_entry = svc._derive(entry, data, tag, body.new_audio_id)
+    step = _order_step(body.mode, body.vk_keep or body.vk_orders, body.vk_bandwidth)
+    new_entry = svc._derive(entry, data, tag, body.new_audio_id, step)
     add_entry(body.session_id, new_entry)
-    return {
-        "audio_id": new_entry.audio_id,
-        "name": new_entry.name,
-        "sample_rate": new_entry.sample_rate,
-        "channels": new_entry.channels,
-        "duration_s": new_entry.duration_s,
-    }
+    return _file(new_entry)
 
 
 class OrderSplitRequest(OrderFilterRequest):
@@ -154,11 +155,11 @@ def order_split(body: OrderSplitRequest):
     out, added = [], []
     try:
         for (order, data, tag), new_id in zip(parts, ids):
-            new_entry = svc._derive(entry, data, tag, new_id)
+            step = _order_step("remove", body.vk_orders, body.vk_bandwidth) if order is None else _order_step("extract", str(order), body.vk_bandwidth)
+            new_entry = svc._derive(entry, data, tag, new_id, step)
             add_entry(body.session_id, new_entry)
             added.append(new_entry.audio_id)
-            out.append({"order": order, "audio_id": new_entry.audio_id, "name": new_entry.name, "sample_rate": new_entry.sample_rate,
-                        "channels": new_entry.channels, "duration_s": new_entry.duration_s})
+            out.append({"order": order, **_file(new_entry)})
     except Exception:
         # all or nothing: the browser never learns of a part that was stored
         for a in added:
@@ -189,13 +190,7 @@ def apply_window(body: WindowRequest):
     except ValueError as e:
         raise HTTPException(400, str(e)) from None
     add_entry(body.session_id, new_entry)
-    return {
-        "audio_id": new_entry.audio_id,
-        "name": new_entry.name,
-        "sample_rate": new_entry.sample_rate,
-        "channels": new_entry.channels,
-        "duration_s": new_entry.duration_s,
-    }
+    return _file(new_entry)
 
 
 @router.post("/weighting")
@@ -206,13 +201,7 @@ def apply_weighting(body: WeightingRequest):
     except ValueError as e:
         raise HTTPException(400, str(e)) from None
     add_entry(body.session_id, new_entry)
-    return {
-        "audio_id": new_entry.audio_id,
-        "name": new_entry.name,
-        "sample_rate": new_entry.sample_rate,
-        "channels": new_entry.channels,
-        "duration_s": new_entry.duration_s,
-    }
+    return _file(new_entry)
 
 
 @router.post("/loudness_adj")
@@ -221,10 +210,4 @@ def loudness_adjustment(body: LoudnessAdjRequest):
     ref = _entry(body.session_id, body.reference_audio_id)
     new_entry = svc.apply_loudness_adj_to_entry(entry, ref, audio_id=body.new_audio_id)
     add_entry(body.session_id, new_entry)
-    return {
-        "audio_id": new_entry.audio_id,
-        "name": new_entry.name,
-        "sample_rate": new_entry.sample_rate,
-        "channels": new_entry.channels,
-        "duration_s": new_entry.duration_s,
-    }
+    return _file(new_entry)

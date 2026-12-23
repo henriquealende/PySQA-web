@@ -27,7 +27,8 @@ check('recent read back: unknown keys, repeats and junk dropped', C.parseRecent(
 const T = loadTs('utils/ppTabs.ts')
 let s = { ...T.TAB_START }
 const go = (patch) => { s = { ...s, ...patch } }
-const act = { setViewMode: (v) => go(T.showView(v)), setMetricKey: (k) => go(T.showMetric(s, k)), openViews: () => go(T.openViews(s)), openMetrics: () => go(T.openMetrics(s)) }
+const PV = loadTs('utils/processPreview.ts')
+const act = { openProcess: () => go(T.openProcess()), setViewMode: (v) => go(T.showView(v)), setMetricKey: (k) => go(T.showMetric(s, k)), openViews: () => go(T.openViews(s)), openMetrics: () => go(T.openMetrics(s)) }
 const onMetrics = () => T.onMetricsTab(s)
 act.setViewMode('octave'); act.setMetricKey('none')
 act.openMetrics()
@@ -49,6 +50,20 @@ act.setMetricKey('none'); act.setViewMode('orders')
 check('a learning path or example that opens a view leaves the tab', !onMetrics() && s.viewMode === 'orders')
 act.setViewMode('normal'); act.setMetricKey('loudness_zwk')
 check('one that opens a metric shows the Metrics tab', onMetrics())
+
+// Process (#337) covers the tab under it and gives it back
+act.openMetrics(); act.setMetricKey('ipm'); act.openProcess()
+check('Process is the tab on screen, over the metric', T.currentTab(s) === 'process' && s.metricKey === 'ipm')
+act.openMetrics()
+check('Metrics after Process: the same metric', T.currentTab(s) === 'metrics' && s.metricKey === 'ipm')
+act.setViewMode('envelope'); act.setMetricKey('none'); act.openProcess(); act.openViews()
+check('View after Process: the same view', T.currentTab(s) === 'views' && s.viewMode === 'envelope')
+act.openProcess(); act.setViewMode('normal'); act.setMetricKey('sii_ansi')
+check('a metric opened from elsewhere leaves Process', T.currentTab(s) === 'metrics')
+for (const lang of ['pt', 'en']) {
+  const X = loadTs(`i18n/locales/${lang}/process.ts`).default
+  check(`${lang}: every tool has a name and what it does`, PV.PROC_TOOLS.every((k) => X[`pr.tool.${k}`] && (k === 'orders' ? X['pr.orders'] : X[`pr.desc.${k}`])))
+}
 
 const page = src('pages/PostProcessing/PostProcessingPage.tsx')
 check('the three tabs are outside the side panel', ['tab-views', 'tab-metrics', 'tab-process'].every((id) => page.indexOf(`data-testid="${id}"`) > page.indexOf('</aside>')))

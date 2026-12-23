@@ -7,6 +7,8 @@ export interface AudioFile {
   /** The calibration the server holds (only in the file list: GET /audio/list). */
   sensitivity_mv_pa?: number | null
   fs_voltage?: number | null
+  /** The processing steps applied, first to last, as the server describes them (empty for an upload). */
+  history?: string[]
   /** Set by the browser, never by the server. 'calibrator': a recording of an acoustic calibrator, not a file to analyse. */
   role?: 'calibrator'
 }

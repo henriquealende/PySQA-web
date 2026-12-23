@@ -7,12 +7,13 @@ import { useT } from '../i18n'
 import { messageOf } from '../api/errors'
 
 /**
- * Plays the file in a loop through the filter being set in the Processing window, and follows every change of the values,
+ * Plays the file in a loop through the filter being set in the Process tab, and follows every change of the values,
  * so the filter can be tuned by ear before it is applied.
  */
-export default function LiveFilterPreview({ sessionId, audioId, sampleRate, filterType, cutoff, method, fundamental, qFactor }: {
+export default function LiveFilterPreview({ sessionId, audioId, sampleRate, filterType, cutoff, method, fundamental, qFactor, onDesign }: {
   sessionId: string; audioId: string; sampleRate: number
   filterType: string; cutoff?: number | [number, number]; method: string; fundamental?: number; qFactor: number
+  onDesign?: (r: { sos: number[][]; passes: number } | null) => void      // the filter as designed, or null while the values are not valid
 }) {
   const t = useT()
   const { playing, bypass, error, toggle, stop, setBypass, setFilter } = useLiveFilter(`/api/audio/${sessionId}/${audioId}/stream`, sampleRate)
@@ -26,8 +27,10 @@ export default function LiveFilterPreview({ sessionId, audioId, sampleRate, filt
       try {
         const r = await fetchFilterSos(sessionId, audioId, { filterType, cutoff, method, fundamental, qFactor }, ctrl.signal)
         setFilter(r.sos, r.passes)
+        onDesign?.(r)
         setProblem('')
       } catch (e: any) {
+        if (e?.name !== 'AbortError') onDesign?.(null)
         if (e?.name !== 'AbortError') setProblem(e ? messageOf(e) : t('pp.proc.live.failed'))
       }
     }, 250)

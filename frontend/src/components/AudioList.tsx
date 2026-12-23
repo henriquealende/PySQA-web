@@ -52,6 +52,12 @@ export default function AudioList({ files, selectedId, onSelect, onRemove, onEdi
             <span className="text-xs text-muted mt-0.5">
               {fmt(f.duration_s)} · {f.sample_rate / 1000} kHz · {f.channels === 1 ? 'Mono' : f.channels === 2 ? t('pp.list.stereo') : t('pp.list.channels', { n: f.channels })}
             </span>
+            {/* What was done to it, from the original (#337) */}
+            {!!f.history?.length && (
+              <span data-testid="file-chain" className="mt-0.5 block pr-12 text-[11px] leading-snug text-fg-soft" title={t('pr.chain', { chain: f.history.join(' → ') })}>
+                {f.history.map((h, i) => <span key={i} className="block truncate">{'→ '}{h}</span>)}
+              </span>
+            )}
             {/* Calibration state: the number a result depends on */}
             {calibrations[f.audio_id] != null ? (
               <span data-testid="cal-badge" title={t('pp.list.calTip', { s: sens3(calibrations[f.audio_id]!), v: sens3(fsVoltages[f.audio_id] ?? 1) })}

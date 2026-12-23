@@ -13,7 +13,8 @@ import FileDropzone from '../../components/FileDropzone'
 import ImportCallout from '../../components/ImportCallout'
 import ChannelSection from '../../components/ChannelSection'
 import { ChipRow, MetricCatalog, MetricPicker } from '../../components/MetricPicker'
-import { onMetricsTab } from '../../utils/ppTabs'
+import { currentTab } from '../../utils/ppTabs'
+import { PROC_TOOLS, type ProcTool } from '../../utils/processPreview'
 import { groupOf, metricsOf, parseRecent, pushRecent, type CatalogFilter } from '../../utils/metricCatalog'
 import BugReportButton from '../../components/BugReportButton'
 import ConfigMenu from '../../components/ConfigMenu'
@@ -38,7 +39,7 @@ import { messageOf } from '../../api/errors'
 
 // Plotly is the heaviest part of the app: load it only when a chart is first needed
 const PlotPanel = lazy(() => import('../../components/PlotPanel'))
-const ProcessingModal = lazy(() => import('../../components/ProcessingModal'))
+const ProcessPanel = lazy(() => import('../../components/ProcessPanel'))
 
 const ChartFallback = () => {
   const t = useT()
@@ -60,9 +61,9 @@ export default function PostProcessingPage() {
   const t = useT()
   const {
     sessionId, files: allFiles, selectedId,
-    viewMode, metricKey, metricsOpen, calibrations, fsVoltages, compareIds, channelSel,
+    viewMode, metricKey, metricsOpen, processOpen, calibrations, fsVoltages, compareIds, channelSel,
     addFiles, removeFile, selectFile,
-    setViewMode, setMetricKey, openViews, openMetrics, setCalibration,
+    setViewMode, setMetricKey, openViews, openMetrics, openProcess,
   } = useStore()
 
   const files = useMemo(() => analysisFiles(allFiles), [allFiles])        // recordings of a calibrator are not analysis files
@@ -70,7 +71,7 @@ export default function PostProcessingPage() {
   const [examplesOpen, setExamplesOpen] = useState(false)
   const [upDetail,     setUpDetail]     = useState('')
   const lang = useLang((s) => s.lang)
-  const [editId,       setEditId]       = useState<string | null>(null)
+  const [tool,         setTool]         = useState<ProcTool>('filter')
   const [showExport,   setShowExport]   = useState(false)
   const [uploadError,  setUploadError]  = useState('')
   const [sidebarOpen,  setSidebarOpen]  = useState(false)
@@ -79,7 +80,8 @@ export default function PostProcessingPage() {
   useBusyWhile(uploading, t('busy.upload'), { detail: upDetail })
 
   // The Metrics tab (#336): on screen while a metric is, or while one is being chosen
-  const metricsTab = onMetricsTab({ viewMode, metricKey, metricsOpen })
+  const tab = currentTab({ viewMode, metricKey, metricsOpen, processOpen })
+  const metricsTab = tab === 'metrics'
   const [recent, setRecent] = useState(readRecent)
   const [metricFilter, setMetricFilter] = useState<CatalogFilter>(() => groupOf(metricKey) ?? 'all')
   useEffect(() => {
@@ -126,17 +128,6 @@ export default function PostProcessingPage() {
     removeFile(id)
   }, [sessionId, removeFile])
 
-  const handleProcessed = useCallback((newFile: AudioFile) => {
-    addFiles([newFile])
-    selectFile(newFile.audio_id)
-    // The server copies the calibration of the file it was made from into the new one
-    const inherited = editId ? calibrations[editId] : null
-    if (inherited != null) setCalibration(newFile.audio_id, inherited, editId ? fsVoltages[editId] ?? 1 : 1)
-  }, [addFiles, selectFile, editId, calibrations, fsVoltages, setCalibration])
-
-  const editFile   = editId ? files.find((f) => f.audio_id === editId) : null
-  const otherFiles = editFile ? files.filter((f) => f.audio_id !== editId) : []
-
   return (
     <div className="flex flex-1 overflow-hidden relative">
 
@@ -166,7 +157,7 @@ export default function PostProcessingPage() {
             selectedId={selectedId}
             onSelect={(id) => { selectFile(id); setSidebarOpen(false) }}
             onRemove={handleRemove}
-            onEdit={(id) => setEditId(id)}
+            onEdit={(id) => { selectFile(id); openProcess(); setSidebarOpen(false); toTop() }}
           />
         </SideSection>
 
@@ -208,13 +199,13 @@ export default function PostProcessingPage() {
         <div className="contents sm:flex sm:flex-wrap sm:items-center sm:gap-2 sm:px-3 sm:pt-2 sm:shrink-0">
           <div role="group" aria-label={t('pp.tab.main')} data-testid="main-tabs"
             className="main-tabs sticky top-0 z-10 shrink-0 bg-dark px-2 pt-1 sm:static sm:bg-transparent sm:p-0">
-            <button type="button" disabled={!selectedId} aria-pressed={!metricsTab} data-testid="tab-views" onClick={() => { openViews(); toTop() }}>
+            <button type="button" disabled={!selectedId} aria-pressed={tab === 'views'} data-testid="tab-views" onClick={() => { openViews(); toTop() }}>
               <Eye size={15} aria-hidden="true" />{t('pp.tab.views')}
             </button>
             <button type="button" disabled={!selectedId} aria-pressed={metricsTab} data-testid="tab-metrics" onClick={() => { openMetrics(); toTop() }}>
               <Calculator size={15} aria-hidden="true" />{t('pp.tab.metrics')}
             </button>
-            <button type="button" disabled={!selectedId} aria-haspopup="dialog" title={t('pp.tab.processTip')} data-testid="tab-process" onClick={() => setEditId(selectedId)}>
+            <button type="button" disabled={!selectedId} aria-pressed={tab === 'process'} title={t('pp.tab.processTip')} data-testid="tab-process" onClick={() => { openProcess(); toTop() }}>
               <SlidersHorizontal size={15} aria-hidden="true" />{t('pp.tab.process')}
             </button>
           </div>
@@ -241,7 +232,7 @@ export default function PostProcessingPage() {
 
             <UndoBar sessionId={sessionId} />
 
-            <button onClick={() => setShowHelp(true)} className="btn btn-secondary btn-sm" aria-label={t('sc.button')} title={t('sc.button')} data-testid="shortcuts-button">
+            <button onClick={() => setShowHelp(true)} className="btn btn-secondary btn-sm hidden sm:inline-flex" aria-label={t('sc.button')} title={t('sc.button')} data-testid="shortcuts-button">
               <Keyboard size={13} aria-hidden="true" />
             </button>
 
@@ -259,7 +250,13 @@ export default function PostProcessingPage() {
 
         {selectedId && (
           <div className="shrink-0 border-b border-border px-3 py-2">
-            {metricsTab ? <MetricPicker filter={metricFilter} onFilter={setMetricFilter} recent={recent} /> : (
+            {metricsTab ? <MetricPicker filter={metricFilter} onFilter={setMetricFilter} recent={recent} /> : tab === 'process' ? (
+              <ChipRow label={t('pr.tools')} active={tool}>
+                {PROC_TOOLS.map((k) => (
+                  <button key={k} type="button" className="chip-btn" aria-pressed={tool === k} data-testid={`tool-${k}`} onClick={() => setTool(k)}>{t(`pr.tool.${k}`)}</button>
+                ))}
+              </ChipRow>
+            ) : (
               <ChipRow label={t('pp.tab.viewRow')} active={viewMode}>
                 {VIEW_MODES.map(({ key, labelKey, Icon }) => (
                   <button key={key} type="button" className="chip-btn" aria-pressed={viewMode === key} data-testid={`view-${key}`}
@@ -287,6 +284,7 @@ export default function PostProcessingPage() {
                       <Link to="/docs/trilhas" className="btn btn-secondary" data-testid="open-trails">
                         <GraduationCap size={14} aria-hidden="true" /> {t('trail.try')}
                       </Link></>} />
+                : tab === 'process' && selectedFile ? <Suspense fallback={<ChartFallback />}><ProcessPanel tool={tool} file={selectedFile} others={files.filter((f) => f.audio_id !== selectedId)} /></Suspense>
                 : metricsTab && metricKey === 'none' && selectedId ? <MetricCatalog filter={metricFilter} recent={recent} />
                 : <Suspense fallback={<ChartFallback />}><PlotPanel /></Suspense>}
             </div>
@@ -302,18 +300,6 @@ export default function PostProcessingPage() {
       </div>
 
       {examplesOpen && <Suspense fallback={null}><ExamplesDialog onClose={() => setExamplesOpen(false)} /></Suspense>}
-
-      {editId && editFile && (
-        <Suspense fallback={null}><ProcessingModal
-          sessionId={sessionId}
-          audioId={editId}
-          audioName={editFile.name}
-          sampleRate={editFile.sample_rate}
-          otherFiles={otherFiles}
-          onClose={() => setEditId(null)}
-          onResult={handleProcessed}
-        /></Suspense>
-      )}
 
       {showHelp && <ShortcutsHelp onClose={() => setShowHelp(false)} />}
 

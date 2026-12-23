@@ -1,4 +1,4 @@
-import { TAB_START, openMetrics, openViews, showMetric, showView, type TabState } from '../utils/ppTabs'
+import { TAB_START, openMetrics, openProcess, openViews, showMetric, showView, type TabState } from '../utils/ppTabs'
 import { create } from 'zustand'
 import { AudioFile, ViewMode, MetricKey, FieldType, TonalityPrecision, Section, SpectrogramParams, OrderParams, SpectrumParams, EnvelopeParams, BatchLimit, BatchModel, BatchResult } from '../types'
 import type { LoudnessMethod, BatchStat } from '../types'
@@ -91,6 +91,7 @@ interface AppState extends TabState {
   setMetricKey: (k: MetricKey) => void
   openViews: () => void                         // the two tabs: each comes back to what it showed last
   openMetrics: () => void
+  openProcess: () => void
   setFieldType: (t: FieldType) => void
   setPrecision: (p: TonalityPrecision) => void
   setBinaural: (v: boolean) => void
@@ -211,6 +212,7 @@ export const useStore = create<AppState>((set, get) => ({
   setMetricKey: (metricKey) => set((s) => showMetric(s, metricKey)),
   openViews: () => set(openViews),
   openMetrics: () => set(openMetrics),
+  openProcess: () => set(openProcess()),
   setFieldType: (fieldType) => set({ fieldType }),
   setPrecision: (precision) => set({ precision }),
   setBinaural: (binaural) => set({ binaural }),

@@ -453,8 +453,14 @@ export default function PostProcessingDocEn() {
       {/* ── 6 ── */}
       <Section id="processamento" title="Processing">
         <P>
-          The <K>Process</K> tab works on the selected file; the button on each row of the list does the same for that file. There are four tools. All of them generate a <strong>new file</strong> (32-bit floating point, so it does
+          The <K>Process</K> tab works on the selected file; the button on each row of the list selects that file and opens the tab. The tools are Filter, Equaliser, Weighting, Window, Trim, Loudness adjustment and Orders (which leads to the Orders view). All of them generate a <strong>new file</strong> (32-bit floating point, so it does
           not clip) and preserve the original.
+        </P>
+        <P>
+          <strong>Before/after preview.</strong> Beside the settings, the chart shows the file as it is and as it will be: the spectrum with the gain of the
+          filter, equaliser or weighting, or the waveform with the window or the trim. It is calculated in the browser with the server's formulas and follows
+          every change, without making a file. After <K>Apply</K>, the new file is selected, ready for the next tool, and <K>Compare with the original</K>
+          overlays the two. In the file list, each processed file shows the sequence of what was applied.
         </P>
         <P>
           <strong>Undo and redo.</strong> The arrow buttons in the top bar (and <K>Ctrl</K> <K>Z</K> / <K>Ctrl</K> <K>Shift</K> <K>Z</K>) undo and redo the
@@ -476,7 +482,7 @@ export default function PostProcessingDocEn() {
             response in the passband. There is also a Linkwitz-Riley variant.
           </P>
           <P>
-            <strong>Hearing the filter before applying it.</strong> In the Processing window, the <K>Hear with the filter</K> panel plays the file in a loop and follows the values as you change them
+            <strong>Hearing the filter before applying it.</strong> In the Filter tool, the <K>Hear with the filter</K> panel plays the file in a loop and follows the values as you change them
             (cutoff, method, fundamental and Q), without creating any file. <K>With filter</K> and <K>Without filter</K> switch what you hear. The server gives the browser the coefficients of the filter itself,
             and the browser applies them, which gives the <strong>same level at each frequency</strong> as the final file (checked on the cutoff, band and notch filters). The difference is the <strong>phase</strong>:
             the final file uses zero phase and the preview does not. So this is a feature to <em>choose</em> the setting; check the result on the applied file. The 1/3-octave equaliser has no live preview, and neither does a notch
