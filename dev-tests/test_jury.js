@@ -312,6 +312,12 @@ const key = (t) => t.kind === 'pair' ? `${Math.min(t.a, t.b)}-${Math.max(t.a, t.
     check('CSV: "1.234,5" style or text in the number is not read as a number', Jc.parseScoresCsv('A;1.234,5\nB;2', 'd').items.length === 1)
   }
 
+  // researcher code: only the code opens the researcher's actions; older files have none
+  check('researcher code: right code (spaces ignored) opens, wrong or empty does not, no code always opens',
+    M.pinMatches({ researcherPin: '1234' }, ' 1234 ') && !M.pinMatches({ researcherPin: '1234' }, '123') && !M.pinMatches({ researcherPin: '1234' }, '') && M.pinMatches({ researcherPin: '' }, ''))
+  const vp = M.validateTest(okTest)
+  check('researcher code: an older test file opens with no code; a code that is not text is refused', 'test' in vp && vp.test.researcherPin === '' && 'errors' in M.validateTest({ ...okTest, researcherPin: 1234 }))
+
   const r304 = [noRms, { ...okTest, fsDbSpl: '100' }, { ...okTest, presentations: 5000000 }, { ...okTest, id: '../x' }, { ...okTest, adjectives: [['a']] }].map((x) => M.validateTest(x))
   check('test file: missing level, level as text, 5 000 000 presentations, unsafe id, bad adjective pair are refused with the field (#304; the page went blank for good)', r304.every((r) => 'errors' in r) && r304[0].errors[0] === 'stimuli[1]' && r304[1].errors.includes('fsDbSpl') && r304[2].errors.includes('presentations'), JSON.stringify(r304.map((r) => r.errors)))
 }

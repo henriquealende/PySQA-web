@@ -255,6 +255,11 @@ export default function Builder({ test, update, locked, onDuplicate }: {
           <label className="flex items-center gap-2"><input type="checkbox" checked={test.askHearing} disabled={dis} onChange={(e) => update({ askHearing: e.target.checked })} />{t('jury.askHearing')}</label>
           <label className="flex items-center gap-2"><input type="checkbox" checked={test.headphoneCheck} disabled={dis} onChange={(e) => update({ headphoneCheck: e.target.checked })} />{t('jury.headphoneCheck')}</label>
         </div>
+        <label className="flex flex-wrap items-center gap-2 text-sm">{t('jury.pin')}
+          <input type="text" value={test.researcherPin} disabled={dis} maxLength={32} autoComplete="off" spellCheck={false}
+            onChange={(e) => update({ researcherPin: e.target.value })} className={clsx(input, 'w-36')} placeholder={t('jury.pinPh')} data-testid="jury-pin" />
+          <InfoTip label={t('jury.pin')}>{t('jury.pinHelp')}</InfoTip>
+        </label>
         <label className="flex flex-col gap-1 text-xs text-muted">{t('jury.field.consent')}
           <textarea value={test.consent} disabled={dis} rows={5} onChange={(e) => update({ consent: e.target.value })} className={input} />
         </label>

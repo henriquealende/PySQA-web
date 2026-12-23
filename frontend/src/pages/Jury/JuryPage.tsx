@@ -28,7 +28,7 @@ export function blankTest(t: (k: string) => string, lang: 'pt' | 'en'): JuryTest
     scaleEnds: [t('jury.scale.low'), t('jury.scale.high')], adjectives: lang === 'pt' ? DEFAULT_ADJECTIVES_PT : DEFAULT_ADJECTIVES_EN,
     bothOrders: false, presentations: 1, training: 2, pauseEvery: 20, consent: t('jury.consentDefault'),
     askAge: true, askHearing: true, headphoneCheck: true,
-    fsDbSpl: level.mode !== 'off' ? level.fs_db_spl : null, headphone: '', stimuli: [],
+    fsDbSpl: level.mode !== 'off' ? level.fs_db_spl : null, headphone: '', researcherPin: '', stimuli: [],
   }
 }
 

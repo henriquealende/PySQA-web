@@ -63,6 +63,12 @@ export interface JuryTest {
   /** SPL at the ear of a full-scale sine on this equipment (the Audio Preparation calibration); null: not calibrated. */
   fsDbSpl: number | null
   headphone: string
+  /**
+   * Researcher code: when set, leaving the listener's full-screen page (Stop, Close, Next listener, See results) asks for
+   * it, so a listener does not end up in the results by mistake. It guards against slips, not attacks: it is kept in
+   * the test (and its file) in plain text. '' = none.
+   */
+  researcherPin: string
   stimuli: Stimulus[]
 }
 
@@ -210,7 +216,7 @@ export const MAX_ADJECTIVES = 12
 const SAFE_ID = /^[A-Za-z0-9_-]{1,80}$/
 const OPTIONAL_DEFAULTS = {
   title: '', created: '', appVersion: null, scaleEnds: ['', ''], adjectives: [], bothOrders: false, presentations: 1, training: 0,
-  pauseEvery: 0, consent: '', askAge: false, askHearing: false, headphoneCheck: false, fsDbSpl: null, headphone: '',
+  pauseEvery: 0, consent: '', askAge: false, askHearing: false, headphoneCheck: false, fsDbSpl: null, headphone: '', researcherPin: '',
 }
 
 const isNum = (v: unknown, lo = -Infinity, hi = Infinity): v is number => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi
@@ -247,6 +253,7 @@ export function validateTest(raw: any, opts: { draft?: boolean } = {}): { test: 
   bad(typeof x.askAge === 'boolean' && typeof x.askHearing === 'boolean' && typeof x.headphoneCheck === 'boolean', 'askAge/askHearing/headphoneCheck')
   bad(x.fsDbSpl === null || isNum(x.fsDbSpl, 0, 200), 'fsDbSpl')
   bad(isStr(x.headphone, 300), 'headphone')
+  bad(isStr(x.researcherPin, 32), 'researcherPin')
   // a test being built in this browser may have no sound yet (draft); a test file must have enough to run
   const minStimuli = opts.draft ? 0 : x.method === 'paired' ? 2 : 1
   if (!Array.isArray(x.stimuli) || x.stimuli.length < minStimuli || x.stimuli.length > MAX_STIMULI) errors.push('stimuli')
@@ -351,6 +358,12 @@ export function parseAnswersFile(x: any, test: JuryTest): { sessions: JurySessio
   if (bad.length) return { errors: bad }
   const foreign = x.testId !== test.id
   return { sessions: x.sessions.map((s: JurySession) => ({ ...s, testId: test.id, ...(foreign ? { id: importedSessionId(s.id, test.id) } : {}) })) }
+}
+
+/** Whether `typed` opens the researcher's actions of `test` (always, when the test has no code). Spaces around are ignored. */
+export function pinMatches(test: Pick<JuryTest, 'researcherPin'>, typed: string): boolean {
+  const pin = (test.researcherPin ?? '').trim()
+  return !pin || typed.trim() === pin
 }
 
 /** Joins sessions read from a file with those of this browser, by session id: the one with more answers wins (a finished one over an unfinished one). */

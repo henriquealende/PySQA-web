@@ -33,6 +33,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   drafts (no minimum number of sounds); a `.pysqa-teste` file still needs enough sounds to run.
 
 ### Added
+- **Listening test, researcher code**: an optional code set when building the test; leaving the listener's screen (Stop,
+  Close, Next listener, See results) asks for it, so a listener does not open the results by mistake (a guard against
+  slips, kept unencrypted in the test file).
 - **Listening test, end of a session**: the end card has a line for the researcher (answers saved, or not) with *Next listener*
   and *See results*; closing confirms the saved session and its trials; Results reminds to keep a copy with *Save answers*.
 - **Listening test, end screen**: an animated card (gradient, the check drawn, the number of trials answered) thanks the
