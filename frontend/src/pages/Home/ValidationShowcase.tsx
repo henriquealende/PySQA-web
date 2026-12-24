@@ -9,6 +9,7 @@ import { ArrowRight, FileCheck2, GitBranch, Library, ScrollText, ShieldCheck } f
 import { useT } from '../../i18n'
 import { useThemeColor } from '../../hooks/useThemeColor'
 import Reveal from './Reveal'
+import { PHONE } from '../../utils/phone'
 import { ACCENT_HEX } from './content'
 
 interface Case {
@@ -61,7 +62,7 @@ function Ring({ pass, total }: { pass: number; total: number }) {
 
 /** Phone width: the chart gets a narrower drawing so its labels keep a readable size. */
 function useNarrow() {
-  const q = '(max-width: 639px)'
+  const q = PHONE
   const [n, setN] = useState(() => typeof matchMedia !== 'undefined' && matchMedia(q).matches)
   useEffect(() => {
     if (typeof matchMedia === 'undefined') return

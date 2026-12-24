@@ -346,7 +346,7 @@ export default function ProcessPanel({ tool, file, others }: { tool: ProcTool; f
           {tool !== 'loudness' && (
             <Card title={t(before ? (spectral ? 'pr.resultSpec' : 'pr.resultWave') : spectral ? 'pr.previewSpec' : 'pr.previewWave')} className="order-first shrink-0 sm:order-none lg:flex-1" bodyClassName="relative h-64 sm:h-72 lg:h-auto lg:min-h-[18rem] lg:flex-1" testId="process-preview">
               {/* a phone: a finger on the chart scrolls the page to the fields (a drag on it changed the stretch) */}
-              <div className="absolute inset-0 [@media(max-width:639px)]:pointer-events-none">
+              <div className="absolute inset-0 pointer-events-none sm:pointer-events-auto">
                 {spectral ? <SpectrumPreview sessionId={sessionId} file={before ?? file} gain={gain} result={before && file} />
                   : <RangePreview sessionId={sessionId} file={before ?? file} range={before ? own!.range : [range[0], range[1]]} window={tool === 'window' ? s.window : null} onRange={before ? () => {} : setRange} />}
               </div>

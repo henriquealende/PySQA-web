@@ -17,6 +17,8 @@ export default {
   'srv.tLas': 'Sound level LAS(t)',
   'srv.exceededLaf': 'Level exceeded LAF (dB)',
   'srv.exceededLas': 'Level exceeded LAS (dB)',
+  'srv.exceededLafFs': 'Level exceeded LAF (dBFS)',
+  'srv.exceededLasFs': 'Level exceeded LAS (dBFS)',
   'srv.percentExceeded': 'Percentage of time exceeded (%)',
   'srv.modFrequency': 'Modulation frequency (Hz)',
   'srv.modDepth': 'Modulation depth m',

@@ -194,7 +194,7 @@ export default function MetricView({ sessionId, audioId, metricKey, section }: {
   // Sound levels of one file: LAeq per interval as steps over the time-weighted level
   const intervalTrace: Plotly.Data[] = !delta && !cmp.multi && data.interval?.t.length ? [{
     x: data.interval.t, y: data.interval.values, type: 'scatter', mode: 'lines', line: { color: C_ORANGE, width: 1.5, shape: 'hvh', dash: 'dot' },
-    name: `${t('plot.trace.interval')} (${data.interval.seconds} s)`, hovertemplate: `%{x:.2f} s — LAeq %{y:.2f} dB<extra></extra>`,
+    name: `${t('plot.trace.interval')} (${data.interval.seconds} s)`, hovertemplate: `%{x:.2f} s — LAeq %{y:.2f} ${data.unit ?? 'dB'}<extra></extra>`,
   } as Plotly.Data] : []
   const heatTrace: Plotly.Data[] = heatSingle ? [{
     type: 'heatmap', x: data.map!.x, y: data.map!.y, z: data.map!.z, customdata: data.map!.z.map(() => data.map!.y_hz) as any,

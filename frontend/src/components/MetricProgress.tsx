@@ -49,6 +49,7 @@ export default function MetricProgress({ label, metricKey, timingKey, job, durat
   const queued = tracked ? heavy!.queue.indexOf(job) : -1
   const running = tracked && heavy!.running_job === job
   const waiting = queued >= 0
+  const beside = tracked ? 0 : Math.max(0, (heavy?.side_by_side ?? 0) - 1)     // a local server runs the others at the same time
   const ahead = waiting ? queued + (heavy!.running_job ? 1 : 0) : 0
 
   const rate = load?.timing_s_per_audio_s?.[timingKey ?? metricKey]
@@ -88,6 +89,7 @@ export default function MetricProgress({ label, metricKey, timingKey, job, durat
                     : t('plot.progress.normal', { worked: fmt(worked), eta: fmt(eta) }))
             : t('plot.progress.noEstimate', { worked: fmt(worked) })}
       </span>
+      {beside > 0 && <span className="text-[11px] text-amber-300 text-center" data-testid="progress-beside">{t(beside > 1 ? 'plot.progress.besideMany' : 'plot.progress.besideOne', { n: beside })}</span>}
 
       <button
         onClick={() => onCancel(running)}

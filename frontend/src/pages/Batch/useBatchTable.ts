@@ -84,7 +84,12 @@ export function useBatchTable() {
     if (ann) return t(ann.fullKey)
     return BATCH_METRICS.find(m => m.key === k)?.label ?? k
   }
-  const unitOf = (k: string) => isFlowColumn(k) ? (flowCol(k)?.unit ?? '') : isJuryKey(k) ? juryUnit(jury) : isModelKey(k) ? (models.find(m => modelKey(m.id) === k)?.unit ?? '') : isAnnoyanceColumn(k) ? ANNOYANCE_UNIT : (BATCH_METRICS.find(m => m.key === k)?.unit ?? '')
+  // The level of an uncalibrated file is in dBFS (#345)
+  const levelUnit = () => {
+    const list = rows ?? [], n = list.filter(r => r.dbfs).length
+    return !n ? 'dB' : n === list.length ? 'dBFS' : 'dB, * dBFS'
+  }
+  const unitOf = (k: string) => k === 'level_laf' || k === 'level_las' ? levelUnit() : isFlowColumn(k) ? (flowCol(k)?.unit ?? '') : isJuryKey(k) ? juryUnit(jury) : isModelKey(k) ? (models.find(m => modelKey(m.id) === k)?.unit ?? '') : isAnnoyanceColumn(k) ? ANNOYANCE_UNIT : (BATCH_METRICS.find(m => m.key === k)?.unit ?? '')
   // The statistic is part of the name of the column when it is not the global value ("Loudness ZWK · N5")
   const statTag = (k: string) => (isMetricColumn(k) && statOf(k) !== 'global' && rows?.some(r => r.raw?.[k]?.[statOf(k)] != null) ? ` · ${t('pp.batch.stat.' + statOf(k))}` : '')
   const colHeader = (k: string) => {

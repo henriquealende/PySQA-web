@@ -346,8 +346,8 @@ def _minmax_envelope(x: np.ndarray, sr: int, max_points: int) -> Tuple[np.ndarra
 def _log_reduce(freqs: np.ndarray, mag: np.ndarray, max_points: int):
     """Reduce a linear-magnitude spectrum to ~max_points log-spaced buckets.
 
-    Returns (centre_freqs, peak, rms) per bucket. The peak keeps narrow tones at their
-    true level; the rms (power mean) keeps the noise floor honest. Buckets are laid out
+    Returns (centre_freqs, peak, rms, peak_freqs) per bucket. The peak keeps narrow tones at their
+    true level, and peak_freqs is the line it came from (#344: at the bucket's centre a 3000 Hz tone read 2997 Hz); the rms (power mean) keeps the noise floor honest. Buckets are laid out
     in bin indices, so low frequencies (fewer bins than buckets) keep full resolution.
     """
     n = len(freqs)
@@ -358,7 +358,8 @@ def _log_reduce(freqs: np.ndarray, mag: np.ndarray, max_points: int):
     peak = np.maximum.reduceat(mag, idx)
     rms = np.sqrt(np.add.reduceat(mag ** 2, idx) / (ends - idx))
     centre = (freqs[idx] + freqs[ends - 1]) / 2.0
-    return centre, peak, rms
+    at = np.array([a + int(np.argmax(mag[a:b])) for a, b in zip(idx, ends)], dtype=np.int64)
+    return centre, peak, rms, freqs[at]
 
 
 _P_REF_PA = 20e-6
@@ -546,6 +547,7 @@ def compute_spectrum(entry: AudioEntry, t0: Optional[float] = None, t1: Optional
     max_points = _SPECTRUM_EXPORT_POINTS if p.get("export") else _SPECTRUM_MAX_POINTS
     reduced = len(freqs) > max_points and not p.get("full_resolution")   # the Batch flow reduces it itself (#204)
     reduction = None
+    peak_freqs: List[List[float]] = []                     # per curve: the line each point's maximum came from
     if reduced:
         # each point stands for a bucket of lines (#290): a density (PSD) is their power mean, so broadband noise reads its
         # true level (the bucket's maximum read white noise up to 9 dB high); the line spectrum keeps the maximum, so a tone
@@ -553,8 +555,10 @@ def compute_spectrum(entry: AudioEntry, t0: Optional[float] = None, t1: Optional
         kind = "mean" if scaling == "psd" else "peak"
         red = []
         for c in curves:
-            freqs_r, peak, rms = _log_reduce(out_freqs, np.sqrt(c), max_points)
+            freqs_r, peak, rms, at = _log_reduce(out_freqs, np.sqrt(c), max_points)
             red.append((rms if kind == "mean" else peak) ** 2)
+            if kind == "peak":
+                peak_freqs.append(np.round(at, 3).tolist())
         reduction = {"kind": kind, "lines": int(len(out_freqs)), "points": int(len(freqs_r))}
         freqs, curves = freqs_r, red
     curves_db = [np.round(10.0 * np.log10(np.maximum(c, 1e-24)), 2) for c in curves]
@@ -570,9 +574,12 @@ def compute_spectrum(entry: AudioEntry, t0: Optional[float] = None, t1: Optional
                                       "overlap_pct": 0.0 if nperseg >= n else overlap,
                                       "window": win_name, "scaling": scaling,
                                       "enbw_hz": fs * sw2 / (sw * sw)}}
+    if peak_freqs:
+        out["peak_freqs"] = peak_freqs[0]
     _label_channel(out, entry, picks[0])
     if len(picks) > 1:
-        out["channels"] = [{"name": channel_name(c, n_total), "index": c, "magnitude_db": cd.tolist()} for c, cd in zip(picks, curves_db)]
+        out["channels"] = [{"name": channel_name(c, n_total), "index": c, "magnitude_db": cd.tolist(),
+                            **({"peak_freqs": peak_freqs[i]} if peak_freqs else {})} for i, (c, cd) in enumerate(zip(picks, curves_db))]
     return out
 
 
@@ -779,7 +786,7 @@ def _compute_envelope(
             amp[0] *= np.sqrt(2)
         amp = amp / 20e-6
     if len(f_env) > 2048:
-        f_env, amp, _ = _log_reduce(f_env, amp, 2048)
+        _, amp, _, f_env = _log_reduce(f_env, amp, 2048)       # each point at the frequency of its maximum (#344)
     env_spec_db = 20 * np.log10(amp + 1e-12)
 
     return {
@@ -840,6 +847,8 @@ def compute_metric(entry: AudioEntry, metric_key: str, field_type: str = "free",
     cache_key = f"metric_{metric_key}_{field_type}_{cal_tag}" + ("_fast" if fast else "") + (f"_ch{channel}" if channel else "")   # channel 0 keeps the keys of older sessions
     if binaural:
         cache_key += "_bin"
+    if metric_key in LEVEL_METRICS and not entry.calibration_pa:
+        cache_key += "_dbfs"                  # not the "dB" of a session saved before #345
     ears = 2 if binaural else 1                # two ears cost twice the time and the memory of one
     if not sec.whole:
         cache_key += f"|s{sec.start}-{sec.end}"            # sample indices: the same section always hits the same entry
@@ -885,6 +894,8 @@ def compute_metric(entry: AudioEntry, metric_key: str, field_type: str = "free",
             mono = _calibrated_mono(part, channel)
             result = _dispatch_metric(mono, sr, metric_key, field_type=field_type, fast=fast)
         result = _finite(result)
+        if metric_key in LEVEL_METRICS and not calibrated and "error" not in result:
+            result = level_to_dbfs(result)
         if "error" not in result:
             warn = signal_warnings(_mono(part.data, 0 if binaural else channel), sr, entry, metric_key)
             if warn:
@@ -905,6 +916,31 @@ def compute_metric(entry: AudioEntry, metric_key: str, field_type: str = "free",
             result.setdefault("t_label", _T_LABELS[metric_key])
         entry._cache[cache_key] = result
         return result
+
+
+# The sound level meter reads samples as pascals; uncalibrated, full scale = 1 Pa, so a full-scale sine reads 90.97 dB. Such a level is
+# dBFS and must read 0 for that sine, as the spectrum and the order map do (#219 in the flow, #345 everywhere): L − 93.98 + 3.01.
+# A peak level is re full scale itself: 0 dBFS at the largest sample.
+LEVEL_METRICS = ("level_laf", "level_las")
+_DB_OF_1_PA = 20.0 * float(np.log10(1.0 / 20e-6))
+DBFS_LEVEL_SHIFT = _DB_OF_1_PA - DBFS_SINE_DB
+_PEAK_LEVELS = ("lcpeak", "lzpeak")
+
+
+def level_to_dbfs(res: Dict[str, Any]) -> Dict[str, Any]:
+    """The result of a level meter with every level moved from dB re 20 µPa (full scale = 1 Pa) to dBFS."""
+    def sh(v, by=DBFS_LEVEL_SHIFT):
+        return None if v is None else round(float(v) - by, 2)
+    out = dict(res)
+    out["unit"] = "dBFS"
+    out["global"] = sh(res.get("global"))
+    out["y_axis"] = [sh(v) for v in res.get("y_axis") or []]
+    out["y_label"] = str(res.get("y_label") or "").replace("(dB)", "(dBFS)")
+    for k in ("time_data", "interval"):
+        if res.get(k):
+            out[k] = {**res[k], "values": [sh(v) for v in res[k]["values"]]}
+    out["levels"] = {k: sh(v, _DB_OF_1_PA if k in _PEAK_LEVELS else DBFS_LEVEL_SHIFT) for k, v in (res.get("levels") or {}).items()}
+    return out
 
 
 # Name of the quantity as a function of time (the y axis of the time plot). The axis label of the metric ("Specific Loudness

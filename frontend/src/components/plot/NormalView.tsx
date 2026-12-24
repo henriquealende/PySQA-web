@@ -149,8 +149,8 @@ export default function NormalView({ sessionId, audioId, section }: {
   // A file with two channels draws one curve each (left orange, right blue); a mono file draws one.
   const stereo = !!sp.channels && sp.channels.length > 1
   const spCurves = stereo
-    ? sp.channels!.map((c, i) => ({ y: c.magnitude_db, color: i === 0 ? C_ORANGE : C_RIGHT, name: channelLabel(c.name, t) }))
-    : [{ y: sp.magnitude_db, color: C_ORANGE, name: sp.channel_name ? channelLabel(sp.channel_name, t) : t('plot.trace.spectrum') }]
+    ? sp.channels!.map((c, i) => ({ x: c.peak_freqs ?? sp.freqs, y: c.magnitude_db, color: i === 0 ? C_ORANGE : C_RIGHT, name: channelLabel(c.name, t) }))
+    : [{ x: sp.peak_freqs ?? sp.freqs, y: sp.magnitude_db, color: C_ORANGE, name: sp.channel_name ? channelLabel(sp.channel_name, t) : t('plot.trace.spectrum') }]
   const firstCurve = (d: SpectrumData) => (d.channels && d.channels.length > 1 ? d.channels[0].magnitude_db : d.magnitude_db)
   const spUnits = new Set(cmp.list.flatMap(f => { const d = slotData(spSlots[f.id]); return d ? [d.unit ?? (d.calibrated ? 'dB SPL' : 'dBFS')] : [] }))
   const mixedUnits = cmp.multi && spUnits.size > 1
@@ -158,7 +158,7 @@ export default function NormalView({ sessionId, audioId, section }: {
   const spHover = (u: string) => `%{x:.1f} Hz — %{y:.${delta ? 2 : 1}f} ${u}<extra></extra>`
   const spData: Plotly.Data[] = !cmp.multi
     ? spCurves.map(c => ({
-        x: sp.freqs, y: c.y, type: 'scatter' as const, mode: 'lines' as const,
+        x: c.x, y: c.y, type: 'scatter' as const, mode: 'lines' as const,
         line: { color: c.color, width: 1.2 }, name: c.name, hovertemplate: spHover(specUnit),
       }))
     : cmp.list.flatMap((f, fi): Plotly.Data[] => {
@@ -172,8 +172,8 @@ export default function NormalView({ sessionId, audioId, section }: {
           const diff = deltaOnAxis(sp.freqs, firstCurve(sp), d.freqs, firstCurve(d))
           return [{ ...base, x: sp.freqs, y: diff, name: `${f.letter} − A`, hovertemplate: spHover('dB') }]
         }
-        const chans = d.channels && d.channels.length > 1 ? d.channels.map((c, i) => ({ y: c.magnitude_db, tag: ` · ${c.name}`, dot: i === 1 })) : [{ y: d.magnitude_db, tag: d.channel_name ? ` · ${d.channel_name}` : '', dot: false }]
-        return chans.map(c => ({ ...base, ...(c.dot ? { line: { ...base.line, dash: 'dot' as const } } : {}), x: d.freqs, y: c.y, name: `${f.letter} · ${f.short}${c.tag}`, hovertemplate: spHover(d.unit ?? (d.calibrated ? 'dB SPL' : 'dBFS')) }))
+        const chans = d.channels && d.channels.length > 1 ? d.channels.map((c, i) => ({ x: c.peak_freqs ?? d.freqs, y: c.magnitude_db, tag: ` · ${c.name}`, dot: i === 1 })) : [{ x: d.peak_freqs ?? d.freqs, y: d.magnitude_db, tag: d.channel_name ? ` · ${d.channel_name}` : '', dot: false }]
+        return chans.map(c => ({ ...base, ...(c.dot ? { line: { ...base.line, dash: 'dot' as const } } : {}), x: c.x, y: c.y, name: `${f.letter} · ${f.short}${c.tag}`, hovertemplate: spHover(d.unit ?? (d.calibrated ? 'dB SPL' : 'dBFS')) }))
       })
 
 
@@ -190,7 +190,7 @@ export default function NormalView({ sessionId, audioId, section }: {
     : statRows(wf, fileName, [C_TEAL, C_VIOLET])
 
   // ── Cursors of the spectrum: right click opens a menu at the point pointed to ──────────────────────
-  const spMags = spCurves[0].y
+  const spMags = spCurves[0].y, spFreqs = spCurves[0].x
   const spFMax = spX?.[1] ?? sp.freqs[sp.freqs.length - 1] ?? 20000
   const closeMenu = () => setMenu(null)
   const openMenu = (e: React.MouseEvent) => {
@@ -210,8 +210,8 @@ export default function NormalView({ sessionId, audioId, section }: {
     })
   }
   const menuItems = (m: { f: number; level: number }): MenuItem[] => {
-    const pt = nearestPoint(sp.freqs, spMags, m.f)
-    const pk = nearestPeak(sp.freqs, spMags, m.f)
+    const pt = nearestPoint(spFreqs, spMags, m.f)
+    const pk = nearestPeak(spFreqs, spMags, m.f)
     const hz = (v: number) => v.toFixed(v < 100 ? 1 : 0)
     return [
       // The pins read A's level, which is not what the chart shows in delta mode

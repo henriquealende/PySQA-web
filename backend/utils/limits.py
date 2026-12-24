@@ -424,6 +424,8 @@ _HEAVY = threading.Semaphore(1)
 _STATE = threading.Lock()
 _QUEUE: List[str] = []                      # jobs waiting for the slot, oldest first
 _RUNNING: Optional[Dict[str, object]] = None
+_SIDE_BY_SIDE: List[Dict[str, bool]] = []    # calculations running now on a server without the slot
+_MINE = threading.local()                    # .token: this thread's entry in _SIDE_BY_SIDE
 
 
 @contextlib.contextmanager
@@ -437,7 +439,19 @@ def heavy_slot(cancelled: Optional[Callable[[], bool]] = None, job: str = "", ki
     """
     global _RUNNING
     if not ENABLED:
-        yield
+        # a local server runs them side by side: they slow each other, so the browser is told and the time is not kept (#346)
+        with _STATE:
+            token = {"shared": bool(_SIDE_BY_SIDE)}
+            for other in _SIDE_BY_SIDE:
+                other["shared"] = True
+            _SIDE_BY_SIDE.append(token)
+        _MINE.token = token
+        try:
+            yield
+        finally:
+            _MINE.token = None
+            with _STATE:
+                _SIDE_BY_SIDE[:] = [x for x in _SIDE_BY_SIDE if x is not token]
         return
     tag = job or uuid.uuid4().hex[:12]
     deadline = time.monotonic() + HEAVY_WAIT_S
@@ -475,23 +489,27 @@ def heavy_state() -> Dict[str, object]:
             "running_kind": running["kind"] if running else None,
             "running_for_s": round(time.monotonic() - float(running["since"]), 1) if running else None,
             "queue": list(_QUEUE),
+            "side_by_side": len(_SIDE_BY_SIDE),   # without the slot: how many run at the same time
             "tracked": ENABLED,          # False on a local server: there is no compute slot, so no queue to show
         }
 
 
 # ── How long calculations usually take ────────────────────────────────────────
-# Seconds of calculation per second of audio, averaged over the latest runs on this server, so the
-# browser can say "usually about 15 s" instead of drawing a bar that only pretends to advance.
+# Seconds of calculation per second of audio, the median of the latest runs on this server, so the
+# browser can say "usually about 15 s" instead of drawing a bar that only pretends to advance. A median, and no run that
+# shared the processor with another: one slow run (a cold start, a busy server) doubled the estimate for a while (#346).
 
+_RUNS: Dict[str, List[float]] = {}
 _TIMING: Dict[str, float] = {}
 
 
 def record_timing(kind: str, audio_s: float, secs: float) -> None:
-    if audio_s <= 0 or secs < 0:
+    token = getattr(_MINE, "token", None)
+    if audio_s <= 0 or secs < 0 or (token and token["shared"]):
         return
-    rate = secs / audio_s
-    previous = _TIMING.get(kind)
-    _TIMING[kind] = rate if previous is None else 0.5 * previous + 0.5 * rate
+    runs = (_RUNS.get(kind, []) + [secs / audio_s])[-5:]
+    _RUNS[kind] = runs
+    _TIMING[kind] = sorted(runs)[(len(runs) - 1) // 2]
 
 
 # ── Upload checks ─────────────────────────────────────────────────────────────

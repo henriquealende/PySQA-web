@@ -168,7 +168,11 @@ export async function openProject(read: { project: ProjectJson; entries: Map<str
   const present = new Set(useStore.getState().files.map((f) => f.audio_id))
   const failedNames = new Set(failed.map((f) => f.name))
   const results = p.results.filter((r) => present.has(r.audioId) && !failedNames.has(p.files.find((f) => f.audioId === r.audioId)!.name))
-  for (const r of results) seedMetricResult(sid, r.audioId, r.detail, r.result as never, JSON.stringify(r.result).length * 2)
+  for (const r of results) {
+    // a project saved before #345 has the level of an uncalibrated file in dB, as if full scale were 1 Pa: calculate it again
+    if (r.detail.includes('level_la') && r.result.calibrated === false && r.result.unit === 'dB') continue
+    seedMetricResult(sid, r.audioId, r.detail, r.result as never, JSON.stringify(r.result).length * 2)
+  }
   const s3 = useStore.getState()
   if (p.batch.result) s3.setBatchResult({ ...p.batch.result, rows: p.batch.result.rows.filter((row) => present.has(row.audio_id)) })
   if (p.batch.jury) s3.setBatchJury(p.batch.jury as BatchJury)

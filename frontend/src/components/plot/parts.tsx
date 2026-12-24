@@ -128,13 +128,13 @@ export function BarkBadge({ isHMS }: { isHMS: boolean }) {
 }
 
 /** Shown beside the global value when the file has no microphone calibration (full scale is taken as 1 Pa). */
-export function UncalibratedBadge() {
+export function UncalibratedBadge({ level = false }: { level?: boolean }) {
   const t = useT()
   return (
-    <span title={t('plot.metric.uncalibratedTip')}
+    <span title={t(level ? 'plot.metric.uncalLevelTip' : 'plot.metric.uncalibratedTip')}
       className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-900/40 text-amber-300 border border-amber-700/50 cursor-help">
       <span className="w-1.5 h-1.5 rounded-full bg-amber-400 inline-block" />
-      {t('plot.metric.uncalibrated')}
+      {t(level ? 'plot.metric.uncalLevel' : 'plot.metric.uncalibrated')}
     </span>
   )
 }

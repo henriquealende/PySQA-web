@@ -12,6 +12,7 @@ import { deltaFromReference } from '../../utils/compare'
 import { BarkBadge, UncalibratedBadge } from './parts'
 import MetricInWords from './MetricInWords'
 import Notice from '../Notice'
+import { isPhone } from '../../utils/phone'
 
 /** Metrics that take the free / diffuse field option (CLAUDE.md, "Field type"): the others ignore it, so the card does not show it. */
 const FIELD_METRICS = new Set(['loudness_zwk', 'loudness_ecma', 'sharpness_din', 'sharpness_aures', 'sharpness_bismarck', 'sharpness_fastl',
@@ -81,7 +82,7 @@ function buildDefs(metricKey: string, A: MetricResult, method: 'stationary' | 't
 
 // a value in dB is shown with at most 2 decimals (#145: "0,0000 dB"); other quantities keep the precision that fits their size
 let cardUnit = ''
-const fmtU = (v: number, locale: string) => (cardUnit === 'dB' && Math.abs(v) < 10 ? Number(v.toFixed(2)).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : fmt(v, locale))
+const fmtU = (v: number, locale: string) => (/^dB/.test(cardUnit) && Math.abs(v) < 10 ? Number(v.toFixed(2)).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : fmt(v, locale))
 const num = (v: number | undefined, locale: string) => (v === undefined || !Number.isFinite(v) ? '—' : fmtU(v, locale))
 const signed = (v: number, locale: string) => (v > 0 ? '+' : v < 0 ? '−' : '') + fmtU(Math.abs(v), locale)
 
@@ -100,7 +101,7 @@ export default function ResultCard({ metricKey, rows, isBark, isHMS }: { metricK
   const { calibrations, fsVoltages, fieldType, loudnessMethod, setLoudnessMethod, resultCardOpen, setResultCardOpen } = useStore()
   const [copied, setCopied] = useState(false)
   // Open on a desktop, folded to one line on a phone (the card is ~400 px tall there and pushes the chart below the fold) until the user chooses
-  const open = resultCardOpen ?? window.matchMedia('(min-width: 640px)').matches
+  const open = resultCardOpen ?? !isPhone()
   const isZwk = metricKey === 'loudness_zwk'
   const A = rows[0].d as MetricResult
   const fa = rows[0].f
@@ -132,9 +133,11 @@ export default function ResultCard({ metricKey, rows, isBark, isHMS }: { metricK
   // uncalibrated file (#281): their numbers are on different scales (Pa and full scale = 1 Pa), so the difference means nothing
   const sameScale = (r: CardRow | null | undefined) => !!r && (r.d?.calibrated === false) === (rows[0].d?.calibrated === false)
   const dPair = (d: Def) => (sameScale(pair) ? deltaFromReference(val(rows[0], d), pair ? val(pair, d) : undefined).delta : undefined)
-  const pPair = (d: Def) => (sameScale(pair) ? deltaFromReference(val(rows[0], d), pair ? val(pair, d) : undefined).percent : undefined)
+  // a percentage of a level in dB has no meaning: it depends on the reference pressure, or on the full scale (#345)
+  const inDb = /^dB/.test(unit)
+  const pPair = (d: Def) => (sameScale(pair) && !inDb ? deltaFromReference(val(rows[0], d), pair ? val(pair, d) : undefined).percent : undefined)
   const dVs = (r: CardRow) => (sameScale(r) ? deltaFromReference(val(rows[0], head), val(r, head)).delta : undefined)
-  const pVs = (r: CardRow) => (sameScale(r) ? deltaFromReference(val(rows[0], head), val(r, head)).percent : undefined)
+  const pVs = (r: CardRow) => (sameScale(r) && !inDb ? deltaFromReference(val(rows[0], head), val(r, head)).percent : undefined)
 
   const copy = async () => {
     const raw = (v: number | undefined) => (v === undefined ? '' : String(Number(v.toPrecision(7))))
@@ -144,10 +147,10 @@ export default function ResultCard({ metricKey, rows, isBark, isHMS }: { metricK
     const out = rows.map(line)
     if (pair) {
       out.push(['B − A', '', unit, ...defs.map(d => { const v = dPair(d); return v === undefined ? '' : raw(v) }), '', '', ''])
-      out.push(['(B − A) / A, %', '', '%', ...defs.map(d => { const v = pPair(d); return v === undefined ? '' : raw(v) }), '', '', ''])
+      if (!inDb) out.push(['(B − A) / A, %', '', '%', ...defs.map(d => { const v = pPair(d); return v === undefined ? '' : raw(v) }), '', '', ''])
     } else if (several) {
-      cols.push('Δ (X − A)', 'Δ % (relative to A)')
-      out.forEach((r, i) => { r.push(i === 0 ? '' : raw(dVs(rows[i])), i === 0 ? '' : raw(pVs(rows[i]))) })
+      cols.push('Δ (X − A)', ...(inDb ? [] : ['Δ % (relative to A)']))
+      out.forEach((r, i) => { r.push(i === 0 ? '' : raw(dVs(rows[i])), ...(inDb ? [] : [i === 0 ? '' : raw(pVs(rows[i]))])) })
     }
     try {
       await navigator.clipboard.writeText([cols, ...out].map(r => r.join('\t')).join('\n'))
@@ -161,11 +164,14 @@ export default function ResultCard({ metricKey, rows, isBark, isHMS }: { metricK
       <button onClick={() => setResultCardOpen(true)} aria-expanded={false} title={t('plot.card.expand')} data-testid="result-card-folded"
         className="mx-2 shrink-0 flex items-center gap-2 rounded-lg border border-border bg-panel/50 px-2.5 py-2 text-left">
         <ChevronRight size={14} className="shrink-0 text-muted" aria-hidden="true" />
-        <span className="min-w-0 flex-1 truncate text-[12px] tabular-nums">
-          <span className="font-semibold text-fg">{t(`mc.${metricKey}.full`)}</span>
-          <span className="text-muted">{` · ${head.label} `}</span>
+        {/* compared files: the name on one line, every value and its difference on the next ones, never cut (#347) */}
+        <span className={clsx('min-w-0 flex-1 text-[12px] tabular-nums', rows.length > 1 ? 'break-words' : 'truncate')}>
+          <span className={clsx(rows.length > 1 && 'block truncate')}>
+            <span className="font-semibold text-fg">{t(`mc.${metricKey}.full`)}</span>
+            <span className="text-muted">{` · ${head.label} `}</span>
+          </span>
           {rows.map((r, i) => (
-            <span key={r.f.id}>
+            <span key={r.f.id} className="whitespace-nowrap">
               {i > 0 && <span className="text-muted"> / </span>}
               {rows.length > 1 && <span className="text-muted">{r.f.letter} </span>}
               <span className="font-semibold" style={{ color: r.f.color }} data-testid={i === 0 ? 'result-value' : undefined}>{num(val(r, head), locale)}</span>
@@ -236,7 +242,7 @@ export default function ResultCard({ metricKey, rows, isBark, isHMS }: { metricK
                 <th className={th} style={{ color: fa.color }} title={fa.name}><div className="ml-auto max-w-[4.5rem] sm:max-w-[9rem] truncate">A · {fa.short}</div></th>
                 <th className={th} style={{ color: pair.f.color }} title={pair.f.name}><div className="ml-auto max-w-[4.5rem] sm:max-w-[9rem] truncate">B · {pair.f.short}</div></th>
                 <th className={th} title={t('plot.card.diffTip')}>Δ<span className="hidden sm:inline"> (B − A)</span></th>
-                <th className={th} title={t('plot.card.diffTip')}>Δ %</th>
+                {!inDb && <th className={th} title={t('plot.card.diffTip')}>Δ %</th>}
               </tr>
             </thead>
             <tbody>
@@ -249,7 +255,7 @@ export default function ResultCard({ metricKey, rows, isBark, isHMS }: { metricK
                     <td className={clsx(td, big ? 'text-lg sm:text-2xl font-semibold' : 'text-fg')} style={big ? { color: fa.color } : undefined} data-testid={big ? 'result-value' : undefined}>{num(val(rows[0], i), locale)}</td>
                     <td className={clsx(td, big ? 'text-lg sm:text-2xl font-semibold' : 'text-fg')} style={big ? { color: pair.f.color } : undefined}>{num(val(pair, i), locale)}</td>
                     <td className={clsx(td, big ? 'text-xs sm:text-sm font-semibold text-fg' : 'text-fg')}>{d === undefined ? '—' : signed(d, locale)}</td>
-                    <td className={clsx(td, big ? 'text-xs sm:text-sm font-semibold text-fg' : 'text-fg')}>{p === undefined ? '—' : `${signed(p, locale)}%`}</td>
+                    {!inDb && <td className={clsx(td, big ? 'text-xs sm:text-sm font-semibold text-fg' : 'text-fg')}>{p === undefined ? '—' : `${signed(p, locale)}%`}</td>}
                   </tr>
                 )
               })}
@@ -267,7 +273,7 @@ export default function ResultCard({ metricKey, rows, isBark, isHMS }: { metricK
                 <th className={th}>{head.label} <span className="text-[11px]">({unit})</span></th>
                 {rest.map(i => <th key={i.key} className={th}>{i.label}</th>)}
                 <th className={th} title={t('cmp.card.deltaTip')}>Δ (X − A)</th>
-                <th className={th} title={t('cmp.card.deltaTip')}>Δ %</th>
+                {!inDb && <th className={th} title={t('cmp.card.deltaTip')}>Δ %</th>}
               </tr>
             </thead>
             <tbody>
@@ -287,7 +293,7 @@ export default function ResultCard({ metricKey, rows, isBark, isHMS }: { metricK
                     </td>
                     {rest.map(i => <td key={i.key} className={clsx(td, 'text-fg')}>{num(val(r, i), locale)}</td>)}
                     <td className={clsx(td, 'font-semibold text-fg')}>{d === undefined ? '—' : signed(d, locale)}</td>
-                    <td className={clsx(td, 'font-semibold text-fg')}>{p === undefined ? '—' : `${signed(p, locale)}%`}</td>
+                    {!inDb && <td className={clsx(td, 'font-semibold text-fg')}>{p === undefined ? '—' : `${signed(p, locale)}%`}</td>}
                   </tr>
                 )
               })}
@@ -303,7 +309,7 @@ export default function ResultCard({ metricKey, rows, isBark, isHMS }: { metricK
             <button onClick={() => setLoudnessMethod('timevarying')} aria-pressed={loudnessMethod === 'timevarying'}>{t('plot.metric.methodTimeVarying')}</button>
           </div>
         )}
-        {uncal && <UncalibratedBadge />}
+        {uncal && <UncalibratedBadge level={metricKey.startsWith('level_')} />}
         {!uncal && calA && <span className={clsx(chip, 'border-teal/40 bg-teal/10 text-teal')} data-testid="cal-chip">{calA}</span>}
         {others.map(r => {
           const c = calOf(r)

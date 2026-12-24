@@ -136,6 +136,7 @@ export interface BatchRow {
   section: Section | null
   calSens: number | null
   uncalibrated: boolean
+  dbfs?: boolean                  // its sound levels are in dBFS (absent in results saved before #345)
   channelIndex?: number           // the same channel as a number from 0 (the API's)
   channel?: string                // the channel the metrics were computed on ("L", "R", "3"); only for a file with more than one channel
   raw?: Record<string, Partial<Record<BatchStat, number | null>>>
@@ -237,7 +238,8 @@ export interface SpectrumData {
   freqs: number[]
   magnitude_db: number[]  // first channel; when reduced, per bucket: the power mean (PSD) or the largest line (spectrum), see reduction
   reduction?: SpectrumReduction | null
-  channels?: { name: string; index?: number; magnitude_db: number[] }[]   // the two channels shown, only when two are shown
+  peak_freqs?: number[]   // reduced to the largest line: the frequency each value came from (#344)
+  channels?: { name: string; index?: number; magnitude_db: number[]; peak_freqs?: number[] }[]   // the two channels shown, only when two are shown
   channel?: number; channel_name?: string
   calibrated?: boolean
   scaling?: 'spectrum' | 'psd'
@@ -316,6 +318,7 @@ export interface ServerLoad {
     running_kind: string | null
     running_for_s: number | null
     queue: string[]
+    side_by_side?: number            // without the slot: how many run at the same time
   }
   timing_s_per_audio_s?: Record<string, number>
 }

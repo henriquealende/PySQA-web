@@ -59,7 +59,7 @@ export default function AudioPlayer({ src, fileName, alts = [], refColor, onErro
   return (
     // On a phone all share one row; with files to switch between, the seek bar takes its own row on top. The volume slider is left
     // out there (iOS ignores the page's volume: the phone's buttons set it), only mute stays.
-    <div className="flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-1.5 px-3 sm:px-4 py-2 bg-panel border-t border-border rounded-b-lg" data-testid="audio-player">
+    <div className="flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-1.5 px-3 sm:px-4 py-2 land:py-1 bg-panel border-t border-border rounded-b-lg" data-testid="audio-player">
       {/* Controls */}
       <div className="flex items-center gap-1 shrink-0">
         <button title={t(isPlaying ? 'aur.ab.pause' : 'aur.ab.play')}
@@ -81,7 +81,7 @@ export default function AudioPlayer({ src, fileName, alts = [], refColor, onErro
       </div>
 
       {/* Seek bar */}
-      <div className={`flex items-center gap-2 flex-1 min-w-0 ${hasAb ? 'basis-full order-first sm:order-none sm:basis-auto' : ''}`}>
+      <div className={`flex items-center gap-2 flex-1 min-w-0 ${hasAb ? 'basis-full order-first sm:order-none sm:basis-auto land:order-none land:basis-0' : ''}`}>
         <span className="text-[11px] text-muted w-8 text-right shrink-0 tabular-nums">{fmtTime(currentTime)}</span>
         <input
           type="range"

@@ -179,7 +179,7 @@ export async function buildPostReport(req: PostReportInput, opts: ReportOptions)
     if (withLevels.length) {
       const keys = LEVEL_KEYS.filter((k) => withLevels.some((x) => x.lv![k] != null))
       blocks.push({
-        kind: 'table', title: t('rep.levelsTitle'), head: [t('rep.file'), ...keys.map((k) => t(`rep.level.${k}`))],
+        kind: 'table', title: t('rep.levelsTitle', { unit: [...new Set(results.filter((r) => r?.levels).map((r) => r!.unit ?? 'dB'))].join(', ') }), head: [t('rep.file'), ...keys.map((k) => t(`rep.level.${k}`))],
         rows: withLevels.map(({ f, lv }) => [files.length > 1 ? f.letter : f.name, ...keys.map((k) => lv![k] ?? null)]),
       })
     }
