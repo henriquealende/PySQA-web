@@ -28,7 +28,7 @@ Deployed on Render as one FastAPI service that also serves the built frontend. `
 ## Stack
 
 - **Frontend** (`frontend/src/`): React + TypeScript + Vite + Tailwind, Plotly (react-plotly.js), Zustand (`store/useStore.ts`). `pages/` (PostProcessing,
-  SystemAnalysis, DataAcquisition, Auralization, Docs), `components/` (`PlotPanel.tsx` is only the dispatcher; one file per view in `components/plot/`: `NormalView`, `MetricView` (with `ResultCard.tsx`), `SpectrogramView`, `OctaveView`, `EnvelopeView`, shared colours/layout/helpers in `common.ts`, small pieces in `parts.tsx`; also `MetricSelector.tsx`, `ProcessingModal.tsx`, `CalibrationSection.tsx`...), `api/`, `utils/`,
+  SystemAnalysis, DataAcquisition, Auralization, Docs), `components/` (`PlotPanel.tsx` is only the dispatcher; one file per view in `components/plot/`: `NormalView`, `MetricView` (with `ResultCard.tsx`), `SpectrogramView`, `OctaveView`, `EnvelopeView`, shared colours/layout/helpers in `common.ts`, small pieces in `parts.tsx`; also `MetricSelector.tsx`, `ProcessPanel.tsx`, `CalibrationSection.tsx`...), `api/`, `utils/`,
   `i18n/locales/{en,pt}/*.ts` (loaded with `import.meta.glob`; metric names in the selector are plain English, group labels use keys).
 - **Backend** (`backend/`): FastAPI. `routers/` (audio, processing, export, frf, feedback, auralization), `services/` (`audio_service.py`, `session_store.py`,
   `frf_service.py`), `psychoacoustics/`, `processing/` (filters, windows), `auralization/`, `utils/` (`limits.py`, `lang.py`, `series_stats.py`, `reference_sounds.py`).
@@ -100,7 +100,7 @@ dialog or blocking task is on screen; the graduation cap `TourButton` in both he
 in `locales/*/tours.ts`. **A new tool page gets a tour there.** Playwright checks of a page must set `pysqa.tours` to `{"off":true}` first or
 close the deck.
 
-## Tabs of Post-Processing (#336)
+## Tabs of Post-Processing (#336, #337)
 
 Three tabs above the chart (`PostProcessingPage`, `.main-tabs`): View (the views, `ChipRow`), Metrics and Process. The open tab is derived
 from the store by `onMetricsTab` (`utils/ppTabs.ts`, pure: the transitions too), so whatever sets a view or a metric (examples, paths,
@@ -108,7 +108,11 @@ set-up files) moves the tab by itself; `openViews` / `openMetrics` come back to 
 groups and recent metrics (localStorage `pysqa.recentMetrics`); `components/MetricPicker.tsx` = the rows of the tab and the catalogue shown
 while no metric is chosen; `MetricOptions.tsx` = field type, precision and binaural of the metric that uses them (also in the Orders charts, whose
 drop-down is still `MetricSelector`). Names and descriptions `mc.*` in `locales/*/metrics.ts`. **A new metric goes in a group there**, with its
-three texts (`dev-tests/test_metric_tabs.js`).
+three texts (`dev-tests/test_metric_tabs.js`). **Process**: `processOpen` covers the tab under it (`currentTab`); `components/ProcessPanel.tsx`
+(tools `PROC_TOOLS`, settings kept for the visit) with the before/after preview of `utils/processPreview.ts`, which repeats the server's formulas and is
+checked against them by `dev-tests/test_process_preview.py`: **a change in `processing/filtering.py` or `windowing.py` goes there too**. The files
+carry `history` (`_derive`'s `step`, returned by the processing endpoints and `/audio/list`), shown in `AudioList`. **Phones** (#338):
+`components/FileSwitcher.tsx` (button with file A, bottom sheet) replaces the button of the side panel, which opens from the sheet.
 
 ## Learning paths (#118)
 

@@ -1,4 +1,4 @@
-import { TAB_START, openMetrics, openViews, showMetric, showView, type TabState } from '../utils/ppTabs'
+import { TAB_START, openMetrics, openProcess, openViews, showMetric, showView, type TabState } from '../utils/ppTabs'
 import { create } from 'zustand'
 import { AudioFile, ViewMode, MetricKey, FieldType, TonalityPrecision, Section, SpectrogramParams, OrderParams, SpectrumParams, EnvelopeParams, BatchLimit, BatchModel, BatchResult } from '../types'
 import type { LoudnessMethod, BatchStat } from '../types'
@@ -91,6 +91,7 @@ interface AppState extends TabState {
   setMetricKey: (k: MetricKey) => void
   openViews: () => void                         // the two tabs: each comes back to what it showed last
   openMetrics: () => void
+  openProcess: () => void
   setFieldType: (t: FieldType) => void
   setPrecision: (p: TonalityPrecision) => void
   setBinaural: (v: boolean) => void
@@ -196,8 +197,8 @@ export const useStore = create<AppState>((set, get) => ({
     delete channelSel[id]
     return { files, selectedId, compareIds: compareIds.filter((c) => c !== selectedId), sections, channelSel }
   }),
-  // The new reference leaves the compared files (it cannot be compared with itself)
-  selectFile: (id) => set((s) => ({ selectedId: id, compareIds: s.compareIds.filter((c) => c !== id) })),
+  // A compared file that becomes the reference trades places with it: the comparison stays (it cannot be compared with itself)
+  selectFile: (id) => set((s) => ({ selectedId: id, compareIds: s.compareIds.flatMap((c) => (c !== id ? [c] : s.selectedId && s.selectedId !== id ? [s.selectedId] : [])) })),
   setCompareIds: (ids) => set((s) => ({ compareIds: [...new Set(ids)].filter((c) => c !== s.selectedId && s.files.some((f) => f.audio_id === c && isAnalysis(f))).slice(0, MAX_COMPARED_FILES - 1) })),
   toggleCompare: (id) => set((s) => {
     if (id === s.selectedId) return s
@@ -211,6 +212,7 @@ export const useStore = create<AppState>((set, get) => ({
   setMetricKey: (metricKey) => set((s) => showMetric(s, metricKey)),
   openViews: () => set(openViews),
   openMetrics: () => set(openMetrics),
+  openProcess: () => set(openProcess()),
   setFieldType: (fieldType) => set({ fieldType }),
   setPrecision: (precision) => set({ precision }),
   setBinaural: (binaural) => set({ binaural }),

@@ -10,6 +10,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Fixed
+- **Charts after changing the language**: with a chart open, PT/EN redrew the axes with a wrong range under the same curve (a 3 kHz
+  tone read 18 kHz) until the page was reloaded. The values and metrics were right.
 - **Listening test on a phone** (#328): the Results export buttons wrap instead of being cut, the tables scroll inside
   their card (bars hidden under 640 px), and the semantic differential shows both adjectives above seven points as wide as
   a finger (were about 16 px).
@@ -39,9 +41,20 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 - **Post-Processing: View, Metrics and Process tabs** (#336): three tabs above the chart, in sight on a phone too. *View* has
   the five views; *Metrics* lists every metric by group with one line on what it tells, says how much of the file fits before
   calculating, remembers the recent ones and shows the options the metric uses (field type, tonality precision, binaural)
-  beside it (they were in the side panel); *Process* opens the filters, window, weighting and loudness adjustment of the
-  selected file. Each tab comes back to what it showed. The processing button on a file's row no longer waits for the pointer.
+  beside it (they were in the side panel). Each tab comes back to what it showed. The processing button on a file's row no longer waits for the pointer.
   The M key opens the Metrics tab.
+- **Post-Processing, usability evaluation** (#338): *Compare with the original* makes the original A, so Δ is processed minus
+  original; a step already applied is shown as done, with the measured result, instead of being offered again on its own result;
+  a compared file chosen as A trades places with the old A, and undo keeps the comparison; the folded result and the file
+  button say when a file is not calibrated; values a filter cannot take are said beside the field; choosing a group of metrics
+  shows its metrics; files can be chosen by keyboard; removing a file asks first; the calibration opens from the header.
+- **Post-Processing on a phone: file switcher** (#338): the name of the file on screen is a button at the top; it opens a sheet to
+  change the file, compare another one with it, open more files or go to the calibration.
+- **Post-Processing: Process tab** (#337): the filters, equaliser, weighting, window, trim and loudness adjustment left their
+  window for an area of the page, with a preview of the spectrum or waveform before and after that follows every change. Trim is
+  new as a tool; stretches are given in seconds. After Apply the new file is selected and *Compare with the original* overlays
+  the two. Each processed file shows in the list what was applied to it, from the original. The Kaiser window was drawn with
+  another shape than the one applied; the file was right.
 - **Roadmap by page**: the Roadmap opens with one card per page of the site (what comes next, in work first, what it does
   today and what was delivered); the phases are the second view. The independent reviews have a phase of their own, and the
   listening test's next improvements are on it (phone layout, familiarisation, ramps, significance tests).

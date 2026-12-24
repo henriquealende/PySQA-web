@@ -4,7 +4,7 @@ export default {
   'pp.tab.views': 'View',
   'pp.tab.metrics': 'Metrics',
   'pp.tab.process': 'Process',
-  'pp.tab.processTip': 'Filter, window, weighting and loudness adjustment of the selected file',
+  'pp.tab.processTip': 'Filter, equaliser, weighting, window, trim and loudness adjustment of the selected file',
   'pp.tab.viewRow': 'Views',
   'pp.page.sectCompare': 'Comparison',
   'mc.groups': 'Metric groups',

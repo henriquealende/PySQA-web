@@ -4,6 +4,7 @@ import Plotly from 'plotly.js-cartesian-dist-min'
 import type ReactPlotly from 'react-plotly.js'
 import { normalizeTitles, normalizeTraceTitles } from './plotTitles'
 import { useTheme } from '../store/usePrefs'
+import { useLang } from '../i18n'
 import { themeFigure } from '../utils/chartTheme'
 
 // Cartesian-only Plotly build (scatter, bar, heatmap): about a third of the size of the full one
@@ -60,6 +61,9 @@ const Plot = ((props: any) => {
     const c = withoutCloudButtons(props.config)
     return narrow && c.displayModeBar === true ? { ...c, displayModeBar: 'hover' } : c
   }, [props.config, narrow])
-  return createElement(RawPlot as any, { ...props, layout, data, config })
+  // A new language changes only the axis titles: Plotly then redraws the axes alone, with the placeholder range ([-1, 6]) an autorange axis
+  // keeps in its layout, under a curve that has not moved (3 kHz read 18 kHz). A new language draws a new chart.
+  const lang = useLang((s) => s.lang)
+  return createElement(RawPlot as any, { ...props, key: lang, layout, data, config })
 }) as unknown as typeof ReactPlotly
 export default Plot

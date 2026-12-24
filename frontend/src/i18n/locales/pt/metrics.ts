@@ -4,7 +4,7 @@ export default {
   'pp.tab.views': 'Visualizar',
   'pp.tab.metrics': 'Métricas',
   'pp.tab.process': 'Processar',
-  'pp.tab.processTip': 'Filtro, janela, ponderação e ajuste de loudness do arquivo selecionado',
+  'pp.tab.processTip': 'Filtro, equalizador, ponderação, janela, recorte e ajuste de loudness do arquivo selecionado',
   'pp.tab.viewRow': 'Vistas',
   'pp.page.sectCompare': 'Comparação',
   'mc.groups': 'Grupos de métricas',

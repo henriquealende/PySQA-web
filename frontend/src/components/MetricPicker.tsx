@@ -53,7 +53,7 @@ export function MetricPicker({ filter, onFilter, recent }: Props) {
       <ChipRow label={t('mc.groups')} active={filter}>
         {groups.map(({ id, icon }) => (
           <button key={id} type="button" className="chip-btn" aria-pressed={filter === id} data-testid={`mg-${id}`}
-            onClick={() => { onFilter(id); if (id === 'all') setMetricKey('none') }}>
+            onClick={() => { onFilter(id); if (id === 'all' || !(metricsOf(id, recent) as string[]).includes(metricKey)) setMetricKey('none') }}>
             {icon}{t(`mc.g.${id}`)}
           </button>
         ))}

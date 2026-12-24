@@ -1498,8 +1498,9 @@ def apply_filter_to_entry(
         step = msg("Equalizador de 1/3 de oitava: ", "1/3-octave equaliser: ") + (", ".join(g) or "0 dB")
     else:
         cut = f"{cutoff[0]:g}-{cutoff[1]:g}" if isinstance(cutoff, tuple) else f"{cutoff:g}"
-        step = msg(f"{filter_type} {method} ordem 4, corte {cut} Hz, fase zero",
-                   f"{filter_type} {method} order 4, cutoff {cut} Hz, zero phase")
+        pt = {"Low-pass": "Passa-baixa", "High-pass": "Passa-alta", "Band-pass": "Passa-banda", "Band-reject": "Rejeita-banda"}.get(filter_type, filter_type)
+        step = msg(f"{pt} {cut} Hz ({method}, ordem 4, fase zero)",
+                   f"{filter_type} {cut} Hz ({method}, order 4, zero phase)")
     return _derive(entry, filtered, tag, audio_id, step)
 
 
@@ -1517,8 +1518,10 @@ def apply_window_to_entry(
                                window_type=window_type)
     tag = f"[win_{window_type.lower()}]"
     sr = entry.sample_rate
-    step = msg(f"Janela {window_type}, {start_sample / sr:.3f}-{end_sample / sr:.3f} s (amostras {start_sample}-{end_sample})",
-               f"Window {window_type}, {start_sample / sr:.3f}-{end_sample / sr:.3f} s (samples {start_sample}-{end_sample})")
+    trim = window_type == "Rectangular"
+    span = f"{start_sample / sr:.4g}-{end_sample / sr:.4g} s"
+    step = msg(f"{'Recorte' if trim else f'Janela {window_type}'}, {span.replace('.', ',')} (amostras {start_sample}-{end_sample})",
+               f"{'Trim' if trim else f'Window {window_type}'}, {span} (samples {start_sample}-{end_sample})")
     return _derive(entry, windowed, tag, audio_id, step)
 
 

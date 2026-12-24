@@ -455,8 +455,18 @@ export default function PostProcessingDoc() {
       {/* ── 6 ── */}
       <Section id="processamento" title="Processamento">
         <P>
-          A aba <K>Processar</K> age sobre o arquivo selecionado; o botão na linha de cada arquivo da lista faz o mesmo para aquele arquivo. São quatro ferramentas. Todas geram um <strong>novo arquivo</strong> (em ponto flutuante de 32 bits, para
+          A aba <K>Processar</K> age sobre o arquivo selecionado; o botão na linha de cada arquivo da lista seleciona o arquivo e abre a aba. As ferramentas são Filtro, Equalizador, Ponderação, Janela, Recorte, Ajuste de loudness e Ordens (que leva à vista Ordens). Todas geram um <strong>novo arquivo</strong> (em ponto flutuante de 32 bits, para
           não saturar) e preservam o original.
+        </P>
+        <P>
+          <strong>Prévia antes e depois.</strong> Ao lado dos ajustes, o gráfico mostra o arquivo como está e como vai ficar: o espectro com o ganho do filtro, do
+          equalizador ou da ponderação, ou a forma de onda com a janela ou o recorte. Ela é calculada no navegador com as mesmas fórmulas do servidor e acompanha
+          cada mudança, sem criar arquivo. Depois de <K>Aplicar</K>, o arquivo novo fica selecionado, para receber a próxima ferramenta, e <K>Comparar com o
+          original</K> sobrepõe os dois. Na lista de arquivos, cada arquivo processado mostra a sequência do que foi aplicado.
+        </P>
+        <P>
+          <strong>No celular</strong>, o botão com o nome do arquivo A, no topo da página, abre a lista de arquivos: um toque troca o arquivo, <K>Comparar</K> o
+          sobrepõe ao A, e <K>Calibração e mais</K> abre o painel lateral.
         </P>
         <P>
           <strong>Desfazer e refazer.</strong> Os botões de seta na barra de cima (e <K>Ctrl</K> <K>Z</K> / <K>Ctrl</K> <K>Shift</K> <K>Z</K>) desfazem e refazem as
@@ -478,7 +488,7 @@ export default function PostProcessingDoc() {
             possível na banda de passagem. Há também a variante Linkwitz-Riley.
           </P>
           <P>
-            <strong>Ouvir o filtro antes de aplicar.</strong> Na janela de Processamento, o painel <K>Ouvir com o filtro</K> toca o arquivo em repetição e acompanha os valores à medida que você os muda
+            <strong>Ouvir o filtro antes de aplicar.</strong> Na ferramenta Filtro, o painel <K>Ouvir com o filtro</K> toca o arquivo em repetição e acompanha os valores à medida que você os muda
             (frequência de corte, método, fundamental e Q), sem gerar arquivo nenhum. <K>Com filtro</K> e <K>Sem filtro</K> alternam a escuta. O servidor devolve ao navegador os próprios coeficientes do filtro,
             e o navegador os aplica, o que dá o <strong>mesmo nível em cada frequência</strong> do arquivo final (conferido nos filtros de corte, nos de faixa e no notch). A diferença é a <strong>fase</strong>:
             o arquivo final usa fase zero e a prévia, não. Por isso, é um recurso para <em>escolher</em> o ajuste; confira o resultado no arquivo aplicado. O equalizador de 1/3 de oitava não tem prévia ao vivo, e um notch
