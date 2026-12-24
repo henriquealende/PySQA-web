@@ -8,6 +8,8 @@ The files are not copied into this repository: each one keeps the licence and th
 A missing network or a changed file stops the test with a message that says which file and what to do.
 """
 import hashlib
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -53,6 +55,9 @@ def _sha256(path):
     return h.hexdigest()
 
 
+RETRY_WAITS_S = (3, 10, 30)      # a busy server (HTTP 5xx, 429) or a dropped connection is tried again; a 404 is not
+
+
 def fetch(url, sha256, dest):
     """Path of *dest* (under the cache), downloading *url* first when it is missing or its hash differs."""
     dest = CACHE / dest
@@ -60,15 +65,22 @@ def fetch(url, sha256, dest):
         return dest
     dest.parent.mkdir(parents=True, exist_ok=True)
     tmp = dest.with_name(dest.name + ".part")
-    try:
-        with urllib.request.urlopen(url, timeout=120) as r, open(tmp, "wb") as f:
-            while True:
-                block = r.read(1 << 20)
-                if not block:
-                    break
-                f.write(block)
-    except OSError as e:
-        raise SystemExit(f"Could not download {url} ({e}). Check the network and run again; the file is cached in {CACHE} afterwards.")
+    for wait in (*RETRY_WAITS_S, None):
+        try:
+            with urllib.request.urlopen(url, timeout=120) as r, open(tmp, "wb") as f:
+                while True:
+                    block = r.read(1 << 20)
+                    if not block:
+                        break
+                    f.write(block)
+            break
+        except OSError as e:
+            passing = not isinstance(e, urllib.error.HTTPError) or e.code >= 500 or e.code == 429
+            if passing and wait is not None:
+                print(f"{url}: {e}; trying again in {wait} s")
+                time.sleep(wait)
+                continue
+            raise SystemExit(f"Could not download {url} ({e}). Check the network and run again; the file is cached in {CACHE} afterwards.")
     got = _sha256(tmp)
     if got != sha256:
         tmp.unlink(missing_ok=True)
