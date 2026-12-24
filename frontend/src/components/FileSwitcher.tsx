@@ -26,9 +26,14 @@ export default function FileSwitcher(props: Props) {
         className="sm:hidden flex min-h-[44px] w-full min-w-0 items-center gap-2 rounded-lg border border-border bg-surface px-3 text-left text-xs text-fg">
         {cmp.ref ? <>
           <span className="font-semibold" style={{ color: cmp.ref.color }}>A</span>
-          <span className="min-w-0 flex-1 truncate font-semibold">{cmp.ref.short}</span>
-          {calibrations[cmp.ref.id] == null && <span className="shrink-0 rounded-full border border-amber-700/50 bg-amber-900/40 px-1.5 py-px text-[11px] font-medium text-amber-300">{t('pp.list.uncal')}</span>}
-          {others > 0 && <span className="shrink-0 text-muted">{t('fs.compared', { n: others })}</span>}
+          {/* the name has the whole width; the calibration and the comparison go under it (#347: beside it they cut it to two letters) */}
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-semibold leading-tight">{cmp.ref.short}</span>
+            {(calibrations[cmp.ref.id] == null || others > 0) && <span className="flex min-w-0 gap-1.5 text-[11px] leading-tight">
+              {calibrations[cmp.ref.id] == null && <span className="shrink-0 font-medium text-amber-300">{t('pp.list.uncal')}</span>}
+              {others > 0 && <span className="min-w-0 truncate text-muted">{t('fs.compared', { n: others })}</span>}
+            </span>}
+          </span>
         </> : <span className="flex-1">{t('fs.title')}</span>}
         <ChevronDown size={16} className="shrink-0 text-muted" aria-hidden="true" />
       </button>

@@ -5,6 +5,9 @@ export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
+      // `sm` is "not a phone": 640 px wide and not a phone on its side (#347). The same limits are in src/utils/phone.ts and index.css.
+      // `land` is only the phone on its side: wide enough for one-row controls, too short for two.
+      screens: { sm: { raw: '(min-width: 1024px), (min-width: 640px) and (min-height: 480px)' }, land: { raw: '(min-width: 640px) and (max-width: 1023px) and (max-height: 479px)' } },
       // Every colour is a theme token (#56): its value is a CSS variable set in index.css, `:root` for the dark theme and
       // `html[data-theme=light]` for the light one, written as RGB channels so the opacity modifiers (bg-teal/15) keep working.
       // Add a colour here, not as a hex in a component, so both themes get it.

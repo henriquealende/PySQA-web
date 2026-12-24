@@ -426,7 +426,7 @@ export default function PostProcessingDoc() {
           </P>
           <P>
             Com <K>Comparar com</K>, o cartão compara os arquivos. Com <strong>um</strong> arquivo comparado, é uma tabela com o A (o selecionado), o B, a diferença <strong>Δ = B − A</strong> e a diferença relativa <strong>Δ % = (B − A) / |A|</strong>, relativa ao A (o arquivo de referência), para o valor principal e para cada valor secundário.
-            Com <strong>mais</strong> de um, é uma tabela com uma linha por arquivo (o A primeiro), o valor principal e os secundários em colunas, e <strong>Δ = X − A</strong> e <strong>Δ % = (X − A) / |A|</strong>, relativas ao A, para o valor principal. A convenção é a mesma em todos os casos, inclusive no modo Δ dos gráficos: o A (o arquivo selecionado) é a referência, a diferença é sempre <strong>X − A</strong> e a porcentagem é relativa ao A; um valor positivo significa que o arquivo comparado é maior que o A.
+            Com <strong>mais</strong> de um, é uma tabela com uma linha por arquivo (o A primeiro), o valor principal e os secundários em colunas, e <strong>Δ = X − A</strong> e <strong>Δ % = (X − A) / |A|</strong>, relativas ao A, para o valor principal. Um valor em dB não tem Δ %: a porcentagem dependeria da referência do nível. A convenção é a mesma em todos os casos, inclusive no modo Δ dos gráficos: o A (o arquivo selecionado) é a referência, a diferença é sempre <strong>X − A</strong> e a porcentagem é relativa ao A; um valor positivo significa que o arquivo comparado é maior que o A.
             O cartão pode ser <strong>dobrado em uma linha</strong> (valores e diferença) tocando no seu título ou na seta; no celular ele começa dobrado, para não empurrar o gráfico para baixo, e a escolha fica guardada.
             O botão <K>Copiar</K> leva os valores, como texto separado por tabulação, para uma planilha (inclui a calibração, o tipo de campo e o trecho).
           </P>
@@ -878,7 +878,7 @@ export default function PostProcessingDoc() {
             <li>Em silêncio digital o nível com ponderação temporal cai sem fim (34,7 dB/s em F); a curva, o mínimo e os LN param em −20 dB, muito abaixo do limiar de audição e do ruído próprio de qualquer microfone.</li>
             <li>A média aritmética de valores em dB não tem sentido físico, então a tabela de estatísticas desta métrica não a mostra: a média é o LAeq.</li>
             <li>A ponderação em frequência é aplicada em fase zero (pela resposta exata da norma); num som muito impulsivo o pico pode diferir um pouco do de um medidor causal.</li>
-            <li>Sem calibração, o fundo de escala vale 1 Pa e os níveis ficam relativos a isso (o selo “não calibrado” avisa). No Lote, a coluna mostra o LAeq, L5, L10 ou o máximo da curva.</li>
+            <li>Sem calibração, os níveis saem em <strong>dBFS</strong>: um seno em fundo de escala tem LAeq de 0 dBFS (a 1 kHz), e os picos (LCpeak, LZpeak) são relativos à maior amostra possível. Com a calibração, voltam a dB re 20 µPa. No Lote, a coluna mostra o LAeq, L5, L10 ou o máximo da curva.</li>
           </UL>
           <P>
             Para ver a ponderação temporal em ação, abra as <strong>rajadas de 4 kHz</strong> da biblioteca de sons de referência (Documentação &gt; Validação): com F, uma rajada de 100 ms chega a 2,6 dB

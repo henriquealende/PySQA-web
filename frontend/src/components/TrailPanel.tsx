@@ -9,6 +9,7 @@ import { Link, useNavigate } from 'react-router'
 import { BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, GraduationCap, RotateCcw, Wand2, X } from 'lucide-react'
 import clsx from 'clsx'
 import { useLang, useT } from '../i18n'
+import { isPhone } from '../utils/phone'
 import { useStore } from '../store/useStore'
 import { useFrfStore } from '../store/useFrfStore'
 import { useShallow } from 'zustand/react/shallow'
@@ -47,7 +48,7 @@ function Panel({ trail }: { trail: Trail }) {
   }, [doneNow, step, trail.id, achieve])
 
   // a phone starts folded: the panel would cover the chart
-  useEffect(() => { if (window.matchMedia?.('(max-width: 639px)').matches) setFolded(true) }, [setFolded])
+  useEffect(() => { if (isPhone()) setFolded(true) }, [setFolded])
 
   const doIt = async () => {
     if (!step?.action) return

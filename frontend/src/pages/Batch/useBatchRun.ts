@@ -82,6 +82,7 @@ export function useBatchRun() {
             // every statistic is kept, so the column can be switched afterwards without computing again
             row.raw = { ...row.raw, [m]: { global: res.global ?? null, n5: res.stats?.exceeded?.['5'] ?? null, n10: res.stats?.exceeded?.['10'] ?? null, max: res.stats?.max ?? null } }
             if (res.calibrated === false) row.uncalibrated = true
+            if (res.unit === 'dBFS') row.dbfs = true
             if (res.section !== undefined) row.section = res.section
           } catch (e: any) {
             if (isAbort(e) || e instanceof SessionExpiredError) throw e

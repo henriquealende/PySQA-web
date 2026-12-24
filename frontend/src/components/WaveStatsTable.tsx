@@ -4,6 +4,7 @@ import type { WaveStats } from '../types'
 import { useT, currentLocale } from '../i18n'
 import { fmt } from './MetricStats'
 import InfoTip from './ui/InfoTip'
+import { isPhone } from '../utils/phone'
 
 interface Row { name: string; color: string; stats: WaveStats }
 
@@ -14,7 +15,7 @@ interface Row { name: string; color: string; stats: WaveStats }
 export default function WaveStatsTable({ rows, calibrated, section }: { rows: Row[]; calibrated: boolean; section?: [number, number] | null }) {
   const t = useT()
   const locale = currentLocale()
-  const [open, setOpen] = useState(() => window.matchMedia('(min-width: 640px)').matches)
+  const [open, setOpen] = useState(() => !isPhone())
   if (rows.length === 0) return null
 
   const th = 'px-2 py-1 text-right font-medium text-muted whitespace-nowrap'

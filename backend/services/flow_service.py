@@ -715,34 +715,6 @@ _GLOBAL_LABEL = {"loudness_zwk": "Stationary N", "level_laf": "LAeq", "level_las
 _A_WEIGHTED = ("level_laf", "level_las")
 
 
-# The sound level meter reads samples as pascals; uncalibrated, full scale = 1 Pa, so a full-scale sine reads 90.97 dB. In the flow
-# such a level is dBFS(A) and must read 0 for that sine, as the spectrum and the order map do (#219): L − 93.98 + 3.01.
-DBFS_LEVEL_SHIFT = 20.0 * float(np.log10(1.0 / 20e-6)) - svc.DBFS_SINE_DB
-
-
-def level_to_dbfs(res: Dict[str, Any]) -> Dict[str, Any]:
-    """A copy of a level meter's result with every level moved from dB re 20 µPa (full scale = 1 Pa) to dBFS(A) (#219)."""
-    import copy
-    out = copy.deepcopy(res)
-    sh = lambda v: None if v is None else round(float(v) - DBFS_LEVEL_SHIFT, 2)
-    out["global"] = sh(out.get("global"))
-    if isinstance(out.get("y_axis"), list):
-        out["y_axis"] = [sh(v) for v in out["y_axis"]]
-    for k in ("time_data", "interval"):
-        if isinstance(out.get(k), dict) and isinstance(out[k].get("values"), list):
-            out[k]["values"] = [sh(v) for v in out[k]["values"]]
-    if isinstance(out.get("levels"), dict):
-        out["levels"] = {k: (sh(v) if isinstance(v, (int, float)) and k not in ("sel_s",) else v) for k, v in out["levels"].items()}
-    st = out.get("stats")
-    if isinstance(st, dict):
-        for k in ("mean", "min", "max", "median"):
-            if isinstance(st.get(k), (int, float)):
-                st[k] = sh(st[k])
-        if isinstance(st.get("exceeded"), dict):
-            st["exceeded"] = {k: sh(v) for k, v in st["exceeded"].items()}
-    return out
-
-
 def metric_unit(res: Dict[str, Any], key: str, calibrated: bool) -> str:
     if key in _A_WEIGHTED:
         return weighted_unit("dB SPL" if calibrated else "dBFS", ["A"])
@@ -814,8 +786,6 @@ def run(entry: AudioEntry, steps: List[Dict[str, Any]], analysis: Dict[str, Any]
         res = svc.compute_metric(e, key, field_type=field_type, precision=precision, cancelled=cancelled, job=job)
         if res.get("error"):
             raise FlowError(str(res["error"]))
-        if key in _A_WEIGHTED and entry.calibration_pa is None:
-            res = level_to_dbfs(res)
         unit = metric_unit(res, key, entry.calibration_pa is not None)
         curves = _metric_curves(res, key, unit)
         st = res.get("stats")

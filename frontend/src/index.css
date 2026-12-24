@@ -149,7 +149,7 @@ a:hover .pysqa-logo .logo-right, button:hover .pysqa-logo .logo-right { transfor
   .chip-row { @apply relative flex gap-1.5 overflow-x-auto sm:flex-wrap sm:overflow-visible; scrollbar-width: none; }
   .chip-row::-webkit-scrollbar { display: none; }
   /* a phone: the row fades at its right end, so what is beyond the edge is noticed; the padding brings the last one clear of the fade */
-  @media (max-width: 639px) {
+  @media (max-width: 639px), (max-width: 1023px) and (max-height: 479px) {
     .chip-row { padding-right: 36px; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent); }
   }
   .chip-btn {
@@ -199,7 +199,12 @@ input[type=range]:disabled { opacity: 0.4; cursor: default; }
 .plot-box  { position: relative; flex: none; height: 44dvh; min-height: 280px; }
 .plot-fill { position: relative; height: 44dvh; min-height: 280px; }
 .plot-tall { height: 62dvh; min-height: 360px; }
-@media (min-width: 640px) {
+/* a phone on its side: a whole chart fits between the bar at the top and the player */
+@media (min-width: 640px) and (max-width: 1023px) and (max-height: 479px) {
+  .plot-box, .plot-fill { min-height: 232px; }
+  .plot-tall { min-height: 300px; }
+}
+@media (min-width: 1024px), (min-width: 640px) and (min-height: 480px) {
   /* #106: a view never squeezes its charts below a readable height: on a short window the panel scrolls instead.
      The view keeps height 100 % of the panel, so it still fills a tall window and shrinks back with it. */
   .view-scroll { overflow-y: auto; }

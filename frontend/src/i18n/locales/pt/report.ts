@@ -53,7 +53,7 @@ export default {
   'rep.max': 'Máximo',
   'rep.statsTitle': 'Estatísticas ao longo do tempo ({unit})',
   'rep.statsNote': '{L}5 é o valor excedido em 5 % do tempo (percentil 95); {L}95, em 95 % do tempo.',
-  'rep.levelsTitle': 'Níveis (dB)',
+  'rep.levelsTitle': 'Níveis ({unit})',
   'rep.level.laeq': 'LAeq',
   'rep.level.lceq': 'LCeq',
   'rep.level.lzeq': 'LZeq',

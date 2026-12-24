@@ -9,7 +9,23 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 
 ## [Unreleased]
 
+### Results that change
+- **Sound level (LAF, LAS) of a file without a calibration** is in dBFS, 0 for a full-scale sine (#345): 90.97 lower than the "dB" shown
+  before, which looked like a sound pressure level. The same in the result card, the charts, Batch, Excel and the report; a pass/fail
+  limit or a weighted model on the level of uncalibrated files needs its new value. Calibrated files do not change.
+- **Frequency of a peak in the spectrum** (#344): a drawn point is placed at its loudest line, not at the middle of the lines it stands
+  for (a 3000 Hz tone read 2997 Hz), also in the envelope spectrum. The levels do not change.
+
 ### Fixed
+- **Cursors of the spectrogram** (#343): from the third click on they landed at another time and frequency, or were ignored. The double click that
+  undoes the zoom leaves them where they were, and on a phone the buttons of the compared files no longer cover the chart.
+- **A narrow tone in the spectrogram** (#344) could vanish on a small chart: each row now shows the loudest of the lines it stands for,
+  and the cursor goes to that line. Zooming in shows the lines one by one.
+- **No Δ % for values in dB** (#345), which has no meaning.
+- **Estimated time of a calculation** (#346): the median of the latest runs, so a cold start or two calculations at once no longer
+  inflate it; on a local server the wait says when another calculation is running beside it.
+- **Phone** (#347): the folded result shows A, B and Δ without cutting them, the file name has the whole width of its button, and a
+  phone on its side gets the phone layout (the chart had no room).
 - **Charts on a phone** (#341): a finger on a chart scrolls the page (it was held there, and on the waveform could change the
   section); a tap shows the values and *Turn on zoom and selection*, under the chart, gives the fingers to it. The chart tools moved
   to that row (they covered the top axis), the labels of the top axis no longer overlap, and the chart shows about three times as much

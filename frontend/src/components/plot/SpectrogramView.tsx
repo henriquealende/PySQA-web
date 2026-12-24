@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { colorscaleOf } from '../../utils/colormaps'
 import { useCompare } from '../../hooks/useCompare'
 import Plot from '../Plot'
@@ -13,8 +13,10 @@ import { PLOT_CONFIG, BASE_LAYOUT } from './common'
 import { Spinner, ErrorMsg, SessionExpiredMsg, SettingsOverlay, GearButton, ChannelToggle } from './parts'
 import { SpectrogramSettings } from './Settings'
 import { messageOf } from '../../api/errors'
+import { isPhone } from '../../utils/phone'
+import { lineOfRow, poolRows } from '../../utils/poolRows'
 import TfCursorBar, { CURSOR_COLORS } from './TfCursorBar'
-import { place, readAt, type Cursors, type TfGrid } from '../../utils/tfCursor'
+import { nearestIndex, place, readAt, type Cursors, type TfGrid } from '../../utils/tfCursor'
 
 export default function SpectrogramView({ sessionId, audioId: refId }: { sessionId: string; audioId: string; section: Section|null }) {
   const t = useT()
@@ -33,6 +35,10 @@ export default function SpectrogramView({ sessionId, audioId: refId }: { session
   const [applied, setApplied]         = useState(spectrogramParams)
   // Cursors (#55): absolute time and frequency, kept when another compared file is shown
   const [cursors, setCursors] = useState<Cursors>([null, null])
+  // The zoom (kept while a cursor is placed) and the height of the plot, in pixels
+  const [zoom, setZoom] = useState<{ t: [number, number] | null; f: [number, number] | null }>({ t: null, f: null })
+  const [height, setHeight] = useState(isPhone() ? 200 : 500)
+  const sizeOf = (gd: any) => { const h = Math.round(gd?._fullLayout?.yaxis?._length ?? 0); if (h > 40 && Math.abs(h - height) > 4) setHeight(h) }
   const [active, setActive]   = useState<0 | 1>(0)
   // Spectrograms of the other compared files, fetched only once a cursor is placed, to read their level under it
   const stampOf = (id: string) => `${JSON.stringify(applied)}|${sectionKey(cmp.byId[id]?.section ?? null)}|${calibrations[id] ?? ''}|${fsVoltages[id] ?? ''}|${channelStamp(id)}`
@@ -41,7 +47,7 @@ export default function SpectrogramView({ sessionId, audioId: refId }: { session
   useEffect(() => {
     let alive = true
     const ctrl = new AbortController()
-    setData(null); setErr('')
+    setData(null); setErr(''); setZoom({ t: null, f: null })
     fetchSpectrogram(sessionId, audioId, applied, section, ctrl.signal).then(d => {
       if (!alive) return
       setData(d)
@@ -102,11 +108,25 @@ export default function SpectrogramView({ sessionId, audioId: refId }: { session
     return { shapes, notes }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cursors, data, logF])
+  // What is drawn: one row per pixel of height, with the loudest of the lines it stands for, for the frequencies on screen (#344)
+  const pooled = useMemo(() => data && poolRows(data.f, data.power_db, height, logF, zoom.f), [data, height, logF, zoom.f])
   const onClick = (e: any) => {
     const p = e?.points?.[0]
-    if (!p || typeof p.x !== 'number' || typeof p.y !== 'number') return
-    const r = place(cursors, active, { t: p.x, f: p.y })
+    if (Date.now() < quiet.current || !data || !pooled || !p || typeof p.x !== 'number' || typeof p.y !== 'number') return
+    // the cursor goes to the line that gave the colour clicked
+    const r0 = nearestIndex(pooled.f, p.y, logF), c0 = nearestIndex(data.t, p.x)
+    const r = place(cursors, active, { t: p.x, f: r0 < 0 || c0 < 0 ? p.y : data.f[lineOfRow(pooled, data.power_db, r0, c0)] })
+    clicks.current = [...clicks.current.filter(c => Date.now() - c.at < 700), { at: Date.now(), cursors, active }]
     setCursors(r.cursors); setActive(r.active)
+  }
+  // The two clicks of a double click (which undoes the zoom) placed cursors too: put back the ones from before it
+  const clicks = useRef<{ at: number; cursors: Cursors; active: 0 | 1 }[]>([])
+  const quiet = useRef(0)
+  const onDoubleClick = () => {
+    const first = clicks.current.filter(c => Date.now() - c.at < 700)[0]
+    if (first) { setCursors(first.cursors); setActive(first.active) }
+    clicks.current = []
+    quiet.current = Date.now() + 300                     // Plotly sends the second click after the double click
   }
   const cursorFiles = (cmp.multi ? cmp.list : cmp.list.filter(f => f.id === audioId)).map(f => {
     const g = f.id === audioId ? shownGrid : (grids[f.id]?.stamp === stampOf(f.id) ? grids[f.id].grid : null)
@@ -119,7 +139,7 @@ export default function SpectrogramView({ sessionId, audioId: refId }: { session
       <GearButton onClick={() => { setPending({...applied}); setShowSettings(!showSettings) }} />
       {shown.length > 1 && <ChannelToggle channel={Math.min(channel, shown.length - 1)} names={shown} onChange={chooseChannel} />}
       {cmp.multi && (
-        <div className="absolute left-0 right-9 top-7 z-10 flex gap-1 overflow-x-auto px-1" role="group" aria-label={t('cmp.spectrogramOf')} data-testid="spectrogram-files">
+        <div className="flex shrink-0 gap-1 overflow-x-auto pb-1.5 pl-1 pr-10 sm:absolute sm:left-0 sm:right-9 sm:top-7 sm:z-10 sm:px-1 sm:pb-0" role="group" aria-label={t('cmp.spectrogramOf')} data-testid="spectrogram-files">
           {cmp.list.map(f => (
             <button key={f.id} onClick={() => setPicked(f.id)} aria-pressed={f.id === audioId} title={f.name}
               className={`shrink-0 flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] text-fg backdrop-blur-sm ${f.id === audioId ? '' : 'bg-surface/75'}`}
@@ -136,17 +156,25 @@ export default function SpectrogramView({ sessionId, audioId: refId }: { session
           <button onClick={handleApply} className="btn btn-primary btn-sm mt-2 w-full">{t('plot.apply')}</button>
         </SettingsOverlay>
       )}
-      {!data ? <div className="plot-box"><Spinner /></div> : (<>
+      {!data || !pooled ? <div className="plot-box"><Spinner /></div> : (<>
         <div className="plot-box">
-        <Plot data={[{ x: data.t, y: data.f, z: data.power_db, type: 'heatmap', colorscale,
+        <Plot data={[{ x: data.t, y: pooled.f, z: pooled.z, type: 'heatmap', colorscale,
           zmin: data.z_min, zmax: data.z_max,
           colorbar: { title: { text: data.unit ?? 'dB' }, thickness: 12, len: 0.8, tickfont: { size: 9, color: '#8ab4c9' } },
           hovertemplate: `%{x:.3f} s — %{y:.0f} Hz — %{z:.1f} ${data.unit ?? 'dB'}<extra></extra>` } as any]}
-          onClick={onClick}
+          onClick={onClick} onDoubleClick={onDoubleClick}
+          onInitialized={(_f: any, gd: any) => sizeOf(gd)} onUpdate={(_f: any, gd: any) => sizeOf(gd)}
+          onRelayout={(e: any) => {
+            const rx = e?.['xaxis.range[0]'] != null, ry = e?.['yaxis.range[0]'] != null
+            const hz = (v: number) => (logF ? 10 ** v : v)
+            if (rx || ry) setZoom(z => ({ t: rx ? [e['xaxis.range[0]'], e['xaxis.range[1]']] : z.t, f: ry ? [hz(e['yaxis.range[0]']), hz(e['yaxis.range[1]'])] : z.f }))
+            else if (e?.['xaxis.autorange'] || e?.['yaxis.autorange']) setZoom({ t: null, f: null })
+          }}
           layout={{ ...BASE_LAYOUT, margin: { l: 58, r: 64, t: cmp.multi ? 58 : 32, b: 48 },
             shapes: marks.shapes, annotations: marks.notes, clickmode: 'event', hovermode: 'closest',
-            xaxis: { ...BASE_LAYOUT.xaxis, title: { text: t('plot.axis.time') } },
-            yaxis: { ...BASE_LAYOUT.yaxis, title: { text: t('plot.axis.frequency') }, type: yAxisType as any } }}
+            xaxis: { ...BASE_LAYOUT.xaxis, title: { text: t('plot.axis.time') }, ...(zoom.t ? { range: zoom.t, autorange: false } : {}) },
+            yaxis: { ...BASE_LAYOUT.yaxis, title: { text: t('plot.axis.frequency') }, type: yAxisType as any,
+              ...(zoom.f ? { range: logF ? zoom.f.map(Math.log10) : zoom.f, autorange: false } : {}) } }}
           config={PLOT_CONFIG} className="w-full h-full" useResizeHandler style={{ width:'100%', height:'100%' }} />
         </div>
         <TfCursorBar cursors={cursors} active={active} onActive={setActive} onClear={() => { setCursors([null, null]); setActive(0) }}

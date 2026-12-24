@@ -83,6 +83,7 @@ function spectrumSheet(sp: SpectrumData): Sheet {
   if (sp.channels && sp.channels.length > 1) {
     sp.channels.forEach((c) => { columns[tr('pp.export.colChannel', { ch: c.name, unit })] = c.magnitude_db })
   } else {
+    if (sp.peak_freqs) columns[Object.keys(columns)[0]] = sp.peak_freqs      // more lines than the export takes: each point at its maximum
     columns[tr('pp.export.colMagnitude', { unit })] = sp.magnitude_db
   }
   return { id: 'spectrum', name: tr('pp.export.sheetSpectrum'), columns }

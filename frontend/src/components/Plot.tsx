@@ -10,6 +10,7 @@ import { useTheme } from '../store/usePrefs'
 import { useLang, useT } from '../i18n'
 import { themeFigure } from '../utils/chartTheme'
 import { spacedTicks } from '../utils/ticks'
+import { PHONE, isPhone } from '../utils/phone'
 
 // Cartesian-only Plotly build (scatter, bar, heatmap): about a third of the size of the full one
 const RawPlot = createPlotlyComponent(Plotly as any) as unknown as typeof ReactPlotly
@@ -24,9 +25,8 @@ const withoutCloudButtons = (config: any) => ({
 
 // A phone (narrower than Tailwind's sm): at most 6 ticks on an x axis that chooses its own (dozens of labels turned on their side
 // otherwise), given ticks too close to each other left out, and the touch rules of `PhonePlot` below.
-const PHONE = '(max-width: 639px)'
 function useNarrow(): boolean {
-  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.(PHONE).matches)
+  const [narrow, setNarrow] = useState(isPhone)
   useEffect(() => {
     const mq = window.matchMedia?.(PHONE)
     if (!mq) return
@@ -95,13 +95,17 @@ function PhonePlot({ className, style, interactive, on, onChange, children }: {
 }
 
 // `touchOn` / `onTouchOn`: for a view that wants to know whether the fingers move the chart; the chart keeps it by itself otherwise
+let revision = 0
+
 const Plot = (({ touchOn, onTouchOn, ...props }: any) => {
   const narrow = useNarrow()
   const [ownTouch, setOwnTouch] = useState(false)
   // #56: every chart is written in the dark-theme colours; the light theme maps them here (utils/chartTheme.ts)
   const theme = useTheme()
   const fig = useMemo(() => themeFigure(normalizeTraceTitles(props.data), normalizeTitles(props.layout), theme), [props.data, props.layout, theme])
-  const layout = useMemo(() => (narrow ? forPhone(fig.layout, fig.data) : fig.layout), [fig, narrow])
+  // A new `datarevision` makes Plotly work the axes out again. When only a marker moved it redrew the marker alone, over the placeholder range
+  // ([-1, 6]) an autorange axis keeps in its layout: the spectrogram then read the next click at another point (#343).
+  const layout = useMemo(() => ({ ...(narrow ? forPhone(fig.layout, fig.data) : fig.layout), datarevision: ++revision }), [fig, narrow])
   const data = fig.data
   const config = useMemo(() => {
     const c = withoutCloudButtons(props.config)

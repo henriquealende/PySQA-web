@@ -3,6 +3,7 @@ import { Copy, Check, ChevronDown, ChevronRight } from 'lucide-react'
 import type { MetricStats as Stats } from '../types'
 import { useT, currentLocale } from '../i18n'
 import InfoTip from './ui/InfoTip'
+import { isPhone } from '../utils/phone'
 
 interface Row { name: string; color: string; stats: Stats; unit: string }
 
@@ -36,7 +37,7 @@ export default function MetricStats({ rows, metricKey }: { rows: Row[]; metricKe
   // A sound level in dB is averaged as energy (LAeq, on the result card), never as numbers: the arithmetic mean and deviation of dB values are left out
   const showMean = !metricKey.startsWith('level_')
   const locale = currentLocale()
-  const [open, setOpen] = useState(() => window.matchMedia('(min-width: 640px)').matches)
+  const [open, setOpen] = useState(() => !isPhone())
   const [copied, setCopied] = useState(false)
   if (rows.length === 0) return null
 

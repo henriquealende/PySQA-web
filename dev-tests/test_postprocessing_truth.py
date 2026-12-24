@@ -326,5 +326,53 @@ check("window of 10 samples: 400 with the length that works (#310; made a file t
 r = proc("window", {"session_id": s, "audio_id": a, "start_sample": 0, "end_sample": 4800, "window_type": "Hanning"})
 check("window of 0.1 s still works (#310)", r.status_code == 200, (r.status_code, r.text[:160]))
 
+# ══ usability review (#343-#347) ══
+
+# ── #344: a reduced spectrum gives a tone at its own frequency, not at the centre of the drawn point ──
+s = session()
+lng = 10 * FS
+for f0 in (3000.0, 7000.0):
+    a = upload(s, tone(f0, 1.0, 10.0), f"t{int(f0)}.wav")
+    j = client.get(f"/api/audio/{s}/{a}/spectrum", params={"nperseg": lng}).json()
+    k = int(np.argmax(j["magnitude_db"]))
+    check(f"spectrum reduced to {len(j['freqs'])} points: the {f0:.0f} Hz tone reads {f0:.0f} Hz (#344; 3000 read 2997)",
+          "peak_freqs" in j and abs(j["peak_freqs"][k] - f0) < 0.11, (j.get("peak_freqs", j["freqs"])[k], j["freqs"][k]))
+check("the frequencies of the maxima stay in ascending order (#344)", bool(np.all(np.diff(j["peak_freqs"]) > 0)))
+
+# ── #345: a level without a calibration is in dBFS, 0 for a full-scale sine ──
+s = session()
+fsine = np.sin(2 * np.pi * 1000 * np.arange(3 * FS) / FS)
+a = upload(s, fsine, "fs.wav")
+lu = metric(s, a, "level_laf")[1]
+check("full-scale 1 kHz sine, uncalibrated: LAeq = 0 dBFS (#345; was 90.97 dB)", lu["unit"] == "dBFS" and abs(lu["global"]) < 0.05, (lu["global"], lu["unit"]))
+check("its curve, statistics and distribution are in the same unit (#345)",
+      abs(lu["stats"]["max"]) < 0.1 and abs(lu["levels"]["lmax"]) < 0.1 and abs(lu["levels"]["lzpeak"]) < 0.05 and "dBFS" in lu["y_label"] and max(lu["y_axis"]) < 0.1, (lu["stats"]["max"], lu["levels"]))
+fl = client.post("/api/flow/run", json={"session_id": s, "audio_id": a, "steps": [], "analysis": {"type": "metric", "params": {"key": "level_laf"}}}).json()
+gl = next((x for x in fl.get("scalars", []) if x["key"] == "global"), {})
+check("the Batch flow gives the same level, not shifted twice (#345)", abs(gl.get("value", 99) - lu["global"]) < 0.02, gl)
+calibrate(s, a, 1000.0)
+lc = metric(s, a, "level_laf")[1]
+check("calibrated afterwards: dB, not the dBFS kept in the cache (#345)", lc["unit"] == "dB" and abs(lc["global"] - 90.97) < 0.05, (lc["global"], lc["unit"]))
+
+# ── #346: the usual time of a calculation is not spoiled by one slow run or by runs side by side ──
+import threading
+from utils import limits as L
+if not L.ENABLED:
+    L._RUNS.pop("t346", None); L._TIMING.pop("t346", None)
+    for secs in (60.0, 10.0, 10.0):
+        L.record_timing("t346", 10.0, secs)
+    check("one cold start in three runs leaves the estimate at the usual time (#346)", abs(L._TIMING["t346"] - 1.0) < 1e-9, L._TIMING["t346"])
+    inside, go, seen = threading.Barrier(2), threading.Event(), {}
+    def other():
+        with L.heavy_slot("other", 0):
+            inside.wait(10); go.wait(10)
+    th = threading.Thread(target=other); th.start()
+    inside.wait(10)
+    with L.heavy_slot("t346", 0):
+        seen["n"] = L.heavy_state()["side_by_side"]
+        L.record_timing("t346", 10.0, 500.0); L.record_timing("t346", 10.0, 500.0)
+    go.set(); th.join(10)
+    check("two at once: the browser is told, and their times are not kept (#346)", seen["n"] == 2 and abs(L._TIMING["t346"] - 1.0) < 1e-9 and L.heavy_state()["side_by_side"] == 0, (seen, L._TIMING["t346"]))
+
 print(f"\nFAILS: {FAILS}")
 sys.exit(1 if FAILS else 0)

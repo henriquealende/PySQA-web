@@ -22,6 +22,8 @@ const KEYS: Record<string, string> = {
   'Sound level LAS(t)': 'srv.tLas',
   'Level exceeded LAF (dB)': 'srv.exceededLaf',
   'Level exceeded LAS (dB)': 'srv.exceededLas',
+  'Level exceeded LAF (dBFS)': 'srv.exceededLafFs',
+  'Level exceeded LAS (dBFS)': 'srv.exceededLasFs',
   'Percentage of time exceeded (%)': 'srv.percentExceeded',
   'Modulation frequency (Hz)': 'srv.modFrequency',
   'Modulation depth m': 'srv.modDepth',

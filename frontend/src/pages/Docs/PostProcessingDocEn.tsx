@@ -424,7 +424,7 @@ export default function PostProcessingDocEn() {
           </P>
           <P>
             With <K>Compare with</K>, the card compares the files. With <strong>one</strong> compared file it is a table with A (the selected one), B, the difference <strong>Δ = B − A</strong> and the relative difference <strong>Δ % = (B − A) / |A|</strong>, relative to A (the reference file), for the main value and for each secondary value.
-            With <strong>more</strong> than one it is a table with a row per file (A first), the main value and the secondary ones in columns, and <strong>Δ = X − A</strong> and <strong>Δ % = (X − A) / |A|</strong>, relative to A, for the main value. The convention is the same in every case, the Δ mode of the charts included: A (the selected file) is the reference, the difference is always <strong>X − A</strong> and the percentage is relative to A; a positive value means the compared file is larger than A.
+            With <strong>more</strong> than one it is a table with a row per file (A first), the main value and the secondary ones in columns, and <strong>Δ = X − A</strong> and <strong>Δ % = (X − A) / |A|</strong>, relative to A, for the main value. A value in dB has no Δ %: the percentage would depend on the reference of the level. The convention is the same in every case, the Δ mode of the charts included: A (the selected file) is the reference, the difference is always <strong>X − A</strong> and the percentage is relative to A; a positive value means the compared file is larger than A.
             The card can be <strong>folded to one line</strong> (values and difference) by tapping its title or the arrow; on a phone it starts folded, so that it does not push the chart down, and the choice is remembered.
             The <K>Copy</K> button takes the values, as tab-separated text, to a spreadsheet (with the calibration, the field type and the section).
           </P>
@@ -875,7 +875,7 @@ export default function PostProcessingDocEn() {
             <li>In digital silence the time-weighted level decays without end (34.7 dB/s with F); the curve, the minimum and the LN stop at −20 dB, far below the hearing threshold and the self-noise of any microphone.</li>
             <li>The arithmetic mean of dB values has no physical meaning, so the statistics table of this metric does not show it: the mean is LAeq.</li>
             <li>The frequency weighting is applied with zero phase (the exact response of the standard); on a very impulsive sound the peak can differ slightly from that of a causal meter.</li>
-            <li>Without a calibration, full scale stands for 1 Pa and the levels are relative to that (the “uncalibrated” badge says so). In Batch, the column shows LAeq, L5, L10 or the maximum of the curve.</li>
+            <li>Without a calibration the levels are in <strong>dBFS</strong>: a full-scale sine has an LAeq of 0 dBFS (at 1 kHz), and the peaks (LCpeak, LZpeak) are relative to the largest possible sample. With a calibration they are in dB re 20 µPa again. In Batch, the column shows LAeq, L5, L10 or the maximum of the curve.</li>
           </UL>
           <P>
             To see the time weighting at work, open the <strong>4 kHz bursts</strong> of the library of reference sounds (Documentation &gt; Validation): with F, a 100 ms burst reaches 2.6 dB
