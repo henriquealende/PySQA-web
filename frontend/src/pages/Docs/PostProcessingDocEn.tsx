@@ -463,6 +463,9 @@ export default function PostProcessingDocEn() {
           overlays the two. In the file list, each processed file shows the sequence of what was applied.
         </P>
         <P>
+          <strong>Charts on a phone:</strong> a finger dragged over a chart scrolls the page, and a tap shows the values of the point. The button <K>Turn on zoom and selection</K>, under the chart, gives the gestures to it (zoom, choosing a section on the waveform) and shows its tools; <K>Done</K> gives the scrolling back.
+        </P>
+        <P>
           <strong>On a phone</strong>, the button with the name of file A, at the top of the page, opens the file list: a tap changes the file, <K>Compare</K>
           overlays it on A, and <K>Calibration and more</K> opens the side panel.
         </P>

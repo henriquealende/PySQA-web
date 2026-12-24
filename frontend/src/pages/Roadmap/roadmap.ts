@@ -315,6 +315,7 @@ export const PHASES: Phase[] = [
       it('pp-tabs', 'pp', 'Pós-processamento: abas Visualizar, Métricas e Processar, com as métricas por grupo acima do gráfico', 'Post-Processing: View, Metrics and Process tabs, with the metrics by group above the chart', 336),
       it('pp-process', 'pp', 'Pós-processamento: filtros e janelas na própria página, e a cadeia aplicada na lista de arquivos', 'Post-Processing: filters and windows in the page itself, and the applied chain in the file list', 337),
       it('pp-phone', 'pp', 'Pós-processamento: troca de arquivo mais rápida no celular', 'Post-Processing: quicker file switching on a phone', 338),
+      it('pp-phone-charts', 'pp', 'Pós-processamento: gráficos maiores no celular, que rolam com a página e mostram os valores num toque', 'Post-Processing: larger charts on a phone, which scroll with the page and show the values on a tap', 341),
       it('pp-labels', 'pp', 'Pós-processamento: rótulos dBFS(A), Δ sem % em dB e aviso de saturação analógica', 'Post-Processing: dBFS(A) labels, no Δ % on dB values and an analogue clipping warning', 297),
       // System Analysis: modal analysis in use (Dec 2026 reviews)
       it('sa-roving', 'sa', 'Análise modal: martelo itinerante (1 resposta × N referências)', 'Modal analysis: roving hammer (1 response × N references)', 239),

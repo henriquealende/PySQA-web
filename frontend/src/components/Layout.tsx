@@ -17,13 +17,12 @@ import TouchTips from './TouchTips'
 import { TourButton } from './TourButton'
 import { pageFor } from './pageInfo'
 import { useT } from '../i18n'
-import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { NavLink, Outlet, useLocation } from 'react-router'
 import { Activity, Mic, BarChart2, Table2, BookOpen, Headphones, Home, ListChecks, Menu, Milestone, X, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import clsx from 'clsx'
-import { useVersionInfo, librariesText } from '../api/provenance'
+import SiteFooter from './SiteFooter'
 
 // AGPL-3.0 section 13: whoever uses the hosted service must be able to get the source of what runs.
-const REPO = 'https://github.com/henriquealende/PySQA-web'
 
 type DaqState = 'idle' | 'monitoring' | 'recording'
 
@@ -83,7 +82,6 @@ function SideItem({ to, label, Icon, daqState, wide }: { to: string; label: stri
 
 export default function Layout() {
   const t = useT()
-  const ver = useVersionInfo()
   const [menuOpen, setMenuOpen] = useState(false)
   const [wide, setWide] = useState(initialWide)
   const saveWide = (w: boolean) => { try { localStorage.setItem(NAV_KEY, w ? '1' : '0') } catch { /* storage blocked */ } setWide(w) }
@@ -201,13 +199,8 @@ export default function Layout() {
             </div>
           )}
         </main>
-        <footer className="shrink-0 flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 px-4 py-1 bg-surface border-t border-border text-xs text-muted">
-          {/* a phone keeps the footer on one line: the links (licence, source) and the version stay */}
-          <span className="hidden sm:inline">{t('footer.free')}</span>
-          <a href={`${REPO}/blob/main/LICENSE`} target="_blank" rel="noreferrer" className="hover:text-teal underline">{t('footer.license')}</a>
-          <a href={REPO} target="_blank" rel="noreferrer" className="hover:text-teal underline">{t('footer.source')}</a>
-          {ver && <Link to="/docs/sobre#versao" className="hover:text-teal" title={librariesText(ver)} data-testid="app-version">v{ver.version}</Link>}
-        </footer>
+        {/* Post-Processing on a phone has it at the end of its column, so it takes no room from the chart */}
+        <SiteFooter className={pathname.startsWith('/post-processing') ? 'hidden sm:flex' : 'flex'} />
       </div>
       <ToastContainer />
       <BusyOverlay />
