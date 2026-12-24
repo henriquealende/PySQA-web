@@ -57,7 +57,7 @@ export default function AudioPlayer({ src, fileName, alts = [], refColor, onErro
   const heard = hasAb ? heardList[side]?.name : fileName
 
   return (
-    // On a phone the seek bar takes its own row on top and the buttons share the row below; the volume slider is left
+    // On a phone all share one row; with files to switch between, the seek bar takes its own row on top. The volume slider is left
     // out there (iOS ignores the page's volume: the phone's buttons set it), only mute stays.
     <div className="flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-1.5 px-3 sm:px-4 py-2 bg-panel border-t border-border rounded-b-lg" data-testid="audio-player">
       {/* Controls */}
@@ -81,7 +81,7 @@ export default function AudioPlayer({ src, fileName, alts = [], refColor, onErro
       </div>
 
       {/* Seek bar */}
-      <div className="flex items-center gap-2 basis-full order-first sm:order-none sm:basis-auto flex-1 min-w-0">
+      <div className={`flex items-center gap-2 flex-1 min-w-0 ${hasAb ? 'basis-full order-first sm:order-none sm:basis-auto' : ''}`}>
         <span className="text-[11px] text-muted w-8 text-right shrink-0 tabular-nums">{fmtTime(currentTime)}</span>
         <input
           type="range"

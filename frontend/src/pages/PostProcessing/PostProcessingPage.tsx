@@ -27,6 +27,7 @@ import CompareSelect from '../../components/CompareSelect'
 import { useCompare } from '../../hooks/useCompare'
 import CalibrationSection from '../../components/CalibrationSection'
 import AudioPlayer from '../../components/AudioPlayer'
+import SiteFooter from '../../components/SiteFooter'
 import ExportModal from '../../components/ExportModal'
 import { useT } from '../../i18n'
 import { channelName, normalizeSel } from '../../utils/channels'
@@ -222,18 +223,18 @@ export default function PostProcessingPage() {
             </button>
           </div>
 
-          <div className="-order-1 flex shrink-0 flex-wrap items-center gap-2 px-3 py-2 sm:order-none sm:flex-1 sm:p-0">
-            {/* its own row on a phone; the side panel (calibration, set-up) opens from its sheet */}
-            <div className="basis-full sm:hidden"><FileSwitcher files={files} onFiles={handleFiles} onPanel={() => { setSidebarOpen(true); openSection('calibration') }} /></div>
+          <div className="-order-1 flex shrink-0 items-center gap-2 px-3 py-2 sm:order-none sm:flex-1 sm:flex-wrap sm:p-0">
+            {/* the first of the row on a phone, the actions beside it as icons; the side panel (calibration, set-up) opens from its sheet */}
+            <div className="min-w-0 flex-1 sm:hidden"><FileSwitcher files={files} onFiles={handleFiles} onPanel={() => { setSidebarOpen(true); openSection('calibration') }} /></div>
 
             <span className="hidden sm:block w-px h-5 bg-border mx-1" aria-hidden="true" />
 
-            <Link to="/batch" className="btn btn-secondary btn-sm" title={t('pp.page.batchTip')}>
+            <Link to="/batch" className="btn btn-secondary btn-sm" title={t('pp.page.batchTip')} aria-label={t('pp.page.batch')}>
               <BarChart3 size={13} aria-hidden="true" />
-              {t('pp.page.batch')}
+              <span className="hidden sm:inline">{t('pp.page.batch')}</span>
             </Link>
 
-            <div className="flex-1" />
+            <div className="hidden flex-1 sm:block" />
 
             <UndoBar sessionId={sessionId} />
 
@@ -244,10 +245,10 @@ export default function PostProcessingPage() {
             {selectedId && (
               <button
                 onClick={() => setShowExport(true)}
-                className="btn btn-secondary btn-sm"
+                className="btn btn-secondary btn-sm" title={t('pp.page.export')} aria-label={t('pp.page.export')} data-testid="open-export"
               >
                 <Download size={13} aria-hidden="true" />
-                {t('pp.page.export')}
+                <span className="hidden sm:inline">{t('pp.page.export')}</span>
               </button>
             )}
           </div>
@@ -302,6 +303,7 @@ export default function PostProcessingPage() {
             )}
           </div>
         </div>
+        <SiteFooter className="flex sm:hidden" />
       </div>
 
       {examplesOpen && <Suspense fallback={null}><ExamplesDialog onClose={() => setExamplesOpen(false)} /></Suspense>}

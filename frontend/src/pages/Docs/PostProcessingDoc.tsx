@@ -465,6 +465,9 @@ export default function PostProcessingDoc() {
           original</K> sobrepõe os dois. Na lista de arquivos, cada arquivo processado mostra a sequência do que foi aplicado.
         </P>
         <P>
+          <strong>Gráficos no celular:</strong> arrastar o dedo sobre um gráfico rola a página, e um toque mostra os valores do ponto. O botão <K>Ativar zoom e seleção</K>, abaixo do gráfico, passa os gestos para ele (ampliar, escolher um trecho na forma de onda) e mostra as suas ferramentas; <K>Concluir</K> devolve a rolagem.
+        </P>
+        <P>
           <strong>No celular</strong>, o botão com o nome do arquivo A, no topo da página, abre a lista de arquivos: um toque troca o arquivo, <K>Comparar</K> o
           sobrepõe ao A, e <K>Calibração e mais</K> abre o painel lateral.
         </P>

@@ -37,10 +37,10 @@ export default function UndoBar({ sessionId }: { sessionId: string }) {
       <button onClick={() => undo(sessionId)} disabled={!last || busy} className="btn btn-secondary btn-sm" title={undoTip} aria-label={undoTip} data-testid="undo">
         <Undo2 size={13} aria-hidden="true" />
       </button>
-      <button onClick={() => redo(sessionId)} disabled={!next || busy} className="btn btn-secondary btn-sm" title={redoTip} aria-label={redoTip} data-testid="redo">
+      <button onClick={() => redo(sessionId)} disabled={!next || busy} className={`btn btn-secondary btn-sm ${next ? '' : 'hidden sm:inline-flex'}`} title={redoTip} aria-label={redoTip} data-testid="redo">
         <Redo2 size={13} aria-hidden="true" />
       </button>
-      <button onClick={() => setOpen(!open)} aria-expanded={open} className="btn btn-secondary btn-sm" title={t('undo.history')} aria-label={t('undo.history')} data-testid="undo-history">
+      <button onClick={() => setOpen(!open)} aria-expanded={open} className="btn btn-secondary btn-sm hidden sm:inline-flex" title={t('undo.history')} aria-label={t('undo.history')} data-testid="undo-history">
         <History size={13} aria-hidden="true" />
       </button>
       {open && (

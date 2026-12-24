@@ -1,5 +1,8 @@
 // Shared pieces of the work pages (issue #84): help on demand, card titles, short versions of texts whose full form moved into an "i"
 export default {
+  // A chart on a phone: what the fingers do on it
+  'plot.touch.on': 'Turn on zoom and selection',
+  'plot.touch.off': 'Done',
   'ui.close': 'Close',
   'ui.info': 'More information',
   'ui.infoAbout': 'About: {what}',

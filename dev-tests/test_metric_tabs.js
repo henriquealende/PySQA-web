@@ -72,6 +72,14 @@ check('Compare with the original: the original is A', /selectFile\(source!\.audi
 check('a step already applied is not offered again on its result', /const ready = applied \? false/.test(panel))
 check('the folded result says the file is not calibrated', src('components/plot/ResultCard.tsx').includes('data-testid="folded-uncal"'))
 
+// A chart on a phone (#341): the page scrolls under the finger
+const plot = src('components/Plot.tsx')
+check('touches stay away from Plotly until the button turns them on', /if \(!el \|\| on\) return/.test(plot) && /addEventListener\('touchstart', keep, \{ capture: true/.test(plot))
+check('no view is a scroll area of its own on a phone (it held the swipe)', ['Envelope', 'Normal', 'Octave', 'Metric'].every((v) => !src(`components/plot/${v}View.tsx`).includes('overflow-y-auto sm:overflow-visible')))
+const { spacedTicks } = loadTs('utils/ticks.ts')
+const st = spacedTicks({ tickvals: [0.2, 0.3, 0.7, 1.4, 2.5, 5, 8.5, 13, 17, 21, 23, 24], ticktext: [...'abcdefghijkl'], range: [0, 24] })
+check('top axis: labels at least a tenth of the axis apart, with their texts', st.tickvals.every((v, i, a) => !i || v - a[i - 1] >= 2.4) && st.ticktext.length === st.tickvals.length && st.ticktext.at(-1) === 'l' && st.tickvals.length >= 6, JSON.stringify(st))
+
 const page = src('pages/PostProcessing/PostProcessingPage.tsx')
 check('the three tabs are outside the side panel', ['tab-views', 'tab-metrics', 'tab-process'].every((id) => page.indexOf(`data-testid="${id}"`) > page.indexOf('</aside>')))
 check('the processing button of a row is not hidden until hover', !src('components/AudioList.tsx').split('onEdit(f.audio_id)')[0].includes('opacity-0'))

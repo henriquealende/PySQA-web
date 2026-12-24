@@ -10,6 +10,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Fixed
+- **Charts on a phone** (#341): a finger on a chart scrolls the page (it was held there, and on the waveform could change the
+  section); a tap shows the values and *Turn on zoom and selection*, under the chart, gives the fingers to it. The chart tools moved
+  to that row (they covered the top axis), the labels of the top axis no longer overlap, and the chart shows about three times as much
+  when a file opens (222 to 242 px of 664, was about 75): actions beside the file name, player on one row, footer at the end.
 - **Charts after changing the language**: with a chart open, PT/EN redrew the axes with a wrong range under the same curve (a 3 kHz
   tone read 18 kHz) until the page was reloaded. The values and metrics were right.
 - **Listening test on a phone** (#328): the Results export buttons wrap instead of being cut, the tables scroll inside

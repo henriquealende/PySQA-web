@@ -42,8 +42,9 @@ Deployed on Render as one FastAPI service that also serves the built frontend. `
 - **Sessions** live in memory and in `tmp_sessions/` (ephemeral on Render: lost on restart; the browser keeps a copy of the uploaded files and restores them).
 - **Phones** (#97): Post-Processing and Audio Preparation scroll as one column on a phone (the player `sticky bottom-0`); from sm up each panel
   fills the window as before. A chart's phone height comes from `.plot-box` / `.plot-fill` (`index.css`), never from what is left over: a view with
-  a controls row puts them above a `plot-box`. `components/Plot.tsx` adapts every chart under 640 px (`forPhone`: mode bar on a tap, at most 6
-  ticks on a numeric x axis; named categories untouched). Check a layout change at 390 × 664 (iPhone 13) as well as at 1440.
+  a controls row puts them above a `plot-box`. `components/Plot.tsx` adapts every chart under 640 px (`forPhone`: at most 6
+  ticks on a numeric x axis; named categories untouched) and wraps it in `PhonePlot` (#341): touches reach Plotly only after the button under the
+  chart (Plotly cancels every touch otherwise and the page does not scroll), the mode bar sits in that row; **a view is never a scroll area of its own on a phone**. Check a layout change at 390 × 664 (iPhone 13) as well as at 1440.
   **Recording on iOS** (#104): every iPhone browser is WebKit; `RecordingPage.armStream` creates and resumes the `AudioContext` inside the tap,
   before awaiting `getUserMedia`, and uses the hardware rate there (`utils/micAccess.ts`, `dev-tests/test_mic.js`); each step goes to the event log.
   **Multichannel recording** (#148): channel mode mono / mix / multi (2-8); the worklet takes `processorOptions.channels` and sends `{data, more[]}`

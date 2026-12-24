@@ -135,6 +135,10 @@ a:hover .pysqa-logo .logo-right, button:hover .pysqa-logo .logo-right { transfor
   .icon-btn-ghost   { @apply text-muted hover:text-fg hover:bg-panel; }
 
   /* The tabs of Post-Processing (#336): what to do, above the choices of the open tab */
+  /* a phone's chart (components/Plot.tsx): Plotly's mode bar sits on the row under the chart, and only while touch is on */
+  .phone-plot .modebar-container { top: 100% !important; height: 40px; }
+  .phone-plot .modebar { opacity: 1 !important; top: 10px !important; background: transparent !important; }
+  .phone-plot[data-touch=off] .modebar-container { display: none; }
   .main-tabs { @apply grid grid-cols-3 border-b border-border sm:inline-flex sm:border-b-0; }
   .main-tabs > button {
     @apply inline-flex items-center justify-center gap-2 h-10 px-4 text-sm font-semibold text-muted border-b-2 border-transparent transition-colors hover:text-fg

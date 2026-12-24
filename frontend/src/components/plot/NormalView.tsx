@@ -43,6 +43,7 @@ export default function NormalView({ sessionId, audioId, section }: {
   const [spPins, setSpPins] = useState<{x: number; y: number}[]>([])
   const [wfPins, setWfPins] = useState<{x: number; y: number}[]>([])
   // What dragging on the waveform does: mark a section to analyse (default), or zoom / pan
+  const [wfTouch, setWfTouch] = useState(false)      // a phone: the fingers move the waveform instead of the page
   const [wfDrag, setWfDrag] = useState<'select'|'zoom'|'pan'>('select')
   // Zoom of the waveform's time axis, kept here because every re-render hands Plotly a fresh layout
   const wfRange = useRef<[number, number] | null>(null)
@@ -241,7 +242,7 @@ export default function NormalView({ sessionId, audioId, section }: {
   }
 
   return (
-    <div className="flex flex-col h-full gap-1.5 overflow-y-auto sm:overflow-visible">
+    <div className="flex flex-col sm:h-full gap-1.5">
       <WaveStatsTable rows={waveStatRows} calibrated={!!wf.calibrated} section={wf.stats_section ?? null} />
       <CompareLegend cmp={cmp} hidden={hidden} onToggle={toggleHidden} loading={loadingIds}
         delta={{ on: deltaMode, onChange: setDeltaMode, title: t('cmp.deltaTip.spectrum') }} />
@@ -252,7 +253,8 @@ export default function NormalView({ sessionId, audioId, section }: {
         right={
       <div className="flex items-center gap-2 flex-wrap justify-end">
         <span ref={cursorClock} className="font-mono tabular-nums text-orange shrink-0" style={{ display: 'none' }} />
-        <div className="flex items-center gap-1" role="group" aria-label={t('plot.normal.dragAria')}>
+        {/* a phone: only while the fingers move the chart */}
+        <div className={`${wfTouch ? 'flex' : 'hidden sm:flex'} items-center gap-1`} role="group" aria-label={t('plot.normal.dragAria')}>
           <span className="text-muted">{t('plot.normal.dragTo')}</span>
           {(['select', 'zoom'] as const).map(m => (
             <button key={m} onClick={() => setWfDrag(m)} aria-pressed={wfDrag === m}
@@ -287,6 +289,7 @@ export default function NormalView({ sessionId, audioId, section }: {
           activeselection: { fillcolor: 'rgba(80,184,158,0.10)', opacity: 0.3 },
           showlegend: wfStereo && !cmp.multi, legend: LEGEND_TOP } as any}
         config={PLOT_CONFIG} className="w-full h-full" useResizeHandler
+        touchOn={wfTouch} onTouchOn={setWfTouch}
         onClick={(evt: any) => { const pt = evt.points?.[0]; if (!pt) return; setWfPins(p => [...p, {x: pt.x, y: pt.y}]) }}
         onSelected={dragSection}
         onInitialized={(_f: any, gd: any) => { wfGraph.current = gd; drawCursor.current() }}

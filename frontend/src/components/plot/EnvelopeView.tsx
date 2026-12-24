@@ -64,7 +64,7 @@ export default function EnvelopeView({ sessionId, audioId }: { sessionId: string
   const lineStyle = (c: Named, color: string, width: number) => ({ color, width, ...(c.dash ? { dash: c.dash } : {}), ...(cmp.multi && c.dot ? { dash: 'dot' as const } : {}) })
 
   return (
-    <div className="relative flex flex-col h-full gap-1 overflow-y-auto sm:overflow-visible">
+    <div className="relative flex flex-col sm:h-full gap-1">
       <GearButton onClick={() => { setPending({...applied}); setShowSettings(!showSettings) }} />
       {showSettings && (
         <SettingsOverlay onClose={() => setShowSettings(false)}>

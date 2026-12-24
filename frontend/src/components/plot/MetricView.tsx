@@ -213,7 +213,7 @@ export default function MetricView({ sessionId, audioId, metricKey, section }: {
 
   return (
     // each chart keeps at least 300 px (#106): when the card, the statistics and the legend take more, the column overflows and the panel scrolls
-    <div className="flex flex-col h-full gap-1 overflow-y-auto sm:overflow-visible">
+    <div className="flex flex-col sm:h-full gap-1">
       <ResultCard metricKey={metricKey} rows={cardRows} isBark={isBark} isHMS={isHMS} />
 
       {cmp.multi && loading.size > 0 && <MetricMultiProgress rows={progressRows} metricKey={metricKey} timingKey={timingKey} compact onCancel={onCancel} />}

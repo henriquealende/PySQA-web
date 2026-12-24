@@ -72,7 +72,7 @@ export default function OctaveView({ sessionId, audioId }: { sessionId: string; 
   const topDb    = valid.length ? Math.ceil((Math.max(...valid) + 4) / 10) * 10 : 0
 
   return (
-    <div className="relative flex flex-col h-full gap-1 overflow-y-auto sm:overflow-visible">
+    <div className="relative flex flex-col sm:h-full gap-1">
       <GearButton onClick={() => { setPending(octaveWeighting); setShowSettings(!showSettings) }} />
       {showSettings && (
         <SettingsOverlay onClose={() => setShowSettings(false)}>
