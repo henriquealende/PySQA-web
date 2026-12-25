@@ -112,6 +112,7 @@ export const AURALIZATION_TOC: Record<'pt' | 'en', { id: string; title: string }
   pt: [
     { id: 'visao-geral', title: 'Visão geral' },
     { id: 'hrtf', title: 'Como o som ganha direção' },
+    { id: 'hrtf-off', title: 'Sem direção (HRTF desligada)' },
     { id: 'distancia', title: 'Distância e nível' },
     { id: 'ambiente', title: 'Ambiente: a sala no som' },
     { id: 'cenarios', title: 'Cenários rápidos e ruído' },
@@ -125,6 +126,7 @@ export const AURALIZATION_TOC: Record<'pt' | 'en', { id: string; title: string }
   en: [
     { id: 'visao-geral', title: 'Overview' },
     { id: 'hrtf', title: 'How the sound gets a direction' },
+    { id: 'hrtf-off', title: 'No direction (HRTF off)' },
     { id: 'distancia', title: 'Distance and level' },
     { id: 'ambiente', title: 'Environment: the room in the sound' },
     { id: 'cenarios', title: 'Quick scenes and noise' },

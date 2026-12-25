@@ -170,7 +170,7 @@ export default function Builder({ test, update, locked, onDuplicate }: {
                 return (
                   <tr key={s.id} className="border-t border-border" data-testid="jury-stimulus">
                     <td className="py-1 pr-2 text-muted">{soundNumber(i)}</td>
-                    <td className="pr-2 truncate max-w-[18rem]" title={s.name}>{s.name}</td>
+                    <td className="pr-2 [overflow-wrap:anywhere] max-w-[18rem]" title={s.name}>{s.name}</td>
                     <td className="pr-2 text-right tabular-nums">{s.durationS.toFixed(2)} s</td>
                     <td className="pr-2 text-right tabular-nums">{s.rmsDbfs.toFixed(1)}</td>
                     <td className="pr-2 text-right tabular-nums">{ear == null ? '—' : ear.toFixed(1)}</td>

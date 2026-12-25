@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import io
 import json
+import re
 from pathlib import Path
 from typing import Dict, List, Literal, Optional
 
@@ -19,7 +20,7 @@ import services.audio_service as svc
 from auralization import assets, chain as chain_mod, headphone as hp_mod, hrtf as hrtf_mod, level as level_mod, library as hp_library, noise as noise_mod, rir as rir_mod, rir_synth
 from auralization.rir import RirError, read_rir
 from auralization.sofa_io import HrtfSet, SofaError, read_sofa
-from services.session_store import add_entry, check_session_id, get_entry
+from services.session_store import add_entry, check_session_id, get_entry, list_entries
 from utils import limits
 from utils.lang import msg
 
@@ -86,6 +87,7 @@ class RenderRequest(BaseModel):
     blocks: Blocks = Blocks()
     t0: Optional[float] = None      # preview: where to start, in seconds
     new_audio_id: Optional[str] = None
+    name: Optional[str] = Field(None, max_length=300)    # the name it had, when the browser makes a lost file again
 
 
 class ResponseRequest(BaseModel):
@@ -312,16 +314,52 @@ def preview(body: RenderRequest):
     return Response(buf.getvalue(), media_type="audio/wav", headers=headers)
 
 
-def _tag(blocks: Blocks, res: chain_mod.RenderResult) -> str:
-    env, h = blocks.environment, blocks.hrtf
+def _short(name: str) -> str:
+    """An uploaded file or a synthetic room as a few words that are safe inside a file name."""
+    stem = re.sub(r"\.(wav|flac|aiff?|sofa|csv|txt)$", "", name, flags=re.I)
+    stem = re.sub(r"\((sintética|synthetic)\)", "", stem)
+    return re.sub(r"[^\w .+-]+", " ", stem).strip()[:24].strip()
+
+
+def _tag(session_id: str, blocks: Blocks, res: chain_mod.RenderResult) -> str:
+    """What was set, for the file name: two stimuli that differ must not look the same in Batch or in a listening test (#356)."""
+    env, h, nz, hp, lv = blocks.environment, blocks.hrtf, blocks.noise, blocks.headphone, blocks.level
     parts = ["prep"]
-    if env.type == "rir":
-        parts.append("sala")
-    elif env.type == "brir":
-        parts.append("BRIR")
+    if env.type != "none":
+        room = assets.get_rir(session_id, env.asset) if env.asset else None
+        parts.append("BRIR" if env.type == "brir" else msg("sala", "room"))
+        if room is not None and _short(room.name):
+            parts.append(_short(room.name))
+        if env.reverb_gain_db:
+            parts.append(f"rev{env.reverb_gain_db:+g}dB")
     if h.enabled and env.type != "brir":
+        hset = None if h.asset == hrtf_mod.SPHERE_ID else assets.get_hrtf(session_id, h.asset, 48000)
+        if hset is not None and _short(hset.name):
+            parts.append(_short(hset.name))
         parts.append(f"{res.azimuth:+.0f}°")
+        if round(res.elevation):
+            parts.append(f"el{res.elevation:+.0f}°")
+        if h.distance_m != 1:
+            parts.append(f"{h.distance_m:g}m")
+    if nz.type != "none":
+        color = {"white": msg("branco", "white"), "pink": msg("rosa", "pink"), "brown": msg("marrom", "brown")}[nz.type]
+        parts.append(f"{color} SNR{nz.snr_db:g}")
+    if hp.mode != "off":
+        parts.append(msg("fone compensado", "headphone comp") if hp.mode == "compensate" else msg("fone simulado", "headphone sim"))
+    if lv.mode == "spl":
+        parts.append(f"{lv.target_db_spl:g}dB" + ("A" if lv.weighting == "A" else ""))
+    elif lv.mode == "source":
+        parts.append(msg("nível original", "original level"))
     return "[" + " ".join(parts) + "]"
+
+
+def _unique(session_id: str, name: str, audio_id: str) -> str:
+    """`name`, or `name (2)`... when another file of the session has it already."""
+    taken = {e.name for e in list_entries(session_id) if e.audio_id != audio_id}
+    stem, k, out = name.rsplit(".", 1)[0], 2, name
+    while out in taken:
+        out, k = f"{stem} ({k}).wav", k + 1
+    return out
 
 
 @router.post("/render")
@@ -329,7 +367,9 @@ def render(body: RenderRequest):
     """Render the whole file; the result is a new stereo audio of the session, ready for Post-Processing."""
     entry = _entry(body.session_id, body.audio_id)
     res = _run(body.session_id, entry.data, entry.sample_rate, body.blocks, "auralization", entry.calibration_pa)
-    new_entry = svc._derive(entry, res.data, _tag(body.blocks, res), body.new_audio_id)
+    new_entry = svc._derive(entry, res.data, _tag(body.session_id, body.blocks, res), body.new_audio_id)
+    kept = re.sub(r'[\\/:*?"<>|\x00-\x1f]+', " ", body.name).strip() if body.name else ""
+    new_entry.name = _unique(body.session_id, kept or new_entry.name, new_entry.audio_id)
     new_entry.channels = 2
     new_entry.sensitivity_mv_pa = new_entry.fs_voltage = None
     new_entry.calibration_pa = None         # the pressure scale of the original recording does not carry over

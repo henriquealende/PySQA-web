@@ -321,6 +321,8 @@ export const PHASES: Phase[] = [
       it('pp-landscape', 'pp', 'Pós-processamento: uso com o celular deitado e comparação A / B / Δ sempre visível', 'Post-Processing: a phone on its side, and the A / B / Δ comparison always in sight', 347),
       it('aural-room-hrtf', 'ap', 'Preparação de áudios: reverberação fiel à sala com HRTF medida (SOFA) e respostas de sala medidas', 'Audio Preparation: reverberation true to the room with a measured HRTF (SOFA) and measured room responses', 349),
       it('aural-chain-room', 'ap', 'Preparação de áudios: a cadeia salva traz de volta a sala que você ouviu', 'Audio Preparation: a saved chain brings back the room you heard', 351),
+      it('aural-names', 'ap', 'Preparação de áudios: o nome do arquivo criado diz o que foi ajustado', 'Audio Preparation: the name of the created file says what was set', 356),
+      it('aural-hrtf-off', 'ap', 'Preparação de áudios: aplicar só a sala, o ruído ou o nível, sem posicionar o som em torno da cabeça', 'Audio Preparation: apply only the room, the noise or the level, without placing the sound around the head', 357),
       // System Analysis: modal analysis in use (Dec 2026 reviews)
       it('sa-roving', 'sa', 'Análise modal: martelo itinerante (1 resposta × N referências)', 'Modal analysis: roving hammer (1 response × N references)', 239),
       it('sa-roving-multi', 'sa', 'Martelo itinerante com vários acelerômetros fixos e um arquivo por ponto', 'Roving hammer with several fixed accelerometers and one file per point', 266),

@@ -234,7 +234,7 @@ export default function AuralizationPage() {
   // what is set, shown while the fine adjustments are folded
   const chips = [
     sceneName ?? (envEff.type === 'none' ? t('aur.env.type.none') : assets.find((a) => a.asset_id === envEff.asset)?.name ?? '—'),
-    envEff.type === 'brir' ? t('aur.chain.ignored') : `${setName} · ${t('aur.chain.pos', { az: hrtf.azimuth, el: hrtf.elevation })}`,
+    envEff.type === 'brir' ? t('aur.chain.ignored') : !hrtf.enabled ? t('aur.hrtf.offChip') : `${setName} · ${t('aur.chain.pos', { az: hrtf.azimuth, el: hrtf.elevation })}`,
     noise.type === 'none' ? t('aur.noise.type.none') : `${t(`aur.noise.type.${noise.type}`)} · ${noise.snr_db} dB`,
     hpEff.mode === 'off' ? t('aur.hp.mode.off') : hpEff.asset?.startsWith('lib:') ? libName(hpEff.asset) : assets.find((a) => a.asset_id === hpEff.asset)?.name ?? '—',
     lvEff.mode === 'off' ? t('aur.lv.mode.off') : lvEff.mode === 'spl' ? `${lvEff.target_db_spl} dB SPL` : t('aur.lv.mode.source'),
@@ -264,7 +264,7 @@ export default function AuralizationPage() {
                     className={clsx('w-full text-left rounded px-3 py-2 border text-xs transition-colors',
                       f.audio_id === sourceId ? 'bg-teal/15 border-teal/40' : 'bg-panel border-border hover:border-teal/30')}
                   >
-                    <span className="block font-semibold truncate" title={f.name}>{f.name.replace(AUDIO_EXT_RE, '')}</span>
+                    <span className="block font-semibold line-clamp-3 [overflow-wrap:anywhere]" title={f.name}>{f.name.replace(AUDIO_EXT_RE, '')}</span>
                     <span className="text-[11px] text-muted">
                       {fmt(f.duration_s)} s · {f.sample_rate / 1000} kHz · {f.channels === 1 ? 'Mono' : t('pp.list.stereo')}
                     </span>
@@ -328,7 +328,7 @@ export default function AuralizationPage() {
                   <div id="aur-fine-body" className="space-y-4">
                     <div role="tablist" aria-label={t('aur.guide.fine')} onKeyDown={onTabKeys} className="flex gap-1 flex-wrap">
                       <TabBtn step="environment" label={t('aur.chain.environment')} configured={envEff.type !== 'none'} selected={step === 'environment'} onSelect={() => setStep('environment')} />
-                      <TabBtn step="hrtf" label={t('aur.guide.tabHrtf')} configured={envEff.type !== 'brir'} selected={step === 'hrtf'} onSelect={() => setStep('hrtf')} />
+                      <TabBtn step="hrtf" label={t('aur.guide.tabHrtf')} configured={hrtf.enabled && envEff.type !== 'brir'} selected={step === 'hrtf'} onSelect={() => setStep('hrtf')} />
                       <TabBtn step="noise" label={t('aur.chain.noise')} configured={noise.type !== 'none'} selected={step === 'noise'} onSelect={() => setStep('noise')} />
                       <TabBtn step="headphone" label={t('aur.chain.headphone')} configured={hpEff.mode !== 'off'} selected={step === 'headphone'} onSelect={() => setStep('headphone')} />
                       <TabBtn step="level" label={t('aur.chain.level')} configured={lvEff.mode !== 'off'} selected={step === 'level'} onSelect={() => setStep('level')} />
@@ -340,6 +340,13 @@ export default function AuralizationPage() {
         {step === 'hrtf' && (
         <section className={clsx('rounded-xl border border-border bg-surface p-4 space-y-4', envEff.type === 'brir' && 'opacity-50')} aria-labelledby="aur-hrtf">
           <h2 id="aur-hrtf" className="text-sm font-semibold">{t('aur.hrtf.title')}</h2>
+          <label className="flex items-center gap-2 text-xs cursor-pointer w-fit">
+            <input type="checkbox" className="accent-teal" checked={hrtf.enabled && envEff.type !== 'brir'} disabled={envEff.type === 'brir'} data-testid="aur-hrtf-on"
+              onChange={(e) => setHrtf({ enabled: e.target.checked })} />
+            {t('aur.hrtf.on')}
+          </label>
+          {envEff.type !== 'brir' && !hrtf.enabled && <p className="text-xs text-muted" data-testid="aur-hrtf-off">{t('aur.hrtf.offNote')}</p>}
+          {hrtf.enabled && (<>
           <div className="flex flex-wrap items-center gap-2">
             <label className="text-xs text-muted" htmlFor="aur-set">{t('aur.hrtf.set')}</label>
             <select
@@ -377,9 +384,16 @@ export default function AuralizationPage() {
               <Slider id="az" label={t('aur.param.az')} unit="°" min={-180} max={180} step={1} value={hrtf.azimuth} onChange={(v) => setHrtf({ azimuth: v })} />
               <Slider id="el" label={t('aur.param.el')} unit="°" min={-90} max={90} step={1} value={hrtf.elevation} onChange={(v) => setHrtf({ elevation: v })} />
               <Slider id="dist" label={t('aur.param.dist')} unit=" m" min={0.2} max={10} step={0.1} value={hrtf.distance_m} onChange={(v) => setHrtf({ distance_m: v })} />
-              <p className="text-[11px] text-muted">
-                {t('aur.param.distNote', { db: fmt(response?.distance_gain_db ?? 0) })}
-              </p>
+              {envEff.type === 'rir' && hrtf.distance_m !== 1 ? (
+                <p className="text-[11px] text-amber" role="status" data-testid="aur-dist-warn">
+                  {t('aur.param.distRoom', { db: fmt(-20 * Math.log10(hrtf.distance_m)) })}{' '}
+                  <button type="button" onClick={() => setHrtf({ distance_m: 1 })} className="underline hover:text-fg">{t('aur.param.distReset')}</button>
+                </p>
+              ) : (
+                <p className="text-[11px] text-muted">
+                  {envEff.type === 'rir' ? t('aur.param.distRoomOk') : t('aur.param.distNote', { db: fmt(response?.distance_gain_db ?? 0) })}
+                </p>
+              )}
               <ResponsePlot data={response} />
               {response && (
                 <p className="text-[11px] text-muted">
@@ -388,6 +402,7 @@ export default function AuralizationPage() {
               )}
             </div>
           </div>
+          </>)}
         </section>
         )}
 
@@ -430,8 +445,8 @@ export default function AuralizationPage() {
               </p>
               {previewError && <p className="text-xs text-red-400">{previewError}</p>}
               {lastRender && files.some((f) => f.audio_id === lastRender.audio_id) && (
-                <div className="rounded-lg border border-teal/40 bg-teal/5 px-3 py-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs" data-testid="aur-result" role="status">
-                  <div className="min-w-0 flex-1 space-y-0.5">
+                <div className="rounded-lg border border-teal/40 bg-teal/5 pl-3 pr-9 py-2 relative flex flex-wrap items-center gap-x-4 gap-y-2 text-xs" data-testid="aur-result" role="status">
+                  <div className="min-w-0 flex-1 basis-64 space-y-0.5 [overflow-wrap:anywhere]">
                     <p><span className="text-muted">{t('aur.result.title')}:</span> <span className="font-semibold">{lastRender.name}</span> · {fmt(lastRender.duration_s)} s · {t('aur.render.peak', { db: fmt(lastRender.peak_dbfs) })}</p>
                     {lastRender.calibration ? (
                       <p className="text-teal flex items-center gap-1.5">
@@ -447,7 +462,7 @@ export default function AuralizationPage() {
                   <a href={getStreamUrl(sessionId, lastRender.audio_id)} download={lastRender.name} className="btn btn-secondary btn-sm">
                     <Download size={13} aria-hidden="true" /> {t('aur.render.download')}
                   </a>
-                  <button type="button" onClick={() => setLastRender(null)} className="p-1 rounded text-muted hover:text-fg" title={t('aur.result.close')} aria-label={t('aur.result.close')}>
+                  <button type="button" onClick={() => setLastRender(null)} className="absolute top-1.5 right-1.5 p-1 rounded text-muted hover:text-fg" title={t('aur.result.close')} aria-label={t('aur.result.close')}>
                     <X size={14} aria-hidden="true" />
                   </button>
                 </div>

@@ -43,7 +43,7 @@ export default function AudioList({ files, selectedId, onSelect, onRemove, onEdi
           >
             {/* Name */}
             <button type="button" aria-current={active || undefined} title={f.name} data-testid="file-name"
-              className="min-w-0 self-stretch truncate rounded pr-12 text-left text-xs font-semibold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal">
+              className="min-w-0 self-stretch line-clamp-3 [overflow-wrap:anywhere] rounded pr-12 text-left text-xs font-semibold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal">
               {f.name.replace(AUDIO_EXT_RE, '')}
             </button>
             {/* Meta */}

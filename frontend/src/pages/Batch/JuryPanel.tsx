@@ -115,7 +115,7 @@ function Matching() {
     <div className="grid gap-x-4 gap-y-1" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))' }}>
       {files.map(f => (
         <label key={f.audio_id} className="flex items-center gap-2 text-xs text-muted min-w-0">
-          <span className="flex-1 truncate text-fg-soft" title={f.name}>{f.name}</span>
+          <span className="flex-1 min-w-0 [overflow-wrap:anywhere] text-fg-soft" title={f.name}>{f.name}</span>
           <select value={jury.map[f.audio_id] ?? ''} aria-label={t('bj.soundOf', { name: f.name })}
             onChange={e => setBatchJury({ ...jury, map: { ...jury.map, [f.audio_id]: e.target.value === '' ? null : Number(e.target.value) } })}
             className={clsx('bg-dark border rounded px-1.5 py-0.5 text-xs w-36', jury.map[f.audio_id] == null ? 'border-amber/60 text-amber' : 'border-field text-fg')}>

@@ -84,10 +84,17 @@ export default function AuralizationDoc() {
         <P>Os links de origem de cada conjunto estão nas referências, ao final desta página. Cite o conjunto que você usar.</P>
       </Section>
 
+      <Section id="hrtf-off" title="Sem direção (HRTF desligada)">
+        <P>
+          Desmarque <K>Posicionar o som em torno da cabeça</K> para aplicar só a sala, o ruído, o fone ou o nível. As duas orelhas recebem o mesmo sinal e a distância
+          deixa de valer. Escolher um cenário liga a direção de novo.
+        </P>
+      </Section>
       <Section id="distancia" title="Distância e nível">
         <P>
           A distância muda <strong>só o nível</strong>, pela lei do inverso da distância, tomando 1 m como referência: 2 m dão −6 dB. O PySQA não
-          altera o timbre com a distância; a reverberação vem do bloco Ambiente.
+          altera o timbre com a distância; a reverberação vem do bloco Ambiente. Com uma sala ligada, deixe em 1 m: a distância da fonte já está na resposta da sala, e
+          outro valor muda também a razão entre som direto e reverberação, nos mesmos dB do nível (a página avisa).
         </P>
         <Eq n={2}>ganho [dB] = −20 · log₁₀( d / 1 m )</Eq>
         <P>
@@ -346,7 +353,8 @@ export default function AuralizationDoc() {
           também guarda a última cadeia e a restaura quando você volta à página.
         </P>
         <P>
-          Depois de <K>Gerar arquivo estéreo</K>, o painel do resultado tem <K>Abrir no Pós-processamento</K>. Quando o bloco Nível está ativo, o arquivo já chega
+          Depois de <K>Gerar arquivo estéreo</K>, o painel do resultado tem <K>Abrir no Pós-processamento</K>. O nome do arquivo diz o que foi ajustado, por exemplo
+          <em> motor[prep sala Cozinha +30° 65dBA].wav</em>; dois arquivos com os mesmos ajustes são numerados. Quando o bloco Nível está ativo, o arquivo já chega
           <strong> calibrado no ouvido</strong>: a escala máxima vale o L<sub>FS</sub> informado (um seno em 0 dBFS = L<sub>FS</sub> dB SPL), então as métricas leem o nível que a pessoa ouve.
         </P>
         <Callout kind="warn" title="Calibração no ouvido não é campo livre">

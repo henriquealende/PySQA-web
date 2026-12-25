@@ -7,6 +7,7 @@ const BASE = '/api/auralization'
 export const SPHERE_ID = 'builtin:sphere'
 
 export interface HrtfParams {
+  enabled: boolean      // off: the sound is not placed around a head, both ears get the same (#357)
   asset: string
   azimuth: number       // degrees, positive to the right of the listener
   elevation: number
@@ -171,7 +172,7 @@ export interface RenderResult extends AudioFile {
 
 const json = { 'Content-Type': 'application/json' }
 const blocks = (h: HrtfParams, env: EnvParams, noise: NoiseParams, hp: HeadphoneParams, lv: LevelParams) => ({
-  hrtf: { enabled: env.type !== 'brir', ...h },
+  hrtf: { ...h, enabled: h.enabled && env.type !== 'brir' },
   environment: env,
   noise,
   headphone: hp,
@@ -235,7 +236,7 @@ export async function fetchNoiseSpectrum(
 ): Promise<NoiseSpectrum> {
   const res = await apiFetch(sessionId, `${BASE}/noise/spectrum`, {
     method: 'POST', headers: json, signal,
-    body: JSON.stringify({ session_id: sessionId, audio_id: audioId, t0: 0, blocks: { hrtf: { enabled: env.type !== 'brir', ...h }, environment: env, noise } }),
+    body: JSON.stringify({ session_id: sessionId, audio_id: audioId, t0: 0, blocks: { hrtf: { ...h, enabled: h.enabled && env.type !== 'brir' }, environment: env, noise } }),
   })
   await checkResponse(res)
   return res.json()
@@ -292,7 +293,7 @@ export async function renderToSession(sessionId: string, audioId: string, h: Hrt
   })
   await checkResponse(res)
   const result: RenderResult = await res.json()
-  if (h.asset === SPHERE_ID && env.type === 'none' && (hp.mode === 'off' || hp.asset?.startsWith('lib:'))) await recovery.recordDerived(sessionId, result, `${BASE}/render`, body, [audioId])
+  if (h.asset === SPHERE_ID && env.type === 'none' && (hp.mode === 'off' || hp.asset?.startsWith('lib:'))) await recovery.recordDerived(sessionId, result, `${BASE}/render`, { ...body, name: result.name }, [audioId])
   // a level was set: the server calibrated the file at the ear (#31); the browser keeps it like any calibration
   if (result.calibration) await recovery.recordCalibration(sessionId, result.audio_id, { sensitivityMvPa: result.calibration.sensitivity_mv_pa, fsVoltage: result.calibration.fs_voltage })
   return result

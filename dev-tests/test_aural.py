@@ -627,7 +627,7 @@ try:
 
     roomblocks = {"hrtf": {"azimuth": 30}, "environment": {"type": "rir", "asset": rid, "reverb_gain_db": -6}}
     st, rr = srv.json("POST", "/api/auralization/render", {"session_id": S, "audio_id": aid, "blocks": roomblocks})
-    check("api: render with a room is longer than the source by about the tail", st == 200 and rr["duration_s"] > 2.0 + 1.0 and "sala" in rr["name"], rr)
+    check("api: render with a room is longer than the source by about the tail", st == 200 and rr["duration_s"] > 2.0 + 1.0 and ("sala" in rr["name"] or "room" in rr["name"]), rr)
     st, rb = srv.json("POST", "/api/auralization/render", {"session_id": S, "audio_id": aid, "blocks": {"environment": {"type": "brir", "asset": brm["asset_id"]}}})
     check("api: render with a BRIR works and warns that the HRTF is ignored", st == 200 and "BRIR" in rb["name"] and any("already" in n for n in rb["notes"]), rb)
     st, raw, hdr = srv.req("POST", "/api/auralization/preview", json.dumps({"session_id": S, "audio_id": aid, "blocks": roomblocks}), {"Content-Type": "application/json"})
@@ -650,7 +650,7 @@ try:
     check("api: the synthetic kitchen measures about 0.5 s", st == 200 and abs(si["metrics"]["rt60_t20"] - 0.5) < 0.08, si["metrics"] if st == 200 else si)
     blocks_k = {"hrtf": kit["hrtf"], "environment": {"type": "rir", "asset": sa["asset_id"]}, "noise": {"type": "pink", "snr_db": 20}}
     st, rk = srv.json("POST", "/api/auralization/render", {"session_id": S, "audio_id": aid, "blocks": blocks_k})
-    check("api: render the kitchen scene with noise", st == 200 and rk["channels"] == 2 and "sala" in rk["name"] and rk["duration_s"] > 2.0 + 0.5, rk)
+    check("api: render the kitchen scene with noise", st == 200 and rk["channels"] == 2 and ("sala" in rk["name"] or "room" in rk["name"]) and "Cozinha" in rk["name"] and rk["duration_s"] > 2.0 + 0.5, rk)
     st, raw, hdr = srv.req("POST", "/api/auralization/preview", json.dumps({"session_id": S, "audio_id": aid, "blocks": blocks_k}), {"Content-Type": "application/json"})
     check("api: preview of the scene is a stereo WAV", st == 200 and sf.info(io.BytesIO(raw)).channels == 2)
     st, rn = srv.json("POST", "/api/auralization/render", {"session_id": S, "audio_id": aid, "blocks": {"noise": {"type": "brown", "snr_db": 10}}})
