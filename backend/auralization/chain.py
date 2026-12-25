@@ -39,7 +39,6 @@ HeadphoneResolver = Callable[[str], Optional[HeadphoneSet]]
 
 DIRECT_MS = 2.5          # what counts as the direct sound after its arrival
 ONSET_REL = 0.1          # the sound arrives at the first sample within 20 dB of the peak (ISO 3382-1), even if a reflection is stronger
-DECORR_MS = 10.0         # length of the all-pass that decorrelates the reverberation of the two ears
 MAX_FILTER_S = 30.0
 
 
@@ -103,6 +102,7 @@ class RenderResult:
     notes: List[str] = field(default_factory=list)
     gain_db: Optional[float] = None        # gain applied by the level step
     level_db_spl: Optional[float] = None   # level the result should have at the user's equipment
+    ear_levels: Optional[Tuple[Optional[float], Optional[float]]] = None   # left and right, dB SPL; their energy mean is level_db_spl (#364)
 
 
 def downmix(x: np.ndarray) -> np.ndarray:
@@ -171,7 +171,7 @@ def _environment_filters(env: EnvironmentStep, fs: int, rir: RirSet, hrir: Optio
     for ear in range(2):
         direct = _pad(oaconvolve(mono[:cut], hrir[ear]) * dgain, n)
         late = np.zeros(n)
-        late[lead + cut:lead + cut + len(tail)] = decorrelate(tail, seed=11 + ear, ms=DECORR_MS, fs=fs) if len(tail) else tail
+        late[lead + cut:lead + cut + len(tail)] = decorrelate(tail, ear, fs) if len(tail) else tail
         out.append(direct + late)
     return out[0], out[1]
 
@@ -207,6 +207,9 @@ def render(mono: np.ndarray, fs: int, chain: Chain, resolve_hrtf: HrtfResolver,
         if rir is None:
             raise ChainError(msg("A resposta ao impulso do ambiente não está mais no servidor. Envie o arquivo de novo.",
                                  "The room impulse response is no longer on the server. Upload the file again."))
+        if rir.fs < 0.9 * fs:
+            notes.append(msg(f"A resposta da sala tem {rir.fs / 1000:g} kHz e o áudio {fs / 1000:g} kHz: acima de {rir.fs / 2000:g} kHz o resultado fica sem som. Use uma resposta com a taxa do áudio.",
+                             f"The room response is at {rir.fs / 1000:g} kHz and the audio at {fs / 1000:g} kHz: above {rir.fs / 2000:g} kHz the result has no sound. Use a response at the rate of the audio."))
         if env.type == "brir":
             az, el = 0.0, 0.0
         # The room does not make the sound louder: the filters are scaled so that, with no reverberation change (0 dB),
@@ -236,7 +239,12 @@ def render(mono: np.ndarray, fs: int, chain: Chain, resolve_hrtf: HrtfResolver,
         if chain.noise.type not in COLORS:
             raise ChainError(msg("Tipo de ruído desconhecido.", "Unknown noise type."))
         out = mix_snr(out, fs, chain.noise.type, chain.noise.snr_db)
-    hp = chain.headphone
+    hp, lv = chain.headphone, chain.level
+    if lv.mode != "off" and lv.weighting not in level_mod.WEIGHTINGS:
+        raise ChainError(msg("Ponderação desconhecida (use A ou Z).", "Unknown weighting (use A or Z)."))
+    # The target is the level at the ear. A compensated headphone gives back the signal from before its inverse filter, so the
+    # level is measured there; a simulated one is what the ear gets, so it is measured after (#363).
+    powers = level_mod.channel_powers(out, fs, lv.weighting) if lv.mode != "off" and hp.mode == "compensate" else None
     if hp.mode != "off":
         hset = resolve_headphone(hp.asset) if (resolve_headphone and hp.asset) else None
         if hset is None:
@@ -249,10 +257,8 @@ def render(mono: np.ndarray, fs: int, chain: Chain, resolve_hrtf: HrtfResolver,
         out = np.stack([oaconvolve(out[:, c], fir) for c in range(out.shape[1])], axis=1)
     gain_applied: Optional[float] = None
     spl_set: Optional[float] = None
-    lv = chain.level
+    ears: Optional[Tuple[Optional[float], Optional[float]]] = None
     if lv.mode != "off":
-        if lv.weighting not in level_mod.WEIGHTINGS:
-            raise ChainError(msg("Ponderação desconhecida (use A ou Z).", "Unknown weighting (use A or Z)."))
         if lv.mode == "source":
             if source_spl is None:
                 raise ChainError(msg("Este áudio não tem calibração. Calibre o microfone no Pós-processamento ou escolha um nível-alvo.",
@@ -261,15 +267,21 @@ def render(mono: np.ndarray, fs: int, chain: Chain, resolve_hrtf: HrtfResolver,
         else:
             spl_set = float(lv.target_db_spl)
         try:
-            current = level_mod.digital_level_db(out, fs, lv.weighting)
+            if powers is None:
+                powers = level_mod.channel_powers(out, fs, lv.weighting)
+            current = level_mod.power_db(float(np.mean(powers)))
         except level_mod.LevelError as exc:
             raise ChainError(str(exc))
         gain_applied = level_mod.gain_db(current, spl_set, lv.fs_db_spl)
         out = out * 10 ** (gain_applied / 20.0)
+        ears = tuple(float(lv.fs_db_spl + gain_applied + level_mod.power_db(p)) if p > 0 else None for p in powers)
+        if hp.mode == "compensate":
+            notes.append(msg("O nível vale na orelha, com o fone. O arquivo leva o filtro inverso do fone, e o Pós-processamento mede o arquivo: para calcular métricas do que chega à orelha, gere outro sem a compensação.",
+                             "The level is the one at the ear, with the headphone on. The file carries the inverse filter of the headphone, and Post-Processing measures the file: for metrics of what reaches the ear, create another one without the compensation."))
     peak = float(np.max(np.abs(out))) if out.size else 0.0
     peak_db = 20 * np.log10(peak) if peak > 0 else -200.0
     if peak > 1.0:
         notes.append(msg(f"O pico passa de 0 dBFS ({peak_db:+.1f} dBFS): o arquivo guarda o valor exato, mas a reprodução satura. Reduza o nível da fonte.",
                          f"The peak exceeds 0 dBFS ({peak_db:+.1f} dBFS): the file keeps the exact value, but playback will clip. Lower the source level."))
     return RenderResult(data=out, fs=fs, azimuth=az, elevation=el, peak_dbfs=peak_db, notes=notes,
-                        gain_db=gain_applied, level_db_spl=spl_set)
+                        gain_db=gain_applied, level_db_spl=spl_set, ear_levels=ears)

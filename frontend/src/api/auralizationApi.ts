@@ -20,6 +20,7 @@ export interface EnvParams {
   type: EnvType
   asset: string | null
   reverb_gain_db: number
+  synth?: SynthParams & { name: string }   // the synthetic room in use: the server makes it at the rate of each audio (#362)
 }
 
 export const NO_ENV: EnvParams = { type: 'none', asset: null, reverb_gain_db: 0 }
@@ -164,6 +165,7 @@ export interface RenderResult extends AudioFile {
   peak_dbfs: number
   gain_db: number | null
   level_db_spl: number | null
+  ear_levels: { left: number | null; right: number | null; weighting: 'A' | 'Z' } | null   // their energy mean is level_db_spl
   azimuth: number
   elevation: number
   notes: string[]
@@ -171,9 +173,11 @@ export interface RenderResult extends AudioFile {
 }
 
 const json = { 'Content-Type': 'application/json' }
+/** A synthetic room travels by its parameters, so the file can be made again after the server forgot the room (#365). */
+const envBlock = (env: EnvParams) => (env.synth ? { ...env, asset: null } : env)
 const blocks = (h: HrtfParams, env: EnvParams, noise: NoiseParams, hp: HeadphoneParams, lv: LevelParams) => ({
   hrtf: { ...h, enabled: h.enabled && env.type !== 'brir' },
-  environment: env,
+  environment: envBlock(env),
   noise,
   headphone: hp,
   level: lv,
@@ -236,7 +240,7 @@ export async function fetchNoiseSpectrum(
 ): Promise<NoiseSpectrum> {
   const res = await apiFetch(sessionId, `${BASE}/noise/spectrum`, {
     method: 'POST', headers: json, signal,
-    body: JSON.stringify({ session_id: sessionId, audio_id: audioId, t0: 0, blocks: { hrtf: { ...h, enabled: h.enabled && env.type !== 'brir' }, environment: env, noise } }),
+    body: JSON.stringify({ session_id: sessionId, audio_id: audioId, t0: 0, blocks: { hrtf: { ...h, enabled: h.enabled && env.type !== 'brir' }, environment: envBlock(env), noise } }),
   })
   await checkResponse(res)
   return res.json()
@@ -293,7 +297,7 @@ export async function renderToSession(sessionId: string, audioId: string, h: Hrt
   })
   await checkResponse(res)
   const result: RenderResult = await res.json()
-  if (h.asset === SPHERE_ID && env.type === 'none' && (hp.mode === 'off' || hp.asset?.startsWith('lib:'))) await recovery.recordDerived(sessionId, result, `${BASE}/render`, { ...body, name: result.name }, [audioId])
+  if (h.asset === SPHERE_ID && (env.type === 'none' || env.synth) && (hp.mode === 'off' || hp.asset?.startsWith('lib:'))) await recovery.recordDerived(sessionId, result, `${BASE}/render`, { ...body, name: result.name }, [audioId])
   // a level was set: the server calibrated the file at the ear (#31); the browser keeps it like any calibration
   if (result.calibration) await recovery.recordCalibration(sessionId, result.audio_id, { sensitivityMvPa: result.calibration.sensitivity_mv_pa, fsVoltage: result.calibration.fs_voltage })
   return result

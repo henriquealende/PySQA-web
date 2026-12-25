@@ -12,7 +12,7 @@ import { useLang, useLocale, useT } from '../../i18n'
 import { getStreamUrl, uploadFiles, isAbort } from '../../api/audioApi'
 import {
   Catalog, deleteAsset, fetchCatalog, fetchHrtfResponse, fetchPreview, HrtfResponse, listAssets, renderToSession,
-  NO_ENV, NO_HEADPHONE, NO_LEVEL, SPHERE_ID, uploadHrtf,
+  NO_HEADPHONE, NO_LEVEL, SPHERE_ID, uploadHrtf,
 } from '../../api/auralizationApi'
 import HrtfMap from './HrtfMap'
 import ResponsePlot from './ResponsePlot'
@@ -29,6 +29,7 @@ import { AUDIO_EXT_RE } from '../../utils/audioFormats'
 import { filesDetail, useBusyWhile } from '../../store/useBusy'
 import { messageOf } from '../../api/errors'
 import NumField from '../../components/ui/NumField'
+import { applySyntheticRoom, envInUse } from './synthRoom'
 
 const STEPS: StepId[] = ['environment', 'hrtf', 'noise', 'headphone', 'level']
 
@@ -84,14 +85,15 @@ export default function AuralizationPage() {
   const locale = useLocale()
   const fmt = (n: number, d = 1) => n.toLocaleString(locale, { minimumFractionDigits: d, maximumFractionDigits: d })
   const navigate = useNavigate()
+  const ear = (v: number | null) => (v == null ? '—' : fmt(v))
   const { sessionId, files, addFiles, selectFile, calibrations, setCalibration } = useStore()
-  const { step, setStep, sourceId, scene, hrtf, env, noise, headphone, level, synth, synthAssetId, assets, lastRender, setSource, setHrtf, setEnv, setHeadphone, setAssets, setLastRender } = useAuralStore()
+  const { step, setStep, sourceId, scene, hrtf, env, noise, headphone, level, synth, synthAssetId, synthUsed, assets, lastRender, setSource, setHrtf, setEnv, setHeadphone, setAssets, setLastRender } = useAuralStore()
   // keeping the level of a recording needs the calibration of the microphone; without it there is nothing to keep
   const calibrated = sourceId != null && calibrations[sourceId] != null
   const lvEff = useMemo(() => (level.mode === 'source' && !calibrated ? NO_LEVEL : level), [level, calibrated])
   const hpEff = useMemo(() => (headphone.mode !== 'off' && !headphone.asset ? NO_HEADPHONE : headphone), [headphone])
   // a room type without a file chosen yet means no room
-  const envEff = useMemo(() => (env.type !== 'none' && !env.asset ? NO_ENV : env), [env])
+  const envEff = useMemo(() => envInUse(env, synthAssetId, synthUsed, assets), [env, synthAssetId, synthUsed, assets])
 
   const [uploading, setUploading] = useState(false)
   const [uploadError, setUploadError] = useState('')
@@ -120,9 +122,13 @@ export default function AuralizationPage() {
   // What the server still holds (it forgets on a restart): drop a set that is gone
   useEffect(() => {
     void listAssets(sessionId).then((list) => {
+      const room = synthUsed && env.asset === synthAssetId ? { params: synthUsed, name: assets.find((a) => a.asset_id === synthAssetId)?.name ?? t('aur.chain.synthName') } : null
       setAssets(list)
       if (hrtf.asset !== SPHERE_ID && !list.some((a) => a.asset_id === hrtf.asset)) setHrtf({ asset: SPHERE_ID })
-      if (env.asset && !list.some((a) => a.asset_id === env.asset)) setEnv({ type: 'none', asset: null })
+      if (env.asset && !list.some((a) => a.asset_id === env.asset)) {
+        setEnv({ type: 'none', asset: null })
+        if (room) void applySyntheticRoom(sessionId, fs, room.name, room.params).catch(() => undefined)   // made again from its numbers
+      }
       if (headphone.asset && !headphone.asset.startsWith('lib:') && !list.some((a) => a.asset_id === headphone.asset)) setHeadphone({ mode: 'off', asset: null })
       if (restoreTried) return
       restoreTried = true
@@ -454,6 +460,12 @@ export default function AuralizationPage() {
                         <InfoTip label={t('aur.result.title')} testId="aur-result-tip">{t('aur.result.earTip', { spl: fmt(lastRender.calibration.fs_db_spl, 0) })}</InfoTip>
                       </p>
                     ) : <p className="text-muted">{t('aur.result.uncal')}</p>}
+                    {lastRender.ear_levels && (
+                      <p className="flex items-center gap-1.5" data-testid="aur-ears">
+                        {t('aur.result.ears', { l: ear(lastRender.ear_levels.left), r: ear(lastRender.ear_levels.right), m: ear(lastRender.level_db_spl), u: lastRender.ear_levels.weighting === 'A' ? 'dB(A)' : 'dB' })}
+                        <InfoTip label={t('aur.result.earsLabel')}>{t('aur.result.earsTip')}</InfoTip>
+                      </p>
+                    )}
                     {lastRender.notes.map((n) => <p key={n} className="text-amber">{n}</p>)}
                   </div>
                   <button type="button" onClick={() => { selectFile(lastRender.audio_id); navigate('/post-processing') }} className="btn btn-primary btn-sm" data-testid="aur-open-pp">

@@ -1,5 +1,12 @@
-import { Asset, deleteAsset, SynthParams, synthesizeRoom } from '../../api/auralizationApi'
+import { Asset, deleteAsset, EnvParams, NO_ENV, SynthParams, synthesizeRoom } from '../../api/auralizationApi'
 import { useAuralStore } from '../../store/useAuralStore'
+
+/** The environment as it is rendered: none without a file, and the synthetic room in use with its parameters. */
+export function envInUse(env: EnvParams, synthAssetId: string | null, synthUsed: SynthParams | null, assets: Asset[]): EnvParams {
+  if (env.type !== 'none' && !env.asset) return NO_ENV
+  if (env.type !== 'rir' || !synthUsed || env.asset !== synthAssetId) return env
+  return { ...env, synth: { ...synthUsed, name: assets.find((a) => a.asset_id === env.asset)?.name ?? '' } }
+}
 
 /**
  * Make a synthetic room on the server and select it as the environment. The synthetic room made before is removed

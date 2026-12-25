@@ -139,7 +139,9 @@ name, synthetic room by its parameters, `RANGES` = the server schema, `AURAL_CHA
 in localStorage `pysqa.auralChain`. A render with a level is calibrated at the ear: `calibration_pa = full_scale_pa(fs_db_spl)` (`auralization/level.py`),
 returned as `calibration` and listed by `/audio/list` (`sensitivity_mv_pa`, `fs_voltage`, which `syncFiles` prefers). `dev-tests/test_aural_chain.js`.
 The room in use is `synthUsed` (store), `synth` is only the form (#351). **Room + HRTF** (`_environment_filters`): direct part of the response convolved with
-the HRIR, tail × `hrtf.free_field_gain` (scale of the SOFA set against the head model, #349), arrival = first sample within 20 dB of the peak. Number inputs use
+the HRIR, tail × `hrtf.free_field_gain` (scale of the SOFA set against the head model, #349), arrival = first sample within 20 dB of the peak. `rir.decorrelate` = exact Schroeder
+all-passes per ear (#361). A synthetic room is sent as `environment.synth` (`envInUse` in `synthRoom.ts`), made at the audio's rate and recoverable (#362, #365). With
+*compensate* the level is measured before the inverse filter (#363); `ear_levels` = left, right (#364). Number inputs use
 `components/ui/NumField.tsx` (never clamp on every key, #350). `dev-tests/test_aural_truth.py`: a review finding becomes a case there.
 
 ## Home page and header (#65)

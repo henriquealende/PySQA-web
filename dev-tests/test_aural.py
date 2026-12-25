@@ -162,7 +162,7 @@ for label, payload in (("3 channels", wav_of(np.ones((4800, 3), dtype="float32")
 
 # decorrelation keeps spectrum and decay, changes the waveform
 tailx = exp_rir(0.5, secs=1.0).astype(np.float64)
-dl, dr = R.decorrelate(tailx, 11, 10.0, 48000), R.decorrelate(tailx, 12, 10.0, 48000)
+dl, dr = R.decorrelate(tailx, 0, 48000), R.decorrelate(tailx, 1, 48000)
 cc = float(np.corrcoef(dl, dr)[0, 1])
 check("decorrelate: the two ears get different reverberation", abs(cc) < 0.35, cc)
 check("decorrelate: energy kept within 1 dB", abs(10 * np.log10(np.sum(dl ** 2) / np.sum(tailx ** 2))) < 1.0)

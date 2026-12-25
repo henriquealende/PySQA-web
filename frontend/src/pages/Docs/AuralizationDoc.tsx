@@ -124,8 +124,8 @@ export default function AuralizationDoc() {
         />
         <Callout kind="info" title="Uma simplificação a conhecer">
           Na RIR de 1 canal, as primeiras reflexões <strong>não são posicionadas no espaço</strong>: depois do som direto, a sala soa difusa. Para reflexões
-          com direção, use uma BRIR medida. Para tornar as duas orelhas diferentes, o PySQA usa um filtro passa-tudo de fase aleatória (10 ms), que mantém o
-          espectro e o decaimento.
+          com direção, use uma BRIR medida. Para tornar as duas orelhas diferentes, o PySQA usa um filtro passa-tudo em cada uma (três seções de
+          Schroeder, cerca de 15 ms): a energia é a mesma em todas as frequências, e a semelhança entre as orelhas cai com a frequência como num campo difuso.
         </Callout>
         <P><strong>Nível:</strong> a sala não deixa o som mais alto. O PySQA escala o filtro para que a energia total seja a mesma da cabeça sozinha, de modo que o
           ambiente só redistribui a energia entre o som direto e a reverberação. A razão entre os dois é a da própria sala, medida ou sintética: a escala do arquivo
@@ -135,7 +135,7 @@ export default function AuralizationDoc() {
         <h3 className="text-base font-semibold text-fg mt-2">Parâmetros acústicos da resposta</h3>
         <P>
           Ao enviar o arquivo, o PySQA calcula, pela norma ISO 3382 <Cite ids={['iso33821', 'iso33822']} />, os parâmetros abaixo, a partir da curva de decaimento de
-          energia de Schroeder <Cite ids={['schroeder1965']} />. A contagem começa no pico da resposta (o som direto) e o ruído de fundo é estimado no final do
+          energia de Schroeder <Cite ids={['schroeder1965']} />. A contagem começa na chegada do som (a primeira amostra a até 20 dB do pico; nas bandas de oitava, o pico) e o ruído de fundo é estimado no final do
           arquivo e descontado.
         </P>
         <Eq n={3} where={<>onde h(t) é a resposta ao impulso e EDC(t) a energia que ainda resta depois do instante t. O tempo de reverberação vem da inclinação dessa curva em dB.</>}>
@@ -316,7 +316,7 @@ export default function AuralizationDoc() {
           equipamento amplifica</strong>, e o PySQA não tem como medir isso: você informa. O bloco <strong>Nível</strong> é o último passo e ajusta o ganho do arquivo
           para que ele chegue ao <strong>nível-alvo</strong> no seu equipamento.
         </P>
-        <Eq n={9} where={<>onde ⟨x²⟩ é o valor quadrático médio do sinal (todas as amostras e as duas orelhas somadas em energia). Um seno em escala máxima lê 0 dB; um seno de amplitude 0,1 lê −20 dB.</>}>
+        <Eq n={9} where={<>onde ⟨x²⟩ é o valor quadrático médio do sinal (todas as amostras e a média das duas orelhas). Um seno em escala máxima lê 0 dB; um seno de amplitude 0,1 lê −20 dB.</>}>
           L<sub>d</sub> = 10 · log₁₀( ⟨x²⟩ / ½ )   [dB re seno em escala máxima]
         </Eq>
         <Eq n={10} where={<>onde L<sub>alvo</sub> é o nível-alvo em dB SPL e L<sub>FS</sub> é o nível, no seu ouvido, de um seno em escala máxima (0 dBFS) no seu fone e na sua placa de som. O nível resultante é L<sub>FS</sub> + L<sub>d</sub>.</>}>

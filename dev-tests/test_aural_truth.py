@@ -184,5 +184,102 @@ one, two = filters(room), filters(room, dist=2.0)
 want = -20 * np.log10(2)
 check("room and 2 m: level and direct-to-reverberant ratio both fall by 6.0 dB (#358)", abs(db(np.sum(two ** 2) / np.sum(one ** 2)) - want) < 0.6 and abs(drr(two, SPLIT) - drr(one, SPLIT) - want) < 0.05, (round(db(np.sum(two ** 2) / np.sum(one ** 2)), 2), round(drr(two, SPLIT) - drr(one, SPLIT), 2)))
 
+# ── #361: the reverberation has the same energy at every frequency in both ears ──
+from scipy.signal import butter, sosfiltfilt
+OCT = (63, 125, 250, 500, 1000, 2000, 4000, 8000)
+
+
+def octave(y, fc, fs=FS):
+    return sosfiltfilt(butter(4, [fc / 2 ** 0.5, fc * 2 ** 0.5], btype="band", fs=fs, output="sos"), y, axis=0)
+
+
+burst = rng.standard_normal(FS)
+imp2 = np.zeros(2 * FS)
+imp2[0] = 1
+ears = [R.decorrelate(imp2, e, FS) for e in (0, 1)]
+mag = [np.abs(np.fft.rfft(e)) for e in ears]
+check("the filters of the two ears have a gain of 1 at every frequency", max(np.max(np.abs(m - 1)) for m in mag) < 1e-6, max(np.max(np.abs(m - 1)) for m in mag))
+cross = np.real(np.fft.rfft(ears[0]) * np.conj(np.fft.rfft(ears[1])))
+fr = np.fft.rfftfreq(len(imp2), 1 / FS)
+coh = {fc: float(np.mean(cross[(fr > fc / 2 ** 0.5) & (fr < fc * 2 ** 0.5)])) for fc in OCT}
+theory = {fc: float(np.mean(np.sinc(2 * fr[(fr > fc / 2 ** 0.5) & (fr < fc * 2 ** 0.5)] * 0.2 / 343))) for fc in OCT}
+check("coherence between the ears close to a diffuse field at 0.2 m", all(abs(coh[k] - theory[k]) < 0.15 for k in OCT), {k: (round(coh[k], 2), round(theory[k], 2)) for k in OCT})
+check("the filter is short: 40 dB down after 15 ms", all(np.sum(e[int(0.015 * FS):] ** 2) < 1e-4 for e in ears))
+import json
+scenes = json.load(open("auralization/catalog.json", encoding="utf8"))["scenes"]
+for sc in scenes:
+    r = sc["room"]
+    rs = rir_synth.synth_rirset("s", FS, {int(b): v for b, v in r["rt60"].items()}, r["volume_m3"], r["distance_m"])
+    y = filters(rs)
+    ild = {fc: round(db(np.sum(octave(y, fc)[:, 0] ** 2) / np.sum(octave(y, fc)[:, 1] ** 2)), 2) for fc in OCT}
+    check(f"scene {sc['id']}, source in front: no ear favoured in any octave (#361; was up to 7.7 dB)", max(abs(v) for v in ild.values()) < 1.0, ild)
+
+# ── #362, #365: the synthetic room follows the rate of each audio, and travels by its numbers ──
+par = {"volume_m3": 30, "distance_m": 2, "rt60": {"500": 0.4, "1000": 0.4}, "name": "Kitchen (synthetic)"}
+hiss = (rng.standard_normal(FS) * 0.05).astype(np.float32)
+buf = __import__("io").BytesIO()
+sf.write(buf, hiss, FS, format="WAV", subtype="FLOAT")
+hid = client.post("/api/audio/upload", data={"session_id": SID}, files={"files": ("hiss.wav", buf.getvalue(), "audio/wav")}).json()
+hid = (hid if isinstance(hid, list) else hid["files"])[0]["audio_id"]
+
+
+def preview(env):
+    r = client.post("/api/auralization/render", json={"session_id": SID, "audio_id": hid, "blocks": {"environment": env, "hrtf": {"enabled": False}}}, headers={"Accept-Language": "en"}).json()
+    from services.session_store import get_entry
+    return np.asarray(get_entry(SID, r["audio_id"]).data), r
+
+
+low = client.post("/api/auralization/rir/synth", json={"session_id": SID, "fs": 16000, **par}).json()["asset_id"]
+y_low, r_low = preview({"type": "rir", "asset": low})
+y_par, r_par = preview({"type": "rir", "asset": None, "synth": par})
+def tilt(y):
+    """Energy of 10-20 kHz against 1-4 kHz: a room with one decay time leaves it as it is in the sound."""
+    p = np.abs(np.fft.rfft(y, 1 << 17)) ** 2
+    f = np.fft.rfftfreq(1 << 17, 1 / FS)
+    return db(p[(f > 10000) & (f < 20000)].mean() / p[(f > 1000) & (f < 4000)].mean())
+
+
+check("the room in use keeps the treble of a 48 kHz audio (#362; a 16 kHz room lost 30 dB)", abs(tilt(y_par[:, 0]) - tilt(hiss)) < 1.5 and tilt(y_low[:, 0]) < -25 and "Kitchen" in r_par["name"], (round(tilt(y_par[:, 0]) - tilt(hiss), 2), round(tilt(y_low[:, 0]), 1), r_par["name"]))
+check("a room response at a lower rate than the audio is reported", any("16 kHz" in t for t in r_low["notes"]) and not any("kHz" in t for t in r_par["notes"]), r_low["notes"])
+client.delete(f"/api/auralization/{SID}/assets/{low}")
+y_again, _ = preview({"type": "rir", "asset": None, "synth": par})
+check("made again without the room on the server: the same samples (#365)", np.array_equal(y_par, y_again))
+
+# ── #363, #364: the target is the level at the ear, with the headphone on; each ear is told ──
+from auralization import library as LB
+f0 = np.fft.rfftfreq(4 * FS, 1 / FS)
+sp = np.fft.rfft(rng.standard_normal(4 * FS))
+sp[1:] /= np.sqrt(f0[1:])
+sp[f0 < 20] = 0
+pink = np.fft.irfft(sp)
+pink *= 0.02 / pink.std()
+phones = ["sbaf:cEAR32:Focal-Elegia", "sbaf:cFPC21:Focal-Elegia", "sbaf:cFPC21:Monoprice-M1060", "sbaf:cFPC21:Grado-RS2e", "sbaf:cEAR32:Sennheiser-HD600"]
+errs = {}
+for ph in phones:
+    hp = LB.load(ph)
+    lev = C.LevelStep(mode="spl", target_db_spl=70, fs_db_spl=110, weighting="A")
+    made_ = C.render(pink, FS, C.Chain(hrtf=C.HrtfStep(enabled=False), headphone=C.HeadphoneStep(mode="compensate", asset="h", max_boost_db=12), level=lev), lambda a: None, None, lambda a: hp)
+    heard = C.render(made_.data[:, 0], FS, C.Chain(hrtf=C.HrtfStep(enabled=False), headphone=C.HeadphoneStep(mode="simulate", asset="h", max_boost_db=12)), lambda a: None, None, lambda a: hp).data
+    errs[ph.split(":", 1)[1]] = round(110 + L.digital_level_db(heard, FS, "A") - 70, 2)
+check("70 dB(A) with a compensated headphone: 70 at the ear (#363; was -4.4 to +0.8 dB)", max(abs(v) for v in errs.values()) < 0.5, errs)
+side = C.render(burst * 0.02, FS, C.Chain(hrtf=C.HrtfStep(azimuth=90), level=C.LevelStep(mode="spl", target_db_spl=70, fs_db_spl=110, weighting="A")), lambda a: H.sphere_set(FS))
+direct = tuple(110 + L.digital_level_db(side.data[:, c], FS, "A") for c in (0, 1))
+mean = db(np.mean([10 ** (v / 10) for v in side.ear_levels]))
+check("level of each ear as Post-Processing reads it, energy mean = the target (#364)", max(abs(a - b) for a, b in zip(side.ear_levels, direct)) < 0.01 and abs(mean - 70) < 0.01, [round(v, 1) for v in side.ear_levels])
+
+# ── #366: decay times of a response that starts at the direct sound, clarity from the arrival ──
+n15 = np.arange(int(1.5 * FS))
+for T in (0.3, 0.6):
+    diff = []
+    for seed in range(12):
+        t = np.random.default_rng(seed).standard_normal(len(n15)) * np.exp(-6.9078 * n15 / (T * FS))
+        a_, b_ = R.from_array("r", t, FS).bands, R.from_array("r", np.r_[np.zeros(9600), t], FS).bands
+        diff += [abs(a_[k] / b_[k] - 1) for k in ("125", "250")]
+    check(f"T20 at 125 and 250 Hz, T = {T} s: the same with and without silence before (#366)", max(diff) < 0.02, round(max(diff), 3))
+two = np.zeros(FS // 2)
+two[0], two[int(0.06 * FS)] = 1.0, 1.5
+c50 = R.from_array("t", two, FS).metrics["c50"]
+check("C50 counts from the arrival, not from a later stronger reflection", c50 is not None and abs(c50 - db(1 / 1.5 ** 2)) < 0.1, c50)
+
 print(f"\nFAILS: {FAILS}")
 sys.exit(1 if FAILS else 0)

@@ -4,7 +4,8 @@ import { useStore } from '../../store/useStore'
 import { useAuralStore } from '../../store/useAuralStore'
 import { useT } from '../../i18n'
 import { isAbort } from '../../api/audioApi'
-import { fetchNoiseSpectrum, NO_ENV, NoiseSpectrum, NoiseType } from '../../api/auralizationApi'
+import { fetchNoiseSpectrum, NoiseSpectrum, NoiseType } from '../../api/auralizationApi'
+import { envInUse } from './synthRoom'
 import NoisePlot from './NoisePlot'
 
 const TYPES: NoiseType[] = ['none', 'white', 'pink', 'brown']
@@ -13,9 +14,9 @@ const TYPES: NoiseType[] = ['none', 'white', 'pink', 'brown']
 export default function NoiseSection() {
   const t = useT()
   const sessionId = useStore((s) => s.sessionId)
-  const { noise, setNoise, sourceId, hrtf, env } = useAuralStore()
+  const { noise, setNoise, sourceId, hrtf, env, synthAssetId, synthUsed, assets } = useAuralStore()
   const [data, setData] = useState<NoiseSpectrum | null>(null)
-  const envEff = useMemo(() => (env.type !== 'none' && !env.asset ? NO_ENV : env), [env])
+  const envEff = useMemo(() => envInUse(env, synthAssetId, synthUsed, assets), [env, synthAssetId, synthUsed, assets])
 
   // the curves follow the source, the room, the head position and the noise settings
   useEffect(() => {
