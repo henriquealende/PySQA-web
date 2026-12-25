@@ -42,7 +42,9 @@ class HrtfBlock(BaseModel):
 
 
 class InlineSynth(BaseModel):
-    """A synthetic room used for one call only (not stored): the comparison demo in the Auralize Salas card."""
+    """A synthetic room made for this call at the sampling rate of the audio: the room in use on the page (#362) and the
+    comparison demo in the Auralize Salas card."""
+    name: Optional[str] = Field(None, max_length=200)      # for the name of the created file
     volume_m3: float = Field(30.0, ge=0.5, le=5000)
     distance_m: float = Field(2.0, ge=0.1, le=50)
     rt60: Dict[str, float]
@@ -328,8 +330,9 @@ def _tag(session_id: str, blocks: Blocks, res: chain_mod.RenderResult) -> str:
     if env.type != "none":
         room = assets.get_rir(session_id, env.asset) if env.asset else None
         parts.append("BRIR" if env.type == "brir" else msg("sala", "room"))
-        if room is not None and _short(room.name):
-            parts.append(_short(room.name))
+        room_name = env.synth.name if env.synth is not None else room.name if room is not None else None
+        if room_name and _short(room_name):
+            parts.append(_short(room_name))
         if env.reverb_gain_db:
             parts.append(f"rev{env.reverb_gain_db:+g}dB")
     if h.enabled and env.type != "brir":
@@ -391,6 +394,11 @@ def render(body: RenderRequest):
         "peak_dbfs": round(res.peak_dbfs, 2),
         "gain_db": None if res.gain_db is None else round(res.gain_db, 2),
         "level_db_spl": None if res.level_db_spl is None else round(res.level_db_spl, 1),
+        "ear_levels": None if res.ear_levels is None else {
+            "left": None if res.ear_levels[0] is None else round(res.ear_levels[0], 1),
+            "right": None if res.ear_levels[1] is None else round(res.ear_levels[1], 1),
+            "weighting": body.blocks.level.weighting,
+        },
         "azimuth": res.azimuth,
         "elevation": res.elevation,
         "notes": res.notes,

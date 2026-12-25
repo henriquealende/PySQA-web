@@ -147,7 +147,7 @@ export default {
   'aur.lv.mode.off': 'No adjustment',
   'aur.lv.mode.spl': 'Target level',
   'aur.lv.mode.source': 'Keep the recording level',
-  'aur.lv.help': 'Sets the gain of the file so it plays, on your equipment, at the target level in dB SPL (Leq of the whole file, the two ears summed in energy). It is a calculation from what you enter, not a measurement.',
+  'aur.lv.help': 'Sets the gain of the file so it plays, on your equipment, at the target level in dB SPL (Leq of the whole file, energy mean of the two ears). It is a calculation from what you enter, not a measurement.',
   'aur.lv.needsCal': 'Keeping the recording level needs the source audio to be calibrated (microphone in mV/Pa, in Post-Processing).',
   'aur.lv.equipment': 'A full-scale sine wave (0 dBFS) plays at',
   'aur.lv.weighting': 'Weighting',

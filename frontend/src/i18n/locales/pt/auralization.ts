@@ -147,7 +147,7 @@ export default {
   'aur.lv.mode.off': 'Sem ajuste',
   'aur.lv.mode.spl': 'Nível-alvo',
   'aur.lv.mode.source': 'Manter o nível da gravação',
-  'aur.lv.help': 'Ajusta o ganho do arquivo para que ele toque, no seu equipamento, no nível-alvo em dB SPL (Leq do arquivo todo, as duas orelhas somadas em energia). É um cálculo a partir do que você informa, não uma medição.',
+  'aur.lv.help': 'Ajusta o ganho do arquivo para que ele toque, no seu equipamento, no nível-alvo em dB SPL (Leq do arquivo todo, média de energia das duas orelhas). É um cálculo a partir do que você informa, não uma medição.',
   'aur.lv.needsCal': 'Manter o nível da gravação exige que o áudio de origem esteja calibrado (microfone em mV/Pa, no Pós-processamento).',
   'aur.lv.equipment': 'Um sinal senoidal em escala máxima (0 dBFS) toca a',
   'aur.lv.weighting': 'Ponderação',

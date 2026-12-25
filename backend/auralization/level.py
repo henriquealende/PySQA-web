@@ -27,8 +27,8 @@ class LevelError(ValueError):
     """The level cannot be set (HTTP 400)."""
 
 
-def digital_level_db(x: np.ndarray, fs: float, weighting: str = "A") -> float:
-    """Leq of `x` ((n,) or (n, channels)) in dB re the RMS of a full-scale sine; channels are averaged in energy."""
+def channel_powers(x: np.ndarray, fs: float, weighting: str = "A") -> np.ndarray:
+    """Mean square of each channel of `x` ((n,) or (n, channels)), weighted."""
     x = np.asarray(x, dtype=np.float64)
     if x.ndim == 1:
         x = x[:, None]
@@ -36,10 +36,19 @@ def digital_level_db(x: np.ndarray, fs: float, weighting: str = "A") -> float:
         x = apply_weighting(x, int(round(fs)), "A")
     elif weighting != "Z":
         raise LevelError(msg("Ponderação desconhecida (use A ou Z).", "Unknown weighting (use A or Z)."))
-    power = float(np.mean(x ** 2))                       # mean over samples and channels
+    return np.mean(x ** 2, axis=0)
+
+
+def power_db(power: float) -> float:
+    """A mean square in dB re the RMS of a full-scale sine."""
     if power <= 0:
         raise LevelError(msg("O sinal está em silêncio: não há nível para ajustar.", "The signal is silent: there is no level to set."))
     return 10.0 * np.log10(power / 0.5)                  # a full-scale sine has a mean square of 1/2
+
+
+def digital_level_db(x: np.ndarray, fs: float, weighting: str = "A") -> float:
+    """Leq of `x` ((n,) or (n, channels)) in dB re the RMS of a full-scale sine; channels are averaged in energy."""
+    return power_db(float(np.mean(channel_powers(x, fs, weighting))))
 
 
 def calibrated_spl_db(x: np.ndarray, fs: float, calibration_pa: float, weighting: str = "A") -> float:

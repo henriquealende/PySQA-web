@@ -124,8 +124,8 @@ export default function AuralizationDocEn() {
         />
         <Callout kind="info" title="A simplification to know about">
           In a 1-channel RIR the first reflections are <strong>not placed in space</strong>: after the direct sound the room sounds diffuse. For reflections
-          with direction, use a measured BRIR. To make the two ears different, PySQA uses a random-phase all-pass filter (10 ms), which keeps the spectrum
-          and the decay.
+          with direction, use a measured BRIR. To make the two ears different, PySQA uses an all-pass filter in each one (three Schroeder sections,
+          about 15 ms): the energy is the same at every frequency, and the likeness between the ears falls with frequency as in a diffuse field.
         </Callout>
         <P><strong>Level:</strong> the room does not make the sound louder. PySQA scales the filter so that the total energy equals that of the head alone, so
           the environment only redistributes the energy between the direct sound and the reverberation. The ratio between the two is the one of the room itself, measured or
@@ -135,7 +135,7 @@ export default function AuralizationDocEn() {
         <h3 className="text-base font-semibold text-fg mt-2">Acoustic parameters of the response</h3>
         <P>
           When you upload the file, PySQA computes the parameters below following ISO 3382 <Cite ids={['iso33821', 'iso33822']} />, from the Schroeder energy decay
-          curve <Cite ids={['schroeder1965']} />. Counting starts at the peak of the response (the direct sound), and the noise floor is estimated at the end of
+          curve <Cite ids={['schroeder1965']} />. Counting starts at the arrival of the sound (the first sample within 20 dB of the peak; in the octave bands, the peak), and the noise floor is estimated at the end of
           the file and subtracted.
         </P>
         <Eq n={3} where={<>where h(t) is the impulse response and EDC(t) the energy still left after time t. The reverberation time comes from the slope of this curve in dB.</>}>
@@ -316,7 +316,7 @@ export default function AuralizationDocEn() {
           amplifies</strong>, and PySQA cannot measure that: you enter it. The <strong>Level</strong> block is the last step and sets the gain of the file so it reaches the
           <strong>target level</strong> on your equipment.
         </P>
-        <Eq n={9} where={<>where ⟨x²⟩ is the mean square of the signal (all samples, the two ears summed in energy). A full-scale sine reads 0 dB; a sine of amplitude 0.1 reads −20 dB.</>}>
+        <Eq n={9} where={<>where ⟨x²⟩ is the mean square of the signal (all samples, averaged over the two ears). A full-scale sine reads 0 dB; a sine of amplitude 0.1 reads −20 dB.</>}>
           L<sub>d</sub> = 10 · log₁₀( ⟨x²⟩ / ½ )   [dB re full-scale sine]
         </Eq>
         <Eq n={10} where={<>where L<sub>target</sub> is the target level in dB SPL and L<sub>FS</sub> is the level, at your ear, of a full-scale sine (0 dBFS) on your headphones and sound card. The resulting level is L<sub>FS</sub> + L<sub>d</sub>.</>}>

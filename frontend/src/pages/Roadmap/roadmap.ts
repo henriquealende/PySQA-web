@@ -323,6 +323,8 @@ export const PHASES: Phase[] = [
       it('aural-chain-room', 'ap', 'Preparação de áudios: a cadeia salva traz de volta a sala que você ouviu', 'Audio Preparation: a saved chain brings back the room you heard', 351),
       it('aural-names', 'ap', 'Preparação de áudios: o nome do arquivo criado diz o que foi ajustado', 'Audio Preparation: the name of the created file says what was set', 356),
       it('aural-hrtf-off', 'ap', 'Preparação de áudios: aplicar só a sala, o ruído ou o nível, sem posicionar o som em torno da cabeça', 'Audio Preparation: apply only the room, the noise or the level, without placing the sound around the head', 357),
+      it('aural-ears', 'ap', 'Preparação de áudios: nível-alvo certo na orelha com o fone compensado, e o nível de cada orelha no resultado', 'Audio Preparation: the target level right at the ear with a compensated headphone, and the level of each ear in the result', 363),
+      it('aural-room-balance', 'ap', 'Preparação de áudios: salas sem puxar o som para um lado e com todos os agudos', 'Audio Preparation: rooms that do not pull the sound to one side and keep all the treble', 361),
       // System Analysis: modal analysis in use (Dec 2026 reviews)
       it('sa-roving', 'sa', 'Análise modal: martelo itinerante (1 resposta × N referências)', 'Modal analysis: roving hammer (1 response × N references)', 239),
       it('sa-roving-multi', 'sa', 'Martelo itinerante com vários acelerômetros fixos e um arquivo por ponto', 'Roving hammer with several fixed accelerometers and one file per point', 266),

@@ -15,6 +15,9 @@ export default {
   'aur.result.cal': 'Calibrado: {mv} mV/Pa (fundo de escala a {spl} dB SPL no ouvido).',
   'aur.result.uncal': 'Sem calibração: defina o nível de audição para o Pós-processamento ler dB SPL no ouvido.',
   'aur.result.earTip': 'A calibração vem do nível de audição: um seno no fundo de escala toca a {spl} dB SPL no seu fone. Assim o Pós-processamento mede o que chega à orelha, com a cabeça (HRTF) e o fone. Não é um valor em campo livre: compare estímulos preparados da mesma forma.',
+  'aur.result.ears': 'Na orelha: esquerda {l}, direita {r}, média {m} {u}.',
+  'aur.result.earsLabel': 'Nível em cada orelha',
+  'aur.result.earsTip': 'O nível-alvo é a média de energia das duas orelhas. Com o som de lado, uma recebe bem mais que a outra. O Pós-processamento calcula um canal por vez, por padrão o esquerdo: escolha a orelha em Canais.',
   'aur.result.close': 'Fechar o resumo do arquivo criado',
   'busy.chain': 'Abrindo a cadeia…',
 }

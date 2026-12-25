@@ -15,6 +15,9 @@ export default {
   'aur.result.cal': 'Calibrated: {mv} mV/Pa (full scale at {spl} dB SPL at the ear).',
   'aur.result.uncal': 'No calibration: set the listening level so Post-Processing reads dB SPL at the ear.',
   'aur.result.earTip': 'The calibration comes from the listening level: a full-scale sine plays at {spl} dB SPL on your headphones. So Post-Processing measures what reaches the ear, with the head (HRTF) and the headphone. It is not a free-field value: compare stimuli prepared the same way.',
+  'aur.result.ears': 'At the ear: left {l}, right {r}, mean {m} {u}.',
+  'aur.result.earsLabel': 'Level at each ear',
+  'aur.result.earsTip': 'The target level is the energy mean of the two ears. With the sound at one side, one ear gets much more than the other. Post-Processing calculates one channel at a time, the left one by default: choose the ear under Channels.',
   'aur.result.close': 'Close the summary of the created file',
   'busy.chain': 'Opening the chain…',
 }

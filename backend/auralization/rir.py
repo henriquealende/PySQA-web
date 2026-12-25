@@ -13,7 +13,7 @@ from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 import soundfile as sf
-from scipy.signal import butter, sosfiltfilt
+from scipy.signal import butter, sosfiltfilt, lfilter
 
 from utils.lang import msg
 
@@ -71,9 +71,9 @@ def from_array(name: str, x: np.ndarray, fs: float) -> RirSet:
 
 # ── Energy decay ──────────────────────────────────────────────────────────────
 
-def _prepare(ir: np.ndarray, fs: float) -> Optional[np.ndarray]:
+def _prepare(ir: np.ndarray, fs: float, start: Optional[int] = None) -> Optional[np.ndarray]:
     """Energy from the direct sound on, noise floor removed, cut where the decay reaches the noise."""
-    start = int(np.argmax(np.abs(ir)))
+    start = int(np.argmax(np.abs(ir))) if start is None else start
     e = ir[start:].astype(np.float64) ** 2
     if len(e) < int(0.03 * fs):
         return None
@@ -109,7 +109,8 @@ def _time_from_slope(edc: np.ndarray, fs: float, hi: float, lo: float, span: flo
 
 def _metrics(ir: np.ndarray, fs: float) -> Tuple[Dict[str, Optional[float]], Dict[str, List[float]]]:
     out: Dict[str, Optional[float]] = {k: None for k in ("rt60_t20", "rt60_t30", "edt", "c50", "c80", "d50")}
-    e = _prepare(ir, fs)
+    a = np.abs(ir)
+    e = _prepare(ir, fs, int(np.argmax(a >= 0.1 * a.max())))       # from the arrival (20 dB below the peak, ISO 3382-1), not the peak (#366)
     if e is None:
         return out, {"t": [], "db": []}
     edc = _edc_db(e)
@@ -132,11 +133,13 @@ def _metrics(ir: np.ndarray, fs: float) -> Tuple[Dict[str, Optional[float]], Dic
 
 def _bands(ir: np.ndarray, fs: float) -> Dict[str, Optional[float]]:
     out: Dict[str, Optional[float]] = {}
+    # silence before the response: a file that starts at the direct sound gave the filter an edge, and a wrong T20 at 125 Hz (#366)
+    padded = np.concatenate([np.zeros(int(0.1 * fs)), ir])
     for fc in BANDS_HZ:
         if fc * 2 ** 0.5 >= 0.45 * fs:
             continue
         sos = butter(4, [fc / 2 ** 0.5, fc * 2 ** 0.5], btype="band", fs=fs, output="sos")
-        e = _prepare(sosfiltfilt(sos, ir), fs)
+        e = _prepare(sosfiltfilt(sos, padded), fs)
         out[str(fc)] = _time_from_slope(_edc_db(e), fs, -5.0, -25.0, 60.0) if e is not None else None
     return out
 
@@ -152,15 +155,22 @@ def info(r: RirSet) -> dict:
 
 # ── For the chain ─────────────────────────────────────────────────────────────
 
-def decorrelate(x: np.ndarray, seed: int, ms: float, fs: float) -> np.ndarray:
-    """Convolve with a short all-pass filter of random phase: same spectrum and, apart from a few ms of smearing, the
-    same decay, but a different waveform for each seed, so two ears do not get identical reverberation."""
-    n = max(int(ms * fs / 1000), 16)
-    n += n % 2
-    rng = np.random.default_rng(seed)
-    phase = rng.uniform(-np.pi, np.pi, n // 2 + 1)
-    phase[0] = 0.0
-    phase[-1] = 0.0
-    h = np.fft.irfft(np.exp(1j * phase), n)
-    from scipy.signal import fftconvolve
-    return fftconvolve(x, h)[: len(x)]
+# Delays (ms) and gains of the three all-pass sections of each ear. Chosen by search so that the coherence of the two ears is
+# close to the one of a diffuse field at two points 0.2 m apart, sin(kd)/(kd): 0.96, 0.95, 0.97, 0.49, -0.14 and 0.02 in the
+# octaves of 63 to 2000 Hz (0.99, 0.96, 0.85, 0.48, -0.11, 0.02 in theory). The filters fall by 60 dB in 15 and 17 ms.
+_EAR_ALLPASS = (((1.10, 0.43), (1.26, -0.43), (1.31, 0.43)), ((0.86, 0.43), (1.82, 0.43), (0.33, 0.43)))
+
+
+def decorrelate(x: np.ndarray, ear: int, fs: float) -> np.ndarray:
+    """The diffuse part of a room for one ear (0 or 1): the same energy at every frequency, another waveform.
+
+    Schroeder all-pass sections, (z^-m - g) / (1 - g z^-m), have a gain of exactly 1 at all frequencies. The random-phase FIR
+    used before had it only every 100 Hz, and gave one ear up to 7 dB more in the low octaves (#361).
+    """
+    for ms, g in _EAR_ALLPASS[ear]:
+        m = max(int(round(ms * fs / 1000)), 1)
+        b, a = np.zeros(m + 1), np.zeros(m + 1)
+        b[0], b[m] = -g, 1.0
+        a[0], a[m] = 1.0, -g
+        x = lfilter(b, a, x)
+    return x

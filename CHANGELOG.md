@@ -21,6 +21,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 - **Audio Preparation, measured room responses** (#349): the direct sound goes through the head as it was measured, from its arrival (20 dB below
   the peak). Before, a loudspeaker with a limited band lost 3 to 12 dB of direct sound, a stronger reflection deleted it, and a
   band-limited BRIR lost part of its difference between the ears.
+- **Audio Preparation, room with an HRTF** (#361): the reverberation has the same energy at every frequency in both ears. With a source in front, one ear
+  got up to 7.7 dB more or less in the low octaves. Every file made with a room and a direction changes a little.
+- **Audio Preparation, synthetic rooms** (#362): the room is made at the sampling rate of the audio. A room made with a 16 kHz file and used on
+  a 48 kHz one lost over 30 dB above 9 kHz; at other rates than 48 kHz a reopened chain now gives the same file. An uploaded response at a lower rate gives a warning.
+- **Audio Preparation, target level with a compensated headphone** (#363): the level holds at the ear, after the headphone (it was -4.4 to +0.8 dB(A) off with
+  pink noise on 45 headphones of the library).
+- **Room responses** (#366): T20 at 125 and 250 Hz is right when the file starts at the direct sound; C50, C80, D50 and EDT count from the arrival of the
+  sound, not from a later stronger reflection.
 - **SOFA at another sampling rate** (#352): the gain is kept (it was -9.5, -0.7 and +6.0 dB for 48 kHz on 16, 44.1 and 96 kHz audio).
 - **Keep the recording level** with more than one channel (#353): the energy mean of the channels, 3 dB higher than before for
   uncorrelated stereo.
@@ -30,6 +38,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   and a full-scale level of 94, 105 or 120 became 160 dB.
 - **Audio Preparation, saved chain** (#351): it carries the room in use, not numbers typed in the form and never generated. Reverberation
   times keep the range of the page (0.02 to 6 s) when a chain is opened.
+- **Audio Preparation, after a server restart** (#365): files made with a scene or a synthetic room are restored like the others.
 - **Audio Preparation, names of the created files** (#356): the name says the room, the reverberation, the direction, the distance, the noise, the
   headphone and the level that were set; the same settings twice are numbered. Stimuli that differed only in level had the same name. The file lists, the comparison
   panel, Batch and the listening test show long names in full, on more than one line.
@@ -77,6 +86,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   drafts (no minimum number of sounds); a `.pysqa-teste` file still needs enough sounds to run.
 
 ### Added
+- **Audio Preparation: level of each ear** (#364): the result shows left, right and their energy mean, which is the target level.
 - **Audio Preparation: direction on or off** (#357): the HRTF can be switched off, to apply only the room, the noise, the headphone or the level; the
   choice is saved in the chain.
 - **Post-Processing: View, Metrics and Process tabs** (#336): three tabs above the chart, in sight on a phone too. *View* has
