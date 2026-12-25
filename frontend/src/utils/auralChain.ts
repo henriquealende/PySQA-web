@@ -30,6 +30,7 @@ export interface ChainState {
   level: { mode: LvMode; target_db_spl: number; fs_db_spl: number; weighting: 'A' | 'Z' }
   synth: Synth
   synthAssetId: string | null
+  synthUsed: Synth | null          // what the room in use was made from (the form may have changed since, #351)
   scene: string | null
 }
 export interface AssetRef { asset_id: string; kind: 'hrtf' | 'rir' | 'headphone'; name: string }
@@ -49,7 +50,7 @@ export interface ChainFile { format: string; version: number; saved: string; app
 export const RANGES = {
   azimuth: [-180, 180], elevation: [-90, 90], distance_m: [0.1, 100], reverb_gain_db: [-40, 20], snr_db: [-20, 60],
   max_boost_db: [0, 24], target_db_spl: [0, 140], fs_db_spl: [40, 160], volume_m3: [0.5, 5000], synth_distance_m: [0.1, 50],
-  rt60: [0.05, 20],
+  rt60: [0.02, 6],
 } as const
 
 const DEFAULT: PortableChain = {
@@ -68,7 +69,10 @@ export function toPortable(s: ChainState, assets: AssetRef[]): PortableChain {
   const hrtfName = s.hrtf.asset === SPHERE ? null : name(s.hrtf.asset)
   let room: PortableChain['environment']['room'] = null
   if (s.env.type !== 'none' && s.env.asset) {
-    if (s.env.asset === s.synthAssetId) room = { synthetic: { ...s.synth, rt60: { ...s.synth.rt60 } } }
+    if (s.env.asset === s.synthAssetId) {
+      const used = s.synthUsed ?? s.synth
+      room = { synthetic: { ...used, rt60: { ...used.rt60 } } }
+    }
     else if (name(s.env.asset)) room = { file: name(s.env.asset)! }
   }
   let response: PortableChain['headphone']['response'] = null

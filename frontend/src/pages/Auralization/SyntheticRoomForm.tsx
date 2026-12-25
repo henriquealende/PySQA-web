@@ -7,6 +7,7 @@ import { BANDS } from '../../api/auralizationApi'
 import { applySyntheticRoom } from './synthRoom'
 import { useBusyWhile } from '../../store/useBusy'
 import { messageOf } from '../../api/errors'
+import NumField from '../../components/ui/NumField'
 
 /** A room made from numbers: volume, source distance and the reverberation time of each octave band. */
 export default function SyntheticRoomForm() {
@@ -17,11 +18,6 @@ export default function SyntheticRoomForm() {
   const [busy, setBusy] = useState(false)
   useBusyWhile(busy, t('busy.loadResponse'))
   const fs = files.find((f) => f.audio_id === sourceId)?.sample_rate ?? 48000
-
-  const num = (v: string, min: number, max: number, fallback: number) => {
-    const n = Number(v.replace(',', '.'))
-    return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback
-  }
 
   const generate = async () => {
     setBusy(true)
@@ -40,12 +36,10 @@ export default function SyntheticRoomForm() {
         <p className="text-[11px] text-muted">{t('aur.synth.help')}</p>
         <div className="flex flex-wrap gap-4">
           <label className="text-xs text-muted flex items-center gap-2">{t('aur.synth.volume')}
-            <input className={field} type="number" min={0.5} max={5000} step={1} value={synth.volume_m3}
-              onChange={(e) => setSynth({ volume_m3: num(e.target.value, 0.5, 5000, synth.volume_m3) })} />
+            <NumField className={field} min={0.5} max={5000} step={1} value={synth.volume_m3} onChange={(v) => setSynth({ volume_m3: v })} />
           </label>
           <label className="text-xs text-muted flex items-center gap-2">{t('aur.synth.distance')}
-            <input className={field} type="number" min={0.1} max={50} step={0.1} value={synth.distance_m}
-              onChange={(e) => setSynth({ distance_m: num(e.target.value, 0.1, 50, synth.distance_m) })} />
+            <NumField className={field} min={0.1} max={50} step={0.1} value={synth.distance_m} onChange={(v) => setSynth({ distance_m: v })} />
           </label>
         </div>
         <div>
@@ -53,8 +47,8 @@ export default function SyntheticRoomForm() {
           <div className="flex flex-wrap gap-2">
             {BANDS.map((b) => (
               <label key={b} className="text-[11px] text-muted flex flex-col items-center gap-0.5">{b} Hz
-                <input className={field} type="number" min={0.02} max={6} step={0.01} value={synth.rt60[b] ?? 0.5}
-                  onChange={(e) => setSynth({ rt60: { ...synth.rt60, [b]: num(e.target.value, 0.02, 6, synth.rt60[b] ?? 0.5) } })} />
+                <NumField className={field} min={0.02} max={6} step={0.01} value={synth.rt60[b] ?? 0.5}
+                  onChange={(v) => setSynth({ rt60: { ...synth.rt60, [b]: v } })} />
               </label>
             ))}
           </div>

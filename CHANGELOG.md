@@ -15,8 +15,22 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   limit or a weighted model on the level of uncalibrated files needs its new value. Calibrated files do not change.
 - **Frequency of a peak in the spectrum** (#344): a drawn point is placed at its loudest line, not at the middle of the lines it stands
   for (a 3000 Hz tone read 2997 Hz), also in the envelope spectrum. The levels do not change.
+- **Audio Preparation, a room with a measured HRTF (SOFA)** (#349): the reverberation follows the room and no longer the scale of the SOFA
+  file (0.03 to 3 times gave a direct-to-reverberant ratio from -43 to -3 dB). With the built-in head, the first 2.5 ms of the room, which were
+  dropped, now count with the direct sound: the ratio rises by 0.7 to 2 dB in rooms of 3 to 200 m³ (the total level does not change).
+- **Audio Preparation, measured room responses** (#349): the direct sound goes through the head as it was measured, from its arrival (20 dB below
+  the peak). Before, a loudspeaker with a limited band lost 3 to 12 dB of direct sound, a stronger reflection deleted it, and a
+  band-limited BRIR lost part of its difference between the ears.
+- **SOFA at another sampling rate** (#352): the gain is kept (it was -9.5, -0.7 and +6.0 dB for 48 kHz on 16, 44.1 and 96 kHz audio).
+- **Keep the recording level** with more than one channel (#353): the energy mean of the channels, 3 dB higher than before for
+  uncorrelated stereo.
 
 ### Fixed
+- **Audio Preparation, number fields** (#350): what is typed counts, and the limits apply on leaving the field. Azimuth -45 became 45 (the other side)
+  and a full-scale level of 94, 105 or 120 became 160 dB.
+- **Audio Preparation, saved chain** (#351): it carries the room in use, not numbers typed in the form and never generated. Reverberation
+  times keep the range of the page (0.02 to 6 s) when a chain is opened.
+- **Audio Preparation, scenes** (#354): a scene starts with the reverberation at 0 dB, not with the adjustment of the scene before.
 - **Cursors of the spectrogram** (#343): from the third click on they landed at another time and frequency, or were ignored. The double click that
   undoes the zoom leaves them where they were, and on a phone the buttons of the compared files no longer cover the chart.
 - **A narrow tone in the spectrogram** (#344) could vanish on a small chart: each row now shows the loudest of the lines it stands for,

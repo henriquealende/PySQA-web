@@ -32,7 +32,7 @@ const synth = { volume_m3: 40, distance_m: 2.5, rt60: { '125': 0.7, '250': 0.6, 
 const state = {
   hrtf: { asset: 'h1', azimuth: 30, elevation: 10, distance_m: 2 }, env: { type: 'rir', asset: 'r1', reverb_gain_db: -6 },
   noise: { type: 'pink', snr_db: 12 }, headphone: { mode: 'compensate', asset: 'p1', max_boost_db: 9 },
-  level: { mode: 'spl', target_db_spl: 65, fs_db_spl: 104, weighting: 'A' }, synth, synthAssetId: 's1', scene: null,
+  level: { mode: 'spl', target_db_spl: 65, fs_db_spl: 104, weighting: 'A' }, synth, synthAssetId: 's1', synthUsed: synth, scene: null,
 }
 const port = C.toPortable(state, assets)
 check('uploaded files are named, not referenced by id', port.hrtf.set.file === 'KEMAR.sofa' && port.environment.room.file === 'sala.wav' && port.headphone.response.file === 'meu-fone.csv')
@@ -73,7 +73,12 @@ const w = wild.chain
 check('a wild file is clamped to the ranges', wild.ok && w.hrtf.azimuth === 180 && w.hrtf.elevation === -90 && w.hrtf.distance_m === 1 && w.environment.reverb_gain_db === 20 &&
   w.noise.snr_db === -20 && w.headphone.max_boost_db === 24 && w.level.target_db_spl === 140 && w.level.fs_db_spl === 40, JSON.stringify(w))
 check('unknown choices fall back to defaults', w.noise.type === 'none' && w.level.mode === 'off' && w.level.weighting === 'A' && 'builtin' in w.hrtf.set)
-check('a synthetic room keeps known bands only, clamped', w.environment.type === 'rir' && JSON.stringify(w.environment.room) === JSON.stringify({ synthetic: { volume_m3: 5000, distance_m: 2, rt60: { '500': 20 } } }))
+{
+  const form = { ...synth, volume_m3: 999, rt60: { ...synth.rt60, '1000': 2 } }
+  const saved = C.toPortable({ ...st2, synth: form }, assets)
+  check('the room in use is saved, not the numbers typed since (#351)', JSON.stringify(saved.environment.room) === JSON.stringify({ synthetic: synth }), saved.environment.room)
+}
+check('a synthetic room keeps known bands only, clamped', w.environment.type === 'rir' && JSON.stringify(w.environment.room) === JSON.stringify({ synthetic: { volume_m3: 5000, distance_m: 2, rt60: { '500': 6 } } }))
 check('a library id must be one (lib:...), otherwise the headphone is off', w.headphone.response === null && w.headphone.mode === 'off')
 check('unknown fields are dropped', !('extra' in w))
 check('the default chain is recognised (nothing to remember)', C.isDefault(C.DEFAULT_CHAIN) && !C.isDefault(port))

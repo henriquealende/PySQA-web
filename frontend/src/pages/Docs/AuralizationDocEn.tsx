@@ -69,7 +69,7 @@ export default function AuralizationDocEn() {
         <P>
           Sets measured on people or mannequins are more realistic. PySQA reads <K>SimpleFreeFieldHRIR</K> files (two ears) and uses the
           <strong> measured direction nearest</strong> to the one you asked for, with no interpolation; if it is far, the result says which direction was used.
-          If the SOFA file’s sample rate differs from your recording, the responses are resampled and the delay between the ears is preserved.
+          If the SOFA file’s sample rate differs from your recording, the responses are resampled; the gain and the delay between the ears are preserved.
           If the file carries <K>Data.Delay</K>, the delay is applied.
         </P>
         <Table
@@ -86,8 +86,8 @@ export default function AuralizationDocEn() {
 
       <Section id="distancia" title="Distance and level">
         <P>
-          Distance changes <strong>only the level</strong>, by the inverse-distance law with 1 m as reference: 2 m gives −6 dB. PySQA does not yet change the
-          timbre with distance or add reverberation (that comes with the Environment block).
+          Distance changes <strong>only the level</strong>, by the inverse-distance law with 1 m as reference: 2 m gives −6 dB. PySQA does not change the
+          timbre with distance; the reverberation comes from the Environment block.
         </P>
         <Eq n={2}>gain [dB] = −20 · log₁₀( d / 1 m )</Eq>
         <P>
@@ -121,7 +121,9 @@ export default function AuralizationDocEn() {
           and the decay.
         </Callout>
         <P><strong>Level:</strong> the room does not make the sound louder. PySQA scales the filter so that the total energy equals that of the head alone, so
-          the environment only redistributes the energy between the direct sound and the reverberation. The <K>Reverberation</K> control (−30 to +10 dB) changes only what comes after the direct sound.</P>
+          the environment only redistributes the energy between the direct sound and the reverberation. The ratio between the two is the one of the room itself, measured or
+          synthetic: the scale of the SOFA file is taken out (compared with the head model between 200 and 1000 Hz). The direct sound starts at the first sample within
+          20 dB of the peak of the response, even if a reflection is stronger. The <K>Reverberation</K> control (−30 to +10 dB) changes only what comes after the direct sound.</P>
 
         <h3 className="text-base font-semibold text-fg mt-2">Acoustic parameters of the response</h3>
         <P>
@@ -319,7 +321,7 @@ export default function AuralizationDocEn() {
           rows={[
             ['No adjustment', 'Nothing: the file keeps the level it has.'],
             ['Target level', 'The value you choose (20 to 110 dB SPL).'],
-            ['Keep the recording level', 'The calibrated level of the original recording, computed from the microphone calibration (mV/Pa, done in Post-Processing). Without calibration the mode is blocked.'],
+            ['Keep the recording level', 'The calibrated level of the original recording, computed from the microphone calibration (mV/Pa, done in Post-Processing); with more than one channel, the energy mean of the channels. Without calibration the mode is blocked.'],
           ]}
         />
         <P>

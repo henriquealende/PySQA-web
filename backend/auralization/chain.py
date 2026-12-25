@@ -37,7 +37,8 @@ HrtfResolver = Callable[[str], Optional[HrtfSet]]
 RirResolver = Callable[[str], Optional[RirSet]]
 HeadphoneResolver = Callable[[str], Optional[HeadphoneSet]]
 
-DIRECT_MS = 2.5          # what counts as the direct sound after the peak of the response
+DIRECT_MS = 2.5          # what counts as the direct sound after its arrival
+ONSET_REL = 0.1          # the sound arrives at the first sample within 20 dB of the peak (ISO 3382-1), even if a reflection is stronger
 DECORR_MS = 10.0         # length of the all-pass that decorrelates the reverberation of the two ears
 MAX_FILTER_S = 30.0
 
@@ -127,17 +128,22 @@ def _pad(x: np.ndarray, n: int) -> np.ndarray:
     return out
 
 
+def _onset(x: np.ndarray) -> int:
+    a = np.abs(x)
+    return int(np.argmax(a >= ONSET_REL * a.max()))
+
+
 def _environment_filters(env: EnvironmentStep, fs: int, rir: RirSet, hrir: Optional[np.ndarray], dgain: float,
-                         notes: List[str], reverb_gain_db: float) -> Tuple[np.ndarray, np.ndarray]:
+                         notes: List[str], reverb_gain_db: float, hrir_scale: float = 1.0) -> Tuple[np.ndarray, np.ndarray]:
     """One filter per ear that holds the room (and the head, when it is not already inside the response)."""
     r = _resample(rir.ir.astype(np.float64), rir.fs, fs)
     peak = float(np.max(np.abs(r)))
     if peak <= 0:
         raise ChainError(msg("A resposta ao impulso do ambiente está em silêncio.", "The room impulse response is silent."))
-    r = r / peak                                    # the strongest sample, normally the direct sound, is 1
+    r = r / peak
     gain = 10 ** (reverb_gain_db / 20.0)
     direct_n = int(round(DIRECT_MS * fs / 1000.0))
-    starts = [int(np.argmax(np.abs(r[:, c]))) for c in range(r.shape[1])]
+    starts = [_onset(r[:, c]) for c in range(r.shape[1])]
     p = min(starts)                                 # drop the lead-in, keep the delay between the ears
     r = r[p:]
     cut = direct_n + (max(starts) - p)              # everything after this is reverberation
@@ -156,12 +162,16 @@ def _environment_filters(env: EnvironmentStep, fs: int, rir: RirSet, hrir: Optio
     if hrir is None:
         h = np.concatenate([mono[:cut], tail])
         return h, h.copy()
-    n = max(hrir.shape[1], cut + len(tail))
+    # The direct sound of the response goes through the head; the rest gets the scale of the set and waits for the direct
+    # sound to reach the first ear. So the ratio between the two is the one of the room, whatever the set (#349).
+    lead = min(_onset(hrir[ear]) for ear in range(2))
+    tail = tail * hrir_scale
+    n = max(hrir.shape[1] + cut, lead + cut + len(tail))
     out = []
     for ear in range(2):
-        direct = _pad(hrir[ear] * dgain, n)
+        direct = _pad(oaconvolve(mono[:cut], hrir[ear]) * dgain, n)
         late = np.zeros(n)
-        late[cut:cut + len(tail)] = decorrelate(tail, seed=11 + ear, ms=DECORR_MS, fs=fs) if len(tail) else tail
+        late[lead + cut:lead + cut + len(tail)] = decorrelate(tail, seed=11 + ear, ms=DECORR_MS, fs=fs) if len(tail) else tail
         out.append(direct + late)
     return out[0], out[1]
 
@@ -175,6 +185,7 @@ def render(mono: np.ndarray, fs: int, chain: Chain, resolve_hrtf: HrtfResolver,
     az, el = step.azimuth, step.elevation
 
     hrir: Optional[np.ndarray] = None
+    hrir_scale = 1.0
     dgain = distance_gain(step.distance_m)
     if step.enabled:
         hset = resolve_hrtf(step.asset)
@@ -182,6 +193,11 @@ def render(mono: np.ndarray, fs: int, chain: Chain, resolve_hrtf: HrtfResolver,
             raise ChainError(msg("O conjunto de HRTF não está mais no servidor. Envie o arquivo SOFA de novo.",
                                  "The HRTF set is no longer on the server. Upload the SOFA file again."))
         hrir, az, el = hrtf_mod.hrir_for(hset, step.azimuth, step.elevation, fs)
+        if env.type == "rir":
+            if not np.any(hrir):
+                raise ChainError(msg("A HRTF desta direção está em silêncio. Escolha outra direção ou outro arquivo SOFA.",
+                                     "The HRTF of this direction is silent. Choose another direction or another SOFA file."))
+            hrir_scale = hrtf_mod.free_field_gain(hset)
         if not hset.builtin and (abs(az - hrtf_mod.wrap_deg(step.azimuth)) > 10 or abs(el - step.elevation) > 15):
             notes.append(msg(f"A direção medida mais próxima é azimute {az:.0f}°, elevação {el:.0f}°.",
                              f"The nearest measured direction is azimuth {az:.0f}°, elevation {el:.0f}°."))
@@ -196,11 +212,11 @@ def render(mono: np.ndarray, fs: int, chain: Chain, resolve_hrtf: HrtfResolver,
         # The room does not make the sound louder: the filters are scaled so that, with no reverberation change (0 dB),
         # the total energy equals that of the head alone (or of a unit impulse), and the same scale is kept when the
         # reverberation level is changed.
-        base = _environment_filters(env, fs, rir, hrir, dgain, [], 0.0)
+        base = _environment_filters(env, fs, rir, hrir, dgain, [], 0.0, hrir_scale)
         e_base = float(np.mean([np.sum(f ** 2) for f in base]))
         e_ref = float(np.mean(np.sum(hrir ** 2, axis=1))) * dgain ** 2 if (hrir is not None and env.type != "brir") else 1.0
         scale = float(np.sqrt(e_ref / e_base)) if e_base > 0 else 1.0
-        hl, hr_ = _environment_filters(env, fs, rir, hrir, dgain, notes, env.reverb_gain_db)
+        hl, hr_ = _environment_filters(env, fs, rir, hrir, dgain, notes, env.reverb_gain_db, hrir_scale)
         hl, hr_ = hl * scale, hr_ * scale
         if len(hl) > MAX_FILTER_S * fs:
             raise ChainError(msg("A resposta ao impulso é longa demais depois da reamostragem.", "The impulse response is too long after resampling."))

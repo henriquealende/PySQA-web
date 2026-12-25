@@ -69,7 +69,7 @@ export default function AuralizationDoc() {
         <P>
           Conjuntos medidos em pessoas ou em manequins são mais realistas. O PySQA lê arquivos do tipo <K>SimpleFreeFieldHRIR</K> (duas orelhas) e usa a
           <strong> direção medida mais próxima</strong> da que você pediu, sem interpolar; se ela estiver longe, o resultado avisa qual direção foi usada.
-          Se a taxa de amostragem do arquivo SOFA for diferente da sua gravação, as respostas são reamostradas e o atraso entre as orelhas é preservado.
+          Se a taxa de amostragem do arquivo SOFA for diferente da sua gravação, as respostas são reamostradas; o ganho e o atraso entre as orelhas são preservados.
           Se o arquivo traz o campo <K>Data.Delay</K>, o atraso é aplicado.
         </P>
         <Table
@@ -86,8 +86,8 @@ export default function AuralizationDoc() {
 
       <Section id="distancia" title="Distância e nível">
         <P>
-          A distância muda <strong>só o nível</strong>, pela lei do inverso da distância, tomando 1 m como referência: 2 m dão −6 dB. O PySQA ainda não
-          altera o timbre com a distância nem adiciona reverberação (isso virá com o bloco Ambiente).
+          A distância muda <strong>só o nível</strong>, pela lei do inverso da distância, tomando 1 m como referência: 2 m dão −6 dB. O PySQA não
+          altera o timbre com a distância; a reverberação vem do bloco Ambiente.
         </P>
         <Eq n={2}>ganho [dB] = −20 · log₁₀( d / 1 m )</Eq>
         <P>
@@ -121,7 +121,9 @@ export default function AuralizationDoc() {
           espectro e o decaimento.
         </Callout>
         <P><strong>Nível:</strong> a sala não deixa o som mais alto. O PySQA escala o filtro para que a energia total seja a mesma da cabeça sozinha, de modo que o
-          ambiente só redistribui a energia entre o som direto e a reverberação. O controle <K>Reverberação</K> (−30 a +10 dB) muda só o que vem depois do som direto.</P>
+          ambiente só redistribui a energia entre o som direto e a reverberação. A razão entre os dois é a da própria sala, medida ou sintética: a escala do arquivo
+          SOFA é descontada (comparada com a do modelo de cabeça entre 200 e 1000 Hz). O som direto começa na primeira amostra a até 20 dB do pico da resposta,
+          mesmo que uma reflexão seja mais forte. O controle <K>Reverberação</K> (−30 a +10 dB) muda só o que vem depois do som direto.</P>
 
         <h3 className="text-base font-semibold text-fg mt-2">Parâmetros acústicos da resposta</h3>
         <P>
@@ -319,7 +321,7 @@ export default function AuralizationDoc() {
           rows={[
             ['Sem ajuste', 'Nada: o arquivo sai com o nível que tem.'],
             ['Nível-alvo', 'O valor que você escolhe (20 a 110 dB SPL).'],
-            ['Manter o nível da gravação', 'O nível calibrado da gravação original, calculado a partir da calibração do microfone (mV/Pa, feita no Pós-processamento). Sem calibração, o modo fica bloqueado.'],
+            ['Manter o nível da gravação', 'O nível calibrado da gravação original, calculado a partir da calibração do microfone (mV/Pa, feita no Pós-processamento); com mais de um canal, a média de energia dos canais. Sem calibração, o modo fica bloqueado.'],
           ]}
         />
         <P>

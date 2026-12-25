@@ -12,7 +12,7 @@ const KEY = 'pysqa.auralChain'
 export function currentChain(): PortableChain {
   const s = useAuralStore.getState()
   return toPortable(
-    { hrtf: s.hrtf, env: s.env, noise: s.noise, headphone: s.headphone, level: s.level, synth: s.synth, synthAssetId: s.synthAssetId, scene: s.scene },
+    { hrtf: s.hrtf, env: s.env, noise: s.noise, headphone: s.headphone, level: s.level, synth: s.synth, synthAssetId: s.synthAssetId, synthUsed: s.synthUsed, scene: s.scene },
     s.assets,
   )
 }

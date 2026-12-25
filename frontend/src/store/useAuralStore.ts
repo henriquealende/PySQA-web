@@ -13,6 +13,7 @@ interface AuralState {
   level: LevelParams
   synth: SynthParams
   synthAssetId: string | null    // the synthetic room made last: replaced by the next one, so the 4-file limit is not hit
+  synthUsed: SynthParams | null  // the numbers that room was made from; `synth` is the form, which may have changed since (#351)
   scene: string | null
   adDismissed: boolean           // the Auralize Salas card, closed by the user (kept in this browser)
   assets: Asset[]
@@ -26,7 +27,7 @@ interface AuralState {
   setHeadphone: (p: Partial<HeadphoneParams>) => void
   setLevel: (p: Partial<LevelParams>) => void
   setSynth: (p: Partial<SynthParams>) => void
-  setSynthAsset: (id: string | null) => void
+  setSynthAsset: (id: string | null, used?: SynthParams) => void
   setScene: (id: string | null) => void
   setAdDismissed: (v: boolean) => void
   setAssets: (a: Asset[]) => void
@@ -48,6 +49,7 @@ export const useAuralStore = create<AuralState>((set) => ({
   level: NO_LEVEL,
   synth: { volume_m3: 30, distance_m: 2, rt60: { '125': 0.6, '250': 0.55, '500': 0.5, '1000': 0.5, '2000': 0.45, '4000': 0.4 } },
   synthAssetId: null,
+  synthUsed: null,
   scene: null,
   adDismissed: readDismissed(),
   assets: [],
@@ -61,7 +63,7 @@ export const useAuralStore = create<AuralState>((set) => ({
   setHeadphone: (p) => set((s) => ({ headphone: { ...s.headphone, ...p } })),
   setLevel: (p) => set((s) => ({ level: { ...s.level, ...p } })),
   setSynth: (p) => set((s) => ({ synth: { ...s.synth, ...p } })),
-  setSynthAsset: (synthAssetId) => set({ synthAssetId }),
+  setSynthAsset: (synthAssetId, used) => set({ synthAssetId, synthUsed: used ?? null }),
   setScene: (scene) => set({ scene }),
   setAdDismissed: (adDismissed) => { writeDismissed(adDismissed); set({ adDismissed }) },
   setAssets: (assets) => set({ assets }),
