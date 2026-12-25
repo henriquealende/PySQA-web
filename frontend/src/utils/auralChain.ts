@@ -23,7 +23,7 @@ export interface Synth { volume_m3: number; distance_m: number; rt60: Record<str
 
 /** What the page holds (the store's fields, with asset ids of this session). */
 export interface ChainState {
-  hrtf: { asset: string; azimuth: number; elevation: number; distance_m: number }
+  hrtf: { enabled: boolean; asset: string; azimuth: number; elevation: number; distance_m: number }
   env: { type: EnvType; asset: string | null; reverb_gain_db: number }
   noise: { type: NoiseType; snr_db: number }
   headphone: { mode: HpMode; asset: string | null; max_boost_db: number }
@@ -38,7 +38,7 @@ export interface AssetRef { asset_id: string; kind: 'hrtf' | 'rir' | 'headphone'
 /** The portable chain: uploaded files by name, the synthetic room by its parameters. */
 export interface PortableChain {
   scene: string | null
-  hrtf: { set: { builtin: string } | { file: string }; azimuth: number; elevation: number; distance_m: number }
+  hrtf: { enabled: boolean; set: { builtin: string } | { file: string }; azimuth: number; elevation: number; distance_m: number }
   environment: { type: EnvType; room: null | { synthetic: Synth } | { file: string }; reverb_gain_db: number }
   noise: { type: NoiseType; snr_db: number }
   headphone: { mode: HpMode; response: null | { library: string } | { file: string }; max_boost_db: number }
@@ -55,7 +55,7 @@ export const RANGES = {
 
 const DEFAULT: PortableChain = {
   scene: null,
-  hrtf: { set: { builtin: SPHERE }, azimuth: 0, elevation: 0, distance_m: 1 },
+  hrtf: { enabled: true, set: { builtin: SPHERE }, azimuth: 0, elevation: 0, distance_m: 1 },
   environment: { type: 'none', room: null, reverb_gain_db: 0 },
   noise: { type: 'none', snr_db: 15 },
   headphone: { mode: 'off', response: null, max_boost_db: 12 },
@@ -80,7 +80,7 @@ export function toPortable(s: ChainState, assets: AssetRef[]): PortableChain {
   else if (s.headphone.asset && name(s.headphone.asset)) response = { file: name(s.headphone.asset)! }
   return {
     scene: s.scene,
-    hrtf: { set: hrtfName ? { file: hrtfName } : { builtin: SPHERE }, azimuth: s.hrtf.azimuth, elevation: s.hrtf.elevation, distance_m: s.hrtf.distance_m },
+    hrtf: { enabled: s.hrtf.enabled, set: hrtfName ? { file: hrtfName } : { builtin: SPHERE }, azimuth: s.hrtf.azimuth, elevation: s.hrtf.elevation, distance_m: s.hrtf.distance_m },
     environment: { type: room ? s.env.type : 'none', room, reverb_gain_db: s.env.reverb_gain_db },
     noise: { ...s.noise },
     headphone: { mode: response ? s.headphone.mode : 'off', response, max_boost_db: s.headphone.max_boost_db },
@@ -133,6 +133,7 @@ export function parseChainFile(raw: string): { ok: true; chain: PortableChain; v
   const chain: PortableChain = {
     scene: text(c.scene),
     hrtf: {
+      enabled: h.enabled !== false,        // files saved before the switch have no field: on
       set: text(hset.file) ? { file: text(hset.file)! } : { builtin: SPHERE },
       azimuth: num(h.azimuth, RANGES.azimuth, 0), elevation: num(h.elevation, RANGES.elevation, 0), distance_m: num(h.distance_m, RANGES.distance_m, 1),
     },
@@ -192,7 +193,7 @@ export function resolveChain(c: PortableChain, assets: AssetRef[]): Resolved {
     if (id) hp = { ...hp, mode: c.headphone.mode, asset: id }
   }
   return {
-    hrtf: { asset: hrtfId, azimuth: c.hrtf.azimuth, elevation: c.hrtf.elevation, distance_m: c.hrtf.distance_m },
+    hrtf: { enabled: c.hrtf.enabled, asset: hrtfId, azimuth: c.hrtf.azimuth, elevation: c.hrtf.elevation, distance_m: c.hrtf.distance_m },
     env, noise: { ...c.noise }, headphone: hp, level: { ...c.level }, synth,
     scene: synth || room === null ? c.scene : null,     // a scene is a synthetic room; with a file room it no longer applies
     missing,

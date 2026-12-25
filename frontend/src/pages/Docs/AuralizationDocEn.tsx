@@ -84,10 +84,17 @@ export default function AuralizationDocEn() {
         <P>The source links of each set are in the references at the end of this page. Cite the set you use.</P>
       </Section>
 
+      <Section id="hrtf-off" title="No direction (HRTF off)">
+        <P>
+          Clear <K>Place the sound around the head</K> to apply only the room, the noise, the headphone or the level. Both ears get the same signal and the distance
+          no longer applies. Choosing a scene turns the direction on again.
+        </P>
+      </Section>
       <Section id="distancia" title="Distance and level">
         <P>
           Distance changes <strong>only the level</strong>, by the inverse-distance law with 1 m as reference: 2 m gives −6 dB. PySQA does not change the
-          timbre with distance; the reverberation comes from the Environment block.
+          timbre with distance; the reverberation comes from the Environment block. With a room on, leave it at 1 m: the source distance is already in the room response, and
+          another value also changes the ratio between direct sound and reverberation, by the same dB as the level (the page says so).
         </P>
         <Eq n={2}>gain [dB] = −20 · log₁₀( d / 1 m )</Eq>
         <P>
@@ -346,7 +353,8 @@ export default function AuralizationDocEn() {
           block. The browser also keeps the last chain and restores it when you come back to the page.
         </P>
         <P>
-          After <K>Create stereo file</K>, the result panel has <K>Open in Post-Processing</K>. When the Level block is on, the file arrives
+          After <K>Create stereo file</K>, the result panel has <K>Open in Post-Processing</K>. The file name says what was set, for example
+          <em> motor[prep room Kitchen +30° 65dBA].wav</em>; two files with the same settings are numbered. When the Level block is on, the file arrives
           <strong> calibrated at the ear</strong>: full scale equals the L<sub>FS</sub> you entered (a 0 dBFS sine = L<sub>FS</sub> dB SPL), so the metrics read the level the listener hears.
         </P>
         <Callout kind="warn" title="Calibrated at the ear is not free field">

@@ -134,7 +134,7 @@ export default function Results({ test, sessions, refresh }: { test: JuryTest; s
                 {order(paired.scale).map((i) => (
                   <tr key={i} className="border-t border-border">
                     <td className="py-1 pr-2">{soundNumber(i)}</td>
-                    <td className="pr-2 truncate max-w-[9rem] sm:max-w-[14rem]" title={test.stimuli[i].name}>{test.stimuli[i].name}</td>
+                    <td className="pr-2 [overflow-wrap:anywhere] max-w-[9rem] sm:max-w-[14rem]" title={test.stimuli[i].name}>{test.stimuli[i].name}</td>
                     <td className="pr-2 text-right tabular-nums">{fmt(paired.scale[i], 3)}</td>
                     <td className="pr-2 text-right tabular-nums">{paired.ci[i] ? `${fmt(paired.ci[i]![0], 3)} – ${fmt(paired.ci[i]![1], 3)}` : '—'}</td>
                     <td className="hidden sm:table-cell"><Bar value={paired.scale[i]} ci={paired.ci[i]} max={Math.max(...paired.scale, 1e-9)} /></td>
@@ -159,7 +159,7 @@ export default function Results({ test, sessions, refresh }: { test: JuryTest; s
                   return (
                     <tr key={i} className="border-t border-border">
                       <td className="py-1 pr-2">{soundNumber(i)}</td>
-                      <td className="pr-2 truncate max-w-[9rem] sm:max-w-[14rem]" title={test.stimuli[i].name}>{test.stimuli[i].name}</td>
+                      <td className="pr-2 [overflow-wrap:anywhere] max-w-[9rem] sm:max-w-[14rem]" title={test.stimuli[i].name}>{test.stimuli[i].name}</td>
                       <td className="pr-2 text-right tabular-nums">{fmt(p.mean)}</td>
                       <td className="pr-2 text-right tabular-nums">{fmt(p.sd)}</td>
                       <td className="pr-2 text-right tabular-nums">{p.ci ? `${fmt(p.ci[0])} – ${fmt(p.ci[1])}` : '—'}</td>

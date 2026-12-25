@@ -30,7 +30,7 @@ const assets = [
 ]
 const synth = { volume_m3: 40, distance_m: 2.5, rt60: { '125': 0.7, '250': 0.6, '500': 0.5, '1000': 0.5, '2000': 0.45, '4000': 0.4 } }
 const state = {
-  hrtf: { asset: 'h1', azimuth: 30, elevation: 10, distance_m: 2 }, env: { type: 'rir', asset: 'r1', reverb_gain_db: -6 },
+  hrtf: { enabled: true, asset: 'h1', azimuth: 30, elevation: 10, distance_m: 2 }, env: { type: 'rir', asset: 'r1', reverb_gain_db: -6 },
   noise: { type: 'pink', snr_db: 12 }, headphone: { mode: 'compensate', asset: 'p1', max_boost_db: 9 },
   level: { mode: 'spl', target_db_spl: 65, fs_db_spl: 104, weighting: 'A' }, synth, synthAssetId: 's1', synthUsed: synth, scene: null,
 }
@@ -77,6 +77,13 @@ check('unknown choices fall back to defaults', w.noise.type === 'none' && w.leve
   const form = { ...synth, volume_m3: 999, rt60: { ...synth.rt60, '1000': 2 } }
   const saved = C.toPortable({ ...st2, synth: form }, assets)
   check('the room in use is saved, not the numbers typed since (#351)', JSON.stringify(saved.environment.room) === JSON.stringify({ synthetic: synth }), saved.environment.room)
+}
+{
+  const off = C.toPortable({ ...state, hrtf: { ...state.hrtf, enabled: false } }, assets)
+  const again = C.parseChainFile(JSON.stringify(C.chainFile(off, new Date())))
+  check('the HRTF switched off is saved and comes back off (#357)', off.hrtf.enabled === false && C.resolveChain(again.chain, assets).hrtf.enabled === false && !C.isDefault({ ...C.DEFAULT_CHAIN, hrtf: { ...C.DEFAULT_CHAIN.hrtf, enabled: false } }))
+  delete off.hrtf.enabled
+  check('a chain saved before the switch opens with the HRTF on', C.parseChainFile(JSON.stringify(C.chainFile(off, new Date()))).chain.hrtf.enabled === true)
 }
 check('a synthetic room keeps known bands only, clamped', w.environment.type === 'rir' && JSON.stringify(w.environment.room) === JSON.stringify({ synthetic: { volume_m3: 5000, distance_m: 2, rt60: { '500': 6 } } }))
 check('a library id must be one (lib:...), otherwise the headphone is off', w.headphone.response === null && w.headphone.mode === 'off')

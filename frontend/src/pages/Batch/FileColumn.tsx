@@ -33,7 +33,7 @@ export default function FileColumn({ files, checked, onToggle, onToggleAll, cali
           >
             {checked.has(f.audio_id) ? <CheckSquare size={13} className="text-teal shrink-0" /> : <Square size={13} className="shrink-0" />}
             <span className="flex flex-col min-w-0">
-              <span className="text-xs truncate" title={f.name}>
+              <span className="text-xs line-clamp-3 [overflow-wrap:anywhere]" title={f.name}>
                 {f.name.replace(AUDIO_EXT_RE, '')}
                 {f.channels > 1 && <span className="ml-1 rounded border border-border px-1 text-[11px] text-muted" data-testid="file-channel">{t('pp.ch.chip', { name: channelName(metricChannel(f.audio_id), f.channels) })}</span>}
                 {!calibrations[f.audio_id] && <span className="ml-1 text-amber-400" title={t('pp.batch.uncalibratedTip')} aria-label={t('pp.batch.notCalibrated')}>*</span>}

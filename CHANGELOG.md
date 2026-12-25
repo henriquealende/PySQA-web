@@ -30,6 +30,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   and a full-scale level of 94, 105 or 120 became 160 dB.
 - **Audio Preparation, saved chain** (#351): it carries the room in use, not numbers typed in the form and never generated. Reverberation
   times keep the range of the page (0.02 to 6 s) when a chain is opened.
+- **Audio Preparation, names of the created files** (#356): the name says the room, the reverberation, the direction, the distance, the noise, the
+  headphone and the level that were set; the same settings twice are numbered. Stimuli that differed only in level had the same name. The file lists, the comparison
+  panel, Batch and the listening test show long names in full, on more than one line.
+- **Audio Preparation, distance with a room** (#358): the page warns that it also changes the direct-to-reverberant ratio, with a button back to 1 m.
+- **Audio Preparation on a phone** (#359): the card of the created file is readable (its text was in a column 31 px wide).
 - **Audio Preparation, scenes** (#354): a scene starts with the reverberation at 0 dB, not with the adjustment of the scene before.
 - **Cursors of the spectrogram** (#343): from the third click on they landed at another time and frequency, or were ignored. The double click that
   undoes the zoom leaves them where they were, and on a phone the buttons of the compared files no longer cover the chart.
@@ -72,6 +77,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   drafts (no minimum number of sounds); a `.pysqa-teste` file still needs enough sounds to run.
 
 ### Added
+- **Audio Preparation: direction on or off** (#357): the HRTF can be switched off, to apply only the room, the noise, the headphone or the level; the
+  choice is saved in the chain.
 - **Post-Processing: View, Metrics and Process tabs** (#336): three tabs above the chart, in sight on a phone too. *View* has
   the five views; *Metrics* lists every metric by group with one line on what it tells, says how much of the file fits before
   calculating, remembers the recent ones and shows the options the metric uses (field type, tonality precision, binaural)

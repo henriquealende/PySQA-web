@@ -143,5 +143,46 @@ mono = np.repeat(noise[:, :1], 2, axis=1)
 res = A._run("x" * 12, mono, FS, blocks, "auralization", entry_pa)
 check("two equal channels: unchanged", abs(110.0 + L.digital_level_db(res.data, FS, "A") - want) < 0.05)
 
+# ── #356: two stimuli that differ have different names; #357: the HRTF off is the room alone in both ears ──
+from fastapi.testclient import TestClient
+from main import app
+SID = "trutheval001"
+src = noise[:FS, 0].astype(np.float32)
+import soundfile as sf
+from services.audio_service import TMP_DIR
+path = TMP_DIR / "aural_truth_src.wav"
+sf.write(str(path), src, FS, subtype="FLOAT")
+client = TestClient(app)
+up = client.post("/api/audio/upload", data={"session_id": SID}, files={"files": ("motor.wav", path.read_bytes(), "audio/wav")})
+path.unlink()
+aid = up.json()[0]["audio_id"] if isinstance(up.json(), list) else up.json()["files"][0]["audio_id"]
+kitchen = client.post("/api/auralization/rir/synth", json={"session_id": SID, "name": "Kitchen (synthetic)", "fs": FS, "volume_m3": 30, "distance_m": 2, "rt60": {"500": 0.4, "1000": 0.4}}).json()["asset_id"]
+
+
+def made(name=None, **b):
+    r = client.post("/api/auralization/render", json={"session_id": SID, "audio_id": aid, "blocks": b, "name": name}, headers={"Accept-Language": "en"})
+    return r.json() if r.status_code == 200 else {"name": r.text}
+
+
+env = {"type": "rir", "asset": kitchen}
+variants = [
+    {}, {"hrtf": {"azimuth": 45}}, {"hrtf": {"elevation": 30}}, {"hrtf": {"distance_m": 2}}, {"hrtf": {"enabled": False}},
+    {"environment": env}, {"environment": {**env, "reverb_gain_db": -6}}, {"noise": {"type": "pink", "snr_db": 10}}, {"noise": {"type": "white", "snr_db": 10}},
+    {"noise": {"type": "pink", "snr_db": 20}}, {"level": {"mode": "spl", "target_db_spl": 60}}, {"level": {"mode": "spl", "target_db_spl": 65}},
+    {"level": {"mode": "spl", "target_db_spl": 65, "weighting": "Z"}},
+]
+names = [made(**v)["name"] for v in variants]
+check("what differs is in the name, without a counter (#356)", len(set(names)) == len(names) and not any("(2)" in n for n in names) and all(n.startswith("motor[prep") for n in names), names)
+again = made()["name"]
+check("the same settings twice: the second is numbered", again == names[0].replace(".wav", " (2).wav"), again)
+kept = made(name="motor[prep] a/b (7).wav")["name"]
+check("a file made again keeps the name it had, without path characters", kept == "motor[prep] a b (7).wav", kept)
+off = C.render(np.r_[1.0, np.zeros(FS // 2)], FS, C.Chain(hrtf=C.HrtfStep(enabled=False, distance_m=4), environment=C.EnvironmentStep(type="rir", asset="r")), lambda a: None, lambda a: room).data
+check("HRTF off with a room: the same in both ears, and the distance plays no part (#357)", np.array_equal(off[:, 0], off[:, 1]) and abs(db(np.sum(off[:, 0] ** 2))) < 0.01, round(db(np.sum(off[:, 0] ** 2)), 3))
+# ── #358: what the page says about the distance with a room: the same dB in the level and in the ratio ──
+one, two = filters(room), filters(room, dist=2.0)
+want = -20 * np.log10(2)
+check("room and 2 m: level and direct-to-reverberant ratio both fall by 6.0 dB (#358)", abs(db(np.sum(two ** 2) / np.sum(one ** 2)) - want) < 0.6 and abs(drr(two, SPLIT) - drr(one, SPLIT) - want) < 0.05, (round(db(np.sum(two ** 2) / np.sum(one ** 2)), 2), round(drr(two, SPLIT) - drr(one, SPLIT), 2)))
+
 print(f"\nFAILS: {FAILS}")
 sys.exit(1 if FAILS else 0)
