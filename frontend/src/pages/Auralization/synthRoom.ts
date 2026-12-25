@@ -11,7 +11,7 @@ export async function applySyntheticRoom(sessionId: string, fs: number, name: st
   const asset = await synthesizeRoom(sessionId, name, fs, params)
   const s = useAuralStore.getState()
   s.setAssets([...s.assets.filter((a) => a.asset_id !== previous), asset])
-  s.setSynthAsset(asset.asset_id)
+  s.setSynthAsset(asset.asset_id, { ...params, rt60: { ...params.rt60 } })
   s.setEnv({ type: 'rir', asset: asset.asset_id })
   return asset
 }

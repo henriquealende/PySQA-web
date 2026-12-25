@@ -2,6 +2,7 @@ import clsx from 'clsx'
 import { useAuralStore } from '../../store/useAuralStore'
 import { useLocale, useT } from '../../i18n'
 import type { LevelMode } from '../../api/auralizationApi'
+import NumField from '../../components/ui/NumField'
 
 const MODES: LevelMode[] = ['off', 'spl', 'source']
 
@@ -41,8 +42,8 @@ export default function LevelSection({ gainDb, calibrated }: { gainDb: number | 
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
             <label className="text-xs text-muted flex items-center gap-2" htmlFor="aur-lv-fs">
               {t('aur.lv.equipment')}
-              <input id="aur-lv-fs" className={field} type="number" min={40} max={160} step={1} value={level.fs_db_spl}
-                onChange={(e) => { const v = Number(e.target.value); if (Number.isFinite(v)) setLevel({ fs_db_spl: Math.min(160, Math.max(40, v)) }) }} />
+              <NumField id="aur-lv-fs" className={field} min={40} max={160} step={1} value={level.fs_db_spl}
+                onChange={(v) => setLevel({ fs_db_spl: v })} />
               dB SPL
             </label>
             <label className="text-xs text-muted flex items-center gap-2" htmlFor="aur-lv-w">

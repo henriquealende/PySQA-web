@@ -319,6 +319,8 @@ export const PHASES: Phase[] = [
       it('pp-labels', 'pp', 'Pós-processamento: rótulo dBFS(A) no 1/3 de oitava e aviso de saturação analógica', 'Post-Processing: dBFS(A) label in the 1/3 octave and an analogue clipping warning', 297),
       it('pp-dbfs', 'pp', 'Pós-processamento: níveis em dBFS nos arquivos sem calibração', 'Post-Processing: levels in dBFS for files without a calibration', 345),
       it('pp-landscape', 'pp', 'Pós-processamento: uso com o celular deitado e comparação A / B / Δ sempre visível', 'Post-Processing: a phone on its side, and the A / B / Δ comparison always in sight', 347),
+      it('aural-room-hrtf', 'ap', 'Preparação de áudios: reverberação fiel à sala com HRTF medida (SOFA) e respostas de sala medidas', 'Audio Preparation: reverberation true to the room with a measured HRTF (SOFA) and measured room responses', 349),
+      it('aural-chain-room', 'ap', 'Preparação de áudios: a cadeia salva traz de volta a sala que você ouviu', 'Audio Preparation: a saved chain brings back the room you heard', 351),
       // System Analysis: modal analysis in use (Dec 2026 reviews)
       it('sa-roving', 'sa', 'Análise modal: martelo itinerante (1 resposta × N referências)', 'Modal analysis: roving hammer (1 response × N references)', 239),
       it('sa-roving-multi', 'sa', 'Martelo itinerante com vários acelerômetros fixos e um arquivo por ponto', 'Roving hammer with several fixed accelerometers and one file per point', 266),

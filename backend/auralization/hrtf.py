@@ -80,8 +80,32 @@ def hrir_for(hset: HrtfSet, az_deg: float, el_deg: float, fs: float) -> Tuple[np
     if abs(hset.fs - fs) > 0.5:
         g = gcd(int(round(fs)), int(round(hset.fs)))
         up, down = int(round(fs)) // g, int(round(hset.fs)) // g
-        ir = resample_poly(ir, up, down, axis=1)
+        ir = resample_poly(ir, up, down, axis=1) * (hset.fs / fs)      # a filter, not a signal: keep its gain, not its samples (#352)
     return ir, az, el
+
+
+def free_field_gain(hset: HrtfSet, directions: int = 48) -> float:
+    """The scale of a measured set: its level at 200-1000 Hz against the head model in the same directions (1 for the model).
+
+    An HRTF is the pressure at the ear over the pressure without the head, near 1 at low frequencies, but many SOFA files are
+    scaled for playback. A room is joined to a set through this number, so the scale of the file does not change the
+    reverberation (#349). The average is over directions spread evenly on the sphere, each read at the nearest measurement.
+    """
+    if hset.builtin:
+        return 1.0
+    k = np.arange(directions) + 0.5
+    grid = _unit(np.degrees(np.pi * (1 + np.sqrt(5)) * k), np.degrees(np.arcsin(1 - 2 * k / directions)))
+    picked, counts = np.unique(np.argmax(grid @ _unit(hset.azimuth, hset.elevation).T, axis=1), return_counts=True)
+    nfft = 4096
+    f = np.fft.rfftfreq(nfft, 1.0 / hset.fs)
+    band = (f >= 200) & (f <= 1000)
+
+    def energy(ir):
+        return float(np.sum(np.abs(np.fft.rfft(ir, nfft, axis=-1)[..., band]) ** 2))
+
+    of_set = sum(n * energy(hset.ir[i].astype(np.float64)) for i, n in zip(picked, counts))
+    of_model = sum(n * energy(spherical_head_hrir(hset.azimuth[i], hset.elevation[i], hset.fs)) for i, n in zip(picked, counts))
+    return float(np.sqrt(of_set / of_model))
 
 
 def magnitude_db(hrir: np.ndarray, fs: float, points: int = 240) -> Tuple[np.ndarray, np.ndarray]:

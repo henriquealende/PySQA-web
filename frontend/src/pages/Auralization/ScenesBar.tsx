@@ -33,6 +33,7 @@ export default function ScenesBar({ onOpenAdvanced }: { onOpenAdvanced?: () => v
       setSynth(sc.room)
       setHrtf(sc.hrtf)
       setNoise(sc.noise ?? NO_NOISE)
+      setEnv({ reverb_gain_db: 0 })                 // not the adjustment made on the scene before (#354)
       await applySyntheticRoom(sessionId, fs, `${sc.name[lang]} (${t('aur.scene.synthetic')})`, sc.room)
       setScene(sc.id)
       toast.success(t('aur.scene.applied', { name: sc.name[lang] }))

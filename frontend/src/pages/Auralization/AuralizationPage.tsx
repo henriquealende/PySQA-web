@@ -28,6 +28,7 @@ import { isDefault, parseChainFile } from '../../utils/auralChain'
 import { AUDIO_EXT_RE } from '../../utils/audioFormats'
 import { filesDetail, useBusyWhile } from '../../store/useBusy'
 import { messageOf } from '../../api/errors'
+import NumField from '../../components/ui/NumField'
 
 const STEPS: StepId[] = ['environment', 'hrtf', 'noise', 'headphone', 'level']
 
@@ -475,9 +476,8 @@ function Slider({ id, label, unit, min, max, step, value, onChange }: {
         id={`aur-${id}`} type="range" min={min} max={max} step={step} value={value}
         onChange={(e) => onChange(Number(e.target.value))} className="flex-1"
       />
-      <input
-        type="number" min={min} max={max} step={step} value={Number(value.toFixed(1))} aria-label={label}
-        onChange={(e) => { const v = Number(e.target.value); if (Number.isFinite(v)) onChange(Math.min(max, Math.max(min, v))) }}
+      <NumField
+        min={min} max={max} step={step} value={Number(value.toFixed(1))} aria-label={label} onChange={onChange}
         className="w-16 bg-dark border border-field rounded px-1.5 py-0.5 text-xs text-right focus:border-teal"
       />
       <span className="text-xs text-muted w-6">{unit.trim()}</span>

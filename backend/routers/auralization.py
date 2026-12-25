@@ -160,7 +160,7 @@ def _chain(blocks: Blocks) -> chain_mod.Chain:
     )
 
 
-def _run(session_id: str, mono: np.ndarray, fs: int, blocks: Blocks, kind: str, calibration_pa: Optional[float] = None) -> chain_mod.RenderResult:
+def _run(session_id: str, data: np.ndarray, fs: int, blocks: Blocks, kind: str, calibration_pa: Optional[float] = None) -> chain_mod.RenderResult:
     inline = None
     if blocks.environment.synth is not None:
         s = blocks.environment.synth
@@ -169,9 +169,10 @@ def _run(session_id: str, mono: np.ndarray, fs: int, blocks: Blocks, kind: str, 
         with limits.heavy_slot(kind=kind):
             source_spl = None
             if blocks.level.mode == "source" and calibration_pa:
-                source_spl = level_mod.calibrated_spl_db(mono, fs, calibration_pa, blocks.level.weighting)
+                # energy mean of the channels, as the level of the two ears: the sum of uncorrelated channels reads 3 dB low (#353)
+                source_spl = level_mod.calibrated_spl_db(data, fs, calibration_pa, blocks.level.weighting)
             return chain_mod.render(
-                mono, fs, _chain(blocks),
+                chain_mod.downmix(data), fs, _chain(blocks),
                 lambda aid: assets.get_hrtf(session_id, aid, fs),
                 lambda aid: inline if (inline is not None and aid == _INLINE_ID) else assets.get_rir(session_id, aid),
                 lambda aid: assets.get_headphone(session_id, aid),
@@ -302,7 +303,7 @@ def preview(body: RenderRequest):
     stop = min(entry.data.shape[0], start + int(_PREVIEW_MAX_S * fs))
     if stop <= start:
         raise HTTPException(400, msg("O início da prévia está depois do fim do áudio.", "The preview start is past the end of the audio."))
-    res = _run(body.session_id, chain_mod.downmix(entry.data[start:stop]), fs, body.blocks, "auralization", entry.calibration_pa)
+    res = _run(body.session_id, entry.data[start:stop], fs, body.blocks, "auralization", entry.calibration_pa)
     buf = io.BytesIO()
     sf.write(buf, res.data.astype(np.float32), fs, format="WAV", subtype="FLOAT")
     headers = {"X-Peak-Dbfs": f"{res.peak_dbfs:.2f}", "Access-Control-Expose-Headers": "X-Peak-Dbfs, X-Gain-Db"}
@@ -327,7 +328,7 @@ def _tag(blocks: Blocks, res: chain_mod.RenderResult) -> str:
 def render(body: RenderRequest):
     """Render the whole file; the result is a new stereo audio of the session, ready for Post-Processing."""
     entry = _entry(body.session_id, body.audio_id)
-    res = _run(body.session_id, chain_mod.downmix(entry.data), entry.sample_rate, body.blocks, "auralization", entry.calibration_pa)
+    res = _run(body.session_id, entry.data, entry.sample_rate, body.blocks, "auralization", entry.calibration_pa)
     new_entry = svc._derive(entry, res.data, _tag(body.blocks, res), body.new_audio_id)
     new_entry.channels = 2
     new_entry.sensitivity_mv_pa = new_entry.fs_voltage = None
@@ -394,7 +395,7 @@ def noise_spectrum(body: RenderRequest):
     if stop <= start:
         raise HTTPException(400, msg("O início está depois do fim do áudio.", "The start is past the end of the audio."))
     dry = Blocks(hrtf=body.blocks.hrtf, environment=body.blocks.environment)       # no noise, headphone or level: the bare signal
-    res = _run(body.session_id, chain_mod.downmix(entry.data[start:stop]), fs, dry, "auralization", entry.calibration_pa)
+    res = _run(body.session_id, entry.data[start:stop], fs, dry, "auralization", entry.calibration_pa)
     centres, sig = noise_mod.third_octave_levels(res.data, fs)
     snr = body.blocks.noise.snr_db
     noises = {}
