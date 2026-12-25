@@ -1601,8 +1601,12 @@ def apply_loudness_adj_to_entry(entry: AudioEntry, ref: AudioEntry, audio_id: Op
         cal_src = entry.calibration_pa or 1.0
         _, ref_global = loudest_channel(_as64(ref.data) * cal_ref, ref.sample_rate)
         mono, src_global = loudest_channel(_as64(entry.data) * cal_src, entry.sample_rate)
-        if src_global < 1e-6 or ref_global < 1e-6:
-            return _derive(entry, entry.data, "[loudness_adj]", audio_id)
+        for e, n in ((ref, ref_global), (entry, src_global)):
+            if not n >= 1e-6:                                        # said, not a copy without a gain (#296)
+                raise ValueError(msg(f"{e.name} tem loudness de 0 sone (silêncio ou abaixo do limiar de audição), então não há como igualar a loudness. "
+                                     "Escolha outro arquivo ou confira a calibração.",
+                                     f"{e.name} has a loudness of 0 sone (silence, or below the hearing threshold), so the loudness cannot be matched. "
+                                     "Choose another file or check the calibration."))
         # Loudness grows with amplitude to the power of about 0.6, not linearly, so multiplying by the ratio of the two
         # loudnesses would land well short. Start from that power law, then correct on the measured loudness
         # (a few passes of a secant search on log N against log gain).

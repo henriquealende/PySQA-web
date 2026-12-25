@@ -45,11 +45,23 @@ export const METRIC_GLOSSARY: Partial<Record<MetricKey, { glossary: string; scal
 
 /** Band edges: [upper edge, tone, PT, EN]; the last band has no upper edge. Indicative, see the reason of each group. */
 type Band = [number, Tone, string, string]
+/**
+ * Loudness of ECMA-418-2 (sone_HMS) of a 1 kHz tone, free field, at 10, 15 ... 120 dB: by definition its level is the loudness level in phon.
+ * It grows slower than the sone of ISO 532-1 (60 dB: 2.79, not 4), so Zwicker's formula does not apply (#293). Computed with
+ * `loudness_ecma`; `dev-tests/test_postprocessing_truth.py` computes points of it again.
+ */
+export const ECMA_1KHZ_FROM_DB = 10
+export const ECMA_1KHZ_SONE = [0.074, 0.138, 0.235, 0.366, 0.533, 0.740, 1.000, 1.326, 1.723, 2.203, 2.793, 3.536, 4.505, 5.765, 7.419, 9.588,
+  12.442, 16.253, 21.459, 28.700, 38.854, 53.156, 73.468]
 const BANDS: Record<string, { bands: Band[]; why: string }> = {
   // the phon scale: 1 sone = 40 phon, doubling every 10 phon; 4 sone = 60 phon (conversation), 16 = 80, 64 = 100 phon
   loudness: { why: 'phon', bands: [
     [1, 'low', 'muito baixa', 'very low'], [4, 'low', 'baixa', 'low'], [16, 'mid', 'moderada', 'moderate'],
     [64, 'high', 'alta', 'high'], [Infinity, 'unusual', 'muito alta, fora do comum', 'very high, unusual']] },
+  // the same edges in phon (40, 60, 80, 100) on the ECMA-418-2 scale
+  loudness_ecma: { why: 'phon', bands: [
+    [1, 'low', 'muito baixa', 'very low'], [2.793, 'low', 'baixa', 'low'], [7.419, 'mid', 'moderada', 'moderate'],
+    [21.459, 'high', 'alta', 'high'], [Infinity, 'unusual', 'muito alta, fora do comum', 'very high, unusual']] },
   // 1 acum = the critical-band noise at 1 kHz; most everyday sounds lie between 1 and 3 acum
   sharpness: { why: 'reference 1 acum', bands: [
     [1, 'low', 'baixa (som abafado)', 'low (dull sound)'], [2, 'mid', 'moderada', 'moderate'],
@@ -82,7 +94,7 @@ const BANDS: Record<string, { bands: Band[]; why: string }> = {
 }
 
 const GROUP: Partial<Record<MetricKey, string>> = {
-  loudness_zwk: 'loudness', loudness_ecma: 'loudness',
+  loudness_zwk: 'loudness', loudness_ecma: 'loudness_ecma',
   sharpness_din: 'sharpness', sharpness_aures: 'sharpness', sharpness_bismarck: 'sharpness', sharpness_fastl: 'sharpness',
   roughness_dw: 'roughness', roughness_ecma: 'roughness', fluctuation_ecma: 'fluctuation',
   tonality_aures: 'tonality', tonality_ecma: 'tonality', level_laf: 'level', level_las: 'level',
@@ -100,6 +112,14 @@ export function phonOf(sone: number): number {
   return sone >= 1 ? 40 + 10 * Math.log2(sone) : 40 * Math.pow(sone + 0.0005, 0.35)
 }
 
+/** Loudness level (phon) of an ECMA-418-2 loudness: the level of the 1 kHz tone with that loudness (log-linear between the points of the table), null outside it. */
+export function phonOfEcma(sone: number): number | null {
+  const s = ECMA_1KHZ_SONE
+  if (!(sone >= s[0] && sone <= s[s.length - 1])) return null
+  const i = Math.min(s.length - 2, Math.max(0, s.findIndex((v) => v >= sone) - 1))
+  return ECMA_1KHZ_FROM_DB + 5 * (i + Math.log(sone / s[i]) / Math.log(s[i + 1] / s[i]))
+}
+
 const fmt = (v: number, lang: Lang, digits = 2) =>
   Number(v.toPrecision(digits)).toLocaleString(lang === 'pt' ? 'pt-BR' : 'en-GB', { maximumFractionDigits: 3 })
 
@@ -112,8 +132,10 @@ const REF: Record<string, L> = {
 
 function anchorText(group: string, v: number, lang: Lang): string | undefined {
   const pt = lang === 'pt'
-  if (group === 'loudness') {
-    const ph = Math.round(phonOf(v))
+  if (group === 'loudness' || group === 'loudness_ecma') {
+    const level = group === 'loudness' ? phonOf(v) : phonOfEcma(v)
+    if (level == null) return undefined
+    const ph = Math.round(level)
     return pt ? `Soa tão forte quanto um tom de 1 kHz a cerca de ${ph} dB (${ph} phon).` : `As loud as a 1 kHz tone at about ${ph} dB (${ph} phon).`
   }
   if (REF[group] && v > 0) {

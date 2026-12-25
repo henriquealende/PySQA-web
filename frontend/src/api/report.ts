@@ -9,8 +9,9 @@ import { fetchMetadata, getVersionInfo, type MetaRow } from './provenance'
 import { metricLabel } from '../components/MetricSelector'
 import { letter as statLetter } from '../components/MetricStats'
 import { t, useLang } from '../i18n'
-import { FILE_COLORS, FILE_DASH } from '../utils/compare'
-import { groupNumberedRows, isSafeImage, lightFigure, renderReportHtml, reportFileName, type Cell, type ReportBlock, type ReportDoc } from '../utils/report'
+import { analysisFiles } from '../utils/fileRoles'
+import { usePrefs } from '../store/usePrefs'
+import { fileLegend, groupNumberedRows, isSafeImage, lightFigure, renderReportHtml, reportFileName, type Cell, type ReportBlock, type ReportDoc } from '../utils/report'
 import { batchMeta, batchTable, correlationSheet, type ExportContext } from '../pages/Batch/exportBatch'
 import { isRegression } from '../utils/regression'
 import { juryUnit } from '../pages/Batch/useBatchTable'
@@ -193,10 +194,8 @@ export async function buildPostReport(req: PostReportInput, opts: ReportOptions)
     if (charts.length) {
       blocks.push({ kind: 'heading', text: t('rep.charts') })
       // The app draws the file legend outside the chart: the report repeats it with the same colours and dashes
-      if (files.length > 1) blocks.push({ kind: 'legend', items: files.map((f) => {
-        const i = Math.max(0, f.letter.charCodeAt(0) - 65) % FILE_COLORS.length
-        return { label: `${f.letter}: ${f.name}`, color: FILE_COLORS[i], dashed: FILE_DASH[i] === 'dash' }
-      }) })
+      if (files.length > 1) blocks.push({ kind: 'legend', items: fileLegend(analysisFiles(useStore.getState().files).map((f) => f.audio_id),
+        files.map((f) => ({ id: f.audioId, label: `${f.letter}: ${f.name}` })), usePrefs.getState().resolved) })
       blocks.push(...charts)
     }
   }

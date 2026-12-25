@@ -374,5 +374,30 @@ if not L.ENABLED:
     go.set(); th.join(10)
     check("two at once: the browser is told, and their times are not kept (#346)", seen["n"] == 2 and abs(L._TIMING["t346"] - 1.0) < 1e-9 and L.heavy_state()["side_by_side"] == 0, (seen, L._TIMING["t346"]))
 
+# ── #293: the phon of an ECMA-418-2 loudness is the level of the 1 kHz tone with that loudness ──
+import re
+src = open(os.path.join("..", "frontend", "src", "utils", "metricExplain.ts"), encoding="utf8").read()
+table = [float(v) for v in re.search(r"ECMA_1KHZ_SONE = \[([^\]]+)\]", src).group(1).split(",")]
+from services.audio_service import _dispatch_metric
+got = {L: _dispatch_metric(tone(1000, 1.5, pa(L)), FS, "loudness_ecma", "free")["global"] for L in (40, 60, 85)}
+check("ECMA-418-2 loudness of 1 kHz tones: the table of the page (#293)", all(abs(table[(L - 10) // 5] / n - 1) < 0.005 for L, n in got.items()), got)
+
+# ── #295: a small value can be read in the XLSX ──
+from routers.export import _build_xlsx, _number_format
+import openpyxl
+cells = openpyxl.load_workbook(_build_xlsx([{"sheet_name": "S", "columns": {"R": [12.3456, 0.0123, 0.0006, 1e-5, 0.0, -0.0042]}}]))["S"]
+fm = [cells.cell(row=r, column=1).number_format for r in range(2, 8)]
+check("XLSX: small values keep their digits (#295; 0.0006 showed 0.001)", fm == ["#,##0.000", "0.00000", "0.00E+00", "0.00E+00", "#,##0.000", "0.00000"], fm)
+check("XLSX: the stored value is untouched", cells.cell(row=4, column=1).value == 0.0006)
+
+# ── #296: silence cannot be matched in loudness, and it is said ──
+s = session()
+loudf = upload(s, tone(1000, 1, 0.05), "loud.wav")
+mute = upload(s, np.zeros(FS), "mute.wav")
+for src_, ref_, which in ((loudf, mute, "reference"), (mute, loudf, "source")):
+    r = client.post("/api/processing/loudness_adj", json={"session_id": s, "audio_id": src_, "reference_audio_id": ref_}, headers={"Accept-Language": "en"})
+    check(f"loudness_adj with a silent {which}: 400 naming the file (#296; was a copy)", r.status_code == 400 and "mute.wav" in r.text and "0 sone" in r.text, (r.status_code, r.text[:120]))
+check("loudness_adj refused: no file is left behind", len(client.get(f"/api/audio/list/{s}").json()) == 2)
+
 print(f"\nFAILS: {FAILS}")
 sys.exit(1 if FAILS else 0)

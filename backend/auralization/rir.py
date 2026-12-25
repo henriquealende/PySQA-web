@@ -44,6 +44,9 @@ def read_rir(data: bytes, name: str) -> RirSet:
     except Exception:
         raise RirError(msg(f"{name} não é um WAV válido.", f"{name} is not a valid WAV file."))
     n, ch = x.shape
+    if not np.all(np.isfinite(x)):                       # one NaN made a silent result, without a warning (#367)
+        raise RirError(msg(f"{name} tem amostras inválidas (NaN ou infinito). Exporte a resposta de novo.",
+                           f"{name} has invalid samples (NaN or infinity). Export the response again."))
     if ch > 2:
         raise RirError(msg(f"{name} tem {ch} canais. Use um arquivo de 1 canal (RIR) ou 2 canais (BRIR, uma por orelha).",
                            f"{name} has {ch} channels. Use a 1-channel (RIR) or 2-channel (BRIR, one per ear) file."))

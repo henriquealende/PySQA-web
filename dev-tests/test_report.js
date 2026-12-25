@@ -72,6 +72,14 @@ check('provenance: one file, nothing grouped', R.groupNumberedRows([['File 1', '
 const wideHtml = R.renderReportHtml({ ...doc, blocks: [{ kind: 'table', head: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'], rows: [['x', 1, 2, 3, 4, 5, 6, 'ok']], marks: [null, null, null, null, null, null, null, ['pass']] }] })
 check('wide table gets the small font', wideHtml.includes('class="data wide"'))
 check('text cell with a mark is not right-aligned', wideHtml.includes('<td class="pass">ok</td>'))
+// #294: list [f1, f2, f3], A = f3, B = f1: the curves take the colour of their place in the list, and so does the legend
+const CC = loadTs('utils/compare.ts'), TH = loadTs('utils/chartTheme.ts')
+const lg = R.fileLegend(['f1', 'f2', 'f3'], [{ id: 'f3', label: 'A: f3' }, { id: 'f1', label: 'B: f1' }], 'dark')
+check('legend colours follow the curves, not the letters', lg[0].color === CC.FILE_COLORS[2] && lg[1].color === CC.FILE_COLORS[0] && lg[0].label === 'A: f3', JSON.stringify(lg))
+check('legend in the light theme: the colours drawn there', R.fileLegend(['f1', 'f2', 'f3'], [{ id: 'f3', label: 'A' }], 'light')[0].color === TH.FILE_COLORS_LIGHT[2])
+const eight = ['1', '2', '3', '4', '5', '6', '7', '8']
+const curve = (c) => R.lightFigure([{ line: { color: c } }], {}).data[0].line.color
+check('legend = curve colour for all eight files, dashes too', R.fileLegend(eight, eight.map((id) => ({ id, label: id })), 'dark').every((x, i) => x.color === curve(CC.FILE_COLORS[i]) && x.dashed === (CC.FILE_DASH[i] === 'dash')))
 check('file name accents removed', R.reportFileName('Relatório de análise: ruído.wav') === 'Relatorio-de-analise-ruido-wav.html')
 check('file name never empty', R.reportFileName('***') === 'pysqa-report.html')
 check('file name extension', R.reportFileName('x', 'pdf') === 'x.pdf')

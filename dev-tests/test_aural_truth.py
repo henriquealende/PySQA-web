@@ -281,5 +281,37 @@ two[0], two[int(0.06 * FS)] = 1.0, 1.5
 c50 = R.from_array("t", two, FS).metrics["c50"]
 check("C50 counts from the arrival, not from a later stronger reflection", c50 is not None and abs(c50 - db(1 / 1.5 ** 2)) < 0.1, c50)
 
+# ── #367: invalid values are refused when the file is read (a room with one NaN made a silent file, without a warning) ──
+import h5py
+
+
+def sofa_bytes(ir, az):
+    b = __import__("io").BytesIO()
+    with h5py.File(b, "w") as f:
+        f.attrs["SOFAConventions"] = "SimpleFreeFieldHRIR"
+        f["Data.IR"], f["Data.SamplingRate"] = ir, np.array([48000.0])
+        f["SourcePosition"] = np.array([[a, 0, 1.2] for a in az], float).reshape(-1, 3)
+    return b.getvalue()
+
+
+def send(name, raw, kind):
+    return client.post("/api/auralization/assets", data={"session_id": SID, "kind": kind}, files={"file": (name, raw)}, headers={"Accept-Language": "en"})
+
+
+good = np.zeros((4, 2, 64))
+good[:, :, 5] = 1
+holed = good.copy()
+holed[1, 0, 3] = np.nan
+check("SOFA with a NaN is refused", (r := send("n.sofa", sofa_bytes(holed, [0, 90, 180, 270]), "hrtf")).status_code == 400 and "NaN" in r.text, r.text[:120])
+check("SOFA with a NaN position is refused", send("p.sofa", sofa_bytes(good, [0, np.nan, 180, 270]), "hrtf").status_code == 400)
+check("SOFA without measurements: 400, not a crash", (r := send("z.sofa", sofa_bytes(np.zeros((0, 2, 64)), []), "hrtf")).status_code == 400 and "no measurements" in r.text, r.text[:120])
+check("a valid SOFA is still read", send("g.sofa", sofa_bytes(good, [0, 90, 180, 270]), "hrtf").status_code == 200)
+for bad in (np.nan, np.inf):
+    q = np.zeros(4800, np.float32)
+    q[0], q[100] = 1, bad
+    buf = __import__("io").BytesIO()
+    sf.write(buf, q, FS, format="WAV", subtype="FLOAT")
+    check(f"room response with {bad} is refused", (r := send("r.wav", buf.getvalue(), "rir")).status_code == 400 and "invalid samples" in r.text, r.text[:120])
+
 print(f"\nFAILS: {FAILS}")
 sys.exit(1 if FAILS else 0)

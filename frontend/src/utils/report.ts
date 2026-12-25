@@ -6,6 +6,9 @@
  * Tested by dev-tests/test_report.js (escaping, structure, the light theme of the charts, the logo filter).
  */
 
+import { themeColor } from './chartTheme'
+import { assignColors, FILE_COLORS, FILE_DASH } from './compare'
+
 export type Cell = string | number | null | undefined
 
 export type ReportBlock =
@@ -243,6 +246,15 @@ export function lightFigure(data: Obj[], layout: Obj): { data: Obj[]; layout: Ob
     return t
   })
   return { data: lightData, layout: out }
+}
+
+/** The legend above the charts: each shown file (A first) with the colour and dash its curves have on the page and in the captured chart (#294). */
+export function fileLegend(listOrder: string[], shown: { id: string; label: string }[], theme: 'light' | 'dark'): { label: string; color: string; dashed: boolean }[] {
+  const slots = assignColors(listOrder, shown.map((f) => f.id))
+  return shown.map((f) => {
+    const slot = slots[f.id] ?? 0
+    return { label: f.label, color: darkIfPale(themeColor(FILE_COLORS[slot], theme)) as string, dashed: FILE_DASH[slot] === 'dash' }
+  })
 }
 
 /** File name from the report title: letters, digits, dashes; never empty. */

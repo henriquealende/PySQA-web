@@ -78,7 +78,12 @@ def read_sofa(data: bytes, name: str) -> HrtfSet:
 
     if pos.ndim != 2 or pos.shape[0] != ir.shape[0] or pos.shape[1] != 3:
         raise SofaError(msg(f"{name}: SourcePosition não combina com Data.IR.", f"{name}: SourcePosition does not match Data.IR."))
-    if fs <= 0:
+    if ir.size == 0:
+        raise SofaError(msg(f"{name} não tem medições. Use outro arquivo SOFA.", f"{name} has no measurements. Use another SOFA file."))
+    if not (np.all(np.isfinite(ir)) and np.all(np.isfinite(pos)) and (delay is None or np.all(np.isfinite(delay)))):
+        raise SofaError(msg(f"{name} tem valores inválidos (NaN ou infinito) nas respostas, nas posições ou nos atrasos. Use outro arquivo SOFA.",
+                            f"{name} has invalid values (NaN or infinity) in the responses, the positions or the delays. Use another SOFA file."))
+    if not (np.isfinite(fs) and fs > 0):
         raise SofaError(msg(f"{name}: taxa de amostragem inválida.", f"{name}: invalid sampling rate."))
 
     if ptype.startswith("cart"):

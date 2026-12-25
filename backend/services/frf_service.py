@@ -151,6 +151,54 @@ def read_wav(file_id: str, filename: str, raw: bytes) -> List[Channel]:
     return out
 
 
+# Rates of the usual acquisition hardware: a rate read from rounded times goes to the one within its uncertainty
+_STANDARD_RATES = (1000, 1024, 2000, 2048, 2560, 4000, 4096, 5000, 5120, 6400, 8000, 8192, 10000, 10240, 11025, 12800, 16000, 16384, 20000, 20480,
+                   22050, 24000, 25600, 32000, 32768, 40000, 40960, 44100, 48000, 50000, 51200, 64000, 65536, 96000, 100000, 102400, 192000, 204800)
+
+
+def _rounded_even_rate(t: np.ndarray) -> Optional[float]:
+    """Sample rate of evenly spaced times written with few digits, or None when the times are really uneven (#143).
+
+    Acquisition software exports the time rounded (5120 Hz with 6 decimals: steps of 195 and 196 us). Reading the rate from one
+    step and interpolating on that grid filtered the signal (-1.1 dB at 1 kHz, -4.6 dB at 2 kHz). The rate is the slope of the line through
+    all the times; every time must sit within the rounding of the file (decimals, or significant digits) from that line.
+    """
+    n = t.size
+    if n < 4 or not np.all(np.isfinite(t)) or t[-1] <= t[0]:
+        return None
+    k = np.arange(n) - (n - 1) / 2.0
+    slope = float(np.dot(k, t - t.mean()) / np.dot(k, k))
+    if slope <= 0:
+        return None
+    dev = np.abs(t - t.mean() - slope * k)
+    eps = 8 * np.spacing(np.max(np.abs(t)))
+    worst = float(dev.max())
+    if worst > eps + 1e-6 * slope:                                   # not exact: is it the rounding of the file?
+        quantum = None
+        for d in range(1, 13):
+            if np.all(np.abs(t - np.round(t, d)) <= eps):
+                quantum = np.full(n, 10.0 ** -d)
+                break
+        mag = np.floor(np.log10(np.maximum(np.abs(t), 1e-12)))
+        for s in range(4, 13):                                       # "%.6g": the step of the last digit grows with the time
+            if quantum is not None and s > 9:
+                break
+            q = 10.0 ** (mag - s + 1)
+            if np.all(np.abs(t - np.round(t / q) * q) <= eps):
+                quantum = q if quantum is None else np.maximum(q, quantum)
+                break
+        if quantum is None or t[-1] - t[0] < 10 * quantum.max():
+            return None
+        if np.any(dev > 0.6 * quantum + 0.15 * quantum.max() + eps):
+            return None
+    fs = 1.0 / slope
+    tol = fs * (2 * worst / (t[-1] - t[0]) + 1e-9)
+    near = min(_STANDARD_RATES, key=lambda r: abs(r - fs))
+    if abs(near - fs) <= tol:
+        return float(near)
+    return float(round(fs)) if tol < 0.25 and abs(fs - round(fs)) <= tol and round(fs) > 0 else fs
+
+
 def read_csv(file_id: str, filename: str, raw: bytes, fs_hint: Optional[float]) -> List[Channel]:
     text = raw.decode("utf-8-sig", errors="replace")
     lines = [ln for ln in text.splitlines() if ln.strip() and not ln.lstrip().startswith("#")]
@@ -181,13 +229,18 @@ def read_csv(file_id: str, filename: str, raw: bytes, fs_hint: Optional[float]) 
     names = header if header and len(header) == arr.shape[1] else [f"col{k + 1}" for k in range(arr.shape[1])]
     col0 = arr[:, 0]
     dt = np.diff(col0)
-    first_is_time = arr.shape[1] >= 2 and np.all(np.isfinite(col0)) and np.all(dt > 0)
-    if first_is_time:
+    monotonic = arr.shape[1] >= 2 and np.all(np.isfinite(col0)) and np.all(dt >= 0)
+    even = _rounded_even_rate(col0) if monotonic else None           # equal neighbours too: a rounding coarser than the step
+    if monotonic and (even or np.all(dt > 0)):
         step = float(np.median(dt))
-        if np.max(np.abs(dt - step)) > 1e-3 * step:                 # uneven times: put them on an even grid
+        if even:
+            fs = even
+        elif np.max(np.abs(dt - step)) <= 1e-3 * step:
+            fs = 1.0 / step
+        else:                                                        # uneven times: put them on an even grid
             grid = np.arange(col0[0], col0[-1], step)
             arr = np.column_stack([grid] + [np.interp(grid, col0, arr[:, k]) for k in range(1, arr.shape[1])])
-        fs = 1.0 / step
+            fs = 1.0 / step
         cols = range(1, arr.shape[1])
     else:
         if not fs_hint:
@@ -330,10 +383,11 @@ def read_uff(file_id: str, filename: str, raw: bytes, notes: Optional[List[str]]
             step = float(np.median(np.diff(x))) if len(x) > 1 else 0.0
             if step <= 0:
                 continue
-            if np.max(np.abs(np.diff(x) - step)) > 1e-3 * step:
+            even = _rounded_even_rate(np.asarray(x, dtype=float))
+            if not even and np.max(np.abs(np.diff(x) - step)) > 1e-3 * step:
                 grid = np.arange(x[0], x[-1], step)
                 y = np.interp(grid, x, y.real)
-            fs_uff = 1.0 / step
+            fs_uff = even or 1.0 / step
             # The UFF header keeps the time step with 6 significant digits (E13.5), so 1/1024 s reads as 1024.0005 Hz and 65536 Hz as
             # 65535.7 Hz: a rate within that precision of a whole number is that number (#170)
             if abs(fs_uff - round(fs_uff)) <= 5e-6 * fs_uff:

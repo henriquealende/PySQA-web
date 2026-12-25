@@ -29,6 +29,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   pink noise on 45 headphones of the library).
 - **Room responses** (#366): T20 at 125 and 250 Hz is right when the file starts at the direct sound; C50, C80, D50 and EDT count from the arrival of the
   sound, not from a later stronger reflection.
+- **System Analysis, CSV with rounded times** (#143): the exact sampling rate (5120 Hz with 6 decimals was read as 5128.2) and the samples of the file.
+  They were interpolated, which took 1.1 dB at 1 kHz and 4.6 dB at 2 kHz from each channel. Also for UFF records with their own time axis.
+- **ECMA-418-2 loudness in words** (#293): phon and "low / moderate / high" from the scale of ECMA-418-2. A 1 kHz tone at 60 dB read "about 55 phon, low".
 - **SOFA at another sampling rate** (#352): the gain is kept (it was -9.5, -0.7 and +6.0 dB for 48 kHz on 16, 44.1 and 96 kHz audio).
 - **Keep the recording level** with more than one channel (#353): the energy mean of the channels, 3 dB higher than before for
   uncorrelated stereo.
@@ -38,6 +41,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   and a full-scale level of 94, 105 or 120 became 160 dB.
 - **Audio Preparation, saved chain** (#351): it carries the room in use, not numbers typed in the form and never generated. Reverberation
   times keep the range of the page (0.02 to 6 s) when a chain is opened.
+- **Report** (#294): the legend of compared files has the colours of the curves, also in the light theme.
+- **Excel** (#295): small values keep their digits (0.0006 showed as 0.001, 0.00001 as 0.000). The stored values were right.
+- **Loudness adjustment with a silent file** (#296) says so, instead of making a copy without a gain.
+- **Audio Preparation, files with invalid values** (#367): a room response or a SOFA with NaN is refused (it made a silent file without a warning), and a
+  SOFA without measurements no longer gives an internal error.
 - **Audio Preparation, after a server restart** (#365): files made with a scene or a synthetic room are restored like the others.
 - **Audio Preparation, names of the created files** (#356): the name says the room, the reverberation, the direction, the distance, the noise, the
   headphone and the level that were set; the same settings twice are numbered. Stimuli that differed only in level had the same name. The file lists, the comparison
