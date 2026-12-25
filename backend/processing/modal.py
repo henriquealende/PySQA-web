@@ -171,6 +171,18 @@ def stabilization(f: np.ndarray, H: np.ndarray, max_order: int, min_order: int =
     return {"orders": orders, "participation": parts, "n_inputs": Ni, "n_outputs": No, "dt": dt}
 
 
+def _steady_runs(mem: List[tuple]) -> List[List[tuple]]:
+    """The members of a chain cut into runs of orders where its pole hardly moves: 0.1 % in frequency, 10 % in damping from one to the next."""
+    runs, cur = [], [mem[0]]
+    for a, b in zip(mem[:-1], mem[1:]):
+        if abs(b[1] - a[1]) / a[1] < 0.001 and abs(b[2] - a[2]) / max(a[2], 1e-12) < 0.1:
+            cur.append(b)
+        else:
+            runs.append(cur); cur = [b]
+    runs.append(cur)
+    return runs
+
+
 def suggest(orders: List[Dict[str, Any]], participation: Optional[List[np.ndarray]] = None, min_hits: int = 4,
             persist: float = 0.3, share: float = 0.25, tol_f: float = 0.005, tol_z: float = 0.25, tol_mac: float = 0.9,
             twins: bool = False) -> List[Dict[str, Any]]:
@@ -233,7 +245,10 @@ def suggest(orders: List[Dict[str, Any]], participation: Optional[List[np.ndarra
         active = nxt
     out = []
     kept: List[Tuple[float, float, Optional[np.ndarray]]] = []
-    for ch in sorted(chains, key=lambda c: -sum(1 for m in c["members"] if m[5] in ("s", "d"))):
+    # The steadiest chain first: of two chains on one mode the first is kept. A noise pole passing beside a mode can swap chains with
+    # it (order 32 of 80: 98.72 Hz went on in the younger chain, and the older one wandered from 98.9 to 99.4 Hz); by the count of stable
+    # orders the wandering one won, the screening turned it down and the mode was lost
+    for ch in sorted(chains, key=lambda c: (-max(len(r) for r in _steady_runs(c["members"])), -sum(1 for m in c["members"] if m[5] in ("s", "d")))):
         mem = ch["members"]
         first = mem[0][0]
         stable = sum(1 for m in mem if m[5] in ("s", "d"))
@@ -245,13 +260,7 @@ def suggest(orders: List[Dict[str, Any]], participation: Optional[List[np.ndarra
         # close modes share one pole that drifts to one of them as the order grows (#253: 100.307 Hz for modes at 100.0
         # and 101.0 Hz, picked by the median of the whole chain); at high orders a mode can split in two poles that
         # wander (44.04-44.31 Hz for a mode at 44.38) in short runs; the converged stretch is the last long one
-        runs, cur = [], [mem[0]]
-        for a, b in zip(mem[:-1], mem[1:]):
-            if abs(b[1] - a[1]) / a[1] < 0.001 and abs(b[2] - a[2]) / max(a[2], 1e-12) < 0.1:
-                cur.append(b)
-            else:
-                runs.append(cur); cur = [b]
-        runs.append(cur)
+        runs = _steady_runs(mem)
         longest = max(len(r) for r in runs)
         top_part = [r for r in runs if len(r) >= max(min(4, longest), 0.6 * longest)][-1]
         mf = float(np.median([m[1] for m in top_part]))

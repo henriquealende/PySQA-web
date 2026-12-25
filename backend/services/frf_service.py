@@ -1476,9 +1476,9 @@ def resolution_note(fn: float, zeta: float, df: float, k: float = 0.0) -> Option
         return None
     df_need = (2.0 * zeta * fn + max(k, 0.0) / np.pi) / need
     t_need = 1.0 / max(df_need, 1e-12)
-    return msg(f"{fn:.2f} Hz: a banda de meia potência tem só {n:.1f} linhas (Δf = {df:.3g} Hz); o amortecimento sai alto. "
+    return msg(f"{fn:.2f} Hz: a banda de meia potência tem só {n:.1f} linhas (Δf = {df:.3g} Hz); o amortecimento sai alto e a forma modal perde precisão. "
                f"Use Δf ≤ {df_need:.2g} Hz, um bloco de pelo menos {t_need:.3g} s.",
-               f"{fn:.2f} Hz: the half-power band holds only {n:.1f} lines (Δf = {df:.3g} Hz); the damping comes out high. "
+               f"{fn:.2f} Hz: the half-power band holds only {n:.1f} lines (Δf = {df:.3g} Hz); the damping comes out high and the mode shape loses precision. "
                f"Use Δf ≤ {df_need:.2g} Hz, a block of at least {t_need:.3g} s.")
 
 
@@ -1794,6 +1794,7 @@ def _modal_band(mx: Dict[str, Any], p: Dict[str, Any]) -> Dict[str, Any]:
 
 UNSUGGESTED_PROMINENCE_DB = 10.0   # an indicator peak this prominent ...
 UNSUGGESTED_RANGE_DB = 30.0        # ... and within this of the highest one, with no suggested pole, is named (#246)
+UNSUGGESTED_LEAK_DB = 15.0     # a peak this prominent, with poles there, is a mode even where the coherence is poor (leakage)
 UNSUGGESTED_ALONE_DB = 15.0        # a peak this prominent is named even with no pole of the diagram near it
 
 
@@ -1810,10 +1811,13 @@ def unsuggested_peaks(f: np.ndarray, H: np.ndarray, W: Optional[np.ndarray], sug
     last = orders[-5:]
     out = []
     for fq, prom in indicator_peaks(f, H, W, receptance, UNSUGGESTED_PROMINENCE_DB, UNSUGGESTED_RANGE_DB):
-        if W is not None and W[min(int(np.searchsorted(f, fq)), len(f) - 1)] < 0.5:
-            continue           # a peak where the coherence is poor is noise in the FRF, not a mode the order missed (#257)
         tol = max(0.02 * fq, 3 * df)
         seen = sum(any(abs(v - fq) < tol for v in o["fn_hz"]) for o in last)
+        # a peak where the coherence is poor is noise in the FRF, not a mode the order missed (#257); unless it stands far out and the
+        # highest orders have a pole there: lines too coarse for the damping leak, and the coherence falls at the mode itself
+        if (W is not None and W[min(int(np.searchsorted(f, fq)), len(f) - 1)] < 0.5
+                and not (prom >= UNSUGGESTED_LEAK_DB and seen >= min(3, len(last)))):
+            continue
         if (seen >= min(3, len(last)) or prom >= UNSUGGESTED_ALONE_DB) and not any(abs(s["fn_hz"] - fq) < tol for s in suggested):
             out.append(fq)
     return out
@@ -1962,7 +1966,8 @@ def duplicate_poles(fn: np.ndarray, zeta: np.ndarray, share: np.ndarray, df: flo
     #261), and either one explains little (under the suggestion's floor: the other has taken the mode), or one term
     overshoots the FRF while the other explains under half, or both overshoot (they cancel), or, with 3 points or
     more, their shapes are the same (MAC over DUP_SAME_MAC) however they share the FRF (#264: 31.929 + 31.936 Hz
-    explaining 0.4-0.6 each). Maps the weaker pole to the other."""
+    explaining 0.4-0.6 each). A pole that explains almost nothing (under DUP_NIL_SHARE) has a shape made of what the other one
+    leaves, noise included, so it need not be as like (MAC over DUP_NIL_MAC: 0.84-0.88 in 3 of 10 noise draws). Maps the weaker pole to the other."""
     out: Dict[int, int] = {}
     lo, hi = SUGGEST_CONTRIBUTION
     shapes_tell = automac is not None and n_points >= 3
@@ -1971,7 +1976,7 @@ def duplicate_poles(fn: np.ndarray, zeta: np.ndarray, share: np.ndarray, df: flo
             if m == n or abs(fn[m] - fn[n]) >= max(zeta[m] * fn[m], zeta[n] * fn[n], df):
                 continue
             like = float(automac[m, n]) if shapes_tell else 1.0
-            if like < DUP_SHAPE_MAC:
+            if like < (DUP_NIL_MAC if share[m] < DUP_NIL_SHARE else DUP_SHAPE_MAC):
                 continue
             if share[m] < share[n] and (share[m] < lo or (share[n] > 1.2 and share[m] < 0.5) or share[m] > hi
                                         or (shapes_tell and like > DUP_SAME_MAC)):
@@ -1980,6 +1985,8 @@ def duplicate_poles(fn: np.ndarray, zeta: np.ndarray, share: np.ndarray, df: flo
 
 
 DUP_SHAPE_MAC = 0.9    # two poles of one mode have like shapes ...
+DUP_NIL_SHARE = 0.05   # a pole explaining less than this inside the other's band ...
+DUP_NIL_MAC = 0.7      # ... is its second pole from this likeness up
 DUP_SAME_MAC = 0.95    # ... and with shapes this alike they are one mode however they share the FRF
 
 

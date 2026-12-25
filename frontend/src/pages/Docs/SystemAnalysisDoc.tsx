@@ -364,7 +364,7 @@ export default function SystemAnalysisDoc() {
             (a menos de 5 % da meia largura de banda, ζ·f<sub>n</sub>: <strong>modos repetidos</strong>, comuns em peças simétricas) são separados pelos seus vetores de participação,
             como no PolyMAX, porque ali os resíduos livres são mal condicionados; o mesmo vale para polos a menos de 30 % de ζ·f<sub>n</sub> quando o ajuste livre falha (os dois
             termos se cancelam ou saem com a mesma forma). As formas de modos repetidos saem como uma base real do plano dos dois modos (qualquer combinação deles é igualmente válida). Dois polos escolhidos para o mesmo modo (a menos de uma banda de meia potência, com formas parecidas, MAC acima de 0,9, e um deles explicando pouco,
-            ou formas iguais, MAC acima de 0,95) recebem um aviso para retirar um.
+            ou formas iguais, MAC acima de 0,95; para um polo que explica menos de 5 %, basta MAC acima de 0,7) recebem um aviso para retirar um.
             De cada resíduo saem a forma modal e o fator de participação de cada referência:
           </P>
           <Eq n={8} where={<>H<sub>pq</sub>(ω): FRF do ponto p com a referência q; ψ<sub>p</sub>: forma modal no ponto p; L<sub>q</sub>: participação da referência q; LR, UR: termos residuais; * : conjugado complexo.</>}>
@@ -408,7 +408,7 @@ export default function SystemAnalysisDoc() {
           <li><strong>Golpes limpos.</strong> Evite golpes duplos; confira a janela de força. Um golpe duro excita mais altas frequências, um macio, menos.</li>
           <li><strong>Sensores.</strong> O PySQA não aplica a sensibilidade dos sensores: use sinais já em unidades de engenharia (N, m/s²) ou lembre-se de que a FRF está em unidades do arquivo.</li>
           <li><strong>Modos próximos.</strong> Se dois picos se fundem, a meia-potência falha; confie no ajuste, aumente a resolução ou use a vista Modal (MDOF), de preferência com duas referências.</li>
-          <li><strong>Resolução e amortecimento.</strong> A banda de meia potência de um modo tem 2·ζ·f<sub>n</sub> de largura. Com menos de 4 linhas espectrais nela (2 com a janela exponencial do impacto), o vazamento alarga o pico e o amortecimento sai alto em qualquer método; o PySQA avisa no modo e diz o Δf e o bloco necessários. Um modo vizinho que se sobrepõe ao pico também é avisado na escolha de picos: use a vista Modal (MDOF).</li>
+          <li><strong>Resolução e amortecimento.</strong> A banda de meia potência de um modo tem 2·ζ·f<sub>n</sub> de largura. Com menos de 4 linhas espectrais nela (2 com a janela exponencial do impacto), o vazamento alarga o pico, o amortecimento sai alto em qualquer método e a forma modal perde precisão; o PySQA avisa no modo e diz o Δf e o bloco necessários. Um modo vizinho que se sobrepõe ao pico também é avisado na escolha de picos: use a vista Modal (MDOF).</li>
           <li><strong>Análise MDOF.</strong> Até 64 respostas, 8 referências e ordem 80; acima de 4 000 linhas espectrais o diagrama usa linhas espaçadas por igual (o ajuste das formas usa todas).</li>
           <li><strong>Limites do servidor.</strong> O servidor guarda uma quantidade limitada de registros por sessão e informa se não couber.</li>
         </UL>

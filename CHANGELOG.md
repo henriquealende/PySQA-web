@@ -31,6 +31,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   sound, not from a later stronger reflection.
 - **System Analysis, CSV with rounded times** (#143): the exact sampling rate (5120 Hz with 6 decimals was read as 5128.2) and the samples of the file.
   They were interpolated, which took 1.1 dB at 1 kHz and 4.6 dB at 2 kHz from each channel. Also for UFF records with their own time axis.
+- **Modal analysis** (#271): at high orders a steady mode is no longer lost when a noise pole passes beside it (1 of 10 noise draws at order 80); a second pole
+  of the same mode is named in the fit in every draw (it was in 7 of 10); a mode lost because the lines are too coarse is named in a warning, and
+  the resolution warning of a mode says that its shape loses precision too.
 - **ECMA-418-2 loudness in words** (#293): phon and "low / moderate / high" from the scale of ECMA-418-2. A 1 kHz tone at 60 dB read "about 55 phon, low".
 - **SOFA at another sampling rate** (#352): the gain is kept (it was -9.5, -0.7 and +6.0 dB for 48 kHz on 16, 44.1 and 96 kHz audio).
 - **Keep the recording level** with more than one channel (#353): the energy mean of the channels, 3 dB higher than before for
