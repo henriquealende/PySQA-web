@@ -302,7 +302,7 @@ export default {
   'jury.res.openAnswers': 'Abrir respostas',
   'jury.res.openAnswersTip': 'Junta as sessões de um arquivo .pysqa-respostas às deste navegador (o mesmo teste, por exemplo aplicado em outra cabine).',
   'jury.res.answersOpened': 'Respostas abertas: {added} sessões novas, {updated} atualizadas.',
-  'jury.warn.edges': "Começam ou terminam de repente, com um estalo: som {list}. Use um arquivo com uma rampa curta (cerca de 10 ms) no início e no fim.",
+  'jury.warn.edges': "Começam ou terminam de repente, com um estalo: som {list}. Aplique uma rampa curta (cerca de 10 ms) em Pós-processamento > Processar > Rampas e adicione o arquivo novo.",
   'jury.familiarize': "Ouvir todos os sons antes de começar",
   'jury.familiarizeHelp': "O avaliador ouve cada som uma vez, em ordem sorteada e sem responder. Assim conhece o mais fraco e o mais incômodo antes da primeira resposta, e as notas usam a mesma régua do começo ao fim.",
   'jury.run.famTitle': "Conheça os sons",

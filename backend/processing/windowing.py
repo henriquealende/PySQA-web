@@ -89,6 +89,33 @@ def get_window(window_type: WindowType | str, n: int,
             raise ValueError(f"Unhandled window type: {window_type}")
 
 
+def fade_window(n: int, n_in: int, n_out: int) -> np.ndarray:
+    """1 everywhere but on the first n_in samples (raised cosine up) and the last n_out (down). Sampled at the middle of each
+    interval, so the first and last samples are almost 0 and no sample is lost."""
+    w = np.ones(n)
+    if n_in > 0:
+        w[:n_in] = 0.5 * (1 - np.cos(np.pi * (np.arange(n_in) + 0.5) / n_in))
+    if n_out > 0:
+        w[n - n_out:] *= 0.5 * (1 - np.cos(np.pi * (np.arange(n_out) + 0.5) / n_out))[::-1]
+    return w
+
+
+def apply_fade(data: np.ndarray, fs: int, start_sample: int, end_sample: int, fade_in_ms: float, fade_out_ms: float) -> np.ndarray:
+    """The stretch [start, end) of *data* with a raised-cosine ramp at its start and at its end (#372); all channels alike."""
+    segment, _ = apply_window(data, fs, start_sample, end_sample, WindowType.RECTANGULAR)      # the same check of the stretch
+    n = segment.shape[0]
+    ok = np.isfinite(fade_in_ms) and np.isfinite(fade_out_ms) and fade_in_ms >= 0 and fade_out_ms >= 0
+    n_in, n_out = (int(np.floor(v * 1e-3 * fs + 0.5)) for v in (fade_in_ms, fade_out_ms)) if ok else (0, 0)
+    if n_in + n_out > n or n_in + n_out == 0:
+        raise ValueError(msg(
+            f"As duas rampas precisam caber no trecho de {n / fs * 1000:.1f} ms, e pelo menos uma precisa ser maior que 0. "
+            "Reduza as rampas ou escolha um trecho mais longo.",
+            f"The two ramps must fit in the stretch of {n / fs * 1000:.1f} ms, and at least one must be above 0. "
+            "Shorten the ramps or choose a longer stretch."))
+    w = fade_window(n, n_in, n_out)
+    return segment * (w[:, np.newaxis] if segment.ndim == 2 else w)
+
+
 def apply_window(
     data: np.ndarray,
     fs: int,

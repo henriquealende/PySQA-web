@@ -1,8 +1,8 @@
 /** What a processing tool will do to the spectrum or to the waveform, computed in the browser for the before/after preview of the Process tab (#337).
  *  The same formulas as backend/processing (filtering.py, windowing.py); dev-tests/test_process_preview.py compares them with the server's functions. */
 
-export type ProcTool = 'filter' | 'eq' | 'weighting' | 'window' | 'trim' | 'loudness' | 'orders'
-export const PROC_TOOLS: ProcTool[] = ['filter', 'eq', 'weighting', 'window', 'trim', 'loudness', 'orders']
+export type ProcTool = 'filter' | 'eq' | 'weighting' | 'window' | 'trim' | 'fade' | 'loudness' | 'orders'
+export const PROC_TOOLS: ProcTool[] = ['filter', 'eq', 'weighting', 'trim', 'fade', 'window', 'loudness', 'orders']
 
 /** 1/3-octave band centres of the equaliser (nominal, ISO 266) */
 export const THIRD_OCT: number[] = [
@@ -82,6 +82,19 @@ export function computeWindow(type: string, n: number): number[] {
       default: return 1
     }
   })
+}
+
+/** Gain at each instant (s) of the stretch [a, b] with raised-cosine ramps of `fadeIn` and `fadeOut` seconds at its ends. */
+export function fadeGain(times: number[], [a, b]: [number, number], fadeIn: number, fadeOut: number): number[] {
+  const ramp = (x: number, len: number) => (len > 0 && x < len ? 0.5 * (1 - Math.cos((Math.PI * Math.max(x, 0)) / len)) : 1)
+  return times.map((t) => ramp(t - a, fadeIn) * ramp(b - t, fadeOut))
+}
+
+/** The ramps in samples, or null when they do not fit in the stretch or there is none. */
+export function fadeSamples(fadeInMs: number, fadeOutMs: number, fs: number, n: number): [number, number] | null {
+  if (!(fadeInMs >= 0) || !(fadeOutMs >= 0)) return null
+  const i = Math.floor((fadeInMs / 1000) * fs + 0.5), o = Math.floor((fadeOutMs / 1000) * fs + 0.5)
+  return i + o > 0 && i + o <= n ? [i, o] : null
 }
 
 /** A stretch in seconds as the samples sent to the server, inside the file; null when it is empty or not a number. */

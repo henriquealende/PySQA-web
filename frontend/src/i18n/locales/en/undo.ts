@@ -2,6 +2,7 @@
 export default {
   'undo.kind.filter': 'Filter',
   'undo.kind.window': 'Window',
+  'undo.kind.fade': 'Ramps',
   'undo.kind.weighting': 'Weighting',
   'undo.kind.loudness': 'Loudness adjustment',
   'undo.kind.orderFilter': 'Order filter',

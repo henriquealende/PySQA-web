@@ -47,6 +47,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   uncorrelated stereo.
 
 ### Fixed
+- **CI** (#371): the reference files of the standards are cached between runs (still checked by SHA-256), so a busy download server no longer fails the validation.
 - **Listening test** (#330): stopping a sound or changing from A to B no longer clicks (15 ms fade), and a sound that starts or ends abruptly is named when building the test.
 - **Audio Preparation** (#367): with a target level, the preview of a file that starts with 12 s of silence plays and says so (it was an error).
 - **Audio Preparation, number fields** (#350): what is typed counts, and the limits apply on leaving the field. Azimuth -45 became 45 (the other side)
@@ -106,6 +107,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   drafts (no minimum number of sounds); a `.pysqa-teste` file still needs enough sounds to run.
 
 ### Added
+- **Post-Processing > Process: Ramps** (#372): fade-in and fade-out in ms at the ends of a stretch, with the middle untouched; preview, history and undo
+  like the other tools. The listening test's warning about sounds that click points to it.
 - **Listening test: hear every sound before starting** (#329), once, in a random order and without answering (step 4, on in new tests). The practice trials
   draw sounds without repeating while there are new ones.
 - **Listening test: significance** (#331): p of Kendall's u (exact), Friedman's test for the ratings and a binomial test of the tendency to choose

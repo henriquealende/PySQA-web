@@ -2,6 +2,7 @@
 export default {
   'undo.kind.filter': 'Filtro',
   'undo.kind.window': 'Janela',
+  'undo.kind.fade': 'Rampas',
   'undo.kind.weighting': 'Ponderação',
   'undo.kind.loudness': 'Ajuste de sonoridade',
   'undo.kind.orderFilter': 'Filtro de ordens',

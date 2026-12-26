@@ -39,6 +39,7 @@ const d = (p, b, n) => U.describe('/api/processing/' + p, b, n)
 check('filter with a band', JSON.stringify(d('filter', { filter_type: 'Band-pass', cutoff: [500, 2000] })) === JSON.stringify({ kind: 'filter', detail: 'Band-pass 500–2000 Hz' }))
 check('filter with one cut-off and a harmonic notch', d('filter', { filter_type: 'Low-pass', cutoff: 1000 }).detail === 'Low-pass 1000 Hz' && d('filter', { filter_type: 'Harmonic Notch', cutoff: null, fundamental: 50 }).detail === 'Harmonic Notch f0 50 Hz')
 check('window, weighting, loudness', d('window', { window_type: 'Hann' }).detail === 'Hann' && d('weighting', { curve: 'A' }).kind === 'weighting' && d('loudness_adj', {}).kind === 'loudness')
+check('ramps', d('fade', { fade_in_ms: 10, fade_out_ms: 20 }).kind === 'fade' && d('fade', { fade_in_ms: 10, fade_out_ms: 20 }).detail === '10 / 20 ms')
 check('orders', d('order-filter', { vk_orders: '2,4' }, 1).kind === 'orderFilter' && d('order-split', { vk_orders: '2,4' }, 3).detail === '2,4' && d('order-split', {}, 3).kind === 'orderSplit')
 
 // Wiring: every processing request is recorded, the toolbar has the bar, the shortcuts reach it, PT/EN keys match
@@ -49,6 +50,6 @@ check('Post-Processing shows the undo bar', src('pages/PostProcessing/PostProces
 check('Ctrl+Z reaches undo / redo', /case 'undo':[\s\S]*undo\(s\.sessionId\)/.test(src('hooks/useShortcuts.ts')))
 const keys = (l) => [...src(`i18n/locales/${l}/undo.ts`).matchAll(/'((?:undo|busy)\.[^']+)'/g)].map((m) => m[1]).sort().join()
 check('PT and EN keys match', keys('pt') === keys('en') && keys('pt').includes('undo.kind.orderSplit'))
-const kinds = ['filter', 'window', 'weighting', 'loudness', 'orderFilter', 'orderSplit', 'other']
+const kinds = ['filter', 'window', 'fade', 'weighting', 'loudness', 'orderFilter', 'orderSplit', 'other']
 check('every kind of step has a name', kinds.every((k) => keys('pt').includes('undo.kind.' + k)))
 done()

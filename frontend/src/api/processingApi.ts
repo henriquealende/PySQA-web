@@ -86,6 +86,19 @@ export async function applyWindow(
   }, [audioId])
 }
 
+/** A stretch with a ramp at its start and end (#372). */
+export async function applyFade(
+  sessionId: string, audioId: string,
+  startSample: number, endSample: number,
+  fadeInMs: number, fadeOutMs: number,
+): Promise<AudioFile> {
+  return post(sessionId, `${BASE}/fade`, {
+    audio_id: audioId,
+    start_sample: startSample, end_sample: endSample,
+    fade_in_ms: fadeInMs, fade_out_ms: fadeOutMs,
+  }, [audioId])
+}
+
 export async function applyWeighting(
   sessionId: string, audioId: string,
   curve: string,

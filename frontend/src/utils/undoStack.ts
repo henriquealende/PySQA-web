@@ -31,7 +31,7 @@ export interface UndoState { done: UndoEntry[]; undone: UndoEntry[] }
 export const EMPTY: UndoState = { done: [], undone: [] }
 export const MAX_STEPS = 30
 
-export type StepKind = 'filter' | 'window' | 'weighting' | 'loudness' | 'orderFilter' | 'orderSplit' | 'other'
+export type StepKind = 'filter' | 'window' | 'fade' | 'weighting' | 'loudness' | 'orderFilter' | 'orderSplit' | 'other'
 
 /** A new step: it goes on top and clears what could be redone (as in any editor). The oldest steps fall off past MAX_STEPS. */
 export function push(s: UndoState, e: UndoEntry): UndoState {
@@ -79,6 +79,7 @@ export function describe(path: string, body: Record<string, unknown>, nFiles = 1
       return { kind: 'filter', detail: [body.filter_type, hz].filter(Boolean).join(' ') }
     }
     case 'window': return { kind: 'window', detail: String(body.window_type ?? '') }
+    case 'fade': return { kind: 'fade', detail: `${num(body.fade_in_ms)} / ${num(body.fade_out_ms)} ms` }
     case 'weighting': return { kind: 'weighting', detail: String(body.curve ?? '') }
     case 'loudness_adj': return { kind: 'loudness', detail: '' }
     case 'order-filter': return { kind: nFiles > 1 ? 'orderSplit' : 'orderFilter', detail: `${body.vk_orders ?? ''}` }

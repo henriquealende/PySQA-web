@@ -7,10 +7,10 @@ import { toast } from '../store/useToast'
 import { useBusyWhile } from '../store/useBusy'
 import { currentLocale, useT } from '../i18n'
 import { fetchSpectrum, fetchWaveform } from '../api/audioApi'
-import { applyFilter, applyLoudnessAdj, applyWeighting, applyWindow } from '../api/processingApi'
+import { applyFade, applyFilter, applyLoudnessAdj, applyWeighting, applyWindow } from '../api/processingApi'
 import { messageOf } from '../api/errors'
 import { AUDIO_EXT_RE } from '../utils/audioFormats'
-import { THIRD_OCT, computeWindow, eqGainDb, notchGainDb, sosGainDb, toSamples, weightingDb, type ProcTool } from '../utils/processPreview'
+import { THIRD_OCT, computeWindow, eqGainDb, fadeGain, fadeSamples, notchGainDb, sosGainDb, toSamples, weightingDb, type ProcTool } from '../utils/processPreview'
 import LiveFilterPreview from './LiveFilterPreview'
 import Plot from './Plot'
 import Card from './ui/Card'
@@ -35,13 +35,13 @@ const madeFrom = new Map<string, Made>()
 /** The settings of every tool. Kept for the visit, so going to a chart and back does not lose them. */
 interface Settings {
   type: string; low: number; high: number; method: string; f0: number; q: number
-  gains: number[]; curve: 'A' | 'C'; window: string
+  gains: number[]; curve: 'A' | 'C'; window: string; fadeIn: number; fadeOut: number
   range: { id: string; t: [number, number] } | null
   refId: string
 }
 let kept: Settings = {
   type: 'Low-pass', low: 500, high: 2000, method: 'Butterworth', f0: 50, q: 30,
-  gains: Array(THIRD_OCT.length).fill(0), curve: 'A', window: 'Hanning', range: null, refId: '',
+  gains: Array(THIRD_OCT.length).fill(0), curve: 'A', window: 'Hanning', fadeIn: 10, fadeOut: 10, range: null, refId: '',
 }
 
 const inputCls = 'bg-panel border border-field rounded px-2 py-1.5 text-xs text-fg w-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal'
@@ -134,9 +134,12 @@ function SpectrumPreview({ sessionId, file, gain, result }: { sessionId: string;
   )
 }
 
-/** The waveform with the stretch that stays; with a window, the windowed signal and the shape over it. A drag chooses the stretch. */
-function RangePreview({ sessionId, file, range, window: win, onRange }: {
-  sessionId: string; file: AudioFile; range: [number, number]; window: string | null; onRange: (r: [number, number]) => void
+/** The weights of a window or of ramps: the gain at each point x of the stretch, and the points where its shape is drawn. */
+interface Shape { gain: (x: number[], r: [number, number]) => number[]; at?: (r: [number, number]) => number[] }
+
+/** The waveform with the stretch that stays; with a window or ramps, the weighted signal and the shape over it. A drag chooses the stretch. */
+function RangePreview({ sessionId, file, range, shape, onRange }: {
+  sessionId: string; file: AudioFile; range: [number, number]; shape: Shape | null; onRange: (r: [number, number]) => void
 }) {
   const t = useT()
   const [wf, setWf] = useState<{ t: number[]; amplitude: number[] } | null>(null)
@@ -152,13 +155,14 @@ function RangePreview({ sessionId, file, range, window: win, onRange }: {
     const idx = wf.t.map((x, i) => (x >= range[0] && x <= range[1] ? i : -1)).filter((i) => i >= 0)
     if (!idx.length) return []
     const x = idx.map((i) => wf.t[i]), y = idx.map((i) => wf.amplitude[i])
-    const w = computeWindow(win ?? 'Rectangular', x.length)
+    const w = shape ? shape.gain(x, range) : x.map(() => 1)
+    const sx = shape?.at?.(range) ?? x, sw = shape?.at ? shape.gain(sx, range) : w
     const peak = y.reduce((m, v) => Math.max(m, Math.abs(v)), 0) || 1
-    const line = (yy: number[], color: string, name: string, dash?: string) =>
-      ({ x, y: yy, type: 'scatter' as const, mode: 'lines' as const, name, hoverinfo: 'skip' as const, line: { color, width: 1.2, ...(dash ? { dash } : {}) }, showlegend: !dash })
-    return [line(y.map((v, i) => v * w[i]), C_TEAL, t('pr.after')),
-      ...(win ? [line(w.map((v) => v * peak), C_ORANGE, '', 'dot'), line(w.map((v) => -v * peak), C_ORANGE, '', 'dot')] : [])]
-  }, [wf, range[0], range[1], win, t])      // eslint-disable-line react-hooks/exhaustive-deps
+    const line = (xx: number[], yy: number[], color: string, name: string, dash?: string) =>
+      ({ x: xx, y: yy, type: 'scatter' as const, mode: 'lines' as const, name, hoverinfo: 'skip' as const, line: { color, width: 1.2, ...(dash ? { dash } : {}) }, showlegend: !dash })
+    return [line(x, y.map((v, i) => v * w[i]), C_TEAL, t('pr.after')),
+      ...(shape ? [line(sx, sw.map((v) => v * peak), C_ORANGE, '', 'dot'), line(sx, sw.map((v) => -v * peak), C_ORANGE, '', 'dot')] : [])]
+  }, [wf, range[0], range[1], shape, t])      // eslint-disable-line react-hooks/exhaustive-deps
   if (err) return <p className="p-3 text-xs text-red-400">{err}</p>
   if (!wf) return <Waiting text={t('pp.proc.loadingWaveform')} />
   return (
@@ -211,11 +215,18 @@ export default function ProcessPanel({ tool, file, others }: { tool: ProcTool; f
   const hz = nyq.toLocaleString(currentLocale())
   const cutError = tool !== 'filter' ? '' : isNotch ? (!okHz(s.f0) ? t('pr.errHz', { max: hz }) : !(s.q > 0) ? t('pr.errQ') : '')
     : !okHz(s.low) || (isBand && !okHz(s.high)) ? t('pr.errHz', { max: hz }) : isBand && s.low >= s.high ? t('pr.errOrder') : ''
+  const fades = samples && fadeSamples(s.fadeIn, s.fadeOut, file.sample_rate, samples[1] - samples[0])
+  const shape = useMemo<Shape | null>(() => {
+    if (tool === 'window') return { gain: (x) => computeWindow(s.window, x.length) }
+    if (tool !== 'fade' || !(s.fadeIn >= 0) || !(s.fadeOut >= 0)) return null
+    const i = s.fadeIn / 1000, o = s.fadeOut / 1000, steps = Array.from({ length: 41 }, (_, k) => k / 40)
+    return { gain: (x, r) => fadeGain(x, r, i, o), at: ([a, b]) => [...steps.map((k) => a + k * i), ...steps.map((k) => b - o + k * o)] }
+  }, [tool, s.window, s.fadeIn, s.fadeOut])
   const past = samples != null && (range[0] < 0 || range[1] > file.duration_s + 0.001)
 
   // the step as set now, to know the one this file was already made with
   const sigOf = (r: [number, number] | null) => JSON.stringify(tool === 'filter' ? [tool, s.type, cutoff, isNotch ? [s.f0, s.q] : s.method] : tool === 'eq' ? [tool, s.gains]
-    : tool === 'weighting' ? [tool, s.curve] : tool === 'loudness' ? [tool, refId] : [tool, tool === 'window' ? s.window : '', r])
+    : tool === 'weighting' ? [tool, s.curve] : tool === 'loudness' ? [tool, refId] : [tool, tool === 'window' ? s.window : tool === 'fade' ? [s.fadeIn, s.fadeOut] : '', r])
   const own = madeFrom.get(file.audio_id)
   const applied = !!own && own.sig === sigOf(s.range?.id === file.audio_id || sections[file.audio_id] ? [range[0], range[1]] : null)
   const before = applied ? files.find((f) => f.audio_id === own!.from) : undefined
@@ -232,7 +243,7 @@ export default function ProcessPanel({ tool, file, others }: { tool: ProcTool; f
 
   const ready = applied ? false : tool === 'filter' ? !cutError
     : tool === 'eq' ? s.gains.some((g) => g !== 0)
-    : tool === 'window' || tool === 'trim' ? samples != null
+    : tool === 'window' || tool === 'trim' ? samples != null : tool === 'fade' ? !!fades
     : tool === 'loudness' ? !!refId : tool === 'weighting'
 
   const run = async () => {
@@ -244,6 +255,7 @@ export default function ProcessPanel({ tool, file, others }: { tool: ProcTool; f
         : tool === 'eq' ? await applyFilter(sessionId, id, '1/3-Octave band', undefined, s.method, undefined, 30, s.gains)
         : tool === 'weighting' ? await applyWeighting(sessionId, id, s.curve)
         : tool === 'loudness' ? await applyLoudnessAdj(sessionId, id, refId)
+        : tool === 'fade' ? await applyFade(sessionId, id, samples![0], samples![1], s.fadeIn, s.fadeOut)
         : await applyWindow(sessionId, id, samples![0], samples![1], tool === 'trim' ? 'Rectangular' : s.window)
       madeFrom.set(r.audio_id, { from: id, sig: sigOf(null), range: [range[0], range[1]] })
       showResult.current = true
@@ -323,7 +335,14 @@ export default function ProcessPanel({ tool, file, others }: { tool: ProcTool; f
                   {WINDOWS.map((w) => <option key={w}>{w}</option>)}
                 </select></label>
             )}
-            {(tool === 'window' || tool === 'trim') && <>
+            {tool === 'fade' && <>
+              <div className="grid grid-cols-2 gap-2">
+                <NumberField label={t('pr.fadeIn')} value={s.fadeIn} min={0} step={5} onChange={(fadeIn) => set({ fadeIn })} onEnter={run} bad={!!samples && !fades} testId="proc-fade-in" />
+                <NumberField label={t('pr.fadeOut')} value={s.fadeOut} min={0} step={5} onChange={(fadeOut) => set({ fadeOut })} onEnter={run} bad={!!samples && !fades} testId="proc-fade-out" />
+              </div>
+              {samples && !fades && <p role="alert" className="text-[11px] text-red-400">{t('pr.errFade', { max: ((samples[1] - samples[0]) / file.sample_rate * 1000).toLocaleString(currentLocale(), { maximumFractionDigits: 1 }) })}</p>}
+            </>}
+            {(tool === 'window' || tool === 'trim' || tool === 'fade') && <>
               <div className="grid grid-cols-2 gap-2">
                 <NumberField label={t('pr.start')} value={range[0]} min={0} step={0.001} onChange={(v) => setRange([v, range[1]])} onEnter={run} bad={!samples || range[0] < 0} testId="proc-start" />
                 <NumberField label={t('pr.end')} value={range[1]} min={0} step={0.001} onChange={(v) => setRange([range[0], v])} onEnter={run} bad={!samples || range[1] > file.duration_s + 0.001} testId="proc-end" />
@@ -348,7 +367,7 @@ export default function ProcessPanel({ tool, file, others }: { tool: ProcTool; f
               {/* a phone: a finger on the chart scrolls the page to the fields (a drag on it changed the stretch) */}
               <div className="absolute inset-0 pointer-events-none sm:pointer-events-auto">
                 {spectral ? <SpectrumPreview sessionId={sessionId} file={before ?? file} gain={gain} result={before && file} />
-                  : <RangePreview sessionId={sessionId} file={before ?? file} range={before ? own!.range : [range[0], range[1]]} window={tool === 'window' ? s.window : null} onRange={before ? () => {} : setRange} />}
+                  : <RangePreview sessionId={sessionId} file={before ?? file} range={before ? own!.range : [range[0], range[1]]} shape={shape} onRange={before ? () => {} : setRange} />}
               </div>
             </Card>
           )}
