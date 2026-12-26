@@ -95,6 +95,76 @@ const key = (t) => t.kind === 'pair' ? `${Math.min(t.a, t.b)}-${Math.max(t.a, t.
   check('semantic: one value per adjective pair', S.analyzeRatings(1, sem, S.adjectivePick(1)).perStimulus[0].mean === 6)
 }
 
+// ── Significance (#331): reference values by scipy.stats and by listing every possible set of choices ──
+{
+  const U = loadTs('utils/stats.ts')
+  const near = (a, b) => Math.abs(a / b - 1) < 1e-9
+  check('chi-square tail (scipy)', near(U.chi2Sf(3.84, 1), 0.05004352124870519) && near(U.chi2Sf(0.5, 3), 0.9188914116546758) && near(U.chi2Sf(80, 45.7), 0.0012734514078860941) && near(U.chi2Sf(200, 50), 7.857610724654791e-20) && U.chi2Sf(0, 4) === 1,
+    [U.chi2Sf(3.84, 1), U.chi2Sf(80, 45.7), U.chi2Sf(200, 50)].join())
+  check('binomial against 1/2 (scipy)', near(U.binomialHalfP(12, 15), 0.03515625) && near(U.binomialHalfP(3, 10), 0.34375) && near(U.binomialHalfP(130, 276), 0.3666096709216109) && U.binomialHalfP(5, 10) === 1)
+  // 3 sounds: the sum of agreeing pairs of listeners in every one of the 8^m sets of choices
+  const uOf = (sigma, m) => (2 * sigma) / (3 * m * (m - 1) / 2) - 1
+  const p = (sigma, m) => S.agreementP(3, m, uOf(sigma, m)).p
+  check('p of u, 3 listeners (every set of choices listed)', close(p(9, 3), 0.015625) && close(p(7, 3), 0.15625) && close(p(5, 3), 0.578125) && close(p(3, 3), 1))
+  check('p of u, 4 listeners (every set of choices listed)', close(p(18, 4), 0.001953125) && close(p(15, 4), 0.025390625) && close(p(10, 4), 0.330078125) && close(p(6, 4), 1))
+  const a = S.agreementP(8, 20, 0.05, 'exact').p, b = S.agreementP(8, 20, 0.05, 'chi2').p
+  check('p of u: the chi-square approximation meets the exact one with 20 listeners', Math.abs(Math.log(a / b)) < 0.3 && a < 0.01, `${a} ${b}`)
+  const big = S.agreementP(24, 100, 0.01)
+  check('p of u: a large test uses the approximation and answers', big && !big.exact && big.p > 0 && big.p < 1, JSON.stringify(big))
+
+  const rate = (rows, id) => ({ id, participant: id, answers: rows.map((v, s) => ({ trial: s, stimuli: [s], training: false, value: v, rtMs: 1, at: '' })) })
+  const fr = S.analyzeRatings(4, [rate([1, 2, 3, 4], 'a'), rate([2, 1, 3, 3], 'b'), rate([1, 3, 2, 4], 'c')], S.scalePick)
+  check('W: Friedman with ties (scipy.stats.friedmanchisquare)', near(fr.wTest.chi2, 6.517241379310349) && near(fr.wTest.p, 0.08898502094740217) && fr.wTest.df === 3, JSON.stringify(fr.wTest))
+  const two = [rate([5, 9], 'a'), rate([6, 10], 'b')]
+  const cut = S.analyzeRatings(2, two, S.scalePick, undefined, S.SCALE_RANGE).perStimulus, open = S.analyzeRatings(2, two, S.scalePick).perStimulus
+  check('Student interval cut at the ends of the 0-10 scale, and said so', cut[1].ci[1] === 10 && cut[0].ci[0] === 0 && cut[1].ciCut && open[1].ci[1] > 10 && !open[1].ciCut, JSON.stringify(cut))
+
+  // a listener who always takes the first sound, and one who does not
+  const choose = (id, f) => { const ans = []; let k = 0; for (let i = 0; i < 6; i++) for (let j = i + 1; j < 6; j++) { const [x, y] = k++ % 2 ? [i, j] : [j, i]; ans.push({ trial: k, stimuli: [x, y], training: false, value: f(x, y), rtMs: 1, at: '' }) } return { id, participant: id, answers: ans } }
+  const r = S.analyzePaired(6, [choose('first', (x) => x), choose('order', (x, y) => Math.max(x, y))], undefined, 0)
+  check('side tendency: always the first sound in 15 pairs, p = 2/2^15; choosing by the sound, none', close(r.perListener[0].firstSideP, 2 / 2 ** 15, 1e-12) && r.perListener[1].firstSideP > 0.5 && r.side.n === 30 && r.side.first === 15 + Math.round(15 * r.perListener[1].firstSide), JSON.stringify(r.side))
+}
+
+// ── Hearing every sound first (#329), levels and tones (#330) ──
+{
+  const base = { method: 'paired', bothOrders: false, presentations: 1, stimuli: stim(8), training: 4 }
+  let whole = true, distinct = true, single = true
+  for (let seed = 1; seed <= 200; seed++) {
+    const pr = M.buildTrials(base, seed).slice(0, 4)
+    if (new Set(pr.flatMap((t) => [t.a, t.b])).size !== 8) whole = false
+    for (const t of M.buildTrials({ ...base, stimuli: stim(3), training: 5 }, seed)) if (t.a === t.b) distinct = false
+    if (new Set(M.buildTrials({ ...base, method: 'scale', training: 5 }, seed).slice(0, 5).map((t) => t.s)).size !== 5) single = false
+  }
+  check('practice draws without replacement: 4 pairs of 8 sounds show all 8, 5 ratings show 5', whole && single)
+  check('practice: a pair is always two different sounds', distinct)
+  const o = M.familiarOrder(8, 7)
+  check('familiarisation: every sound once, drawn by the seed of the listener', [...o].sort().join() === '0,1,2,3,4,5,6,7' && M.familiarOrder(8, 7).join() === o.join() && M.familiarOrder(8, 8).join() !== o.join())
+  const file = { format: 'pysqa-jury', formatVersion: 1, id: 't', method: 'paired', question: 'q', stimuli: stim(2).map((s) => ({ ...s, data: 'AA==' })) }
+  check('a test file of an earlier version has no familiarisation; a wrong type is refused', M.validateTest(file).test.familiarize === false && 'errors' in M.validateTest({ ...file, familiarize: 1 }))
+  check('its time enters the estimate', M.estimateMinutes({ ...base, adjectives: [], familiarize: true }) > M.estimateMinutes({ ...base, adjectives: [] }))
+
+  const L = loadTs('pages/Jury/stimulusLevels.ts')
+  const nominal = { 63: -26.2, 125: -16.1, 1000: 0, 4000: 1.0 }
+  const FS = 48000, sine = (f, amp, sec, fs = FS) => Float32Array.from({ length: Math.round(sec * fs) }, (_, i) => amp * Math.sin((2 * Math.PI * f * i) / fs))
+  for (const [f, a] of Object.entries(nominal)) {
+    const m = L.measureStimulus([sine(+f, 0.1, 4)], FS)
+    check(`A-weighted level of a ${f} Hz sine at -20 dBFS (IEC 61672-1: ${a} dB)`, Math.abs(m.rmsDbfsA + 23.01 - a) < 0.4 && Math.abs(m.rmsDbfs + 23.01) < 0.01, JSON.stringify(m))
+  }
+  // a 125 ms burst of 1 kHz every 2 s: its maximum is the level of the burst, 12 dB above the RMS of the file
+  const burst = sine(1000, 0.5, 8); burst.forEach((_, i) => { if ((i % (2 * FS)) >= FS / 8) burst[i] = 0 })
+  const b = L.measureStimulus([burst], FS)
+  check('impulsive sound: the 125 ms maximum is 12 dB above the RMS', Math.abs(b.maxDbfsA - b.rmsDbfsA - 12.04) < 0.3 && Math.abs(b.maxDbfsA + 9.03) < 0.3, JSON.stringify(b))
+  const as = (m) => ({ ...stim(1)[0], ...m })
+  check('exposure uses that maximum: 83 dB of RMS and 95 dB(A) in the bursts gives the warning', (() => { const r = M.levelRisk({ fsDbSpl: 101, stimuli: [as(b)] }); return r.warn && r.unit === 'dB(A)' && Math.abs(r.maxDb - 95) < 0.5 })())
+  check('a sound that starts at its full level is told; with 10 ms ramps it is not', (() => {
+    const x = sine(997, 0.5, 1).map((_, i) => 0.5 * Math.cos(i / 7)), y = x.map((v, i) => v * Math.min(1, i / 480, (x.length - 1 - i) / 480))
+    return L.measureStimulus([x], FS).edgeDb > L.EDGE_WARN_DB && L.measureStimulus([y], FS).edgeDb < L.EDGE_WARN_DB })())
+  check('silence is a number, so the test file stays valid', L.measureStimulus([new Float32Array(100)], FS).rmsDbfs === -200)
+  const hum = as(L.measureStimulus([sine(50, 0.5, 2)], FS)), soft = as(L.measureStimulus([sine(1000, 0.01, 2)], FS))
+  check('reference tone: as loud in dB(A) as the loudest sound (a -40 dBFS tone gives -40, a 50 Hz hum at -6 gives -36)', Math.abs(M.referenceDbfs({ stimuli: [soft] }) + 40) < 0.2 && Math.abs(M.referenceDbfs({ stimuli: [hum, soft] }) + 36.3) < 0.5, [M.referenceDbfs({ stimuli: [soft] }), M.referenceDbfs({ stimuli: [hum, soft] })].join())
+  check('reference tone: never above -3 dBFS, and at most -20 for sounds of an older file', M.referenceDbfs({ stimuli: [as({ rmsDbfsA: 0 })] }) === -3 && M.referenceDbfs({ stimuli: [as({ rmsDbfs: -10 })] }) === -20)
+}
+
 // ── XLSX writer ─────────────────────────────────────────────────────────────
 {
   check('CRC-32 of "123456789" = cbf43926', X.crc32(new TextEncoder().encode('123456789')) === 0xcbf43926)

@@ -129,7 +129,8 @@ export default function AuralizationDocEn() {
         </Callout>
         <P><strong>Level:</strong> the room does not make the sound louder. PySQA scales the filter so that the total energy equals that of the head alone, so
           the environment only redistributes the energy between the direct sound and the reverberation. The ratio between the two is the one of the room itself, measured or
-          synthetic: the scale of the SOFA file is taken out (compared with the head model between 200 and 1000 Hz). The direct sound starts at the first sample within
+          synthetic: the scale of the SOFA file is taken out. With a SOFA file the reverberation goes through the mean response of the set over all directions (diffuse field), so
+          it gets the same colouring of head and ear as the direct sound; with fewer than 12 measured directions only the scale is used. The direct sound starts at the first sample within
           20 dB of the peak of the response, even if a reflection is stronger. The <K>Reverberation</K> control (−30 to +10 dB) changes only what comes after the direct sound.</P>
 
         <h3 className="text-base font-semibold text-fg mt-2">Acoustic parameters of the response</h3>
@@ -376,7 +377,7 @@ export default function AuralizationDocEn() {
         <UL>
           <li><strong>Use headphones.</strong> On loudspeakers the sense of direction is lost.</li>
           <li><strong>Multichannel source:</strong> the channels are summed into one before processing.</li>
-          <li><strong>The preview uses the first 12 s</strong> (with the room tail). The <K>Original</K> version plays the whole file.</li>
+          <li><strong>The preview uses the first 12 s</strong> (with the room tail). The <K>Original</K> version plays the whole file. If that stretch is silent, the page says so.</li>
           <li><strong>Uploaded SOFA files, room responses and headphone measurements live in the server’s memory</strong> and vanish if it restarts; PySQA tells you and you upload again. Files made only with the spherical-head model are rebuilt on their own; those made with an uploaded SOFA, room or headphone are not.</li>
           <li><strong>At most 4 files of each kind per session</strong> (4 SOFA, 4 room responses and 4 headphone measurements).</li>
           <li><strong>Room responses:</strong> 1- or 2-channel WAV, up to 30 s.</li>

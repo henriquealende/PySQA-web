@@ -106,8 +106,21 @@ class RenderResult:
 
 
 def downmix(x: np.ndarray) -> np.ndarray:
-    """One channel: the mean of the channels of a multichannel recording."""
-    return np.asarray(x, dtype=np.float64) if x.ndim == 1 else x.mean(axis=1, dtype=np.float64)
+    """One channel: the mean of the channels of a multichannel recording, or its strongest channel when they cancel (`cancels`)."""
+    if x.ndim == 1:
+        return np.asarray(x, dtype=np.float64)
+    if cancels(x):
+        return np.asarray(x[:, int(np.argmax(np.einsum("ij,ij->j", x, x, dtype=np.float64)))], dtype=np.float64)
+    return x.mean(axis=1, dtype=np.float64)
+
+
+def cancels(x: np.ndarray) -> bool:
+    """Whether the channels cancel in the mean (one with its polarity reversed, #367): it holds 10 dB less than the mean of as many
+    unrelated channels would."""
+    if x.ndim == 1 or x.shape[1] < 2:
+        return False
+    each = float(np.mean(np.einsum("ij,ij->j", x, x, dtype=np.float64)))
+    return each > 0 and float(np.sum(x.mean(axis=1, dtype=np.float64) ** 2)) < 0.1 * each / x.shape[1]
 
 
 def distance_gain(distance_m: float) -> float:
@@ -134,7 +147,8 @@ def _onset(x: np.ndarray) -> int:
 
 
 def _environment_filters(env: EnvironmentStep, fs: int, rir: RirSet, hrir: Optional[np.ndarray], dgain: float,
-                         notes: List[str], reverb_gain_db: float, hrir_scale: float = 1.0) -> Tuple[np.ndarray, np.ndarray]:
+                         notes: List[str], reverb_gain_db: float, hrir_scale: float = 1.0,
+                         diffuse: Optional[np.ndarray] = None) -> Tuple[np.ndarray, np.ndarray]:
     """One filter per ear that holds the room (and the head, when it is not already inside the response)."""
     r = _resample(rir.ir.astype(np.float64), rir.fs, fs)
     peak = float(np.max(np.abs(r)))
@@ -163,29 +177,34 @@ def _environment_filters(env: EnvironmentStep, fs: int, rir: RirSet, hrir: Optio
         h = np.concatenate([mono[:cut], tail])
         return h, h.copy()
     # The direct sound of the response goes through the head; the rest gets the scale of the set and waits for the direct
-    # sound to reach the first ear. So the ratio between the two is the one of the room, whatever the set (#349).
+    # sound to reach the first ear. So the ratio between the two is the one of the room, whatever the set (#349). A measured
+    # head also colours it, as sound from everywhere (`diffuse`, which holds the scale of the set; #367).
     lead = min(_onset(hrir[ear]) for ear in range(2))
-    tail = tail * hrir_scale
-    n = max(hrir.shape[1] + cut, lead + cut + len(tail))
+    if diffuse is not None and len(tail):
+        tails = [oaconvolve(tail, d) for d in diffuse]
+    else:
+        tails = [tail * hrir_scale] * 2
+    n = max(hrir.shape[1] + cut, lead + cut + len(tails[0]))
     out = []
     for ear in range(2):
         direct = _pad(oaconvolve(mono[:cut], hrir[ear]) * dgain, n)
         late = np.zeros(n)
-        late[lead + cut:lead + cut + len(tail)] = decorrelate(tail, ear, fs) if len(tail) else tail
+        late[lead + cut:lead + cut + len(tails[ear])] = decorrelate(tails[ear], ear, fs) if len(tail) else tail
         out.append(direct + late)
     return out[0], out[1]
 
 
 def render(mono: np.ndarray, fs: int, chain: Chain, resolve_hrtf: HrtfResolver,
            resolve_rir: Optional[RirResolver] = None, resolve_headphone: Optional[HeadphoneResolver] = None,
-           source_spl: Optional[float] = None) -> RenderResult:
+           source_spl: Optional[float] = None, silent_ok: bool = False) -> RenderResult:
+    """`silent_ok`: a silent result keeps its silence when a level is asked for (the preview of a file that begins with silence, #367)."""
     notes: List[str] = []
     x = np.asarray(mono, dtype=np.float32)
     step, env = chain.hrtf, chain.environment
     az, el = step.azimuth, step.elevation
 
     hrir: Optional[np.ndarray] = None
-    hrir_scale = 1.0
+    hrir_scale, diffuse = 1.0, None
     dgain = distance_gain(step.distance_m)
     if step.enabled:
         hset = resolve_hrtf(step.asset)
@@ -197,7 +216,7 @@ def render(mono: np.ndarray, fs: int, chain: Chain, resolve_hrtf: HrtfResolver,
             if not np.any(hrir):
                 raise ChainError(msg("A HRTF desta direção está em silêncio. Escolha outra direção ou outro arquivo SOFA.",
                                      "The HRTF of this direction is silent. Choose another direction or another SOFA file."))
-            hrir_scale = hrtf_mod.free_field_gain(hset)
+            hrir_scale, diffuse = hrtf_mod.free_field_gain(hset), hrtf_mod.diffuse_filters(hset, fs)
         if not hset.builtin and (abs(az - hrtf_mod.wrap_deg(step.azimuth)) > 10 or abs(el - step.elevation) > 15):
             notes.append(msg(f"A direção medida mais próxima é azimute {az:.0f}°, elevação {el:.0f}°.",
                              f"The nearest measured direction is azimuth {az:.0f}°, elevation {el:.0f}°."))
@@ -215,11 +234,11 @@ def render(mono: np.ndarray, fs: int, chain: Chain, resolve_hrtf: HrtfResolver,
         # The room does not make the sound louder: the filters are scaled so that, with no reverberation change (0 dB),
         # the total energy equals that of the head alone (or of a unit impulse), and the same scale is kept when the
         # reverberation level is changed.
-        base = _environment_filters(env, fs, rir, hrir, dgain, [], 0.0, hrir_scale)
+        base = _environment_filters(env, fs, rir, hrir, dgain, [], 0.0, hrir_scale, diffuse)
         e_base = float(np.mean([np.sum(f ** 2) for f in base]))
         e_ref = float(np.mean(np.sum(hrir ** 2, axis=1))) * dgain ** 2 if (hrir is not None and env.type != "brir") else 1.0
         scale = float(np.sqrt(e_ref / e_base)) if e_base > 0 else 1.0
-        hl, hr_ = _environment_filters(env, fs, rir, hrir, dgain, notes, env.reverb_gain_db, hrir_scale)
+        hl, hr_ = _environment_filters(env, fs, rir, hrir, dgain, notes, env.reverb_gain_db, hrir_scale, diffuse)
         hl, hr_ = hl * scale, hr_ * scale
         if len(hl) > MAX_FILTER_S * fs:
             raise ChainError(msg("A resposta ao impulso é longa demais depois da reamostragem.", "The impulse response is too long after resampling."))
@@ -258,7 +277,7 @@ def render(mono: np.ndarray, fs: int, chain: Chain, resolve_hrtf: HrtfResolver,
     gain_applied: Optional[float] = None
     spl_set: Optional[float] = None
     ears: Optional[Tuple[Optional[float], Optional[float]]] = None
-    if lv.mode != "off":
+    if lv.mode != "off" and not (silent_ok and not np.any(out)):
         if lv.mode == "source":
             if source_spl is None:
                 raise ChainError(msg("Este áudio não tem calibração. Calibre o microfone no Pós-processamento ou escolha um nível-alvo.",

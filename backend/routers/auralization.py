@@ -164,7 +164,8 @@ def _chain(blocks: Blocks) -> chain_mod.Chain:
     )
 
 
-def _run(session_id: str, data: np.ndarray, fs: int, blocks: Blocks, kind: str, calibration_pa: Optional[float] = None) -> chain_mod.RenderResult:
+def _run(session_id: str, data: np.ndarray, fs: int, blocks: Blocks, kind: str, calibration_pa: Optional[float] = None,
+         silent_ok: bool = False) -> chain_mod.RenderResult:
     inline = None
     if blocks.environment.synth is not None:
         s = blocks.environment.synth
@@ -172,17 +173,21 @@ def _run(session_id: str, data: np.ndarray, fs: int, blocks: Blocks, kind: str, 
     try:
         with limits.heavy_slot(kind=kind):
             source_spl = None
-            if blocks.level.mode == "source" and calibration_pa:
+            if blocks.level.mode == "source" and calibration_pa and not (silent_ok and not np.any(data)):
                 # energy mean of the channels, as the level of the two ears: the sum of uncorrelated channels reads 3 dB low (#353)
                 source_spl = level_mod.calibrated_spl_db(data, fs, calibration_pa, blocks.level.weighting)
-            return chain_mod.render(
+            res = chain_mod.render(
                 chain_mod.downmix(data), fs, _chain(blocks),
                 lambda aid: assets.get_hrtf(session_id, aid, fs),
                 lambda aid: inline if (inline is not None and aid == _INLINE_ID) else assets.get_rir(session_id, aid),
                 lambda aid: assets.get_headphone(session_id, aid),
-                source_spl,
+                source_spl, silent_ok,
             )
-    except chain_mod.ChainError as exc:
+            if chain_mod.cancels(data):
+                res.notes.append(msg("Os canais deste áudio se cancelam ao somar (um deles está com a polaridade invertida): foi usado só o mais forte.",
+                                     "The channels of this audio cancel when summed (one has its polarity reversed): only the strongest was used."))
+            return res
+    except (chain_mod.ChainError, level_mod.LevelError) as exc:
         raise HTTPException(400, str(exc))
 
 
@@ -307,10 +312,12 @@ def preview(body: RenderRequest):
     stop = min(entry.data.shape[0], start + int(_PREVIEW_MAX_S * fs))
     if stop <= start:
         raise HTTPException(400, msg("O início da prévia está depois do fim do áudio.", "The preview start is past the end of the audio."))
-    res = _run(body.session_id, entry.data[start:stop], fs, body.blocks, "auralization", entry.calibration_pa)
+    res = _run(body.session_id, entry.data[start:stop], fs, body.blocks, "auralization", entry.calibration_pa, silent_ok=True)
     buf = io.BytesIO()
     sf.write(buf, res.data.astype(np.float32), fs, format="WAV", subtype="FLOAT")
-    headers = {"X-Peak-Dbfs": f"{res.peak_dbfs:.2f}", "Access-Control-Expose-Headers": "X-Peak-Dbfs, X-Gain-Db"}
+    headers = {"X-Peak-Dbfs": f"{res.peak_dbfs:.2f}", "Access-Control-Expose-Headers": "X-Peak-Dbfs, X-Gain-Db, X-Silent"}
+    if not np.any(entry.data[start:stop]):
+        headers["X-Silent"] = "1"            # the file begins with silence longer than the preview: the page says so
     if res.gain_db is not None:
         headers["X-Gain-Db"] = f"{res.gain_db:.2f}"
     return Response(buf.getvalue(), media_type="audio/wav", headers=headers)

@@ -116,6 +116,39 @@ export function incompleteBeta(x: number, a: number, b: number): number {
   return x < (a + 1) / (a + b + 2) ? front * betaContinuedFraction(a, b, x) / a : 1 - front * betaContinuedFraction(b, a, 1 - x) / b
 }
 
+/** Upper tail P(X ≥ x) of the chi-square distribution with `df` degrees of freedom (regularized upper incomplete gamma function). */
+export function chi2Sf(x: number, df: number): number {
+  if (!Number.isFinite(x) || !(df > 0)) return NaN
+  if (x <= 0) return 1
+  const a = df / 2, z = x / 2
+  const front = Math.exp(a * Math.log(z) - z - lnGamma(a))
+  if (z < a + 1) {
+    let term = 1 / a, sum = term
+    for (let k = 1; k < 10000 && term > sum * 1e-16; k++) { term *= z / (a + k); sum += term }
+    return Math.max(0, 1 - front * sum)
+  }
+  let b = z + 1 - a, c = 1e300, d = 1 / b, h = d
+  for (let i = 1; i < 10000; i++) {
+    const an = -i * (i - a)
+    b += 2
+    d = an * d + b; if (Math.abs(d) < 1e-300) d = 1e-300
+    c = b + an / c; if (Math.abs(c) < 1e-300) c = 1e-300
+    d = 1 / d
+    h *= d * c
+    if (Math.abs(d * c - 1) < 1e-15) break
+  }
+  return Math.min(1, front * h)
+}
+
+/** Exact two-sided binomial test of k successes in n against 1/2: twice the smaller tail, at most 1. */
+export function binomialHalfP(k: number, n: number): number {
+  if (!(n > 0)) return NaN
+  const m = Math.min(k, n - k)
+  let sum = 0
+  for (let i = 0; i <= m; i++) sum += Math.exp(lnGamma(n + 1) - lnGamma(i + 1) - lnGamma(n - i + 1) - n * Math.LN2)
+  return Math.min(1, 2 * sum)
+}
+
 /** Two-sided tail probability P(|T| ≥ |t|) of Student's t with `df` degrees of freedom: I_{df/(df+t²)}(df/2, 1/2). */
 export function tTwoSidedP(t: number, df: number): number {
   if (!Number.isFinite(t) || !(df > 0)) return NaN

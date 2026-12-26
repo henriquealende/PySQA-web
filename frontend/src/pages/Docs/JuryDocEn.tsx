@@ -35,7 +35,7 @@ export default function JuryDocEn() {
           sounds play <strong>as they are</strong>, without normalisation: the level of each file is what the listener hears. The table shows the duration, the
           RMS in dBFS and, with the playback calibration, the level at the ear. The page warns when durations or levels differ a lot, when a sound reaches 0 dBFS,
           when the sampling rates (read from the file header, not from playback, which the browser resamples) differ and when the loudest sound exceeds
-          85 dB SPL at the ear; above 100 dB SPL it asks for a confirmation before each session. The listener only sees <K>Sound 1</K>, <K>Sound 2</K>..., never the file name.
+          85 dB(A) at the ear; above 100 dB(A) it asks for a confirmation before each session. The listener only sees <K>Sound 1</K>, <K>Sound 2</K>..., never the file name.
         </P>
         <P>
           <strong>Order.</strong> The order of the trials is drawn for each listener, with a seed that goes into the export (the same seed gives the same order).
@@ -84,13 +84,20 @@ export default function JuryDocEn() {
           <li><strong>Consent form</strong>, with the text you wrote. Only those who agree continue.</li>
           <li><strong>Optional questions:</strong> age band and known hearing problems, if the test asks. No name or contact.</li>
           <li>
-            <strong>Headphone check</strong> <Cite ids={['woods2017']} />: six rounds of three 200 Hz tones, one 6 dB softer and one with the channels in
+            <strong>Reference sound:</strong> a 1 kHz tone as loud, in dB(A), as the loudest sound of the test (never above −3 dBFS). It is the most the test asks of the
+            ear, so this is the moment to say it is uncomfortable. With the calibration, the screen tells the researcher this tone's level at the ear.
+          </li>
+          <li>
+            <strong>Headphone check</strong> <Cite ids={['woods2017']} />: six rounds of three 200 Hz tones (at the peak of the reference sound), one 6 dB softer and one with the channels in
             antiphase. Over headphones the soft one is the softest; over loudspeakers the antiphase one cancels in the air and seems softest. Five right
             answers pass. Every attempt is recorded (a retry does not erase a fail: Results shows, for example, <K>0/6 → 5/6</K>) and, on a fail, the
             screen asks to call the researcher; nobody is excluded.
           </li>
-          <li><strong>Reference sound:</strong> a 1 kHz tone at −20 dBFS. With the calibration, the screen tells the researcher this tone's level at the ear.</li>
-          <li><strong>Practice:</strong> the practice trials (0 to 5) do not count.</li>
+          <li>
+            <strong>Hearing every sound</strong> (option of step 4, on in new tests): the listener hears each sound once, in a random order, with the question on
+            the screen and nothing to answer. The whole range is known before the first answer. The numbers shown are the position in the draw, not the sound.
+          </li>
+          <li><strong>Practice:</strong> the practice trials (0 to 5) do not count. Their sounds are drawn without repeating while there are new ones.</li>
           <li>
             <strong>Trials.</strong> In paired trials the answer opens once A and B have played to the end (the A and B keys play them too). In the scales the
             sound plays by itself and can be repeated. The response time counts from the moment the answer opens. There is a break every N trials if you ask for one.
@@ -140,12 +147,18 @@ export default function JuryDocEn() {
           consistency cannot be checked.
           Listeners with ζ below 0.5 (or p above 0.10) are <strong>flagged</strong>, not excluded: you decide. <K>Leave out the flagged</K> redoes the analysis without them, and
           each listener has an <K>In the analysis</K> box. With <K>Each pair in both orders</K> the table also shows the share of pairs answered the same way both
-          times, and the column <K>Choices of the first sound (A)</K> shows whether someone tends to pick the same side (0.5 = no bias).
+          times, and the column <K>Choices of the first sound (A)</K> shows whether someone tends to pick the same side (0.5 = no bias), with an
+          exact binomial test against 0.5: below p = 0.05 the value is shown beside it. The line under the scale does the same with every choice of the group.
         </P>
         <P>The <strong>agreement of the group</strong> is Kendall's u <Cite ids={['kendall1940']} /> on the first presentation of each pair, with m listeners and a<sub>ij</sub> the number of listeners who preferred i to j:</P>
         <Eq n={4} where={<>u = 1: everyone chose alike; the minimum is −1/(m − 1) for even m and −1/m for odd m.</>}>
           u = 2 Σ<sub>i≠j</sub> C(a<sub>ij</sub>, 2) / [ C(m, 2) · C(n, 2) ] − 1
         </Eq>
+        <P>
+          The <strong>p of u</strong> is the probability of the same agreement or more if everyone chose at random (the test of Kendall and Babington Smith
+          <Cite ids={['kendall1940']} />). It is exact, from the distribution of Σ C(a<sub>ij</sub>, 2); with many listeners and many sounds it uses the chi-square approximation. A small p
+          says the group did not choose at random, not that it agrees much: that is u itself.
+        </P>
 
         <h3 className="text-base font-semibold text-fg mt-2">Scale and semantic differential</h3>
         <P>
@@ -155,6 +168,11 @@ export default function JuryDocEn() {
         <Eq n={5} where={<>R<sub>i</sub> is the rank sum of sound i, S = Σ (R<sub>i</sub> − R̄)², and T<sub>j</sub> = Σ (t³ − t) over the groups of t tied ratings of listener j. W goes from 0 (no agreement) to 1.</>}>
           W = 12 S / [ m²(n³ − n) − m Σ T<sub>j</sub> ]
         </Eq>
+        <P>
+          <strong>Friedman's test</strong> <Cite ids={['friedman1937']} /> uses the same W: χ² = m (n − 1) W, with n − 1 degrees of freedom and m listeners who rated every sound. A p below
+          0.05 says the sounds were rated differently; it does not say which pairs differ. With few listeners the approximation is conservative.
+          Student's interval does not know the ends of the scale; when it goes past them it is cut at the end of the scale and marked with *.
+        </P>
         <P>With repeats, each listener gets the mean difference between the ratings given to the same sound. The formulas are checked against scipy in <K>dev-tests/test_jury.js</K>.</P>
         <P>
           To relate the scores to the metrics, take them to the <K>Batch</K>: the <K>Jury and regression</K> panel reads this test, matches each sound with its file, fits the

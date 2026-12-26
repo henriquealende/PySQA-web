@@ -34,7 +34,7 @@ export default function JuryDoc() {
           Os sons tocam <strong>como estão</strong>, sem normalização: o nível de cada arquivo é o que o avaliador ouve. A tabela mostra a duração, o RMS em dBFS e,
           com a calibração da reprodução, o nível na orelha. A página avisa quando as durações ou os níveis diferem muito, quando um som chega a 0 dBFS, quando as
           taxas de amostragem (lidas do cabeçalho do arquivo, não da reprodução, que o navegador reamostra) não são iguais e quando o som mais forte passa de
-          85 dB SPL na orelha; acima de 100 dB SPL a página pede uma confirmação antes de cada sessão. O avaliador vê só <K>Som 1</K>, <K>Som 2</K>..., nunca o nome do arquivo.
+          85 dB(A) na orelha; acima de 100 dB(A) a página pede uma confirmação antes de cada sessão. O avaliador vê só <K>Som 1</K>, <K>Som 2</K>..., nunca o nome do arquivo.
         </P>
         <P>
           <strong>Ordem.</strong> A ordem dos ensaios é sorteada para cada avaliador, com uma semente que vai para a exportação (a mesma semente refaz a mesma
@@ -83,13 +83,20 @@ export default function JuryDoc() {
           <li><strong>Termo de consentimento</strong>, com o texto que você escreveu. Só continua quem concorda.</li>
           <li><strong>Perguntas opcionais:</strong> faixa de idade e problema auditivo conhecido, se o teste pedir. Nada de nome ou contato.</li>
           <li>
-            <strong>Checagem do fone</strong> <Cite ids={['woods2017']} />: seis rodadas de três tons de 200 Hz, um 6 dB mais fraco e outro com os canais em
+            <strong>Som de referência:</strong> um tom de 1 kHz tão forte, em dB(A), quanto o som mais forte do teste (nunca acima de −3 dBFS). É o máximo que o teste
+            pede ao ouvido, então é a hora de avisar se incomoda. Com a calibração, a tela diz ao pesquisador o nível desse tom na orelha.
+          </li>
+          <li>
+            <strong>Checagem do fone</strong> <Cite ids={['woods2017']} />: seis rodadas de três tons de 200 Hz (com o pico do som de referência), um 6 dB mais fraco e outro com os canais em
             oposição de fase. No fone, o mais fraco é o mais fraco; em caixas de som, o de fase invertida se cancela no ar e parece o mais fraco. Cinco acertos
             passam. Todas as tentativas são registradas (uma repetição não apaga a reprovação: Resultados mostra, por exemplo, <K>0/6 → 5/6</K>) e, se não
             passar, a tela pede para chamar o pesquisador; não exclui ninguém.
           </li>
-          <li><strong>Som de referência:</strong> um tom de 1 kHz a −20 dBFS. Com a calibração, a tela diz ao pesquisador o nível desse tom na orelha.</li>
-          <li><strong>Treino:</strong> os ensaios de treino (de 0 a 5) não contam.</li>
+          <li>
+            <strong>Ouvir todos os sons</strong> (opção do passo 4, ligada nos testes novos): o avaliador ouve cada som uma vez, em ordem sorteada, com a pergunta
+            na tela e sem responder. Assim conhece a faixa inteira antes da primeira resposta. Os números que aparecem são a posição no sorteio, não o som.
+          </li>
+          <li><strong>Treino:</strong> os ensaios de treino (de 0 a 5) não contam. Os sons do treino são sorteados sem repetir enquanto houver sons novos.</li>
           <li>
             <strong>Ensaios.</strong> Na pareada, a resposta só libera depois que A e B tocaram até o fim (as teclas A e B também tocam). Nas escalas, o som toca
             sozinho e pode ser repetido. O tempo de resposta é contado a partir do momento em que a resposta fica liberada. Há uma pausa a cada N ensaios, se você pedir.
@@ -142,12 +149,18 @@ export default function JuryDoc() {
           com menos de 6 sons a página avisa que a consistência não pode ser verificada.
           Avaliadores com ζ abaixo de 0,5 (ou p acima de 0,10) são <strong>sinalizados</strong>, não excluídos: você decide. <K>Tirar os sinalizados</K> refaz a análise sem eles, e cada
           avaliador tem a sua caixa <K>Na análise</K>. Com <K>Cada par nas duas ordens</K>, a tabela mostra também a parcela de pares respondidos igual nas duas vezes,
-          e a coluna <K>Escolhas do primeiro som (A)</K> mostra se alguém tende a escolher sempre o mesmo lado (0,5 = sem tendência).
+          e a coluna <K>Escolhas do primeiro som (A)</K> mostra se alguém tende a escolher sempre o mesmo lado (0,5 = sem tendência),
+          com um teste binomial exato contra 0,5: abaixo de p = 0,05 o valor aparece ao lado. A linha embaixo da escala faz o mesmo com todas as escolhas do grupo.
         </P>
         <P>A <strong>concordância do grupo</strong> é o u de Kendall <Cite ids={['kendall1940']} /> sobre a primeira apresentação de cada par, com m avaliadores e a<sub>ij</sub> o número de avaliadores que preferiram i a j:</P>
         <Eq n={4} where={<>u = 1: todos escolheram igual; o mínimo é −1/(m − 1) para m par e −1/m para m ímpar.</>}>
           u = 2 Σ<sub>i≠j</sub> C(a<sub>ij</sub>, 2) / [ C(m, 2) · C(n, 2) ] − 1
         </Eq>
+        <P>
+          O <strong>p de u</strong> é a probabilidade de uma concordância igual ou maior se todos escolhessem ao acaso (teste de Kendall e Babington Smith
+          <Cite ids={['kendall1940']} />). Ele é exato, pela distribuição de Σ C(a<sub>ij</sub>, 2); com muitos avaliadores e muitos sons usa a aproximação por χ². Um p pequeno
+          diz que o grupo não escolheu ao acaso, não que concorda muito: isso é o próprio u.
+        </P>
 
         <h3 className="text-base font-semibold text-fg mt-2">Escala e diferencial semântico</h3>
         <P>
@@ -157,6 +170,11 @@ export default function JuryDoc() {
         <Eq n={5} where={<>R<sub>i</sub> é a soma dos postos do som i, S = Σ (R<sub>i</sub> − R̄)², e T<sub>j</sub> = Σ (t³ − t) sobre os grupos de t notas empatadas do avaliador j. W vai de 0 (nenhuma concordância) a 1.</>}>
           W = 12 S / [ m²(n³ − n) − m Σ T<sub>j</sub> ]
         </Eq>
+        <P>
+          O <strong>teste de Friedman</strong> <Cite ids={['friedman1937']} /> usa o mesmo W: χ² = m (n − 1) W, com n − 1 graus de liberdade e m avaliadores que deram nota a todos os sons. Um p
+          abaixo de 0,05 diz que os sons receberam notas diferentes; ele não diz quais pares diferem. Com poucos avaliadores a aproximação é conservadora.
+          O intervalo de Student não conhece os limites da escala; quando passa deles, é cortado no fim da escala e marcado com *.
+        </P>
         <P>Com repetições, cada avaliador tem a diferença média entre as notas dadas ao mesmo som. As fórmulas são conferidas contra o scipy em <K>dev-tests/test_jury.js</K>.</P>
         <P>
           Para relacionar as notas com as métricas, leve-as ao <K>Lote</K>: o painel <K>Júri e regressão</K> lê este teste, casa cada som com o seu arquivo, ajusta a regressão

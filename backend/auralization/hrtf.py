@@ -6,7 +6,7 @@ range (-180, 180]; elevation positive up. SOFA files count azimuth to the left, 
 from __future__ import annotations
 
 from math import gcd
-from typing import Tuple
+from typing import Optional, Tuple
 
 import numpy as np
 from scipy.signal import correlate, resample_poly
@@ -106,6 +106,39 @@ def free_field_gain(hset: HrtfSet, directions: int = 48) -> float:
     of_set = sum(n * energy(hset.ir[i].astype(np.float64)) for i, n in zip(picked, counts))
     of_model = sum(n * energy(spherical_head_hrir(hset.azimuth[i], hset.elevation[i], hset.fs)) for i, n in zip(picked, counts))
     return float(np.sqrt(of_set / of_model))
+
+
+DIFFUSE_MIN_DIRS = 12     # fewer measured directions than this say nothing about sound from everywhere
+
+
+def diffuse_filters(hset: HrtfSet, fs: float, directions: int = 96) -> Optional[np.ndarray]:
+    """What the head does to sound arriving from everywhere, as a minimum-phase filter per ear (2, n) at rate `fs`: the RMS over
+    directions of the magnitude of the measured set, scale included. The reverberation of a room goes through it (#367):
+    without it a measured head coloured the direct sound (the ear canal and pinna resonances, over 10 dB around 3 kHz) and not
+    the reverberation. None for the head model (flat within 0.25 dB) and for a set with too few directions."""
+    if hset.builtin:
+        return None
+    k = np.arange(directions) + 0.5
+    grid = _unit(np.degrees(np.pi * (1 + np.sqrt(5)) * k), np.degrees(np.arcsin(1 - 2 * k / directions)))
+    picked, counts = np.unique(np.argmax(grid @ _unit(hset.azimuth, hset.elevation).T, axis=1), return_counts=True)
+    if len(picked) < DIFFUSE_MIN_DIRS:
+        return None
+    nfft = max(8192, 4 * (1 << int(np.ceil(np.log2(hset.ir.shape[2])))))
+    power = sum(n * np.abs(np.fft.rfft(hset.ir[i].astype(np.float64), nfft, axis=1)) ** 2 for i, n in zip(picked, counts)) / directions
+    top = float(power.max())
+    if not top > 0:
+        return None
+    f_set, f = np.fft.rfftfreq(nfft, 1.0 / hset.fs), np.fft.rfftfreq(nfft, 1.0 / fs)
+    out = []
+    for ear in range(2):
+        mag = np.sqrt(np.maximum(np.interp(f, f_set, power[ear], right=0.0), top * 1e-8))    # nothing above the band of the set
+        cep = np.fft.irfft(np.log(mag), nfft)                                                  # minimum phase by the real cepstrum
+        cep[1:nfft // 2] *= 2.0
+        cep[nfft // 2 + 1:] = 0.0
+        h = np.fft.irfft(np.exp(np.fft.rfft(cep, nfft)), nfft)[: nfft // 4]
+        h[-len(h) // 4:] *= np.hanning(2 * (len(h) // 4))[len(h) // 4:]
+        out.append(h)
+    return np.stack(out)
 
 
 def magnitude_db(hrir: np.ndarray, fs: float, points: int = 240) -> Tuple[np.ndarray, np.ndarray]:

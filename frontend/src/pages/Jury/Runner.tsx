@@ -3,16 +3,14 @@ import clsx from 'clsx'
 import { AlertTriangle, BarChart3, Check, Download, Loader2, Lock, Play, UserPlus, Volume2, X } from 'lucide-react'
 import { useT } from '../../i18n'
 import { toast } from '../../store/useToast'
-import { AGE_BANDS, buildTrials, pinMatches, rng, type JuryAnswer, type JurySession, type JuryTest, type Trial } from './model'
+import { AGE_BANDS, FAMILIAR_GAP_S, buildTrials, familiarOrder, pinMatches, referenceDbfs, rng, type JuryAnswer, type JurySession, type JuryTest, type Trial } from './model'
 import { HEADPHONE_PASS, Player, decodeStimuli, headphoneSequence, headphoneTrials, tone } from './audio'
 import { saveSession } from './storage'
 import { downloadAnswersFile } from './exportJury'
 
-type Step = 'loading' | 'consent' | 'info' | 'headphone' | 'headphoneResult' | 'volume' | 'practice' | 'counted' | 'trial' | 'pause' | 'end'
+type Step = 'loading' | 'consent' | 'info' | 'headphone' | 'headphoneResult' | 'volume' | 'familiar' | 'practice' | 'counted' | 'trial' | 'pause' | 'end'
 
-const REF_DBFS = -20
-
-/** The listener's screens, full screen and without the app's menus: consent, code and questions, headphone check, volume, practice, trials, end. */
+/** The listener's screens, full screen and without the app's menus: consent, code and questions, volume, headphone check, every sound once, practice, trials, end. */
 /** Where the researcher goes after the end screen: the Apply tab for the next listener, or the Results tab. */
 export type AfterRun = 'next' | 'results'
 
@@ -71,8 +69,11 @@ export default function Runner({ test, session: initial, onClose }: { test: Jury
   const guarded = (go: () => void) => { if (test.researcherPin?.trim()) setPinFor(() => go); else go() }
   const interrupt = () => guarded(() => { if (step === 'end' || test.researcherPin?.trim() || window.confirm(t('jury.run.confirmStop'))) onClose(latest.current) })
 
-  const firstStep = (): Step => (test.headphoneCheck && !session.headphoneScore ? 'headphone' : 'volume')
-  const afterVolume = (): Step => (index < trials.length ? (trials[index].training ? 'practice' : index === 0 ? 'counted' : 'trial') : 'end')
+  // the volume comes first: the tones of the headphone check play at the same level (#330)
+  const refDbfs = useMemo(() => referenceDbfs(test), [test])
+  const afterVolume = (): Step => (test.headphoneCheck && !session.headphoneScore && !session.answers.length ? 'headphone' : afterChecks())
+  const afterChecks = (): Step => (test.familiarize && !session.answers.length ? 'familiar' : firstTrial())
+  const firstTrial = (): Step => (index < trials.length ? (trials[index].training ? 'practice' : index === 0 ? 'counted' : 'trial') : 'end')
 
   return (
     <div ref={box} className="fixed inset-0 z-[60] bg-dark text-fg flex flex-col" role="dialog" aria-modal="true" aria-label={t('jury.run.label')} data-testid="jury-runner">
@@ -111,10 +112,10 @@ export default function Runner({ test, session: initial, onClose }: { test: Jury
             </>
           )}
 
-          {step === 'info' && <InfoStep test={test} session={session} onDone={(p) => { setSession({ ...session, ...p }); setStep(firstStep()) }} />}
+          {step === 'info' && <InfoStep test={test} session={session} onDone={(p) => { setSession({ ...session, ...p }); setStep('volume') }} />}
 
           {step === 'headphone' && (
-            <HeadphoneStep seed={session.seed} onDone={async (correct, of) => {
+            <HeadphoneStep seed={session.seed} dbfs={refDbfs} onDone={async (correct, of) => {
               // every attempt is kept: a retry after a failed check does not erase it
               const cur = latest.current
               const before = cur.headphoneAttempts ?? (cur.headphoneScore ? [cur.headphoneScore] : [])
@@ -128,13 +129,14 @@ export default function Runner({ test, session: initial, onClose }: { test: Jury
                 ? <p className="text-lg">{t('jury.run.hpOk')}</p>
                 : <p className="text-lg text-amber-300" data-testid="jury-hp-fail">{t('jury.run.hpFail')}</p>}
               <div className="flex gap-3">
-                <button onClick={() => setStep('volume')} className="btn btn-primary" data-testid="jury-continue">{t('jury.run.continue')}</button>
+                <button onClick={() => setStep(afterChecks())} className="btn btn-primary" data-testid="jury-continue">{t('jury.run.continue')}</button>
                 {session.headphoneScore.correct < HEADPHONE_PASS && <button onClick={() => setStep('headphone')} className="btn btn-secondary">{t('jury.run.hpRetry')}</button>}
               </div>
             </>
           )}
 
-          {step === 'volume' && <VolumeStep test={test} onDone={() => setStep(afterVolume())} />}
+          {step === 'volume' && <VolumeStep test={test} dbfs={refDbfs} onDone={() => setStep(afterVolume())} />}
+          {step === 'familiar' && buffers && <FamiliarStep test={test} order={familiarOrder(test.stimuli.length, session.seed)} buffers={buffers} onDone={() => setStep(firstTrial())} />}
 
           {step === 'practice' && (
             <>
@@ -255,7 +257,7 @@ function InfoStep({ test, session, onDone }: { test: JuryTest; session: JurySess
   )
 }
 
-function HeadphoneStep({ seed, onDone }: { seed: number; onDone: (correct: number, of: number) => void }) {
+function HeadphoneStep({ seed, dbfs, onDone }: { seed: number; dbfs: number; onDone: (correct: number, of: number) => void }) {
   const t = useT()
   const list = useMemo(() => headphoneTrials(rng(seed ^ 0x5bd1e995)), [seed])
   const [k, setK] = useState(0)
@@ -264,7 +266,7 @@ function HeadphoneStep({ seed, onDone }: { seed: number; onDone: (correct: numbe
   const [playing, setPlaying] = useState(false)
   const player = useRef(new Player())
   useEffect(() => () => player.current.stop(), [])
-  const play = () => { setPlaying(true); player.current.play(headphoneSequence(list[k], REF_DBFS), () => { setPlaying(false); setHeard(true) }) }
+  const play = () => { setPlaying(true); player.current.play(headphoneSequence(list[k], dbfs), () => { setPlaying(false); setHeard(true) }) }
   const pick = (i: number) => {
     const c = correct + (i === list[k].answer ? 1 : 0)
     if (k + 1 >= list.length) { onDone(c, list.length); return }
@@ -285,7 +287,7 @@ function HeadphoneStep({ seed, onDone }: { seed: number; onDone: (correct: numbe
   )
 }
 
-function VolumeStep({ test, onDone }: { test: JuryTest; onDone: () => void }) {
+function VolumeStep({ test, dbfs, onDone }: { test: JuryTest; dbfs: number; onDone: () => void }) {
   const t = useT()
   const player = useRef(new Player())
   const [playing, setPlaying] = useState(false)
@@ -294,14 +296,54 @@ function VolumeStep({ test, onDone }: { test: JuryTest; onDone: () => void }) {
     <>
       <h2 className="text-xl font-semibold">{t('jury.run.volTitle')}</h2>
       <p className="text-muted text-sm">{t('jury.run.volText')}</p>
-      <button onClick={() => { setPlaying(true); player.current.play(tone(1000, 2, REF_DBFS), () => setPlaying(false)) }} disabled={playing} className="btn btn-secondary self-start" data-testid="jury-vol-play">
+      <button onClick={() => { setPlaying(true); player.current.play(tone(1000, 2, dbfs), () => setPlaying(false)) }} disabled={playing} className="btn btn-secondary self-start" data-testid="jury-vol-play">
         <Volume2 size={14} aria-hidden="true" />{t(playing ? 'jury.run.playing' : 'jury.run.volPlay')}
       </button>
       <p className="text-[11px] text-muted border-t border-border pt-2">
-        {test.fsDbSpl != null ? t('jury.run.volResearcher', { db: (test.fsDbSpl + REF_DBFS).toFixed(1) }) : t('jury.run.volNoCal')}
+        {test.fsDbSpl != null ? t('jury.run.volResearcher', { db: (test.fsDbSpl + dbfs).toFixed(1) }) : t('jury.run.volNoCal')}
       </p>
       <button onClick={onDone} className="btn btn-primary self-start" data-testid="jury-continue">{t('jury.run.continue')}</button>
     </>
+  )
+}
+
+/** Every sound of the test once, in a random order and without a question, so the listener knows the range before the first answer (#329). */
+function FamiliarStep({ test, order, buffers, onDone }: { test: JuryTest; order: number[]; buffers: AudioBuffer[]; onDone: () => void }) {
+  const t = useT()
+  const player = useRef(new Player())
+  const timer = useRef<number | undefined>(undefined)
+  const [heard, setHeard] = useState(() => order.map(() => false))
+  const [playing, setPlaying] = useState<number | null>(null)
+  useEffect(() => () => { window.clearTimeout(timer.current); player.current.stop() }, [])
+  /** Plays position `k`; in sequence it goes on to the next one not heard yet. */
+  const play = (k: number, sequence: boolean, done: boolean[]) => {
+    window.clearTimeout(timer.current)
+    setPlaying(k)
+    player.current.play(buffers[order[k]], () => {
+      const now = done.map((h, i) => h || i === k)
+      setPlaying(null); setHeard(now)
+      const next = now.indexOf(false)
+      if (sequence && next >= 0) timer.current = window.setTimeout(() => play(next, true, now), 1000 * FAMILIAR_GAP_S)
+    })
+  }
+  const all = heard.every(Boolean)
+  return (
+    <div className="flex flex-col gap-5" data-testid="jury-familiar">
+      <h2 className="text-xl font-semibold">{t('jury.run.famTitle')}</h2>
+      <p className="text-muted">{t('jury.run.famText', { n: order.length })}</p>
+      <p className="text-sm">{t('jury.run.famQuestion')} <strong>{test.question}</strong></p>
+      <button onClick={() => play(all ? 0 : heard.indexOf(false), true, all ? order.map(() => false) : heard)} disabled={playing != null} className="btn btn-primary self-start" data-testid="jury-fam-play">
+        <Play size={14} aria-hidden="true" />{playing != null ? t('jury.run.famPlaying', { n: playing + 1, of: order.length }) : t(all ? 'jury.run.famAgain' : 'jury.run.famPlay')}
+      </button>
+      <div className="flex flex-wrap gap-2" role="group" aria-label={t('jury.run.famTitle')}>
+        {order.map((_, k) => (
+          <button key={k} disabled={!heard[k]} onClick={() => play(k, false, heard)} aria-label={t('jury.run.famOne', { n: k + 1 })} title={t('jury.run.famOne', { n: k + 1 })}
+            className={clsx('h-11 w-11 rounded-full border text-sm font-semibold transition-colors', playing === k ? 'border-teal bg-teal text-dark' : heard[k] ? 'border-teal bg-teal/15 hover:bg-teal/30' : 'border-field text-muted opacity-60')}>{k + 1}</button>
+        ))}
+      </div>
+      <button onClick={() => { window.clearTimeout(timer.current); player.current.stop(); onDone() }} disabled={!all} className="btn btn-primary self-start" data-testid="jury-continue">{t('jury.run.continue')}</button>
+      {!all && <p className="text-xs text-muted">{t('jury.run.famWait')}</p>}
+    </div>
   )
 }
 

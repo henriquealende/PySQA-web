@@ -26,7 +26,7 @@ export function blankTest(t: (k: string) => string, lang: 'pt' | 'en'): JuryTest
     format: JURY_FORMAT, formatVersion: JURY_FORMAT_VERSION, id: newId('test'), title: t('jury.newTitle'),
     created: new Date().toISOString(), appVersion: null, method: 'paired', question: t('jury.q.annoying'),
     scaleEnds: [t('jury.scale.low'), t('jury.scale.high')], adjectives: lang === 'pt' ? DEFAULT_ADJECTIVES_PT : DEFAULT_ADJECTIVES_EN,
-    bothOrders: false, presentations: 1, training: 2, pauseEvery: 20, consent: t('jury.consentDefault'),
+    bothOrders: false, presentations: 1, training: 2, familiarize: true, pauseEvery: 20, consent: t('jury.consentDefault'),
     askAge: true, askHearing: true, headphoneCheck: true,
     fsDbSpl: level.mode !== 'off' ? level.fs_db_spl : null, headphone: '', researcherPin: '', stimuli: [],
   }

@@ -324,6 +324,7 @@ export const PHASES: Phase[] = [
       it('aural-names', 'ap', 'Preparação de áudios: o nome do arquivo criado diz o que foi ajustado', 'Audio Preparation: the name of the created file says what was set', 356),
       it('aural-hrtf-off', 'ap', 'Preparação de áudios: aplicar só a sala, o ruído ou o nível, sem posicionar o som em torno da cabeça', 'Audio Preparation: apply only the room, the noise or the level, without placing the sound around the head', 357),
       it('aural-ears', 'ap', 'Preparação de áudios: nível-alvo certo na orelha com o fone compensado, e o nível de cada orelha no resultado', 'Audio Preparation: the target level right at the ear with a compensated headphone, and the level of each ear in the result', 363),
+      it('aural-diffuse', 'ap', 'Preparação de áudios: a reverberação ganha a coloração da cabeça e da orelha com HRTF medida', 'Audio Preparation: the reverberation gets the colouring of head and ear with a measured HRTF', 367),
       it('aural-room-balance', 'ap', 'Preparação de áudios: salas sem puxar o som para um lado e com todos os agudos', 'Audio Preparation: rooms that do not pull the sound to one side and keep all the treble', 361),
       it('pp-ecma-phon', 'pp', 'Pós-processamento: a loudness ECMA-418-2 em palavras usa a própria escala', 'Post-Processing: ECMA-418-2 loudness in words uses its own scale', 293),
       // System Analysis: modal analysis in use (Dec 2026 reviews)

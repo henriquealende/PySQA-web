@@ -52,7 +52,7 @@ def third_octave_levels(x: np.ndarray, fs: float) -> tuple:
     x = np.asarray(x, dtype=np.float64)
     if x.ndim == 1:
         x = x[:, None]
-    nper = int(min(8192, max(1024, x.shape[0])))
+    nper = int(min(max(fs, 1024), max(1024, x.shape[0] // 2)))       # lines of 1 Hz from 2 s on: the 20 Hz band is 4.6 Hz wide
     f, psd = welch(x, fs=fs, nperseg=nper, window="hann", axis=0, scaling="density")
     psd = psd.mean(axis=1)
     df = f[1] - f[0]
@@ -63,8 +63,9 @@ def third_octave_levels(x: np.ndarray, fs: float) -> tuple:
         lo, hi = octave_bank.band_edges_hz(fm)
         if hi > 0.45 * fs:
             break
-        sel = (f >= lo) & (f < hi)
-        power = float(psd[sel].sum() * df) if np.any(sel) else 0.0
+        # each line counts for the part of its width inside the band: a band narrower than a line is not empty (#367)
+        inside = np.clip(np.minimum(f + df / 2, hi) - np.maximum(f - df / 2, lo), 0.0, df)
+        power = float(np.sum(psd * inside))
         centres.append(float(fc))
         levels.append(10.0 * np.log10(max(power, 1e-20) / 0.5))
     return np.asarray(centres), np.asarray(levels)

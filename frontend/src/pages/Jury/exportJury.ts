@@ -7,10 +7,11 @@ import { downloadBlob, csvFromColumns, slug } from '../../api/exportApi'
 import { getVersionInfo, librariesText } from '../../api/provenance'
 import { t } from '../../i18n'
 import { buildXlsx, type XlsxCell, type XlsxSheet } from '../../utils/xlsxLite'
-import { ANSWERS_EXT, JURY_EXT, answersFile, earLevel, headphoneText, soundNumber, type JurySession, type JuryTest } from './model'
-import { adjectivePick, analyzePaired, analyzeRatings, scalePick } from './juryStats'
+import { ANSWERS_EXT, JURY_EXT, answersFile, earLevel, headphoneText, referenceDbfs, soundNumber, type JurySession, type JuryTest } from './model'
+import { SCALE_RANGE, SEMANTIC_RANGE, adjectivePick, analyzePaired, analyzeRatings, scalePick } from './juryStats'
 
 const r3 = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? null : Math.round(v * 1000) / 1000)
+const p6 = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? null : Number(v.toPrecision(3)))
 const r1 = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? null : Math.round(v * 10) / 10)
 
 export function downloadTestFile(test: JuryTest): void {
@@ -44,7 +45,9 @@ async function metadataRows(test: JuryTest, sessions: JurySession[], included: S
   if (test.method === 'scale') rows.push([t('jury.meta.scaleEnds'), `0 = ${test.scaleEnds[0]}; 10 = ${test.scaleEnds[1]}`])
   if (test.method === 'semantic') rows.push([t('jury.meta.adjectives'), test.adjectives.map(([a, b]) => `${a} (1) – ${b} (7)`).join('; ')])
   rows.push(
+    [t('jury.meta.familiarize'), t(test.familiarize ? 'jury.yes' : 'jury.no')],
     [t('jury.meta.training'), String(test.training)],
+    [t('jury.meta.refTone'), `${referenceDbfs(test).toFixed(1)} dBFS${test.fsDbSpl != null ? `; ${(test.fsDbSpl + referenceDbfs(test)).toFixed(1)} dB SPL` : ''}`],
     [t('jury.meta.headphone'), test.headphone || '—'],
     [t('jury.meta.fsDbSpl'), test.fsDbSpl == null ? t('jury.meta.notCalibrated') : `${test.fsDbSpl} dB SPL`],
     [t('jury.meta.headphoneCheck'), test.headphoneCheck ? t('jury.meta.headphoneCheckOn') : t('jury.meta.off')],
@@ -77,6 +80,8 @@ function resultSheets(test: JuryTest, sessions: JurySession[], included: Set<str
         ...test.stimuli.map((s, i) => [label(i), s.name, r3(r.scale[i]), r3(r.ci[i]?.[0]), r3(r.ci[i]?.[1]), r.wins[i].reduce((a, b) => a + b, 0)]),
         [],
         [t('jury.x.u'), r3(r.u)],
+        [t('jury.x.uP'), p6(r.uTest?.p), r.uTest ? t(r.uTest.exact ? 'jury.x.exact' : 'jury.x.byChi2') : null],
+        [t('jury.x.firstSide'), r.side ? r3(r.side.first / r.side.n) : null, t('jury.x.binomP'), p6(r.side?.p)],
         [t('jury.x.nListeners'), r.listeners],
       ],
     })
@@ -84,11 +89,11 @@ function resultSheets(test: JuryTest, sessions: JurySession[], included: Set<str
       name: t('jury.x.matrix'),
       rows: [[t('jury.x.matrixCorner'), ...test.stimuli.map((_, j) => label(j))], ...r.wins.map((row, i) => [label(i), ...row.map((v, j) => (i === j ? null : v))])],
     })
-    listenerRows.push([t('jury.x.participant'), t('jury.x.included'), 'ζ', t('jury.x.triads'), t('jury.x.pRandom'), t('jury.x.repeatAgree'), t('jury.x.firstSide')])
-    r.perListener.forEach((l) => listenerRows.push([l.participant, t(included.has(l.id) ? 'jury.yes' : 'jury.no') + (l.flagged ? ` (${t('jury.x.flagged')})` : ''), r3(l.zeta), l.triads, r3(l.pRandom), r3(l.repeatAgreement), r3(l.firstSide)]))
+    listenerRows.push([t('jury.x.participant'), t('jury.x.included'), 'ζ', t('jury.x.triads'), t('jury.x.pRandom'), t('jury.x.repeatAgree'), t('jury.x.firstSide'), t('jury.x.binomP')])
+    r.perListener.forEach((l) => listenerRows.push([l.participant, t(included.has(l.id) ? 'jury.yes' : 'jury.no') + (l.flagged ? ` (${t('jury.x.flagged')})` : ''), r3(l.zeta), l.triads, r3(l.pRandom), r3(l.repeatAgreement), r3(l.firstSide), p6(l.firstSideP)]))
   } else {
     const picks = test.method === 'scale' ? [{ name: t('jury.x.rating'), pick: scalePick }] : test.adjectives.map(([a, b], k) => ({ name: `${a}–${b}`, pick: adjectivePick(k) }))
-    const results = picks.map((p) => ({ ...p, r: analyzeRatings(n, sessions, p.pick, inc) }))
+    const results = picks.map((p) => ({ ...p, r: analyzeRatings(n, sessions, p.pick, inc, test.method === 'scale' ? SCALE_RANGE : SEMANTIC_RANGE) }))
     const head: XlsxCell[] = [t('jury.sound'), t('jury.x.file')]
     results.forEach((x) => head.push(`${x.name} · ${t('jury.x.mean')}`, `${x.name} · ${t('jury.x.sd')}`, `${x.name} · ${t('jury.x.ciLow')}`, `${x.name} · ${t('jury.x.ciHigh')}`))
     sheets.push({
@@ -97,7 +102,8 @@ function resultSheets(test: JuryTest, sessions: JurySession[], included: Set<str
         head,
         ...test.stimuli.map((s, i) => [label(i), s.name, ...results.flatMap((x) => { const p = x.r.perStimulus[i]; return [r3(p.mean), r3(p.sd), r3(p.ci?.[0]), r3(p.ci?.[1])] })]),
         [],
-        ...results.map((x) => [`W · ${x.name}`, r3(x.r.w)]),
+        ...results.flatMap((x): XlsxCell[][] => [[`W · ${x.name}`, r3(x.r.w)], ...(x.r.wTest ? [[t('jury.x.friedman', { df: x.r.wTest.df }), r3(x.r.wTest.chi2), 'p', p6(x.r.wTest.p)]] : [])]),
+        ...(results.some((x) => x.r.perStimulus.some((p) => p.ciCut)) ? [[t('jury.res.ciCut')]] : []),
         [t('jury.x.nListeners'), results[0]?.r.listeners ?? 0],
       ],
     })
