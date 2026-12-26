@@ -86,7 +86,7 @@ export default function SystemAnalysisDocEn() {
         <UL>
           <li><strong>UFF</strong> (<em>Universal File Format</em>, dataset 58): the format of most vibration acquisition systems. PySQA reads time records (type 1) and FRFs (type 4), using the pyuff library <Cite ids={['pyuff']} />, in ASCII or binary (58b). Spectra, PSDs and coherence in the same file are left out, and the notice says which. Reading is tested with pyuff's real test files (among them a 4-channel B&amp;K LAN-XI record at 65 536 Hz).</li>
           <li><strong>WAV:</strong> each channel in the file becomes a record. A stereo WAV with the force on one channel and the response on the other works.</li>
-          <li><strong>CSV:</strong> a table with a time column followed by the channels (the sample rate comes from the time). Without a time column, enter the rate in <K>CSV sample rate (Hz)</K>.</li>
+          <li><strong>CSV:</strong> a table with a time column followed by the channels (the sample rate comes from the time, even when it is written with few decimals; the samples stay as they are in the file. Only really uneven times are interpolated). Without a time column, enter the rate in <K>CSV sample rate (Hz)</K>.</li>
         </UL>
         <P>
           After loading, the <K>Channels</K> table lists each record. Select the orange circle under <strong>Input</strong> for the input (one channel) and the checkboxes under <strong>Output</strong> for the
@@ -363,7 +363,7 @@ export default function SystemAnalysisDocEn() {
             (within 5 % of the half bandwidth, ζ·f<sub>n</sub>: <strong>repeated modes</strong>, common in symmetric parts) are told apart by their participation vectors, the PolyMAX way,
             because free residues are ill-conditioned there; so are poles within 30 % of ζ·f<sub>n</sub> when the free fit fails (the two terms cancel or come out with the same
             shape). Residues are free otherwise, close modes included. The shapes of repeated modes come out as a real basis of the plane of the two modes (any combination of them is equally valid). Two poles chosen for one mode (less than a half-power band apart, with like shapes, MAC over 0.9, and one of them explaining little,
-            or the same shape, MAC over 0.95) get a notice to remove one.
+            or the same shape, MAC over 0.95; for a pole explaining under 5 %, a MAC over 0.7 is enough) get a notice to remove one.
             Each residue gives the mode shape and the participation factor of each reference:
           </P>
           <Eq n={8} where={<>H<sub>pq</sub>(ω): FRF of point p with reference q; ψ<sub>p</sub>: mode shape at point p; L<sub>q</sub>: participation of reference q; LR, UR: residual terms; * : complex conjugate.</>}>
@@ -407,7 +407,7 @@ export default function SystemAnalysisDocEn() {
           <li><strong>Clean hits.</strong> Avoid double hits; check the force window. A hard hit excites more high frequencies, a soft one fewer.</li>
           <li><strong>Sensors.</strong> PySQA does not apply the sensors' sensitivity: use signals already in engineering units (N, m/s²) or remember that the FRF is in the units of the file.</li>
           <li><strong>Close modes.</strong> If two peaks merge, the half-power method fails; trust the fit, increase the resolution or use the Modal (MDOF) view, preferably with two references.</li>
-          <li><strong>Resolution and damping.</strong> A mode's half-power band is 2·ζ·f<sub>n</sub> wide. With fewer than 4 spectral lines in it (2 with the exponential window of an impact test), leakage widens the peak and the damping comes out high whatever the method; PySQA warns on the mode and gives the Δf and block needed. A neighbouring mode overlapping the peak is also flagged in peak picking: use the Modal (MDOF) view.</li>
+          <li><strong>Resolution and damping.</strong> A mode's half-power band is 2·ζ·f<sub>n</sub> wide. With fewer than 4 spectral lines in it (2 with the exponential window of an impact test), leakage widens the peak, the damping comes out high whatever the method and the mode shape loses precision; PySQA warns on the mode and gives the Δf and block needed. A neighbouring mode overlapping the peak is also flagged in peak picking: use the Modal (MDOF) view.</li>
           <li><strong>MDOF analysis.</strong> Up to 64 responses, 8 references and order 80; above 4,000 spectral lines the diagram uses evenly spaced lines (the shape fit uses all of them).</li>
           <li><strong>Server limits.</strong> The server stores a limited number of records per session and reports if they do not fit.</li>
         </UL>

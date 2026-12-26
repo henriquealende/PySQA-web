@@ -40,6 +40,11 @@ for (const g of M.BAND_GROUPS) {
 // anchors
 const a = (k, v, l = 'pt') => M.explainMetric(k, { global: v }, l).anchor
 check('loudness anchor: 8 sone ~ 70 phon', /70 phon/.test(a('loudness_zwk', 8)) && /70 phon/.test(a('loudness_zwk', 8, 'en')))
+// #293: ECMA-418-2 has its own sone; a 1 kHz tone at 60 dB is 2.793 sone_HMS and 60 phon (Zwicker's formula said 55, "low")
+check('ECMA loudness: 2.793 sone_HMS = 60 phon, moderate', /60 phon/.test(a('loudness_ecma', 2.793)) && tone('loudness_ecma', 2.793) === 'mid' && a('loudness_zwk', 2.793) !== a('loudness_ecma', 2.793), a('loudness_ecma', 2.793))
+check('ECMA loudness: every point of the table, and between them', M.ECMA_1KHZ_SONE.every((s, i) => near(M.phonOfEcma(s), 10 + 5 * i, 1e-6)) && near(M.phonOfEcma(Math.sqrt(1 * 1.326)), 42.5, 1e-6))
+check('ECMA loudness: no phon outside the table', M.phonOfEcma(0.01) === null && M.phonOfEcma(100) === null && a('loudness_ecma', 100) === undefined)
+check('both loudness scales change band at the same phon', [40, 60, 80, 100].every((p) => { const e = M.ECMA_1KHZ_SONE[(p - 10) / 5], z = 2 ** ((p - 40) / 10); return tone('loudness_ecma', e * 1.001) === tone('loudness_zwk', z * 1.001) && tone('loudness_ecma', e * 0.999) === tone('loudness_zwk', z * 0.999) }))
 check('roughness anchor: 1.02 asper is close to the reference', /Próximo/.test(a('roughness_dw', 1.02)))
 check('roughness anchor: 0.45 asper is 45 % of the reference', /45 %/.test(a('roughness_dw', 0.45)))
 check('sharpness anchor: 2.8 acum is 2.8 times the reference', /2,8 vezes/.test(a('sharpness_din', 2.8)) && /2.8 times/.test(a('sharpness_din', 2.8, 'en')))

@@ -208,6 +208,9 @@ def apply_weighting(body: WeightingRequest):
 def loudness_adjustment(body: LoudnessAdjRequest):
     entry = _entry(body.session_id, body.audio_id)
     ref = _entry(body.session_id, body.reference_audio_id)
-    new_entry = svc.apply_loudness_adj_to_entry(entry, ref, audio_id=body.new_audio_id)
+    try:
+        new_entry = svc.apply_loudness_adj_to_entry(entry, ref, audio_id=body.new_audio_id)
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from None
     add_entry(body.session_id, new_entry)
     return _file(new_entry)

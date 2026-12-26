@@ -72,6 +72,14 @@ class XLSXRequest(BaseModel):
     meta: Optional[MetaRequest] = None   # when present, a "Metadata" sheet is added
 
 
+def _number_format(v: float) -> str:
+    """Three decimals, and enough digits for a small value to be read: 0.0006 asper showed as 0.001 and 1e-5 as 0.000 (#295)."""
+    a = abs(v)
+    if a == 0 or a >= 0.1:
+        return "#,##0.000"
+    return "0.00000" if a >= 0.001 else "0.00E+00"
+
+
 def _build_xlsx(plot_data: List[dict], metadata: Optional[List[List[str]]] = None) -> io.BytesIO:
     """Create a richly-formatted XLSX workbook."""
     try:
@@ -110,7 +118,6 @@ def _build_xlsx(plot_data: List[dict], metadata: Optional[List[List[str]]] = Non
     mark_fill = {"pass": PatternFill("solid", fgColor="FF1F5A3E"), "fail": PatternFill("solid", fgColor="FF6B2420")}
     mark_font = Font(bold=True, color=TEXT_WHITE, size=10, name="Calibri")
 
-    NUM_FMT  = '#,##0.000'    # 3 decimal places with thousands sep
     INT_FMT  = '#,##0'
 
     wb = openpyxl.Workbook()
@@ -157,7 +164,7 @@ def _build_xlsx(plot_data: List[dict], metadata: Optional[List[List[str]]] = Non
 
                 if isinstance(val, float):
                     cell.font           = data_font
-                    cell.number_format  = NUM_FMT
+                    cell.number_format  = _number_format(val)
                     cell.alignment      = right
                 elif isinstance(val, int):
                     cell.font           = data_font

@@ -184,6 +184,28 @@ t = np.arange(2000) / 1000.0
 csv = "time;force;acc\n" + "\n".join(f"{ti:.4f};{np.sin(ti * 50):.5f};{np.cos(ti * 50):.5f}" for ti in t)
 chs = frf.read_any("c", "data.csv", csv.encode())
 check("CSV with a time column: sample rate read from it", len(chs) == 2 and abs(chs[0].fs - 1000) < 1e-6, [c.name for c in chs])
+# #143: times written rounded, as acquisition software does, are even: the exact rate, and the samples as they are in the file
+def timed(times, fmt, fs_):
+    y_ = np.sin(2 * np.pi * 0.39 * fs_ * times)                     # a tone near the top of the band: interpolating lost 4.6 dB there
+    rows = "\n".join(f"{fmt(ti)};{a:.6f};{a:.6f}" for ti, a in zip(times, y_))
+    c_ = frf.read_any("c", "r.csv", ("t;F;a\n" + rows).encode())
+    return c_, y_
+
+
+for fs_, fmt, label in ((5120, lambda v: f"{v:.6f}", "6 decimals"), (5120, lambda v: f"{v:.5f}", "5 decimals"), (5120, lambda v: f"{v:.4f}", "4 decimals"),
+                        (5120, lambda v: f"{v:.9f}", "9 decimals"), (5120, lambda v: f"{v:.6g}", "6 significant digits"), (5120, lambda v: f"{v:.5e}", "exponent, 6 digits"),
+                        (5120, lambda v: f"{int(v * 1e6) / 1e6:.6f}", "6 decimals cut, not rounded"), (25600, lambda v: f"{v:.4f}", "4 decimals, equal neighbours"),
+                        (44100, lambda v: f"{v:.6f}", "6 decimals"), (1 / 0.0003, lambda v: f"{v:.4f}", "exact 0.3 ms"), (51200, lambda v: f"{v + 100:.6f}", "starting at 100 s")):
+    c_, y_ = timed(np.arange(20000) / fs_, fmt, fs_)
+    same = len(c_) == 2 and len(c_[0].data) == len(y_) and np.max(np.abs(c_[0].data - y_)) < 1e-6
+    check(f"CSV at {fs_:g} Hz, time with {label}: the rate and the samples of the file (#143)", same and abs(c_[0].fs / fs_ - 1) < 1e-9, (len(c_), c_[0].fs))
+rj = np.random.default_rng(3)
+tj = np.cumsum(rj.uniform(0.7, 1.3, 5000)) / 1000
+c_, _ = timed(tj, lambda v: f"{v:.6f}", 10)
+check("CSV with really uneven times is still put on an even grid", len(c_) == 2 and abs(c_[0].fs - 1000) < 20 and np.std(c_[0].data - np.sin(2 * np.pi * 3.9 * (tj[0] + np.arange(len(c_[0].data)) / c_[0].fs))) < 0.01, c_[0].fs)
+gap = np.r_[np.arange(3000), np.arange(3500, 6000)] / 1000
+c_, _ = timed(gap, lambda v: f"{v:.3f}", 10)
+check("CSV with a gap: the gap stays in time", abs(c_[0].fs - 1000) < 1e-6 and abs(len(c_[0].data) - 6000) <= 1, (c_[0].fs, len(c_[0].data)))
 nohdr = "\n".join(f"{np.sin(i):.4f},{np.cos(i):.4f}" for i in range(100)).encode()
 try:
     frf.read_any("c", "nohdr.csv", nohdr)

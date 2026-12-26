@@ -16,6 +16,7 @@ the test itself is faulty. A finding of a review becomes a case here. Run from b
 """
 import io
 import os
+import re
 import sys
 import tempfile
 
@@ -188,6 +189,9 @@ S3 = dict(masses=(1.2, 0.9, 0.6), springs=(4.0e5, 2.5e5, 1.5e5))
 CASES = [
     {"name": "shaker_clean", "sys": chain(**S3, alpha=6.0, beta=4e-5), "rec": lambda s: shaker(*s, 60, 1),
      "req": {"averaging": "welch", "nperseg": 4096}, "tol_f": 0.005, "tol_z": 0.20, "tol_f_md": 0.003, "tol_z_md": 0.10, "mac": 0.99},
+    # another draw that lost the 98.72 Hz mode at order 80 (a noise pole swapped columns with it)
+    {"name": "shaker_clean_9", "sys": chain(**S3, alpha=6.0, beta=4e-5), "rec": lambda s: shaker(*s, 60, 9),
+     "req": {"averaging": "welch", "nperseg": 4096}, "tol_f": 0.005, "tol_z": 0.20, "tol_f_md": 0.003, "tol_z_md": 0.10, "mac": 0.99},
     # two modes 2 % apart (two equal masses on equal springs, weakly coupled)
     {"name": "close_modes", "sys": chain((1.0, 1.0), (4.0e4, 808.0), ground={1: 4.0e4}, alpha=1.0, beta=0.0),
      "rec": lambda s: shaker(*s, 120, 2), "req": {"averaging": "welch", "nperseg": 8192},
@@ -197,8 +201,11 @@ CASES = [
      "rec": lambda s: shaker(*s, 120, 3, inputs=(0, 1)), "inputs": 2, "req": {"averaging": "welch", "nperseg": 8192},
      "tol_f_md": 0.003, "tol_z_md": 0.15, "mac": 0.98, "sdof": False},
     # 0.2 % damping read with 1 Hz lines: the peaks are a few lines wide
-    {"name": "light_damping_coarse", "sys": chain(**S3, alpha=0.4, beta=2.5e-6), "rec": lambda s: shaker(*s, 60, 4),
-     "req": {"averaging": "welch", "nperseg": 1024}, "tol_f": 0.01, "tol_z": 0.30, "tol_f_md": 0.01, "tol_z_md": 0.30, "mac": 0.98},
+    # (0.09 to 0.3 lines in the half-power band): what cannot be right must be said. Several draws of the noise: read from the exact samples
+    # (#143) the outcome depends on the draw, and one draw passed by chance
+    *[{"name": f"light_damping_coarse{'' if sd == 4 else f'_{sd}'}", "sys": chain(**S3, alpha=0.4, beta=2.5e-6),
+       "rec": lambda s, sd=sd: shaker(*s, 60, sd), "unresolved": True, "req": {"averaging": "welch", "nperseg": 1024}, "tol_f": 0.01,
+       "tol_z": 0.30, "tol_f_md": 0.01, "tol_z_md": 0.30, "mac": 0.98} for sd in (4, 2, 6, 7, 9)],
     {"name": "heavy_damping", "sys": chain(**S3, alpha=20.0, beta=1.0e-4), "rec": lambda s: shaker(*s, 60, 5),
      "req": {"averaging": "welch", "nperseg": 4096}, "tol_f": 0.02, "tol_z": 0.25, "tol_f_md": 0.01, "tol_z_md": 0.15, "mac": 0.98},
     # a dashpot from mass 3 to the ground: complex modes (non-proportional damping)
@@ -300,6 +307,12 @@ def match(fn_true, found):
     return out
 
 
+def peak_named(ans, f0):
+    """A warning of the stabilization names the peak at f0 (within a line of 1 Hz) as one without a suggested pole."""
+    heads = [w.split("Hz)")[0] for w in ans.get("warnings", []) if "polo sugerido" in w or "suggested pole" in w or "No pole suggested" in w]
+    return any(abs(float(v) - f0) <= 1.0 for w in heads for v in re.findall(r"\d+\.\d", w))
+
+
 SYNTH = {}
 NEAR = {}
 STAB = {}
@@ -367,8 +380,11 @@ for case in CASES:
     hits = match(fnb, sug)
     for k, m in enumerate(hits):
         if m is None:
-            TALLY["modes missed"] += 1
-            check(f"{name}: MDOF suggests the mode at {fnb[k]:.2f} Hz", False, [round(x["fn_hz"], 2) for x in sug])
+            # (unresolved cases only) with lines too coarse for the damping a mode may be lost, but then a warning must name its peak
+            named = case.get("unresolved") and peak_named(st, fnb[k])
+            TALLY["flagged" if named else "modes missed"] += 1
+            check(f"{name}: MDOF suggests the mode at {fnb[k]:.2f} Hz" + (" (or a warning names its peak)" if case.get("unresolved") else ""), named,
+                  ([round(x["fn_hz"], 2) for x in sug], st.get("warnings")))
     # a suggestion that is not the best match of a mode is extra: a noise pole, or a second pole beside a mode (#238)
     best = {id(m) for m in hits if m is not None}
     spurious = [s for s in sug if id(s) not in best]
@@ -387,7 +403,9 @@ for case in CASES:
         h80 = match(fnb, s80["suggested"])
         extra = [s for s in s80["suggested"] if id(s) not in {id(m) for m in h80 if m is not None}]
         coarse = "resol" in " ".join(s80.get("warnings", [])).lower()
-        check(f"{name}: at order 80 every mode is suggested once and nothing else", all(h80) and (not extra or coarse),
+        found = all(m is not None or (case.get("unresolved") and peak_named(s80, f0)) for f0, m in zip(fnb, h80))
+        check(f"{name}: at order 80 every mode is suggested once and nothing else" + (" (or a warning names it)" if case.get("unresolved") else ""),
+              found and (not extra or coarse),
               ([round(s["fn_hz"], 2) for s in extra], [m is not None for m in h80]))
     poles = [m for m in hits if m is not None]
     if not poles:
@@ -421,8 +439,9 @@ for case in CASES:
             # and it is a real (normal) shape of that plane, as the exact ones are (#248: MPC 0.06-0.6 before)
             check(f"{name}: MDOF shape of the repeated mode {fnb[k]:.2f} Hz is real (MPC > 0.95)", fm["mpc"] > 0.95, fm["mpc"])
         else:
-            check(f"{name}: MDOF shape of {fnb[k]:.2f} Hz: MAC with the exact complex shape > {case['mac']}", mac(psi, vt) > case["mac"],
-                  round(mac(psi, vt), 4))
+            unresolved = case.get("unresolved") and any("perde precis" in w or "loses precision" in w for w in fm.get("warnings", []))
+            check(f"{name}: MDOF shape of {fnb[k]:.2f} Hz: MAC with the exact complex shape > {case['mac']}" + (" (or its resolution warning)" if unresolved else ""),
+                  mac(psi, vt) > case["mac"] or unresolved, round(mac(psi, vt), 4))
         if case.get("complex"):
             check(f"{name}: MDOF MPC of {fnb[k]:.2f} Hz matches the exact complexity (± 0.05)", abs(fm["mpc"] - mpc(vt)) < 0.05,
                   f"{fm['mpc']} vs {mpc(vt):.4f}")
@@ -482,7 +501,8 @@ if r.status_code == 200:
     lo = r.json()
     got = match(fnb, lo["suggested"])
     text = " ".join(lo.get("warnings", [])).lower()
-    named = [f0 for f0, m in zip(fnb, got) if m is None and f"{f0:.0f}" in text.replace(",", " ")]
+    said = [float(v) for v in re.findall(r"\d+\.\d", text.split(" hz)")[0])]                # 269.9 names the 270 Hz mode
+    named = [f0 for f0, m in zip(fnb, got) if m is None and any(abs(v / f0 - 1) < 0.01 for v in said)]
     check("wide_band at order 8: every mode left out of the suggestion is named, with the order or band to change (#246)",
           all(got) or (("polo sugerido" in text or "no pole suggested" in text) and "ordem" in text
                        and len(named) == sum(m is None for m in got)), (text[:300], [m is not None for m in got]))
