@@ -46,6 +46,16 @@ class WindowRequest(BaseModel):
     new_audio_id: Optional[str] = None
 
 
+class FadeRequest(BaseModel):
+    session_id: str
+    audio_id: str
+    start_sample: int
+    end_sample: int
+    fade_in_ms: float
+    fade_out_ms: float
+    new_audio_id: Optional[str] = None
+
+
 class WeightingRequest(BaseModel):
     session_id: str
     audio_id: str
@@ -187,6 +197,17 @@ def apply_window(body: WindowRequest):
         new_entry = svc.apply_window_to_entry(
             entry, body.start_sample, body.end_sample, body.window_type, audio_id=body.new_audio_id
         )
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from None
+    add_entry(body.session_id, new_entry)
+    return _file(new_entry)
+
+
+@router.post("/fade")
+def apply_fade(body: FadeRequest):
+    entry = _entry(body.session_id, body.audio_id)
+    try:
+        new_entry = svc.apply_fade_to_entry(entry, body.start_sample, body.end_sample, body.fade_in_ms, body.fade_out_ms, audio_id=body.new_audio_id)
     except ValueError as e:
         raise HTTPException(400, str(e)) from None
     add_entry(body.session_id, new_entry)

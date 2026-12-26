@@ -10,7 +10,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "backend"))
 from processing.filtering import apply_filter, apply_weighting, filter_sos      # noqa: E402
-from processing.windowing import get_window                                     # noqa: E402
+from processing.windowing import fade_window, get_window                                     # noqa: E402
 
 FS = 48000
 fails = []
@@ -37,6 +37,8 @@ const { loadTs } = require(process.argv[1]); const P = loadTs('utils/processPrev
 const i = JSON.parse(require('fs').readFileSync(0, 'utf8'))
 console.log(JSON.stringify({ filters: [...i.designs.map((d) => P.sosGainDb(d.sos, d.passes, i.fs, i.freqs)), P.notchGainDb(60, 30, i.fs, i.freqs)], eq: P.eqGainDb(i.gains, i.freqs),
   A: P.weightingDb('A', i.freqs), C: P.weightingDb('C', i.freqs), win: i.windows.map((w) => P.computeWindow(w, 257)),
+  fade: P.fadeGain(Array.from({ length: 4800 }, (_, k) => 0.5 + (k + 0.5) / i.fs), [0.5, 0.6], 0.01, 0.025),
+  fadeN: [P.fadeSamples(10, 25, i.fs, 4800), P.fadeSamples(60, 60, i.fs, 4800), P.fadeSamples(0, 0, i.fs, 4800), P.fadeSamples(NaN, 1, i.fs, 4800), P.fadeSamples(0, 100, i.fs, 4800)],
   samples: [P.toSamples([0.5, 1.25], i.fs, 2), P.toSamples([-1, 99], i.fs, 2), P.toSamples([1, 1], i.fs, 2), P.toSamples([NaN, 1], i.fs, 2)] }))
 """
 run = subprocess.run(["node", "-e", JS, os.path.join(HERE, "ts_load.js")], capture_output=True, text=True, encoding="utf-8",
@@ -75,6 +77,8 @@ for c in "AC":
     check(f"{c} weighting: predicted gain = the weighted tone", ok, d)
 for w, v in zip(WINDOWS, js["win"]):
     check(f"{w} window: the same shape as the server's", np.allclose(v, get_window(w, 257), atol=1e-9))
+check("ramps: the same shape as the server's", np.allclose(js["fade"], fade_window(4800, 480, 1200), atol=1e-9))
+check("ramps: samples; too long, none or not a number refused", js["fadeN"] == [[480, 1200], None, None, None, [0, 4800]], js["fadeN"])
 check("a stretch in seconds: samples, clipped to the file; empty or not a number refused",
       js["samples"] == [[24000, 60000], [0, 96000], None, None], js["samples"])
 
@@ -99,5 +103,21 @@ d = c.post("/api/processing/window", json={"session_id": S, "audio_id": b["audio
 check("a file made in two steps names both, in order", len(d["history"]) == 2 and "100 Hz" in d["history"][0] and "Hanning" in d["history"][1], d.get("history"))
 lst = {f["audio_id"]: f["history"] for f in c.get(f"/api/audio/list/{S}").json()}
 check("the list after a reload says the same", lst[d["audio_id"]] == d["history"] and lst[b["audio_id"]] == b["history"])
+# ramps (#372): the middle untouched, the ends at zero, both channels alike, errors with the next step
+two = 0.5 * np.cos(2 * np.pi * 997 * np.arange(FS) / FS)
+buf = io.BytesIO()
+sf.write(buf, np.stack([two, -0.5 * two], 1), FS, format="WAV", subtype="FLOAT")
+c.post("/api/audio/upload", data={"session_id": S}, files=[("files", ("s.wav", buf.getvalue(), "audio/wav"))], headers=H)
+src = [f for f in c.get(f"/api/audio/list/{S}").json() if f["name"] == "s.wav"][0]["audio_id"]
+fade = lambda **k: c.post("/api/processing/fade", json={"session_id": S, "audio_id": src, "start_sample": 4800, "end_sample": 28800, "fade_in_ms": 10, "fade_out_ms": 20, **k}, headers=H)
+f = fade().json()
+y, _ = sf.read(io.BytesIO(c.get(f"/api/audio/{S}/{f['audio_id']}/stream").content))
+x = np.stack([two, -0.5 * two], 1)[4800:28800]
+check("ramps: only the ends change, by the same gain on both channels",
+      y.shape == x.shape and np.allclose(y[480:-960], x[480:-960], atol=1e-6) and np.allclose(y, x * fade_window(24000, 480, 960)[:, None], atol=1e-6)
+      and np.max(np.abs(y[[0, -1]])) < 1e-5, y.shape)
+check("ramps: the history says both and the stretch", "entrada 10 ms" in f["history"][-1] and "saída 20 ms" in f["history"][-1] and "0,1-0,6 s" in f["history"][-1], f["history"])
+bad = [fade(fade_in_ms=300, fade_out_ms=300), fade(fade_in_ms=0, fade_out_ms=0), fade(fade_in_ms=-1), fade(end_sample=99 * FS)]
+check("ramps that do not fit, none, negative or a stretch outside the file: 400 that says what to do", all(r.status_code == 400 for r in bad) and "Reduza" in bad[0].json()["detail"], [r.text[:120] for r in bad])
 print("\nFAILS:", len(fails), fails)
 sys.exit(1 if fails else 0)

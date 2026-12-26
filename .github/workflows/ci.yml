@@ -28,6 +28,12 @@ jobs:
       - name: Install the frontend (for the verdicts of test_flow_truth)
         run: npm ci
         working-directory: frontend
+      # the standards' reference files (#371); every file is still checked against its SHA-256 before it is used
+      - uses: actions/cache@v5
+        with:
+          path: dev-tests/.cache
+          key: reference-files-${{ hashFiles('dev-tests/external_files.py') }}
+          restore-keys: reference-files-
       - name: Backend checks (no-server and server tests) and the validation suite
         run: bash dev-tests/run_all.sh python
 

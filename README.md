@@ -99,7 +99,7 @@ The main workbench. Load WAV or FLAC files, look at them in four ways, compute p
 
 Two options matter for these numbers: **Field type** (*Free-field* or *Diffuse*) tells the loudness, sharpness and tonality models how the sound reached the listener, and **Mic calibration** (mV/Pa, with the full-scale voltage of the recording chain) turns the file from relative units into real pascals so levels read in dB SPL. The sensitivity can be typed, applied to all files (and to files added later), or measured from a recording of an acoustic calibrator (94 or 114 dB SPL) already loaded; each file in the list shows a *cal X mV/Pa* or *uncal* badge. Annoyance indices (SIL, Zwicker-Fastl, and the tonal extensions of More 2010 and Di et al. 2016, each with the kind of sound it was fitted on) combine several metrics into one number in the Batch panel. For a binaural recording, ECMA-418-2 loudness and roughness can combine channels 1 and 2 as the two ears (Formulas 118 and 112). Each Batch column can show the global value, N5, N10 or the maximum of the metric (N5 by default for the ISO 532-1 loudness, as the standard recommends for time-varying sounds, and always N5 in the Zwicker-Fastl annoyance, whose F is the ECMA-418-2 fluctuation strength: it needs at least 1 s of audio, and a shorter file or section leaves that cell empty); the result card on top of a metric shows the main value in large type, the standard, the secondary values (mean, N5, N10, N50, maximum; for the ISO 532-1 loudness N5, stationary N and Nmax with the method selector), the calibration, the field type and the section, with a *Copy* button (tab-separated text); with files under *Compare with*, it becomes a table (one row per file with its value, the difference to A and the difference in %). On phones the card starts folded to leave room for the chart.
 
-**Processing.** The *Processing* button on a file opens a window with four tabs: *Filtering* (band-pass, low-pass, high-pass, band-reject, 1/3-octave equaliser, harmonic notch), *Windowing*, *Weighting* (A or C) and *Loudness adjustment* (scale a sound to a target loudness). The result is a new file in the list; the original is never changed.
+**Processing.** The *Process* tab works on the selected file, with a before/after preview: *Filter* (band-pass, low-pass, high-pass, band-reject, harmonic notch), *Equaliser* (1/3 octave), *Weighting* (A or C), *Trim*, *Ramps* (fade-in and fade-out), *Window* and *Loudness adjustment* (scale a sound to a target loudness). The result is a new file in the list; the original is never changed.
 
 ![Processing window](docs/img/post-processing.png)
 
@@ -487,7 +487,7 @@ PySQA web/
 | Tutorial cards the first time each tool is opened (what it does, its steps), opened again from the header | Done (graduation cap in the header; Settings) |
 | Learning paths for students: guided analyses with self-checking steps, *Do it for me* and explained questions | Done (Documentation > Learning paths; three paths) |
 | Filters (HP / LP / BP / Notch) | Done |
-| Time windowing | Done |
+| Time windowing, trim, fade-in / fade-out ramps | Done |
 | Analyse only a section of a file (drag on the waveform or type the limits) | Done |
 | Loudness adjustment (one gain from the louder channel, applied to all channels) | Done |
 | Microphone calibration (mV/Pa and full-scale voltage): typed, applied to all files (and files added later), or measured from a calibrator recording (94 / 114 dB SPL, band-pass, steadiest stretch) | Done |

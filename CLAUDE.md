@@ -120,7 +120,7 @@ while no metric is chosen; `MetricOptions.tsx` = field type, precision and binau
 drop-down is still `MetricSelector`). Names and descriptions `mc.*` in `locales/*/metrics.ts`. **A new metric goes in a group there**, with its
 three texts (`dev-tests/test_metric_tabs.js`). **Process**: `processOpen` covers the tab under it (`currentTab`); `components/ProcessPanel.tsx`
 (tools `PROC_TOOLS`, settings kept for the visit) with the before/after preview of `utils/processPreview.ts`, which repeats the server's formulas and is
-checked against them by `dev-tests/test_process_preview.py`: **a change in `processing/filtering.py` or `windowing.py` goes there too**. The files
+checked against them by `dev-tests/test_process_preview.py`: **a change in `processing/filtering.py` or `windowing.py` goes there too**. Tool `fade` (#372): `POST /api/processing/fade`, ramps in ms at the ends of a stretch (`fade_window`, shared with the flow's Tukey block). The files
 carry `history` (`_derive`'s `step`, returned by the processing endpoints and `/audio/list`), shown in `AudioList`. **Phones** (#338):
 `components/FileSwitcher.tsx` (button with file A, bottom sheet) replaces the button of the side panel, which opens from the sheet.
 

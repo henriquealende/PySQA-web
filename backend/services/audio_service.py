@@ -1540,6 +1540,18 @@ def apply_filter_to_entry(
     return _derive(entry, filtered, tag, audio_id, step)
 
 
+def apply_fade_to_entry(entry: AudioEntry, start_sample: int, end_sample: int, fade_in_ms: float, fade_out_ms: float,
+                        audio_id: Optional[str] = None) -> AudioEntry:
+    """A stretch with a ramp at its start and end, so it does not click (#372)."""
+    from processing.windowing import apply_fade
+    out = apply_fade(_as64(entry.data), entry.sample_rate, start_sample, end_sample, fade_in_ms, fade_out_ms)
+    span = f"{start_sample / entry.sample_rate:.4g}-{end_sample / entry.sample_rate:.4g} s"
+    pt = f"Rampas, entrada {fade_in_ms:g} ms e saída {fade_out_ms:g} ms, {span}".replace(".", ",")
+    step = msg(f"{pt} (amostras {start_sample}-{end_sample})",
+               f"Ramps, fade-in {fade_in_ms:g} ms and fade-out {fade_out_ms:g} ms, {span} (samples {start_sample}-{end_sample})")
+    return _derive(entry, out, "[fade]", audio_id, step)
+
+
 def apply_window_to_entry(
     entry: AudioEntry,
     start_sample: int,

@@ -88,14 +88,9 @@ def check_steps(steps: List[Dict[str, Any]]) -> None:
 
 def _fade(n: int, sr: int, fade_ms: float) -> np.ndarray:
     """A Tukey window: raised-cosine fades of fade_ms at both ends, flat in between."""
-    m = int(round(fade_ms * 1e-3 * sr))
-    w = np.ones(n)
-    m = min(m, n // 2)
-    if m > 0:
-        ramp = 0.5 * (1 - np.cos(np.pi * (np.arange(m) + 0.5) / m))
-        w[:m] = ramp
-        w[n - m:] = ramp[::-1]
-    return w
+    from processing.windowing import fade_window
+    m = min(int(round(fade_ms * 1e-3 * sr)), n // 2)
+    return fade_window(n, m, m)
 
 
 def apply_step(x: np.ndarray, sr: int, step: Dict[str, Any], tacho: Optional[np.ndarray],

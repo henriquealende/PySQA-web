@@ -110,6 +110,7 @@ export default function PostProcessingDocEn() {
             ['Compare with', 'Overlays up to 8 files on the selected one (A), with fixed colours, a Δ mode and A/B/1–8 listening', 'The uploaded analysis files'],
             ['Filtering', 'Low-pass, high-pass, band-pass, band-reject, 1/3-octave equalizer, harmonic notch', 'Cutoff frequencies, order, Q, gains'],
             ['Windowing', 'Multiplies a section by a window (Rectangular, Hanning, Hamming, Blackman, Bartlett, Kaiser)', 'Start, end, type'],
+            ['Ramps', 'Softens the start and the end of the section (fade), leaving the middle as it is', 'Fade-in and fade-out (ms), start, end'],
             ['Weighting', 'A or C frequency weighting', 'Curve'],
             ['Loudness adjustment', 'Adjusts the level of one file to match the loudness of another', 'Reference file'],
             ['Metrics', 'Loudness (ISO 532-1 and ECMA-418-2), sharpness, roughness (D&W and ECMA), fluctuation strength, tonality (ECMA-418-2 and Aures), ISO/TS 20065 tonal audibility, TNR/PR, IPM, SII, LAF/LAS levels (IEC 61672-1), modulation spectrum, binaural loudness and roughness', 'Free field or diffuse field'],
@@ -453,12 +454,12 @@ export default function PostProcessingDocEn() {
       {/* ── 6 ── */}
       <Section id="processamento" title="Processing">
         <P>
-          The <K>Process</K> tab works on the selected file; the button on each row of the list selects that file and opens the tab. The tools are Filter, Equaliser, Weighting, Window, Trim, Loudness adjustment and Orders (which leads to the Orders view). All of them generate a <strong>new file</strong> (32-bit floating point, so it does
+          The <K>Process</K> tab works on the selected file; the button on each row of the list selects that file and opens the tab. The tools are Filter, Equaliser, Weighting, Trim, Ramps, Window, Loudness adjustment and Orders (which leads to the Orders view). All of them generate a <strong>new file</strong> (32-bit floating point, so it does
           not clip) and preserve the original.
         </P>
         <P>
           <strong>Before/after preview.</strong> Beside the settings, the chart shows the file as it is and as it will be: the spectrum with the gain of the
-          filter, equaliser or weighting, or the waveform with the window or the trim. It is calculated in the browser with the server's formulas and follows
+          filter, equaliser or weighting, or the waveform with the trim, the ramps or the window. It is calculated in the browser with the server's formulas and follows
           every change, without making a file. After <K>Apply</K>, the new file is selected, ready for the next tool, and <K>Compare with the original</K>
           overlays the two. In the file list, each processed file shows the sequence of what was applied.
         </P>
@@ -471,7 +472,7 @@ export default function PostProcessingDocEn() {
         </P>
         <P>
           <strong>Undo and redo.</strong> The arrow buttons in the top bar (and <K>Ctrl</K> <K>Z</K> / <K>Ctrl</K> <K>Shift</K> <K>Z</K>) undo and redo the
-          processing steps: filters, window, weighting, loudness adjustment and the order filters and splits. Undo removes the file the step made and goes back
+          processing steps: filters, trim, ramps, window, weighting, loudness adjustment and the order filters and splits. Undo removes the file the step made and goes back
           to the source file; redo asks the server for the same file again, with the same id, so it comes out identical and returns with the calibration and
           channels it had. The clock button shows the history (up to 30 steps). It belongs to the open tab and is lost on a reload; removing a file by hand
           takes out the steps that depend on it.
@@ -537,8 +538,20 @@ export default function PostProcessingDocEn() {
             ]}
           />
           <P>
-            In the <K>Windowing</K> tab you choose the start and end of the segment on the chart; PySQA shows the windowed signal and the window curve before
+            In <K>Process</K> &gt; <K>Window</K> you choose the start and end of the segment on the chart; PySQA shows the windowed signal and the window curve before
             creating the new file.
+          </P>
+        </Section>
+
+        <Section id="p-rampas" title="Ramps (fade)" level={3}>
+          <P>
+            A sound that starts or ends away from zero clicks on headphones. The <K>Ramps</K> tool raises the gain from 0 to 1 at the start of the section and lowers it from
+            1 to 0 at the end, with half a cosine cycle, w(t) = ½ [1 − cos(π t / T)], and changes nothing in between. The default is 10 ms on each side; 0 turns a side off. The
+            two ramps together must fit in the section. Every channel gets the same gain.
+          </P>
+          <P>
+            Use it on the stimuli of the <K>Listening test</K>, which warns when a sound starts or ends abruptly. To compare metrics, apply the same ramps to every file:
+            they take a little energy from the ends, which weighs more in short sounds.
           </P>
         </Section>
 

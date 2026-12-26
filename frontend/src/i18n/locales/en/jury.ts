@@ -302,7 +302,7 @@ export default {
   'jury.res.openAnswers': 'Open answers',
   'jury.res.openAnswersTip': 'Joins the sessions of a .pysqa-respostas file to those of this browser (the same test, for example run in another booth).',
   'jury.res.answersOpened': 'Answers opened: {added} new sessions, {updated} updated.',
-  'jury.warn.edges': "Start or end abruptly, with a click: sound {list}. Use a file with a short ramp (about 10 ms) at its start and end.",
+  'jury.warn.edges': "Start or end abruptly, with a click: sound {list}. Apply a short ramp (about 10 ms) in Post-Processing > Process > Ramps and add the new file.",
   'jury.familiarize': "Hear every sound before starting",
   'jury.familiarizeHelp': "The listener hears each sound once, in a random order and without answering. They know the softest and the most annoying one before the first answer, so the ratings use the same yardstick from start to end.",
   'jury.run.famTitle': "Get to know the sounds",

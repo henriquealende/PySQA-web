@@ -110,6 +110,7 @@ export default function PostProcessingDoc() {
             ['Comparar com', 'Sobrepõe até 8 arquivos ao selecionado (A), com cores fixas, modo Δ e escuta A/B/1–8', 'Os arquivos de análise carregados'],
             ['Filtragem', 'Passa-baixa, passa-alta, passa-banda, rejeita-banda, equalizador de 1/3 de oitava, entalhe harmônico', 'Frequências de corte, ordem, Q, ganhos'],
             ['Janelamento', 'Multiplica um trecho por uma janela (Retangular, Hanning, Hamming, Blackman, Bartlett, Kaiser)', 'Início, fim, tipo'],
+            ['Rampas', 'Suaviza o começo e o fim do trecho (fade), sem mexer no meio', 'Entrada e saída (ms), início, fim'],
             ['Ponderação', 'Ponderação em frequência A ou C', 'Curva'],
             ['Ajuste de loudness', 'Ajusta o nível de um arquivo para igualar a loudness de outro', 'Arquivo de referência'],
             ['Métricas', 'Loudness (ISO 532-1 e ECMA-418-2), sharpness, roughness (D&W e ECMA), fluctuation strength, tonalidade (ECMA-418-2 e Aures), audibilidade tonal ISO/TS 20065, TNR/PR, IPM, SII, níveis LAF/LAS (IEC 61672-1), espectro de modulação, loudness e roughness binaurais', 'Campo livre ou difuso'],
@@ -455,12 +456,12 @@ export default function PostProcessingDoc() {
       {/* ── 6 ── */}
       <Section id="processamento" title="Processamento">
         <P>
-          A aba <K>Processar</K> age sobre o arquivo selecionado; o botão na linha de cada arquivo da lista seleciona o arquivo e abre a aba. As ferramentas são Filtro, Equalizador, Ponderação, Janela, Recorte, Ajuste de loudness e Ordens (que leva à vista Ordens). Todas geram um <strong>novo arquivo</strong> (em ponto flutuante de 32 bits, para
+          A aba <K>Processar</K> age sobre o arquivo selecionado; o botão na linha de cada arquivo da lista seleciona o arquivo e abre a aba. As ferramentas são Filtro, Equalizador, Ponderação, Recorte, Rampas, Janela, Ajuste de loudness e Ordens (que leva à vista Ordens). Todas geram um <strong>novo arquivo</strong> (em ponto flutuante de 32 bits, para
           não saturar) e preservam o original.
         </P>
         <P>
           <strong>Prévia antes e depois.</strong> Ao lado dos ajustes, o gráfico mostra o arquivo como está e como vai ficar: o espectro com o ganho do filtro, do
-          equalizador ou da ponderação, ou a forma de onda com a janela ou o recorte. Ela é calculada no navegador com as mesmas fórmulas do servidor e acompanha
+          equalizador ou da ponderação, ou a forma de onda com o recorte, as rampas ou a janela. Ela é calculada no navegador com as mesmas fórmulas do servidor e acompanha
           cada mudança, sem criar arquivo. Depois de <K>Aplicar</K>, o arquivo novo fica selecionado, para receber a próxima ferramenta, e <K>Comparar com o
           original</K> sobrepõe os dois. Na lista de arquivos, cada arquivo processado mostra a sequência do que foi aplicado.
         </P>
@@ -473,7 +474,7 @@ export default function PostProcessingDoc() {
         </P>
         <P>
           <strong>Desfazer e refazer.</strong> Os botões de seta na barra de cima (e <K>Ctrl</K> <K>Z</K> / <K>Ctrl</K> <K>Shift</K> <K>Z</K>) desfazem e refazem as
-          etapas de processamento: filtros, janela, ponderação, ajuste de sonoridade e os filtros e separações de ordens. Desfazer remove o arquivo criado pela etapa e
+          etapas de processamento: filtros, recorte, rampas, janela, ponderação, ajuste de sonoridade e os filtros e separações de ordens. Desfazer remove o arquivo criado pela etapa e
           volta ao arquivo de origem; refazer pede o mesmo arquivo ao servidor de novo, com o mesmo identificador, então ele sai idêntico e volta com a calibração e os
           canais que tinha. O botão de relógio mostra o histórico (até 30 etapas). Ele vale para a aba aberta e some ao recarregar a página; remover um arquivo à mão
           tira as etapas que dependem dele.
@@ -539,8 +540,20 @@ export default function PostProcessingDoc() {
             ]}
           />
           <P>
-            Na aba <K>Janelamento</K> você escolhe o início e o fim do trecho no gráfico; o PySQA mostra o sinal janelado e a curva da janela antes
+            Em <K>Processar</K> &gt; <K>Janela</K> você escolhe o início e o fim do trecho no gráfico; o PySQA mostra o sinal janelado e a curva da janela antes
             de criar o novo arquivo.
+          </P>
+        </Section>
+
+        <Section id="p-rampas" title="Rampas (fade)" level={3}>
+          <P>
+            Um som que começa ou termina fora do zero estala no fone. A ferramenta <K>Rampas</K> sobe o ganho de 0 a 1 no início do trecho e desce de 1 a 0 no fim,
+            com meio ciclo de cosseno, w(t) = ½ [1 − cos(π t / T)], e não muda nada no meio. O padrão é 10 ms de cada lado; 0 desliga um dos lados. As duas rampas
+            somadas precisam caber no trecho. Todos os canais recebem o mesmo ganho.
+          </P>
+          <P>
+            Use nos estímulos do <K>Teste de júri</K>, que avisa quando um som começa ou termina de repente. Para comparar métricas, aplique as mesmas rampas a todos os
+            arquivos: elas tiram um pouco de energia das pontas, o que pesa mais em sons curtos.
           </P>
         </Section>
 
