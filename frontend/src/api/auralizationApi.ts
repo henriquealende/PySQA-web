@@ -270,7 +270,7 @@ export async function fetchHrtfResponse(sessionId: string, h: HrtfParams, fs: nu
 /** A short stretch of the result, ready to play. The caller owns the object URL (revoke it when done). */
 export async function fetchPreview(
   sessionId: string, audioId: string, h: HrtfParams, env: EnvParams, noise: NoiseParams, hp: HeadphoneParams, lv: LevelParams, t0: number, signal?: AbortSignal,
-): Promise<{ url: string; peakDbfs: number; gainDb: number | null }> {
+): Promise<{ url: string; peakDbfs: number; gainDb: number | null; silent: boolean }> {
   const res = await apiFetch(sessionId, `${BASE}/preview`, {
     method: 'POST', headers: json, signal,
     body: JSON.stringify({ session_id: sessionId, audio_id: audioId, blocks: blocks(h, env, noise, hp, lv), t0 }),
@@ -280,7 +280,7 @@ export async function fetchPreview(
   const blob = await res.blob()
   const gainHeader = res.headers.get('X-Gain-Db')
   const gain = gainHeader === null ? null : Number(gainHeader)
-  return { url: URL.createObjectURL(blob), peakDbfs: Number.isFinite(peak) ? peak : -200, gainDb: gain !== null && Number.isFinite(gain) ? gain : null }
+  return { url: URL.createObjectURL(blob), peakDbfs: Number.isFinite(peak) ? peak : -200, gainDb: gain !== null && Number.isFinite(gain) ? gain : null, silent: res.headers.get('X-Silent') === '1' }
 }
 
 /**

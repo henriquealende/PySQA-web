@@ -129,7 +129,8 @@ export default function AuralizationDoc() {
         </Callout>
         <P><strong>Nível:</strong> a sala não deixa o som mais alto. O PySQA escala o filtro para que a energia total seja a mesma da cabeça sozinha, de modo que o
           ambiente só redistribui a energia entre o som direto e a reverberação. A razão entre os dois é a da própria sala, medida ou sintética: a escala do arquivo
-          SOFA é descontada (comparada com a do modelo de cabeça entre 200 e 1000 Hz). O som direto começa na primeira amostra a até 20 dB do pico da resposta,
+          SOFA é descontada. Com um arquivo SOFA, a reverberação passa pela resposta média do conjunto em todas as direções (campo difuso), então ganha a mesma
+          coloração de cabeça e orelha que o som direto; com menos de 12 direções medidas só a escala é usada. O som direto começa na primeira amostra a até 20 dB do pico da resposta,
           mesmo que uma reflexão seja mais forte. O controle <K>Reverberação</K> (−30 a +10 dB) muda só o que vem depois do som direto.</P>
 
         <h3 className="text-base font-semibold text-fg mt-2">Parâmetros acústicos da resposta</h3>
@@ -376,7 +377,7 @@ export default function AuralizationDoc() {
         <UL>
           <li><strong>Use fones de ouvido.</strong> Em caixas de som a sensação de direção se perde.</li>
           <li><strong>Fonte com mais de um canal:</strong> os canais são somados em um só antes do processamento.</li>
-          <li><strong>A prévia usa os primeiros 12 s</strong> (com a cauda da sala). A versão <K>Original</K> toca o arquivo inteiro.</li>
+          <li><strong>A prévia usa os primeiros 12 s</strong> (com a cauda da sala). A versão <K>Original</K> toca o arquivo inteiro. Se esse trecho for silêncio, a página avisa.</li>
           <li><strong>Arquivos SOFA, respostas de sala e medições de fone enviados ficam na memória do servidor</strong> e somem se ele reiniciar; o PySQA avisa e você envia de novo. Arquivos gerados só com o modelo de cabeça esférica são refeitos sozinhos; os gerados com SOFA, sala ou fone enviados, não.</li>
           <li><strong>No máximo 4 arquivos de cada tipo por sessão</strong> (4 SOFA, 4 respostas de sala e 4 medições de fone).</li>
           <li><strong>Respostas de sala:</strong> WAV de 1 ou 2 canais, até 30 s.</li>

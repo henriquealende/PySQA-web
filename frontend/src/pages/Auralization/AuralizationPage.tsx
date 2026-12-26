@@ -99,7 +99,7 @@ export default function AuralizationPage() {
   const [uploadError, setUploadError] = useState('')
   const [sofaBusy, setSofaBusy] = useState(false)
   const [response, setResponse] = useState<HrtfResponse | null>(null)
-  const [preview, setPreview] = useState<{ url: string; peakDbfs: number; gainDb: number | null } | null>(null)
+  const [preview, setPreview] = useState<{ url: string; peakDbfs: number; gainDb: number | null; silent: boolean } | null>(null)
   const [previewBusy, setPreviewBusy] = useState(false)
   const [previewError, setPreviewError] = useState('')
   const [rendering, setRendering] = useState(false)
@@ -450,6 +450,7 @@ export default function AuralizationPage() {
                 <Headphones size={12} aria-hidden="true" /> {t('aur.ab.note')}
               </p>
               {previewError && <p className="text-xs text-red-400">{previewError}</p>}
+              {!previewError && preview?.silent && <p className="text-xs text-amber-300" role="status" data-testid="aur-preview-silent">{t('aur.ab.silent')}</p>}
               {lastRender && files.some((f) => f.audio_id === lastRender.audio_id) && (
                 <div className="rounded-lg border border-teal/40 bg-teal/5 pl-3 pr-9 py-2 relative flex flex-wrap items-center gap-x-4 gap-y-2 text-xs" data-testid="aur-result" role="status">
                   <div className="min-w-0 flex-1 basis-64 space-y-0.5 [overflow-wrap:anywhere]">

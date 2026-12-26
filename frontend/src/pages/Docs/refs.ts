@@ -347,6 +347,10 @@ export const REFS: Record<string, Ref> = {
     id: 'kendall1940', cite: 'KENDALL; BABINGTON SMITH, 1940', sort: 'KENDALL 1940',
     entry: 'KENDALL, M. G.; BABINGTON SMITH, B. On the method of paired comparisons. **Biometrika**, London, v. 31, n. 3/4, p. 324-345, 1940.',
   },
+  friedman1937: {
+    id: 'friedman1937', cite: 'FRIEDMAN, 1937', sort: 'FRIEDMAN',
+    entry: 'FRIEDMAN, M. The use of ranks to avoid the assumption of normality implicit in the analysis of variance. **Journal of the American Statistical Association**, v. 32, n. 200, p. 675-701, 1937.',
+  },
   kendall1939: {
     id: 'kendall1939', cite: 'KENDALL; BABINGTON SMITH, 1939', sort: 'KENDALL 1939',
     entry: 'KENDALL, M. G.; BABINGTON SMITH, B. The problem of m rankings. **The Annals of Mathematical Statistics**, [s. l.], v. 10, n. 3, p. 275-287, 1939.',

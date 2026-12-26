@@ -6,10 +6,13 @@ import { toast } from '../../store/useToast'
 import { messageOf } from '../../api/errors'
 import Notice from '../../components/Notice'
 import { ANSWERS_EXT, duplicateCodes, headphoneText, mergeSessions, parseAnswersFile, soundNumber, type JurySession, type JuryTest } from './model'
-import { BOOT_MIN_LISTENERS, CONSISTENCY_MIN_SOUNDS, RANDOM_P_FLAG, ZETA_FLAG, adjectivePick, randomTriadsP, analyzePaired, analyzeRatings, scalePick } from './juryStats'
+import { formatP } from '../../utils/stats'
+import { BOOT_MIN_LISTENERS, CONSISTENCY_MIN_SOUNDS, RANDOM_P_FLAG, SCALE_RANGE, SEMANTIC_RANGE, ZETA_FLAG, adjectivePick, randomTriadsP, analyzePaired, analyzeRatings, scalePick } from './juryStats'
 import { deleteSession, isPersistent, saveSession } from './storage'
 import { downloadAnswersFile, exportCsv, exportXlsx } from './exportJury'
 
+/** "p < 0.001", "p = 0.012". */
+const pText = (p: number) => (p < 0.001 ? 'p < 0.001' : `p = ${formatP(p)}`)
 const fmt = (v: number | null | undefined, d = 2) => (v == null || !Number.isFinite(v) ? '—' : v.toFixed(d))
 
 /** A horizontal bar with its 95 % interval, on a 0..max axis (no chart library: a handful of values). */
@@ -40,8 +43,8 @@ export default function Results({ test, sessions, refresh }: { test: JuryTest; s
 
   const paired = useMemo(() => (test.method === 'paired' ? analyzePaired(n, usable, inc) : null), [test, usable, included])   // eslint-disable-line react-hooks/exhaustive-deps
   const ratings = useMemo(() => {
-    if (test.method === 'scale') return [{ name: t('jury.x.rating'), max: 10, r: analyzeRatings(n, usable, scalePick, inc) }]
-    if (test.method === 'semantic') return test.adjectives.map(([a, b], k) => ({ name: `${a} – ${b}`, max: 7, r: analyzeRatings(n, usable, adjectivePick(k), inc) }))
+    if (test.method === 'scale') return [{ name: t('jury.x.rating'), max: 10, r: analyzeRatings(n, usable, scalePick, inc, SCALE_RANGE) }]
+    if (test.method === 'semantic') return test.adjectives.map(([a, b], k) => ({ name: `${a} – ${b}`, max: 7, r: analyzeRatings(n, usable, adjectivePick(k), inc, SEMANTIC_RANGE) }))
     return []
   }, [test, usable, included, t])   // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -143,7 +146,8 @@ export default function Results({ test, sessions, refresh }: { test: JuryTest; s
               </tbody>
             </table>
           </div>
-          <p className="text-xs text-muted">{t('jury.res.u', { u: fmt(paired.u) })}{paired.listeners < 3 && ` ${t('jury.res.ciNeeds3')}`}</p>
+          <p className="text-xs text-muted" data-testid="jury-u">{t('jury.res.u', { u: fmt(paired.u) })}{paired.uTest && ` ${t(paired.uTest.p < 0.05 ? 'jury.res.uSig' : 'jury.res.uNotSig', { p: pText(paired.uTest.p) })}`}{paired.listeners < 3 && ` ${t('jury.res.ciNeeds3')}`}</p>
+          {paired.side && <p className={clsx('text-xs', paired.side.p < 0.05 ? 'text-amber-300' : 'text-muted')} data-testid="jury-side">{t(paired.side.p < 0.05 ? 'jury.res.sideSig' : 'jury.res.sideOk', { pc: Math.round((100 * paired.side.first) / paired.side.n), n: paired.side.n, p: pText(paired.side.p) })}</p>}
         </section>
       )}
 
@@ -162,7 +166,7 @@ export default function Results({ test, sessions, refresh }: { test: JuryTest; s
                       <td className="pr-2 [overflow-wrap:anywhere] max-w-[9rem] sm:max-w-[14rem]" title={test.stimuli[i].name}>{test.stimuli[i].name}</td>
                       <td className="pr-2 text-right tabular-nums">{fmt(p.mean)}</td>
                       <td className="pr-2 text-right tabular-nums">{fmt(p.sd)}</td>
-                      <td className="pr-2 text-right tabular-nums">{p.ci ? `${fmt(p.ci[0])} – ${fmt(p.ci[1])}` : '—'}</td>
+                      <td className="pr-2 text-right tabular-nums">{p.ci ? `${fmt(p.ci[0])} – ${fmt(p.ci[1])}${p.ciCut ? ' *' : ''}` : '—'}</td>
                       <td className="hidden sm:table-cell"><Bar value={p.mean} ci={p.ci} max={max} color={test.method === 'scale' ? 'bg-amber' : 'bg-teal'} /></td>
                     </tr>
                   )
@@ -170,7 +174,8 @@ export default function Results({ test, sessions, refresh }: { test: JuryTest; s
               </tbody>
             </table>
           </div>
-          <p className="text-xs text-muted">{t('jury.res.w', { w: fmt(r.w) })}</p>
+          <p className="text-xs text-muted" data-testid="jury-w">{t('jury.res.w', { w: fmt(r.w) })}{r.wTest && ` ${t(r.wTest.p < 0.05 ? 'jury.res.wSig' : 'jury.res.wNotSig', { chi2: fmt(r.wTest.chi2), df: r.wTest.df, p: pText(r.wTest.p) })}`}</p>
+          {r.perStimulus.some((p) => p.ciCut) && <p className="text-xs text-muted">{t('jury.res.ciCut')}</p>}
         </section>
       ))}
 
@@ -197,7 +202,7 @@ export default function Results({ test, sessions, refresh }: { test: JuryTest; s
                     <td className="py-1 pr-2"><input type="checkbox" checked={included.has(s.id)} onChange={() => toggle(s.id)} aria-label={t('jury.res.include', { code: s.participant })} /></td>
                     <td className="pr-2">{s.participant}{l?.flagged && <span className="ml-1 text-amber-300" title={t('jury.res.flaggedTip')}><Flag size={11} className="inline" aria-label={t('jury.x.flagged')} /></span>}</td>
                     {test.method === 'paired'
-                      ? <><td className="pr-2 text-right tabular-nums">{fmt(l?.zeta)}</td><td className="pr-2 text-right tabular-nums">{fmt(l?.pRandom, 3)}</td><td className="pr-2 text-right tabular-nums">{fmt(l?.repeatAgreement)}</td><td className="pr-2 text-right tabular-nums">{fmt(l?.firstSide)}</td></>
+                      ? <><td className="pr-2 text-right tabular-nums">{fmt(l?.zeta)}</td><td className="pr-2 text-right tabular-nums">{fmt(l?.pRandom, 3)}</td><td className="pr-2 text-right tabular-nums">{fmt(l?.repeatAgreement)}</td><td className="pr-2 text-right tabular-nums">{fmt(l?.firstSide)}{l?.firstSideP != null && l.firstSideP < 0.05 && <span className="text-amber-300"> ({pText(l.firstSideP)})</span>}</td></>
                       : <td className="pr-2 text-right tabular-nums">{ratings.map((x) => fmt(x.r.repeatDiff[k], 1)).join(' · ')}</td>}
                     <td className="pr-2 text-right tabular-nums">{headphoneText(s) || '—'}</td>
                     <td className="pr-2">{s.finished ? t('jury.res.finished') : <span className="text-amber-300">{t('jury.x.unfinished')}</span>}</td>

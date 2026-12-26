@@ -33,6 +33,10 @@ export interface Stimulus {
   /** RMS of the loudest channel, dB re full scale (a full-scale sine reads −3.01 dB). */
   rmsDbfs: number
   peakDbfs: number
+  /** A-weighted RMS, A-weighted maximum in 125 ms, and first/last samples re the peak (see stimulusLevels.ts); absent in older files. */
+  rmsDbfsA?: number
+  maxDbfsA?: number
+  edgeDb?: number
 }
 
 export interface JuryTest {
@@ -54,6 +58,8 @@ export interface JuryTest {
   presentations: number
   /** Practice trials at the start that do not count. */
   training: number
+  /** Before the practice, the listener hears every sound once (#329): the range is known from the first answer on. */
+  familiarize: boolean
   /** A pause screen every N counted trials (0 = none). */
   pauseEvery: number
   consent: string
@@ -159,15 +165,25 @@ export function buildTrials(t: Pick<JuryTest, 'method' | 'bothOrders' | 'present
     for (let r = 0; r < Math.max(1, t.presentations); r++) for (let s = 0; s < n; s++) counted.push({ kind: 'single', s, training: false })
   }
   counted = spreadRepeats(shuffle(counted, rand), rand)
+  // the practice draws sounds without replacement, so that few trials already show many different sounds (#329)
+  let deck: number[] = []
+  const deal = (not = -1): number => {
+    if (!deck.some((s) => s !== not)) deck = shuffle(Array.from({ length: n }, (_, i) => i), rand)
+    return deck.splice(deck.findIndex((s) => s !== not), 1)[0]
+  }
   const practice: Trial[] = []
   for (let k = 0; k < Math.max(0, t.training) && n >= (t.method === 'paired' ? 2 : 1); k++) {
     if (t.method === 'paired') {
-      const a = Math.floor(rand() * n)
-      let b = Math.floor(rand() * (n - 1)); if (b >= a) b++
+      const a = deal(), b = deal(a)
       practice.push({ kind: 'pair', a, b, training: true })
-    } else practice.push({ kind: 'single', s: Math.floor(rand() * n), training: true })
+    } else practice.push({ kind: 'single', s: deal(), training: true })
   }
   return [...practice, ...counted]
+}
+
+/** The order in which one listener hears every sound before the test: drawn with the session's seed, apart from the trials. */
+export function familiarOrder(n: number, seed: number): number[] {
+  return shuffle(Array.from({ length: n }, (_, i) => i), rng(seed ^ 0x3c6ef372))
 }
 
 const sameItem = (x: Trial, y: Trial) => x.kind === 'pair' && y.kind === 'pair'
@@ -215,7 +231,7 @@ export const MAX_STIMULI = 24
 export const MAX_ADJECTIVES = 12
 const SAFE_ID = /^[A-Za-z0-9_-]{1,80}$/
 const OPTIONAL_DEFAULTS = {
-  title: '', created: '', appVersion: null, scaleEnds: ['', ''], adjectives: [], bothOrders: false, presentations: 1, training: 0,
+  title: '', created: '', appVersion: null, scaleEnds: ['', ''], adjectives: [], bothOrders: false, presentations: 1, training: 0, familiarize: false,
   pauseEvery: 0, consent: '', askAge: false, askHearing: false, headphoneCheck: false, fsDbSpl: null, headphone: '', researcherPin: '',
 }
 
@@ -248,6 +264,7 @@ export function validateTest(raw: any, opts: { draft?: boolean } = {}): { test: 
   bad(typeof x.bothOrders === 'boolean', 'bothOrders')
   bad(isInt(x.presentations, 1, 3), 'presentations')
   bad(isInt(x.training, 0, 5), 'training')
+  bad(typeof x.familiarize === 'boolean', 'familiarize')
   bad(isInt(x.pauseEvery, 0, 100), 'pauseEvery')
   bad(isStr(x.consent), 'consent')
   bad(typeof x.askAge === 'boolean' && typeof x.askHearing === 'boolean' && typeof x.headphoneCheck === 'boolean', 'askAge/askHearing/headphoneCheck')
@@ -261,6 +278,7 @@ export function validateTest(raw: any, opts: { draft?: boolean } = {}): { test: 
     const ok = s && typeof s === 'object' && isStr(s.id, 80) && isStr(s.name, 300) && isStr(s.mime, 100) && typeof s.data === 'string'
       && isNum(s.durationS, 0, 3600) && isInt(s.sampleRate, 1, 1_000_000) && isInt(s.channels, 1, 64)
       && isNum(s.rmsDbfs, -400, 20) && isNum(s.peakDbfs, -400, 20)
+      && [s.rmsDbfsA, s.maxDbfsA, s.edgeDb].every((v) => v === undefined || isNum(v, -400, 40))
     if (!ok) errors.push(`stimuli[${i + 1}]`)
   })
   if (errors.length) return { errors }
@@ -274,15 +292,33 @@ export function headphoneText(s: Pick<JurySession, 'headphoneScore' | 'headphone
 }
 
 // ── Levels at the ear ────────────────────────────────────────────────────────
-/** Above this RMS level at the ear (dB SPL) the page warns; above LEVEL_CONFIRM_DB it asks the researcher to confirm before a session. */
+/** Above this level at the ear (dB(A), maximum in 125 ms; unweighted RMS for sounds of older files) the page warns; above LEVEL_CONFIRM_DB it asks the researcher to confirm before a session. */
 export const LEVEL_WARN_DB = 85
 export const LEVEL_CONFIRM_DB = 100
 
-/** The loudest stimulus at the ear, and whether it needs a warning or a confirmation (null without a calibration). */
-export function levelRisk(test: Pick<JuryTest, 'fsDbSpl' | 'stimuli'>): { maxDb: number; warn: boolean; confirm: boolean } | null {
+/**
+ * The loudest stimulus at the ear, and whether it needs a warning or a confirmation (null without a calibration). The level is
+ * the A-weighted maximum in 125 ms (#330): the RMS of the file hid an impulsive sound with pauses.
+ */
+export function levelRisk(test: Pick<JuryTest, 'fsDbSpl' | 'stimuli'>): { maxDb: number; unit: string; warn: boolean; confirm: boolean } | null {
   if (test.fsDbSpl == null || !test.stimuli.length) return null
-  const maxDb = Math.max(...test.stimuli.map((s) => earLevel(test, s) ?? -Infinity))
-  return { maxDb, warn: maxDb >= LEVEL_WARN_DB, confirm: maxDb >= LEVEL_CONFIRM_DB }
+  const maxDb = Math.max(...test.stimuli.map((s) => earLevel(test, { rmsDbfs: s.maxDbfsA ?? s.rmsDbfs }) ?? -Infinity))
+  const unit = test.stimuli.every((s) => s.maxDbfsA !== undefined) ? 'dB(A)' : 'dB SPL'
+  return { maxDb, unit, warn: maxDb >= LEVEL_WARN_DB, confirm: maxDb >= LEVEL_CONFIRM_DB }
+}
+
+/** The reference tone when the sounds do not say their A-weighted level (older files), and the most it is then. */
+export const REF_DBFS = -20
+
+/**
+ * Peak level (dBFS) of the reference tone and of the headphone check: a 1 kHz sine as loud, in dB(A), as the loudest sound of the
+ * test (#330; it was -20 dBFS whatever the sounds). What the listener hears on the volume page is then the most the test asks for.
+ */
+export function referenceDbfs(test: Pick<JuryTest, 'stimuli'>): number {
+  if (!test.stimuli.length) return REF_DBFS
+  const known = test.stimuli.every((s) => s.rmsDbfsA !== undefined)
+  const rms = Math.max(...test.stimuli.map((s) => s.rmsDbfsA ?? s.rmsDbfs)) + 20 * Math.log10(Math.SQRT2)
+  return Math.max(-60, Math.min(known ? -3 : REF_DBFS, rms))
 }
 
 // ── Answers file (a copy of the answers that can be opened again, also on another computer) ──
@@ -392,10 +428,13 @@ export function earLevel(test: Pick<JuryTest, 'fsDbSpl'>, s: Pick<Stimulus, 'rms
   return test.fsDbSpl == null ? null : test.fsDbSpl + s.rmsDbfs + 20 * Math.log10(Math.SQRT2)
 }
 
+/** Silence between two sounds of the familiarisation, s. */
+export const FAMILIAR_GAP_S = 0.7
+
 /** About how long one listener takes, in minutes: the sounds, plus a few seconds to answer each trial. */
-export function estimateMinutes(t: Pick<JuryTest, 'method' | 'bothOrders' | 'presentations' | 'stimuli' | 'training' | 'adjectives'>): number {
+export function estimateMinutes(t: Pick<JuryTest, 'method' | 'bothOrders' | 'presentations' | 'stimuli' | 'training' | 'adjectives'> & Partial<Pick<JuryTest, 'familiarize'>>): number {
   if (!t.stimuli.length) return 0
   const meanS = t.stimuli.reduce((s, x) => s + x.durationS, 0) / t.stimuli.length
   const perTrial = t.method === 'paired' ? 2 * meanS + 4 : meanS + (t.method === 'semantic' ? 2 + 2 * t.adjectives.length : 4)
-  return ((countedTrials(t) + t.training) * perTrial) / 60
+  return ((countedTrials(t) + t.training) * perTrial + (t.familiarize ? t.stimuli.length * (meanS + FAMILIAR_GAP_S) : 0)) / 60
 }

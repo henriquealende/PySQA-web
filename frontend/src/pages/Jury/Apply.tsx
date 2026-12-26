@@ -20,7 +20,7 @@ export default function Apply({ test, sessions, refresh, onShowResults }: { test
   const start = async () => {
     const participant = (code.trim() || nextCode).slice(0, 20)
     if (sessions.some((s) => s.participant === participant) && !window.confirm(t('jury.codeUsed', { code: participant }))) return
-    if (risk?.confirm && !window.confirm(t('jury.levelConfirm', { db: risk.maxDb.toFixed(0) }))) return
+    if (risk?.confirm && !window.confirm(t('jury.levelConfirm', { db: risk.maxDb.toFixed(0), unit: risk.unit }))) return
     void requestPersistence()   // answers are about to be written: ask the browser not to evict them
     const s: JurySession = {
       id: newId('ses'), testId: test.id, participant, ageBand: null, hearingIssue: null, headphoneScore: null,
@@ -61,7 +61,7 @@ export default function Apply({ test, sessions, refresh, onShowResults }: { test
             <li>{t('jury.apply.s2')}</li>
             <li>{t('jury.apply.s3')}</li>
           </ol>
-          {risk?.warn && <p className="text-[11px] text-amber-300 flex items-start gap-1.5" data-testid="jury-level-warn"><AlertTriangle size={13} className="shrink-0 mt-0.5" aria-hidden="true" />{t('jury.warn.highLevel', { db: risk.maxDb.toFixed(0) })}</p>}
+          {risk?.warn && <p className="text-[11px] text-amber-300 flex items-start gap-1.5" data-testid="jury-level-warn"><AlertTriangle size={13} className="shrink-0 mt-0.5" aria-hidden="true" />{t('jury.warn.highLevel', { db: risk.maxDb.toFixed(0), unit: risk.unit })}</p>}
           {test.fsDbSpl == null && <p className="text-[11px] text-amber-300 flex items-start gap-1.5"><AlertTriangle size={13} className="shrink-0 mt-0.5" aria-hidden="true" />{t('jury.warn.noCal')}</p>}
           <div className="flex flex-wrap items-center gap-2">
             <label className="text-xs text-muted" htmlFor="jury-code">{t('jury.code')}</label>

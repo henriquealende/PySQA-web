@@ -29,6 +29,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   pink noise on 45 headphones of the library).
 - **Room responses** (#366): T20 at 125 and 250 Hz is right when the file starts at the direct sound; C50, C80, D50 and EDT count from the arrival of the
   sound, not from a later stronger reflection.
+- **Audio Preparation, reverberation of a room with a measured HRTF (SOFA)** (#367): it goes through the mean response of the set over all directions, so it
+  has the colouring of the head and ear, as the direct sound has. Before it had none: with an ear resonance of 12 dB at 3 kHz the reverberation was
+  12 dB too soft there. The built-in head does not change.
+- **Audio Preparation, stereo with one polarity reversed** (#367): the strongest channel is used, and the result says so; the sum was silence.
+- **Noise chart of Audio Preparation** (#367): the 20 Hz band is measured (it read -197 dB), and the lowest bands are finer.
+- **Listening test, reference tone and headphone check** (#330): as loud, in dB(A), as the loudest sound of the test, not always -20 dBFS.
+  The level warning uses the A-weighted maximum in 125 ms, not the RMS of the file: an impulsive sound with pauses hid 10 dB or more.
 - **System Analysis, CSV with rounded times** (#143): the exact sampling rate (5120 Hz with 6 decimals was read as 5128.2) and the samples of the file.
   They were interpolated, which took 1.1 dB at 1 kHz and 4.6 dB at 2 kHz from each channel. Also for UFF records with their own time axis.
 - **Modal analysis** (#271): at high orders a steady mode is no longer lost when a noise pole passes beside it (1 of 10 noise draws at order 80); a second pole
@@ -40,6 +47,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   uncorrelated stereo.
 
 ### Fixed
+- **Listening test** (#330): stopping a sound or changing from A to B no longer clicks (15 ms fade), and a sound that starts or ends abruptly is named when building the test.
+- **Audio Preparation** (#367): with a target level, the preview of a file that starts with 12 s of silence plays and says so (it was an error).
 - **Audio Preparation, number fields** (#350): what is typed counts, and the limits apply on leaving the field. Azimuth -45 became 45 (the other side)
   and a full-scale level of 94, 105 or 120 became 160 dB.
 - **Audio Preparation, saved chain** (#351): it carries the room in use, not numbers typed in the form and never generated. Reverberation
@@ -97,6 +106,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   drafts (no minimum number of sounds); a `.pysqa-teste` file still needs enough sounds to run.
 
 ### Added
+- **Listening test: hear every sound before starting** (#329), once, in a random order and without answering (step 4, on in new tests). The practice trials
+  draw sounds without repeating while there are new ones.
+- **Listening test: significance** (#331): p of Kendall's u (exact), Friedman's test for the ratings and a binomial test of the tendency to choose
+  the first sound, on the page and in Excel. The Student interval is cut at the ends of the scale and marked.
 - **Audio Preparation: level of each ear** (#364): the result shows left, right and their energy mean, which is the target level.
 - **Audio Preparation: direction on or off** (#357): the HRTF can be switched off, to apply only the room, the noise, the headphone or the level; the
   choice is saved in the chain.

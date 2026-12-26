@@ -10,6 +10,7 @@ import { analysisFiles } from '../../utils/fileRoles'
 import NumberInput from '../../components/NumberInput'
 import InfoTip from '../../components/ui/InfoTip'
 import { JURY_METHODS, QUESTION_PRESETS, MAX_STIMULI, countedTrials, earLevel, estimateMinutes, levelRisk, newId, soundNumber, type JuryMethod, type JuryTest, type Stimulus } from './model'
+import { EDGE_WARN_DB } from './stimulusLevels'
 import { Player, base64ToBytes, bytesToBase64, decodeStimuli, describeAudio } from './audio'
 import { useBusyWhile } from '../../store/useBusy'
 import { useAuralStore } from '../../store/useAuralStore'
@@ -118,9 +119,11 @@ export default function Builder({ test, update, locked, onDuplicate }: {
       if (Math.max(...l) - Math.min(...l) > 15) w.push(t('jury.warn.level', { db: (Math.max(...l) - Math.min(...l)).toFixed(0) }))
     }
     if (s.some((x) => x.peakDbfs > -0.1)) w.push(t('jury.warn.clip'))
+    const cut = s.flatMap((x, i) => ((x.edgeDb ?? -200) > EDGE_WARN_DB ? [soundNumber(i)] : []))
+    if (cut.length) w.push(t('jury.warn.edges', { list: cut.join(', ') }))
     if (s.some((x) => x.sampleRate !== s[0].sampleRate)) w.push(t('jury.warn.rate'))
     const risk = levelRisk(test)
-    if (risk?.warn) w.push(t('jury.warn.highLevel', { db: risk.maxDb.toFixed(0) }))
+    if (risk?.warn) w.push(t('jury.warn.highLevel', { db: risk.maxDb.toFixed(0), unit: risk.unit }))
     return w
   }, [test.stimuli, test.fsDbSpl, t])   // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -242,7 +245,11 @@ export default function Builder({ test, update, locked, onDuplicate }: {
       </Card>
 
       <Card step={4} title={t('jury.step.session')}>
-        <div className="flex flex-wrap gap-4 text-sm">
+        <div className="flex flex-wrap items-center gap-4 text-sm">
+          <span className="flex items-center gap-2">
+            <label className="flex items-center gap-2"><input type="checkbox" checked={test.familiarize} disabled={dis} onChange={(e) => update({ familiarize: e.target.checked })} data-testid="jury-familiarize" />{t('jury.familiarize')}</label>
+            <InfoTip label={t('jury.familiarize')}>{t('jury.familiarizeHelp')}</InfoTip>
+          </span>
           <label className="flex items-center gap-2">{t('jury.training')}
             <select value={test.training} disabled={dis} onChange={(e) => update({ training: Number(e.target.value) })} className={input}>{[0, 1, 2, 3, 4, 5].map((k) => <option key={k} value={k}>{k}</option>)}</select>
           </label>

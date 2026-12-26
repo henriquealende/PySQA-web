@@ -35,11 +35,11 @@ def db(x):
     return 10 * np.log10(x)
 
 
-def sofa(scale=1.0, fs=FS, lead=0, step=15):
+def sofa(scale=1.0, fs=FS, lead=0, step=15, elevations=(-30.0, 0.0, 30.0)):
     """The head model written as a measured set, so the right answer is the one of the model."""
     az = np.arange(-180, 180, step, dtype=float)
-    el = np.repeat([-30.0, 0.0, 30.0], len(az))
-    az = np.tile(az, 3)
+    el = np.repeat(elevations, len(az))
+    az = np.tile(az, len(elevations))
     ir = np.stack([H.spherical_head_hrir(a, e, fs) for a, e in zip(az, el)])
     ir = np.concatenate([np.zeros((*ir.shape[:2], lead)), ir], axis=2) * scale
     return HrtfSet(name="s", fs=float(fs), ir=ir.astype(np.float32), azimuth=az, elevation=el, radius_m=1.0)
@@ -71,7 +71,9 @@ room = R.from_array("r", imp + tail, FS)
 model = drr(filters(room), SPLIT)
 got = {s: drr(filters(room, sofa(s)), SPLIT) for s in (0.03, 0.1, 0.3, 1.0, 3.0)}
 check("direct-to-reverberant ratio: the same for a SOFA scaled by 0.03 to 3 (#349; went from -43 to -3 dB)", max(got.values()) - min(got.values()) < 0.01, {k: round(v, 2) for k, v in got.items()})
-check("and equal to the head model it was made from", abs(got[1.0] - model) < 0.1, (round(got[1.0], 2), round(model, 2)))
+whole = drr(filters(room, sofa(elevations=(-75.0, -45.0, -15.0, 15.0, 45.0, 75.0))), SPLIT)
+check("and equal to the head model it was made from, for a set all around the head (the model's own reverberation is flat within 0.25 dB)", abs(whole - model) < 0.3, (round(float(whole), 2), round(float(model), 2)))
+check("a set with only +-30 degrees of elevation: within 0.7 dB", abs(got[1.0] - model) < 0.7, (round(got[1.0], 2), round(model, 2)))
 check("a source in front: the ratio of the room itself (0 dB), within the head's own effect", abs(model) < 2.5, round(model, 2))
 check("scale of a set against the model", abs(H.free_field_gain(sofa(0.1)) - 0.1) < 1e-4 and H.free_field_gain(H.sphere_set(FS)) == 1.0, H.free_field_gain(sofa(0.1)))
 one = HrtfSet("one", FS, (H.spherical_head_hrir(90, 0, FS)[None] * 2).astype(np.float32), np.array([90.0]), np.zeros(1), 1.0)
@@ -280,6 +282,69 @@ two = np.zeros(FS // 2)
 two[0], two[int(0.06 * FS)] = 1.0, 1.5
 c50 = R.from_array("t", two, FS).metrics["c50"]
 check("C50 counts from the arrival, not from a later stronger reflection", c50 is not None and abs(c50 - db(1 / 1.5 ** 2)) < 0.1, c50)
+
+# ── #367: with a measured head the reverberation is coloured as sound from everywhere ──
+def eared(fs=FS, gain=1.0):
+    """A set of 15° steps whose directions all share an ear resonance: +12 dB around 3 kHz over the head model."""
+    base = sofa(gain, fs)
+    f = np.fft.rfftfreq(4096, 1 / fs)
+    peak = 1 + (10 ** (12 / 20) - 1) * np.exp(-0.5 * (np.log2(np.maximum(f, 1) / 3000) / 0.35) ** 2)
+    ir = np.fft.irfft(np.fft.rfft(base.ir, 4096, axis=2) * peak * np.exp(-2j * np.pi * f * 300 / fs), 4096, axis=2)
+    return HrtfSet("e", float(fs), ir.astype(np.float32), base.azimuth, base.elevation, 1.0)
+
+
+def late(hset, fs=FS):
+    """The reverberation alone at each ear: the filters with it minus the filters with it 200 dB down."""
+    env = C.EnvironmentStep(type="rir", asset="r")
+    hrir = H.hrir_for(hset, 0, 0, fs)[0]
+    run = lambda g: np.stack(C._environment_filters(env, fs, room, hrir, 1.0, [], g, H.free_field_gain(hset), H.diffuse_filters(hset, fs)))
+    return run(0.0) - run(-200.0)
+
+
+def band_db(y, fc, fs=FS):
+    f = np.fft.rfftfreq(1 << 16, 1 / fs)
+    b = (f > fc / 2 ** (1 / 6)) & (f < fc * 2 ** (1 / 6))
+    return db(np.sum(np.abs(np.fft.rfft(y, 1 << 16, axis=1)[:, b]) ** 2, axis=1))
+
+
+for fs in (FS, 44100):
+    y, plain = late(eared(), fs), late(sofa(), fs)
+    rise = band_db(y, 3000, fs) - band_db(plain, 3000, fs) - (band_db(y, 400, fs) - band_db(plain, 400, fs))
+    check(f"measured head with a +12 dB resonance at 3 kHz, audio at {fs} Hz: the reverberation has it in both ears (#367; it had 0 dB)", np.all(np.abs(rise - 11.6) < 0.4), np.round(rise, 2).tolist())
+check("and it follows the scale of the set, as the direct sound does", np.max(np.abs(late(eared(gain=0.1)) * 10 - late(eared()))) < 1e-3 * np.max(np.abs(late(eared()))))
+check("a set of a few directions is not taken for sound from everywhere", H.diffuse_filters(HrtfSet("f", FS, sofa().ir[:8], sofa().azimuth[:8], sofa().elevation[:8], 1.0), FS) is None and H.diffuse_filters(H.sphere_set(FS), FS) is None)
+
+# ── #367: channels that cancel, a preview that begins with silence, the 20 Hz band ──
+st = np.random.default_rng(5).standard_normal((FS, 2)) * 0.1
+anti = np.stack([st[:, 0], -0.98 * st[:, 0]], axis=1)
+check("stereo with one polarity reversed: the strongest channel, not silence", C.cancels(anti) and np.array_equal(C.downmix(anti), anti[:, 0]))
+check("independent, equal and one-sided channels are still averaged", not C.cancels(st) and not C.cancels(st[:, [0, 0]]) and not C.cancels(st * [1, 0])
+      and not C.cancels(np.random.default_rng(1).standard_normal((FS, 8))) and np.allclose(C.downmix(st), st.mean(axis=1)))
+from auralization import noise as NZ
+for sec in (0.5, 2, 12):
+    w = np.random.default_rng(3).standard_normal(int(sec * FS)) * 0.1
+    cen, lev = NZ.third_octave_levels(w, FS)
+    want = db(0.01 * 2 * 20 * (10 ** 0.05 - 10 ** -0.05) / FS / 0.5)
+    check(f"white noise of {sec} s: the 20 Hz band has its level (it read -197 dB)", abs(lev[0] - want) < (6 if sec < 1 else 3), (round(lev[0], 1), round(want, 1)))
+    check(f"white noise of {sec} s: the bands add up to the signal", abs(db(np.sum(10 ** (lev / 10))) - db(0.01 * 17783 / 24000 / 0.5)) < 0.3, round(db(np.sum(10 ** (lev / 10))), 2))
+
+def upload(name, x):
+    b = __import__("io").BytesIO()
+    sf.write(b, x.astype(np.float32), FS, format="WAV", subtype="FLOAT")
+    j = client.post("/api/audio/upload", data={"session_id": SID}, files={"files": (name, b.getvalue(), "audio/wav")}).json()
+    return (j if isinstance(j, list) else j["files"])[0]["audio_id"]
+
+
+late_start = upload("late.wav", np.concatenate([np.zeros(13 * FS), st[:, 0]]))
+mute = upload("mute.wav", np.zeros(FS))
+reversed_ch = upload("anti.wav", anti)
+target = {"level": {"mode": "spl", "target_db_spl": 60, "fs_db_spl": 100, "weighting": "A"}}
+ask = lambda path, aid, b=target: client.post(f"/api/auralization/{path}", json={"session_id": SID, "audio_id": aid, "blocks": b}, headers={"Accept-Language": "en"})
+r = ask("preview", late_start)
+check("a target level on a file whose first 12 s are silent: the preview plays (it failed) and says it is silent", r.status_code == 200 and r.headers.get("X-Silent") == "1" and "X-Gain-Db" not in r.headers, (r.status_code, r.text[:80] if r.status_code != 200 else ""))
+check("and the file made has its level", (r := ask("render", late_start)).status_code == 200 and r.json()["level_db_spl"] == 60, r.text[:120])
+check("a file that is all silence is refused with a reason", (r := ask("render", mute)).status_code == 400 and "silent" in r.text, r.text[:120])
+check("channels that cancel: the result is not silence and says which was used", (r := ask("render", reversed_ch)).status_code == 200 and r.json()["peak_dbfs"] > -60 and any("polarity" in n for n in r.json()["notes"]), r.text[:200])
 
 # ── #367: invalid values are refused when the file is read (a room with one NaN made a silent file, without a warning) ──
 import h5py

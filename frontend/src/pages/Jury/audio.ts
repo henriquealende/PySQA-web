@@ -5,6 +5,7 @@
  */
 import type { Stimulus } from './model'
 import { headerInfo } from './fileHeader'
+import { measureStimulus, type StimulusLevels } from './stimulusLevels'
 
 export function bytesToBase64(bytes: Uint8Array): string {
   let s = ''
@@ -28,23 +29,15 @@ export function audioContext(): AudioContext {
   return ctx
 }
 
-const db = (x: number) => (x > 0 ? 20 * Math.log10(x) : -Infinity)
-
 /**
- * Decodes a file and measures it: RMS and peak of the loudest channel, dB re full scale. The rate and channels are the
+ * Decodes a file and measures it (stimulusLevels.ts), dB re full scale. The rate and channels are the
  * file's (its header); the decoded buffer has the rate of the AudioContext, which resamples.
  */
-export async function describeAudio(bytes: Uint8Array): Promise<Pick<Stimulus, 'durationS' | 'sampleRate' | 'channels' | 'rmsDbfs' | 'peakDbfs'>> {
+export async function describeAudio(bytes: Uint8Array): Promise<Pick<Stimulus, 'durationS' | 'sampleRate' | 'channels'> & StimulusLevels> {
   const header = headerInfo(bytes)
   const buf = await audioContext().decodeAudioData(bytes.slice().buffer)
-  let rms = 0, peak = 0
-  for (let c = 0; c < buf.numberOfChannels; c++) {
-    const x = buf.getChannelData(c)
-    let sum = 0
-    for (let i = 0; i < x.length; i++) { sum += x[i] * x[i]; const a = Math.abs(x[i]); if (a > peak) peak = a }
-    rms = Math.max(rms, Math.sqrt(sum / Math.max(1, x.length)))
-  }
-  return { durationS: buf.duration, sampleRate: header?.sampleRate ?? buf.sampleRate, channels: header?.channels ?? buf.numberOfChannels, rmsDbfs: db(rms), peakDbfs: db(peak) }
+  const levels = measureStimulus(Array.from({ length: buf.numberOfChannels }, (_, c) => buf.getChannelData(c)), buf.sampleRate)
+  return { durationS: buf.duration, sampleRate: header?.sampleRate ?? buf.sampleRate, channels: header?.channels ?? buf.numberOfChannels, ...levels }
 }
 
 /** Every stimulus decoded once, before the first trial. */
@@ -53,23 +46,36 @@ export async function decodeStimuli(stimuli: Stimulus[]): Promise<AudioBuffer[]>
   return Promise.all(stimuli.map((s) => c.decodeAudioData(base64ToBytes(s.data).buffer as ArrayBuffer)))
 }
 
-/** Plays one buffer at a time; starting another stops the one playing. `onEnd` runs only when a sound plays to its end. */
+/** Fade of a sound stopped or replaced before its end, s: without it the cut is a click (#330). A sound that plays to its end is untouched. */
+export const STOP_FADE_S = 0.015
+
+/** Plays one buffer at a time; starting another fades out the one playing. `onEnd` runs only when a sound plays to its end. */
 export class Player {
   private src: AudioBufferSourceNode | null = null
+  private gain: GainNode | null = null
   play(buf: AudioBuffer, onEnd?: () => void): void {
+    const wait = this.src ? STOP_FADE_S : 0      // the next sound starts when the fade of this one is over
     this.stop()
     const c = audioContext()
     const src = c.createBufferSource()
+    const gain = c.createGain()
     src.buffer = buf
-    src.connect(c.destination)
+    src.connect(gain).connect(c.destination)
     src.onended = () => { if (this.src === src) { this.src = null; onEnd?.() } }
     this.src = src
-    src.start()
+    this.gain = gain
+    src.start(wait ? c.currentTime + wait : 0)
   }
   stop(): void {
-    const s = this.src
-    this.src = null
-    if (s) { try { s.stop() } catch { /* already stopped */ } }
+    const s = this.src, g = this.gain
+    this.src = this.gain = null
+    if (!s) return
+    try {
+      const now = audioContext().currentTime
+      g?.gain.setValueAtTime(1, now)
+      g?.gain.linearRampToValueAtTime(0, now + STOP_FADE_S)
+      s.stop(now + STOP_FADE_S)
+    } catch { /* already stopped */ }
   }
 }
 

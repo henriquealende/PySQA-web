@@ -7,8 +7,10 @@
  *  - Scale and semantic differential: per stimulus, the mean over listeners of each listener's mean, SD and Student 95 %
  *    interval; Kendall's W (concordance, with the tie correction); per listener, the mean absolute difference between
  *    repeated presentations of the same sound.
+ *  - Significance (#331): u against choices at random (Kendall & Babington Smith), W by Friedman's chi-square, and the tendency to
+ *    choose the first sound by an exact binomial test.
  */
-import { ranks, tQuantile } from '../../utils/stats'
+import { binomialHalfP, chi2Sf, ranks, tQuantile } from '../../utils/stats'
 import { rng, type JurySession } from './model'
 
 /** Listeners whose ζ is below this are flagged (decision 6 of issue #25): shown, not excluded. */
@@ -179,6 +181,41 @@ export function kendallU(n: number, perListener: number[][][]): number | null {
   return (2 * sum) / (((m * (m - 1)) / 2) * ((n * (n - 1)) / 2)) - 1
 }
 
+const U_EXACT_COST = 3e7
+/**
+ * P(as much agreement or more) when m listeners choose every pair of n sounds at random: the test of Kendall & Babington Smith for u.
+ * Exact, by convolving the distribution of one pair over the n(n−1)/2 pairs; with many listeners and sounds the chi-square
+ * approximation. `u` is the coefficient of `kendallU`.
+ */
+export function agreementP(n: number, m: number, u: number, method: 'auto' | 'exact' | 'chi2' = 'auto'): { p: number; exact: boolean } | null {
+  if (m < 2 || n < 2) return null
+  const pairs = (n * (n - 1)) / 2, c2 = (m * (m - 1)) / 2
+  const sigma = Math.round(((u + 1) / 2) * c2 * pairs)          // Σ C(a_ij, 2)
+  const least = Math.floor(m / 2), low = (least * (least - 1)) / 2 + ((m - least) * (m - least - 1)) / 2     // the evenest split of a pair
+  const span = c2 - low
+  const exact = method === 'exact' || (method === 'auto' && (pairs * pairs * span * m) / 4 <= U_EXACT_COST) || m === 2
+  if (!exact) {
+    const chi2 = (4 / (m - 2)) * (sigma - (0.5 * pairs * c2 * (m - 3)) / (m - 2))
+    return { p: chi2Sf(chi2, (pairs * m * (m - 1)) / (m - 2) ** 2), exact: false }
+  }
+  const one = new Map<number, number>()                          // agreeing listener pairs above the least -> probability
+  let bin = 2 ** -m
+  for (let a = 0; a <= m; a++) {
+    const v = (a * (a - 1)) / 2 + ((m - a) * (m - a - 1)) / 2 - low
+    one.set(v, (one.get(v) ?? 0) + bin)
+    bin *= (m - a) / (a + 1)
+  }
+  let dist = new Float64Array([1])
+  for (let k = 0; k < pairs; k++) {
+    const next = new Float64Array(dist.length + span)
+    one.forEach((pr, v) => { for (let i = 0; i < dist.length; i++) next[i + v] += dist[i] * pr })
+    dist = next
+  }
+  let p = 0
+  for (let i = dist.length - 1; i >= Math.max(0, sigma - pairs * low); i--) p += dist[i]
+  return { p: Math.min(1, p), exact: true }
+}
+
 export interface PairedListener {
   id: string
   participant: string
@@ -190,6 +227,8 @@ export interface PairedListener {
   repeatAgreement: number | null
   /** Share of the choices that went to the sound played first (A): 0.5 is no bias. */
   firstSide: number | null
+  /** Exact binomial test of that share against 0.5 (two-sided). */
+  firstSideP: number | null
   flagged: boolean
 }
 
@@ -208,6 +247,10 @@ export interface PairedResult {
   /** Fewer than CONSISTENCY_MIN_SOUNDS sounds: ζ cannot tell a random chooser from a consistent listener. */
   consistencyWeak: boolean
   u: number | null
+  /** Probability of this much agreement when everyone chooses at random, and whether it is exact or by chi-square (null without u). */
+  uTest: { p: number; exact: boolean } | null
+  /** The choices of all the listeners in the analysis: how many went to the sound played first, and the exact binomial test. */
+  side: { first: number; n: number; p: number } | null
   perListener: PairedListener[]
 }
 
@@ -224,6 +267,7 @@ export function analyzePaired(n: number, all: JurySession[], include: (s: JurySe
       zeta: z?.zeta ?? null, triads: z?.triads ?? null, pRandom,
       repeatAgreement: twice.length ? twice.filter((v) => v[0] === v[1]).length / twice.length : null,
       firstSide: ch.length ? ch.filter((c) => c.chosenSide === 0).length / ch.length : null,
+      firstSideP: ch.length ? binomialHalfP(ch.filter((c) => c.chosenSide === 0).length, ch.length) : null,
       // ζ below 0.5, or (with enough sounds for the test to mean something) not distinguishable from random choice
       flagged: z != null && (z.zeta < ZETA_FLAG || (n >= CONSISTENCY_MIN_SOUNDS && pRandom != null && pRandom > RANDOM_P_FLAG)),
     }
@@ -233,6 +277,9 @@ export function analyzePaired(n: number, all: JurySession[], include: (s: JurySe
   const fit = btFit(wins)
   const scale = fit.scale
   const complete = used.map((s) => winMatrix(n, [s], true)).filter((w) => kendallZeta(n, w) != null || n < 3)
+  const u = complete.length === used.length ? kendallU(n, complete) : null
+  const sides = used.flatMap((s) => choicesOf(s).map((c) => c.chosenSide))
+  const first = sides.filter((k) => k === 0).length
   let ci: ([number, number] | null)[] = scale.map(() => null)
   let degenerate = false
   if (used.length >= 3 && bootstrap > 0) {
@@ -258,17 +305,22 @@ export function analyzePaired(n: number, all: JurySession[], include: (s: JurySe
   }
   return {
     listeners: used.length, wins, scale, regularized: fit.regularized, disconnected: fit.disconnected, ci,
-    ciFew: ci.some((c) => c != null) && used.length < BOOT_MIN_LISTENERS, ciDegenerate: degenerate, consistencyWeak: n < CONSISTENCY_MIN_SOUNDS, u: complete.length === used.length ? kendallU(n, complete) : null, perListener }
+    ciFew: ci.some((c) => c != null) && used.length < BOOT_MIN_LISTENERS, ciDegenerate: degenerate, consistencyWeak: n < CONSISTENCY_MIN_SOUNDS, u,
+    uTest: u == null ? null : agreementP(n, complete.length, u), side: sides.length ? { first, n: sides.length, p: binomialHalfP(first, sides.length) } : null, perListener }
 }
 
 // ── Scale and semantic differential ──────────────────────────────────────────
 
-export interface RatingStimulus { mean: number | null; sd: number | null; ci: [number, number] | null; n: number }
+export interface RatingStimulus { mean: number | null; sd: number | null; ci: [number, number] | null; n: number
+  /** The Student interval went past the end of the scale and was cut there (#331). */
+  ciCut?: boolean }
 export interface RatingResult {
   listeners: number
   perStimulus: RatingStimulus[]
   /** Kendall's W over the listeners who rated every sound. */
   w: number | null
+  /** Friedman's test of W: chi-square = m (n − 1) W with n − 1 degrees of freedom, m complete listeners (null without W). */
+  wTest: { chi2: number; df: number; p: number; m: number } | null
   /** Per session (same order as given): mean absolute difference between presentations of the same sound; null without repeats. */
   repeatDiff: (number | null)[]
 }
@@ -307,6 +359,7 @@ export function kendallW(table: number[][]): number | null {
 
 export function analyzeRatings(
   n: number, all: JurySession[], pick: (v: number | number[]) => number | null, include: (s: JurySession) => boolean = () => true,
+  range: [number, number] = [-Infinity, Infinity],
 ): RatingResult {
   const repeatDiff = all.map((s) => {
     const byStim = new Map<number, number[]>()
@@ -328,11 +381,18 @@ export function analyzeRatings(
     if (v.length < 2) return { mean, sd: null, ci: null, n: v.length }
     const sd = Math.sqrt(v.reduce((s, x) => s + (x - mean) ** 2, 0) / (v.length - 1))
     const half = (tQuantile(0.95, v.length - 1) * sd) / Math.sqrt(v.length)
-    return { mean, sd, ci: [mean - half, mean + half], n: v.length }
+    const lo = Math.max(range[0], mean - half), hi = Math.min(range[1], mean + half)
+    return { mean, sd, ci: [lo, hi], n: v.length, ciCut: lo > mean - half || hi < mean + half }
   })
   const complete = means.filter((m) => m.every((x) => x != null)) as number[][]
-  return { listeners: used.length, perStimulus, w: kendallW(complete), repeatDiff }
+  const w = kendallW(complete), m = complete.length
+  const wTest = w == null ? null : { chi2: m * (n - 1) * w, df: n - 1, p: chi2Sf(m * (n - 1) * w, n - 1), m }
+  return { listeners: used.length, perStimulus, w, wTest, repeatDiff }
 }
+
+/** Ends of the two rating scales: 0-10 and the seven points between two adjectives. */
+export const SCALE_RANGE: [number, number] = [0, 10]
+export const SEMANTIC_RANGE: [number, number] = [1, 7]
 
 export const scalePick = (v: number | number[]) => (typeof v === 'number' ? v : null)
 export const adjectivePick = (k: number) => (v: number | number[]) => (Array.isArray(v) && v[k] != null ? v[k] : null)
