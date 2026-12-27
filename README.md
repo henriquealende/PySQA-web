@@ -120,7 +120,7 @@ Record straight from a microphone connected to your computer. Nothing is uploade
 ![Data Acquisition with the live level meter](docs/img/acquisition.png)
 
 - Pick the **input device**, **sample rate**, **channels** (mono, stereo mixed to mono, or 2 to 8 separate channels, each with its own calibration) and **bit depth** on the left.
-- Press **Monitor** to see the live waveform, the live spectrum and a level meter (current level, Leq, Max, with a CLIP warning). Nothing is recorded yet.
+- Press **Monitor** to see the live waveform, spectrum and spectrogram and a level meter (current level, Leq, Max, with a CLIP warning). Nothing is recorded yet.
 - Press **Record**, then **Stop**, then **Accept** (keep it) or **Discard**.
 - Capture modes: free run, **fixed duration** (exact to the sample), **level trigger** (starts when the sound rises above a threshold, and keeps a short pre-roll), plus optional **overload abort** and **auto-stop on silence**.
 - **Calibrate...** starts a wizard: use an acoustic calibrator or type the sensitivity from the microphone data sheet. After that the meter reads **dB SPL** (or dB(A)) and the recording carries its calibration into Post-Processing.
@@ -524,6 +524,7 @@ PySQA web/
 | Audio playback (Web Audio API) | Done |
 | Lossless WAV playback and download (the upload is kept as sent; processed files are 32-bit float) | Done |
 | Data Acquisition: microphone calibration wizard (acoustic calibrator or typed sensitivity), carried into Post-Processing | Done |
+| Data Acquisition: live rolling spectrogram (5 / 10 / 30 s) and spectrogram of each take | Done |
 | Data Acquisition: live sound level meter (dB SPL or dB(A), Leq, Max, Peak) | Done |
 | Data Acquisition: exact fixed duration, silence stop and level trigger (counted in samples inside the AudioWorklet) | Done |
 

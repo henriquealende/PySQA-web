@@ -19,7 +19,7 @@ const HEX_OK = new Set([
   'components/plot/OrderView.tsx', 'components/plot/SpectrogramView.tsx', 'components/plot/TfCursorBar.tsx',
   'pages/Auralization/DecayPlot.tsx', 'pages/Auralization/HeadphonePlot.tsx', 'pages/Auralization/NoisePlot.tsx', 'pages/Auralization/ResponsePlot.tsx',
   'pages/Batch/charts/BarCard.tsx', 'pages/Batch/charts/CorrelationCard.tsx', 'pages/Batch/charts/ScatterCard.tsx', 'pages/Batch/charts/shared.tsx',
-  'pages/DataAcquisition/RecordingPage.tsx', 'pages/Docs/daDemos.tsx', 'pages/Docs/demos.tsx', 'pages/Docs/saDemos.tsx',
+  'pages/DataAcquisition/RecordingPage.tsx', 'pages/DataAcquisition/Spectrogram.tsx', 'pages/Docs/daDemos.tsx', 'pages/Docs/demos.tsx', 'pages/Docs/saDemos.tsx',
   'pages/SystemAnalysis/FrfPlots.tsx', 'pages/SystemAnalysis/ModalPanel.tsx', ...BRAND,
 ])
 

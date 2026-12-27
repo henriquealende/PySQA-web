@@ -23,7 +23,7 @@ export default function DataAcquisitionDoc() {
         <ol className="text-sm text-fg leading-relaxed list-decimal pl-5 flex flex-col gap-1 max-w-[72ch]">
           <li><strong>Ajustar</strong> (coluna da esquerda): microfone, taxa de amostragem, canais, bits, duração e modo de captura.</li>
           <li><strong>Calibrar</strong> com um calibrador acústico (ou digitando a sensibilidade) para ler dB SPL.</li>
-          <li><strong>Monitorar</strong> (<K>Monitorar</K>): abre o microfone e mostra nível, forma de onda e espectro ao vivo, sem gravar.</li>
+          <li><strong>Monitorar</strong> (<K>Monitorar</K>): abre o microfone e mostra nível, forma de onda, espectro e espectrograma ao vivo, sem gravar.</li>
           <li><strong>Gravar</strong> (<K>Gravar</K>, ou <K>Aguardar</K> no modo por nível) e parar (<K>Parar</K>).</li>
           <li><strong>Revisar:</strong> ouça e veja a gravação; <K>Aceitar</K> guarda, <K>Descartar</K> descarta.</li>
           <li><strong>Usar:</strong> baixar WAV ou CSV, ou enviar ao Pós-processamento.</li>
@@ -51,6 +51,7 @@ export default function DataAcquisitionDoc() {
             ['Proteção do sinal', 'Descarta gravações saturadas e para no silêncio', 'Abortar por sobrecarga; Parar no silêncio'],
             ['Nível (VU) e medidor de SPL', 'Nível ao vivo; Fast, Leq, Máx. e Pico', 'Ponderação A ou Z; Zerar'],
             ['Forma de onda e espectro ao vivo', 'Últimos 3 s e espectro ao vivo', 'Média do espectro (Média)'],
+            ['Espectrograma', 'Frequência ao longo do tempo, ao vivo e da gravação inteira', 'Janela de 5, 10 ou 30 s; Resolução'],
             ['Gravações', 'Lista de gravações guardadas no navegador', 'Ouvir, WAV, CSV, enviar, apagar'],
           ]}
         />
@@ -272,7 +273,8 @@ export default function DataAcquisitionDoc() {
         <UL>
           <li><strong>Forma de onda ao vivo:</strong> os últimos 3 segundos, mostrando o mínimo e o máximo de cada coluna de pixels, para que picos curtos e saturação (em laranja) apareçam. Ela preenche enquanto a gravação corre.</li>
           <li><strong>Espectro ao vivo:</strong> FFT de 4 096 pontos, de 20 Hz até a frequência de Nyquist, em escala logarítmica, de −90 a 0 dBFS. Com <K>Média</K> marcado, ele acumula a média de energia dos quadros: é o jeito de enxergar o piso de ruído de um som contínuo.</li>
-          <li><strong>Revisão:</strong> ao parar, a gravação aparece com a forma de onda completa, o espectro e um botão de reprodução com cursor. Só depois do <K>Aceitar</K> ela entra na lista.</li>
+          <li><strong>Espectrograma ao vivo:</strong> rola da direita para a esquerda, mostrando os últimos 5, 10 ou 30 segundos (<K>Janela</K>), com frequência em escala logarítmica de 20 Hz a 20 kHz e cores (paleta magma) numa faixa de 80 dB: em dBFS, ou em dB SPL com o microfone calibrado. <K>Resolução</K> escolhe o tamanho da FFT (1 024, 2 048 ou 4 096 pontos): mais curta separa melhor eventos no tempo, mais longa separa melhor frequências. Uma linha laranja marca o início da gravação. Ele é calculado no seu navegador, serve para acompanhar o sinal e não substitui as análises do Post-Processing.</li>
+          <li><strong>Revisão:</strong> ao parar, a gravação aparece com a forma de onda completa, o espectro, o espectrograma (FFT de 2 048 pontos) e um botão de reprodução com cursor. Só depois do <K>Aceitar</K> ela entra na lista.</li>
         </UL>
       </Section>
 
@@ -282,7 +284,7 @@ export default function DataAcquisitionDoc() {
           não saem do seu computador e podem ser apagadas se você limpar os dados do site. Para cada gravação:
         </P>
         <UL>
-          <li><strong>Reproduzir</strong> e ver forma de onda e espectro (clique no nome).</li>
+          <li><strong>Reproduzir</strong> e ver forma de onda, espectro e espectrograma (clique no nome).</li>
           <li><strong>WAV:</strong> baixa o arquivo gravado, sem perdas, no formato escolhido (16 bits ou 32 bits flutuante).</li>
           <li><strong>CSV:</strong> tabela tempo × amplitude, com um cabeçalho que registra dispositivo, data, modo, taxa, bits, duração e calibração. Acima de 500 mil amostras, a exportação reduz a densidade e avisa.</li>
           <li><strong>Enviar ao Pós-processamento:</strong> envia o WAV ao servidor para análise e, se a gravação é calibrada, já aplica a calibração.</li>

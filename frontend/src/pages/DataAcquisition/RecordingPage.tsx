@@ -37,7 +37,7 @@ import { usePrefs, useTheme } from '../../store/usePrefs'
 import { themeColor } from '../../utils/chartTheme'
 import { averageTakes, bakeCalibration, channelKeys, encodeWav, joinChunks, MAX_REC_CHANNELS, uncalibratedChannels, workletChannels } from '../../utils/multichannel'
 import type { ChannelMode } from '../../utils/multichannel'
-
+import { LiveSpectrogram, StaticSpectrogram } from './Spectrogram'
 /** canvas colours are written for the dark theme; read at every draw so a theme switch shows on the next frame (#56) */
 const cc = (c: string) => themeColor(c, usePrefs.getState().resolved)
 
@@ -272,8 +272,7 @@ function LiveWaveform({ bufRef, posRef, sampleRate, windowSec = 3, idleMessage }
 
   return (
     <canvas ref={canvasRef}
-      style={{ display: 'block', width: '100%', height: '120px' }}
-      className="rounded border border-border" />
+      className="block w-full h-[44dvh] min-h-[280px] sm:h-[120px] sm:min-h-0 rounded border border-border" />
   )
 }
 
@@ -452,8 +451,7 @@ function LiveSpectrum({ analyser, sampleRate, thresholdDb, showThreshold, avgMod
 
   return (
     <canvas ref={canvasRef}
-      style={{ display: 'block', width: '100%', height: '180px' }}
-      className="rounded border border-border" />
+      className="block w-full h-[44dvh] min-h-[280px] sm:h-[180px] sm:min-h-0 rounded border border-border" />
   )
 }
 
@@ -729,6 +727,8 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
 
   // FFT display
   const [fftAvg,       setFftAvg]       = useState<boolean>(false)
+  // On a phone one live chart shows at a time
+  const [livePick,     setLivePick]     = useState<'wave'|'spec'|'gram'>('gram')
 
   // Recording state
   const [recState,     setRecState]     = useState<RecState>('idle')
@@ -1618,7 +1618,12 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
         <div className="flex flex-col gap-4 p-4">
       {/* ── Live plots: always on screen, idle until the microphone opens ── */}
       <div className="bg-surface border border-border rounded-xl p-4 flex flex-col gap-3">
-        <div className="flex flex-col gap-1">
+        <div className="seg seg-fill sm:!hidden" role="group" aria-label={t('rec.pick.label')}>
+          {(['wave','spec','gram'] as const).map(k => (
+            <button key={k} type="button" aria-pressed={livePick===k} onClick={()=>setLivePick(k)}>{t(`rec.pick.${k}`)}</button>
+          ))}
+        </div>
+        <div className={`${livePick==='wave'?'flex':'hidden sm:flex'} flex-col gap-1`}>
           <div className="flex items-center gap-3 flex-wrap">
             <span className="eyebrow">{t('rec.live.waveform')}</span>
             {chanMode === 'multi' && (
@@ -1634,7 +1639,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
           <LiveWaveform bufRef={waveBufRef} posRef={wavePosRef} sampleRate={liveRate ?? sampleRate}
             idleMessage={isActive ? undefined : t('rec.live.idle')}/>
         </div>
-        <div className="flex flex-col gap-1">
+        <div className={`${livePick==='spec'?'flex':'hidden sm:flex'} flex-col gap-1`}>
           <div className="flex items-center gap-3">
             <span className="eyebrow">{t('rec.live.spectrum')}</span>
             <label className="flex items-center gap-1 text-xs cursor-pointer select-none">
@@ -1646,6 +1651,12 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
             thresholdDb={captureMode==='triggered'?trigThresh:undefined}
             showThreshold={captureMode==='triggered'&&(isWaiting||isArmed)}
             avgMode={fftAvg}
+            idleMessage={isActive ? undefined : t('rec.live.idle')}/>
+        </div>
+        <div className={`${livePick==='gram'?'flex':'hidden sm:flex'} flex-col gap-1`}>
+          <span className="eyebrow">{t('rec.gram.live')}</span>
+          <LiveSpectrogram analyser={analyser} sampleRate={liveRate ?? sampleRate} recording={isRecording}
+            calibrationPa={(viewCh === 0 ? cal : chanCals[viewCh])?.calibrationPa ?? null}
             idleMessage={isActive ? undefined : t('rec.live.idle')}/>
         </div>
 
@@ -1708,6 +1719,14 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
             <div className="flex flex-col gap-1">
               <span className="text-xs text-muted uppercase tracking-wider">{t('rec.review.spectrum')}</span>
               <StaticSpectrum pcm={pendingPcmRef.current.pcm} sampleRate={pendingPcmRef.current.sr} />
+            </div>
+          )}
+          {pendingPcmRef.current && (
+            <div className="flex flex-col gap-1">
+              <span className="text-xs text-muted uppercase tracking-wider">{t('rec.gram.title')}</span>
+              <StaticSpectrogram pcm={pendingPcmRef.current.pcm} sampleRate={pendingPcmRef.current.sr}
+                calibrationPa={pendingRec.calibrationPa}
+                playProgress={playingId === pendingRec.id ? playProgress : 0} />
             </div>
           )}
           <div className="flex gap-2">
@@ -1810,6 +1829,12 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
                     <div className="flex flex-col gap-1">
                       <span className="text-xs text-muted uppercase tracking-wider">{t('rec.review.spectrum')}</span>
                       <StaticSpectrum pcm={selectedPcm.pcm} sampleRate={selectedPcm.sr} />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-xs text-muted uppercase tracking-wider">{t('rec.gram.title')}</span>
+                      <StaticSpectrogram pcm={selectedPcm.pcm} sampleRate={selectedPcm.sr}
+                        calibrationPa={rec.calibrationPa}
+                        playProgress={playingId === rec.id ? playProgress : 0} />
                     </div>
                   </>)}
                 </div>

@@ -23,7 +23,7 @@ export default function DataAcquisitionDocEn() {
         <ol className="text-sm text-fg leading-relaxed list-decimal pl-5 flex flex-col gap-1 max-w-[72ch]">
           <li><strong>Set up</strong> (left column): microphone, sample rate, channels, bits, duration and capture mode.</li>
           <li><strong>Calibrate</strong> with an acoustic calibrator (or by typing the sensitivity) to read dB SPL.</li>
-          <li><strong>Monitor</strong> (<K>Monitor</K>): opens the microphone and shows level, waveform and spectrum live, without recording.</li>
+          <li><strong>Monitor</strong> (<K>Monitor</K>): opens the microphone and shows level, waveform, spectrum and spectrogram live, without recording.</li>
           <li><strong>Record</strong> (<K>Record</K>, or <K>Watch</K> in level-trigger mode) and stop (<K>Stop</K>).</li>
           <li><strong>Review:</strong> listen to and look at the take; <K>Accept</K> keeps it, <K>Discard</K> throws it away.</li>
           <li><strong>Use:</strong> download WAV or CSV, or send it to Post-Processing.</li>
@@ -51,6 +51,7 @@ export default function DataAcquisitionDocEn() {
             ['Signal Protection', 'Discards clipped takes and stops on silence', 'Overload abort; Auto-stop on silence'],
             ['Level (VU) and SPL meter', 'Live level; Fast, Leq, Max and Peak', 'A or Z weighting; Reset'],
             ['Live waveform and spectrum', 'Last 3 s and live spectrum', 'Spectrum average (Average)'],
+            ['Spectrogram', 'Frequency over time, live and for the whole take', 'Window of 5, 10 or 30 s; Resolution'],
             ['Recordings', 'List of takes kept in the browser', 'Play, WAV, CSV, send, delete'],
           ]}
         />
@@ -272,7 +273,8 @@ export default function DataAcquisitionDocEn() {
         <UL>
           <li><strong>Live waveform:</strong> the last 3 seconds, showing the minimum and maximum of each pixel column, so that short peaks and clipping (in orange) show up. It fills in while the recording runs.</li>
           <li><strong>Live spectrum:</strong> a 4,096-point FFT, from 20 Hz to the Nyquist frequency, on a logarithmic scale, from −90 to 0 dBFS. With <K>Average</K> checked, it accumulates the energy average of the frames: it is the way to see the noise floor of a continuous sound.</li>
-          <li><strong>Review:</strong> when you stop, the take appears with the full waveform, the spectrum and a play button with a cursor. Only after <K>Accept</K> does it enter the list.</li>
+          <li><strong>Live spectrogram:</strong> scrolls from right to left, showing the last 5, 10 or 30 seconds (<K>Window</K>), with a logarithmic frequency axis from 20 Hz to 20 kHz and colours (magma palette) over an 80 dB range: in dBFS, or in dB SPL with a calibrated microphone. <K>Resolution</K> picks the FFT size (1,024, 2,048 or 4,096 points): shorter separates events in time better, longer separates frequencies better. An orange line marks the start of the recording. It is computed in your browser, is meant for watching the signal and does not replace the Post-Processing analyses.</li>
+          <li><strong>Review:</strong> when you stop, the take appears with the full waveform, the spectrum, the spectrogram (2,048-point FFT) and a play button with a cursor. Only after <K>Accept</K> does it enter the list.</li>
         </UL>
       </Section>
 
@@ -282,7 +284,7 @@ export default function DataAcquisitionDocEn() {
           they do not leave your computer and may be erased if you clear the site data. For each take:
         </P>
         <UL>
-          <li><strong>Play</strong> and view the waveform and spectrum (click the name).</li>
+          <li><strong>Play</strong> and view the waveform, spectrum and spectrogram (click the name).</li>
           <li><strong>WAV:</strong> downloads the recorded file, lossless, in the chosen format (16-bit or 32-bit float).</li>
           <li><strong>CSV:</strong> a time × amplitude table, with a header that records device, date, mode, rate, bits, duration and calibration. Above 500 thousand samples, the export reduces the density and warns you.</li>
           <li><strong>Send to Post-Processing:</strong> sends the WAV to the server for analysis and, if the take is calibrated, applies the calibration right away.</li>
