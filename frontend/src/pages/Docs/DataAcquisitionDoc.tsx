@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { Bibliography, Callout, Cite, Eq, Figure, K, P, Section, Table, UL } from './ui'
 import { AveragingDemo, BitsDemo, CalibrationDemo, FastDemo, SamplingDemo, TriggerDemo } from './daDemos'
+import { SpectrogramDemo } from './spectrogramDemo'
 
 export default function DataAcquisitionDoc() {
   return (
@@ -241,7 +242,7 @@ export default function DataAcquisitionDoc() {
             <li><strong>Pico:</strong> o maior valor de pico, sem suavização.</li>
           </UL>
           <P>
-            Os botões <K>A</K> e <K>Z</K> escolhem a ponderação em frequência: A (a curva dos medidores de nível sonoro, dB(A), veja a Figura 7 da
+            Os botões <K>A</K> e <K>Z</K> escolhem a ponderação em frequência: A (a curva dos medidores de nível sonoro, dB(A), veja a Figura 9 da
             documentação do <Link to="/docs/post-processing" className="text-teal underline">Pós-processamento</Link>) ou Z (nenhuma). O filtro A é projetado para a taxa de amostragem em uso e fica a
             menos de 0,8 dB da norma até 10 kHz. <K>Zerar</K> reinicia o Leq e o máximo.
           </P>
@@ -276,6 +277,11 @@ export default function DataAcquisitionDoc() {
           <li><strong>Espectrograma ao vivo:</strong> rola da direita para a esquerda, mostrando os últimos 5, 10 ou 30 segundos (<K>Janela</K>), com frequência em escala logarítmica de 20 Hz a 20 kHz e cores (paleta magma) numa faixa de 80 dB: em dBFS, ou em dB SPL com o microfone calibrado. <K>Resolução</K> escolhe o tamanho da FFT (1 024, 2 048 ou 4 096 pontos): mais curta separa melhor eventos no tempo, mais longa separa melhor frequências. Uma linha laranja marca o início da gravação. Ele é calculado no seu navegador, serve para acompanhar o sinal e não substitui as análises do Pós-processamento.</li>
           <li><strong>Revisão:</strong> ao parar, a gravação aparece com a forma de onda completa, o espectro, o espectrograma (FFT de 2 048 pontos) e um botão de reprodução com cursor. Só depois do <K>Aceitar</K> ela entra na lista.</li>
         </UL>
+        <Figure n={7} title="Resolução no tempo contra resolução em frequência. Troque o tamanho da FFT: não dá para ter as duas ao mesmo tempo."
+          source={<>PySQA (STFT calculada nesta página, janela Hann, 48 kHz); ver <Cite ids={['allen1977']} />.</>}
+          note="Sinal de teste: tons de 1000 e 1060 Hz, uma varredura subindo e dois estalos separados por 30 ms em 1,5 s.">
+          <SpectrogramDemo />
+        </Figure>
       </Section>
 
       <Section id="gravacoes" title="Gravações guardadas">

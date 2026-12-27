@@ -3,6 +3,7 @@ import { Bibliography, Callout, Cite, Eq, Figure, K, P, Section, Table, UL } fro
 import {
   BodeCoherenceChart, EstimatorsChart, HalfPowerDemo, ImpactWindowsDemo, ModesCheckTable, ModesFoundChart, NyquistModeChart, ResolutionDemo,
 } from './saDemos'
+import { ModeShapeDemo, StabilizationDemo } from './mdofDemos'
 
 export default function SystemAnalysisDocEn() {
   return (
@@ -37,7 +38,7 @@ export default function SystemAnalysisDocEn() {
           widths={['22%', '50%', '28%']}
           rows={[
             ['Files', 'Reads time records and ready-made FRFs', 'UFF (dataset 58), WAV, CSV'],
-            ['Channels', 'Defines the input (one) and the outputs (several)', 'Marking in the channel table'],
+            ['Channels', 'Sets the inputs (forces) and the outputs; several inputs use multiple-input H1', 'Marking in the channel table'],
             ['Estimator', 'How the FRF is calculated', 'H1, H2, Hv'],
             ['Averaging', 'How the averages are formed', 'Random / continuous (Welch); Impact (hammer)'],
             ['Block length', 'Size of each FFT block', '512 to 65,536 samples'],
@@ -47,7 +48,9 @@ export default function SystemAnalysisDocEn() {
             ['Frequency range', 'Range displayed and analyzed', 'From… to…; unwrap phase'],
             ['Views', 'Ways to look at the FRF', 'Bode, Real / Imag, Nyquist, Modes'],
             ['Modes', 'Mode detection and damping', 'Prominence, spacing, method'],
-            ['Export', 'Saves the results', 'FRF CSV; Modes CSV'],
+            ['Modal (MDOF)', 'Fits all modes at once (pLSCF), with mode shapes, MPC and MAC', 'Maximum order, range, automatic band and order'],
+            ['Example measurements', 'Three simulated tests with known modes and a set of FRFs', 'CSV or UFF'],
+            ['Export', 'Saves the results', 'FRF CSV; Modes CSV; UFF (datasets 58 and 55)'],
           ]}
         />
       </Section>
@@ -321,6 +324,11 @@ export default function SystemAnalysisDocEn() {
             curves of the CMIF: when a singular value below the first makes a clear peak (12 dB of prominence, within 25 dB of the first there) where the suggestion has fewer
             poles, a notice gives the frequency.
           </P>
+        <Figure n={8} title="Stabilization diagram of a three-mass system. Animate the model order: physical modes form columns; the rest scatters."
+          source={<>PySQA (pLSCF computed by its own code on simulated FRFs with 3 % noise); method of <Cite ids={['peeters2004']} />.</>}
+          note="One reference, three responses. The dotted lines are the exact frequencies; the amber curve is the sum of the FRFs.">
+          <StabilizationDemo />
+        </Figure>
           <P>
             PySQA suggests one pole per column: the column is followed from order to order (frequency, damping and, with several references, the participation vector) and must be
             stable in at least 4 orders and in a good share of the orders above where it began. Each candidate is then fitted together with the ones already accepted: it joins only if
@@ -387,6 +395,11 @@ export default function SystemAnalysisDocEn() {
             Check: with a simulated three-mass system and two references (exact receptance with 1 % noise), the frequencies are within 0.01 % of the true ones,
             the damping within 0.5 % and the MAC with the exact shapes above 0.9999 (Documentation &gt; Validation, group “Modal analysis (pLSCF)”). The same holds for two modes 2 % apart.
           </P>
+        <Figure n={9} title="The three mode shapes of the mass chain, in slow motion."
+          source={<>PySQA (computed on this page).</>}
+          note="Masses of 1.2, 0.9 and 0.6 kg; exact shapes of the simulated system, largest component 1. Opposite signs vibrate out of phase.">
+          <ModeShapeDemo />
+        </Figure>
         </Section>
       </Section>
 

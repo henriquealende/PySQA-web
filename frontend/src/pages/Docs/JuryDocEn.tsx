@@ -1,4 +1,5 @@
-import { Bibliography, Callout, Cite, Eq, K, P, Section, Table, UL } from './ui'
+import { Bibliography, Callout, Cite, Eq, Figure, K, P, Section, Table, UL } from './ui'
+import { BradleyTerryDemo, HeadphoneCheckDemo, SessionDemo, TriadDemo } from './juryDemos'
 
 export default function JuryDocEn() {
   return (
@@ -80,6 +81,11 @@ export default function JuryDocEn() {
 
       <Section id="aplicar" title="Running it">
         <P>In the Run tab, type the listener's code (P01, P02... is suggested) and click <K>Start</K>. The listener goes through:</P>
+        <Figure n={1} title="The listener’s path, step by step. Play it or click a stage."
+          source={<>PySQA.</>}
+          note="The optional steps only appear when the researcher turns them on.">
+          <SessionDemo />
+        </Figure>
         <ol className="text-sm text-fg leading-relaxed list-decimal pl-5 flex flex-col gap-1 max-w-[72ch]">
           <li><strong>Consent form</strong>, with the text you wrote. Only those who agree continue.</li>
           <li><strong>Optional questions:</strong> age band and known hearing problems, if the test asks. No name or contact.</li>
@@ -111,6 +117,11 @@ export default function JuryDocEn() {
             <K>Next listener</K>, <K>See results</K>) asks for it, so a listener does not open the results by mistake. It prevents slips, it is not
             protection: it is kept in the test and in the <K>.pysqa-teste</K> file unencrypted.</li>
         </ol>
+        <Figure n={2} title="Why the headphone check works. Switch the output and see which tone sounds weakest."
+          source={<>Adapted from <Cite ids={['woods2017']} />.</>}
+          note="Bar heights: perceived level, schematic.">
+          <HeadphoneCheckDemo />
+        </Figure>
       </Section>
 
       <Section id="resultados" title="Results and statistics">
@@ -119,6 +130,11 @@ export default function JuryDocEn() {
         <Eq n={2} where={<>with Σ p<sub>i</sub> = 1. The strengths are estimated by maximum likelihood from every choice of the listeners in the analysis, with Hunter's MM algorithm <Cite ids={['hunter2004']} />.</>}>
           P(i &gt; j) = p<sub>i</sub> / (p<sub>i</sub> + p<sub>j</sub>)
         </Eq>
+        <Figure n={3} title="The Bradley–Terry model: the strengths of two sounds become a probability of choice."
+          source={<>PySQA (Equation 2 on this page); model of <Cite ids={['bradley1952']} />.</>}
+          note="Only the ratio of the strengths matters: 6 against 3 is the same as 2 against 1.">
+          <BradleyTerryDemo />
+        </Figure>
         <P>
           The 95 % interval of each p<sub>i</sub> comes from 1000 resamples of the listeners with replacement (percentile bootstrap <Cite ids={['efron1993']} />);
           it needs at least 3 listeners and measures the variation between people, not only between choices. With few listeners the percentile bootstrap is
@@ -139,6 +155,11 @@ export default function JuryDocEn() {
         <Eq n={3} where={<>c<sub>max</sub> = (n³ − n)/24 for odd n and (n³ − 4n)/24 for even n. ζ = 1: no circular triad; ζ = 0: the most possible.</>}>
           c = n(n − 1)(2n − 1)/12 − ½ Σ a<sub>i</sub>² ,&nbsp;&nbsp; ζ = 1 − c / c<sub>max</sub>
         </Eq>
+        <Figure n={4} title="The circular triad. Swap the choices and see when they contradict one another."
+          source={<>After <Cite ids={['kendall1940']} />.</>}
+          note="With more sounds ζ compares the number of circular triads with the largest possible.">
+          <TriadDemo />
+        </Figure>
         <P>
           ζ alone cannot separate a random chooser from a consistent listener when there are few sounds: someone choosing at random makes no circular triad
           75 % of the time with 3 sounds, 38 % with 4 and 12 % with 5. So the table also shows <K>p (random)</K>, the probability that a random chooser has this few

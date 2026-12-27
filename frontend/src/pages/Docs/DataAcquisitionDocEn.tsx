@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { Bibliography, Callout, Cite, Eq, Figure, K, P, Section, Table, UL } from './ui'
 import { AveragingDemo, BitsDemo, CalibrationDemo, FastDemo, SamplingDemo, TriggerDemo } from './daDemos'
+import { SpectrogramDemo } from './spectrogramDemo'
 
 export default function DataAcquisitionDocEn() {
   return (
@@ -241,7 +242,7 @@ export default function DataAcquisitionDocEn() {
             <li><strong>Peak:</strong> the highest peak value, without smoothing.</li>
           </UL>
           <P>
-            The <K>A</K> and <K>Z</K> buttons choose the frequency weighting: A (the curve of sound level meters, dB(A), see Figure 7 of the
+            The <K>A</K> and <K>Z</K> buttons choose the frequency weighting: A (the curve of sound level meters, dB(A), see Figure 9 of the
             <Link to="/docs/post-processing" className="text-teal underline"> Post-Processing</Link> documentation) or Z (none). The A filter is designed for the sample rate in use and stays
             within 0.8 dB of the standard up to 10 kHz. <K>Reset</K> restarts the Leq and the maximum.
           </P>
@@ -276,6 +277,11 @@ export default function DataAcquisitionDocEn() {
           <li><strong>Live spectrogram:</strong> scrolls from right to left, showing the last 5, 10 or 30 seconds (<K>Window</K>), with a logarithmic frequency axis from 20 Hz to 20 kHz and colours (magma palette) over an 80 dB range: in dBFS, or in dB SPL with a calibrated microphone. <K>Resolution</K> picks the FFT size (1,024, 2,048 or 4,096 points): shorter separates events in time better, longer separates frequencies better. An orange line marks the start of the recording. It is computed in your browser, is meant for watching the signal and does not replace the Post-Processing analyses.</li>
           <li><strong>Review:</strong> when you stop, the take appears with the full waveform, the spectrum, the spectrogram (2,048-point FFT) and a play button with a cursor. Only after <K>Accept</K> does it enter the list.</li>
         </UL>
+        <Figure n={7} title="Time resolution against frequency resolution. Change the FFT size: you cannot have both at once."
+          source={<>PySQA (STFT computed on this page, Hann window, 48 kHz); see <Cite ids={['allen1977']} />.</>}
+          note="Test signal: tones at 1000 and 1060 Hz, a rising sweep and two clicks 30 ms apart at 1.5 s.">
+          <SpectrogramDemo />
+        </Figure>
       </Section>
 
       <Section id="gravacoes" title="Saved recordings">

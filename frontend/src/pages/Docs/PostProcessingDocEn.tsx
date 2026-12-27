@@ -4,6 +4,7 @@ import {
   SpectrogramChart, SpectrumChart, TonalityChart, WeightingDemo, WindowDemo,
 } from './demos'
 import { IpmDurationDemo, IpmEventDemo } from './ipmDemos'
+import { FlowDiagram, OrdersDemo, RampDemo, RobustReferenceDemo } from './ppDemos'
 
 export default function PostProcessingDocEn() {
   return (
@@ -43,8 +44,8 @@ export default function PostProcessingDocEn() {
       <Section id="formatos" title="File formats and channels">
         <P>
           The server reads <strong>WAV</strong> (8, 16, 24 or 32-bit integer; 32 or 64-bit float; extended header; A-law and μ-law), <strong>FLAC</strong> (16 or 24 bits) and <strong>AIFF</strong> with a single library
-          (libsndfile, through <em>soundfile</em>). Every format becomes the same internal signal: 64-bit floating-point numbers with full scale at 1.0 (the integer divided by 2<sup>bits−1</sup>),
-          so a FLAC gives results identical, number for number, to the WAV of the same samples.
+          (libsndfile, through <em>soundfile</em>). Every format becomes the same internal signal: floating-point numbers with full scale at 1.0 (the integer divided by 2<sup>bits−1</sup>),
+          kept in memory in 32 bits (exact for files of up to 24 bits) and computed in 64 bits, so a FLAC gives results identical, number for number, to the WAV of the same samples.
         </P>
         <UL>
           <li><strong>FLAC</strong> is lossless compression: the original file is kept and played as it came (every current browser plays FLAC).</li>
@@ -63,7 +64,7 @@ export default function PostProcessingDocEn() {
             <li>Each file keeps its own choice, in the comparison too (each compared file has its row) and in the Batch (the channel appears beside the name and becomes a column of the spreadsheet). The choice goes into the setup file and into the browser's copy.</li>
             <li>The player plays the channels shown. A file with more than two channels is played as a 32-bit float WAV with the two chosen channels, because browsers play two channels reliably, not sixteen.</li>
             <li>Filters, windows, weightings and loudness adjustment still apply to <strong>every</strong> channel, each on its own; the loudness adjustment computes a single gain, from the loudest channel, and applies it to all of them.</li>
-            <li>Memory counts every channel (64 bits per sample): a 16-channel file weighs 16 times a one-channel file, and the server refuses, before decoding, what does not fit.</li>
+            <li>Memory counts every channel (32 bits per sample): a 16-channel file weighs 16 times a one-channel file, and the server refuses, before decoding, what does not fit.</li>
           </UL>
         </Section>
       </Section>
@@ -379,6 +380,11 @@ export default function PostProcessingDocEn() {
             run-up of known RPM is in <em>Documentation &gt; Validation</em>. The validation of the Vold-Kalman filter
             (−3 dB band, level of a steady order and of a run-up) is there too.
           </P>
+        <Figure n={5} title="A run-up in hertz and in orders. Play it and compare: against frequency the peaks move; against order they stand still and the fixed resonance moves."
+          source={<>PySQA (sketch on this page); order tracking after <Cite ids={['fyfe1997']} />.</>}
+          note="Schematic signal: orders 1, 2 and 4 and a structural resonance at 180 Hz, which amplifies the order crossing it.">
+          <OrdersDemo />
+        </Figure>
         </Section>
 
         <Section id="v-comparar" title="Comparing several files" level={3}>
@@ -503,7 +509,7 @@ export default function PostProcessingDocEn() {
             forward and backward <Cite ids={['gustafsson1996']} />, which squared the response (−6 dB at the Butterworth cutoff, −12 dB at the
             Linkwitz-Riley one and twice the slope); the same zero phase is now obtained in the frequency domain, with the exact amplitude. Move the control:
           </Callout>
-          <Figure n={5} title="Response of a 1 kHz low-pass filter: Butterworth and Linkwitz-Riley of the same order."
+          <Figure n={6} title="Response of a 1 kHz low-pass filter: Butterworth and Linkwitz-Riley of the same order."
             source="theoretical curves of the equivalent analog filter; PySQA's digital filter is very close far from the Nyquist frequency.">
             <FilterDemo />
           </Figure>
@@ -520,7 +526,7 @@ export default function PostProcessingDocEn() {
             <li><strong>Low side lobes</strong>: a strong tone does not “contaminate” the rest of the spectrum.</li>
             <li><strong>High coherent gain</strong>: the signal loses less energy when windowed.</li>
           </UL>
-          <Figure n={6} title="The six PySQA windows (left, in time) and their frequency responses (right)."
+          <Figure n={7} title="The six PySQA windows (left, in time) and their frequency responses (right)."
             source="PySQA (own computation; 64-point windows, the same formulas as the windowing module)."
             note="Kaiser uses β = 14, the PySQA default. Rectangular does not smooth the edges, so it has the narrowest lobe and the highest leakage.">
             <WindowDemo />
@@ -553,6 +559,11 @@ export default function PostProcessingDocEn() {
             Use it on the stimuli of the <K>Listening test</K>, which warns when a sound starts or ends abruptly. To compare metrics, apply the same ramps to every file:
             they take a little energy from the ends, which weighs more in short sounds.
           </P>
+        <Figure n={8} title="Why a hard cut clicks. With a 0 ms ramp the tone starts and ends on a crest; make the ramp longer and watch the spectrum clean up."
+          source={<>PySQA (computed on this page, the same cosine ramp as the server); on windows see <Cite ids={['harris1978']} />.</>}
+          note="A 40 ms tone at 1 kHz. The fade-in and the fade-out have the same length.">
+          <RampDemo />
+        </Figure>
         </Section>
 
         <Section id="p-ponderacao" title="Frequency weighting (A and C)" level={3}>
@@ -561,7 +572,7 @@ export default function PostProcessingDocEn() {
             meter standard <Cite ids={['iec61672']} /> imitate this sensitivity: the A curve strongly attenuates low frequencies and is the one
             used in noise limits (dB(A)); the C curve is flatter and is usually applied to high-level sounds.
           </P>
-          <Figure n={7} title="A and C weighting curves (magnitude response) and the values tabulated in the standard."
+          <Figure n={9} title="A and C weighting curves (magnitude response) and the values tabulated in the standard."
             note="Both are 0 dB at 1 kHz. The circles and diamonds are the nominal values of IEC 61672-1; the curves pass through them.">
             <WeightingDemo />
           </Figure>
@@ -600,7 +611,7 @@ export default function PostProcessingDocEn() {
           Model by Lotinga <Cite ids={['lotinga']} />, and falls back to MoSQITo when it is not available. NumPy and SciPy do the rest <Cite ids={['harris2020', 'virtanen2020']} />. Several metrics also show
           a <strong>critical-band distribution</strong>. The scale is the Bark scale:
         </P>
-        <Figure n={8} title="Bark scale and critical bandwidth as a function of frequency."
+        <Figure n={10} title="Bark scale and critical bandwidth as a function of frequency."
           source="PySQA (own computation), with the expressions of Traunmüller (1990) and of Zwicker and Terhardt (1980)."
           note="Below 500 Hz the critical band is about 100 Hz; above, it grows in proportion to frequency. 24 bands cover the whole range of hearing.">
           <BarkDemo />
@@ -616,7 +627,7 @@ export default function PostProcessingDocEn() {
             <strong>What it is:</strong> the sensation of “volume”. Unit: <strong>sone</strong>. 1 sone is the loudness of a 1 kHz tone at 40 dB SPL;
             doubling the loudness (2 sone) corresponds to approximately +10 dB.
           </P>
-          <Figure n={9} title="Loudness (ISO 532-1) of a 1 kHz tone as a function of level."
+          <Figure n={11} title="Loudness (ISO 532-1) of a 1 kHz tone as a function of level."
             note="The vertical axis is logarithmic: the straight line shows that loudness doubles every 10 dB (1 sone point at 40 dB).">
             <LoudnessChart />
           </Figure>
@@ -667,7 +678,7 @@ export default function PostProcessingDocEn() {
             <strong>What it is:</strong> how “sharp” or “shrill” the sound is, related to the weight of the high frequencies. Unit: <strong>acum</strong>.
             1 acum is the sharpness of a one-critical-band noise centered at 1 kHz at 60 dB.
           </P>
-          <Figure n={10} title="Sharpness (DIN 45692) of a one-critical-band-wide noise, at 60 dB, as a function of center frequency."
+          <Figure n={12} title="Sharpness (DIN 45692) of a one-critical-band-wide noise, at 60 dB, as a function of center frequency."
             note="The curve rises slowly up to about 15 Bark and shoots up in the highest bands, where the weighting grows exponentially.">
             <SharpnessChart />
           </Figure>
@@ -699,7 +710,7 @@ export default function PostProcessingDocEn() {
             <strong>What it is:</strong> the sensation of “harshness” of rapidly modulated sounds (between about 20 and 300 Hz): engines, bearings,
             hoarse voices. Unit: <strong>asper</strong>. 1 asper is the roughness of a 1 kHz tone at 60 dB with 100 % amplitude modulation at 70 Hz.
           </P>
-          <Figure n={11} title="Roughness (Daniel and Weber) of a 1 kHz tone at 60 dB with 100 % modulation, as a function of modulation frequency."
+          <Figure n={13} title="Roughness (Daniel and Weber) of a 1 kHz tone at 60 dB with 100 % modulation, as a function of modulation frequency."
             note="The maximum is near 70 Hz (1 asper), where the ear is most sensitive to this “harshness”.">
             <RoughnessChart />
           </Figure>
@@ -727,7 +738,7 @@ export default function PostProcessingDocEn() {
             <Cite ids={['fastl2007']} />. PySQA uses the standardized version, clause 9 of ECMA-418-2 (2025 edition), on top of the same Sottek hearing
             model as loudness, roughness and tonality <Cite ids={['ecma418']} />.
           </P>
-          <Figure n={12} title="Fluctuation strength (ECMA-418-2) of a 1 kHz tone at 60 dB with 100 % modulation, as a function of modulation frequency."
+          <Figure n={14} title="Fluctuation strength (ECMA-418-2) of a 1 kHz tone at 60 dB with 100 % modulation, as a function of modulation frequency."
             note="The curve peaks at 4 Hz, as predicted by the literature, and falls on both sides.">
             <FluctuationChart />
           </Figure>
@@ -761,7 +772,7 @@ export default function PostProcessingDocEn() {
             <strong>What it is:</strong> how much the sound contains audible tonal components (a hum, a whistle) amid the noise. Unit:
             <strong> tu<sub>HMS</sub></strong>; 1 tu corresponds, approximately, to a 1 kHz tone at 40 dB SPL.
           </P>
-          <Figure n={13} title="Tonality (ECMA-418-2) of a 1 kHz pure tone and of a broadband noise, as a function of level."
+          <Figure n={15} title="Tonality (ECMA-418-2) of a 1 kHz pure tone and of a broadband noise, as a function of level."
             note="The tone has high tonality that grows with level; the noise stays close to zero.">
             <TonalityChart />
           </Figure>
@@ -944,11 +955,11 @@ export default function PostProcessingDocEn() {
           </UL>
           <P>The chart shows the IPM per band (in Bark<sub>HMS</sub>) and a dashed line at the <strong>impulsiveness threshold of 5 dB</strong>. It needs at least 0.5 s of audio and a sample rate of 16 kHz or more.
             The previous version (21 1/3-octave bands, without measuring the event onset) was replaced in October 2026 and stays in the code as <code>mpi_legacy.py</code>.</P>
-          <Figure n={14} title="The IPM of a click that gets smaller, from 40 dB down to 0 dB above the background noise."
+          <Figure n={16} title="The IPM of a click that gets smaller, from 40 dB down to 0 dB above the background noise."
             note="Drag the control: with a large click every band has an event and the MPI goes above 5 dB; as it shrinks, the low bands drop out first (the click is white noise, and the high bands respond faster), then the MPI falls below the threshold, and at the end there is no event and the global value is 0.">
             <IpmEventDemo />
           </Figure>
-          <Figure n={15} title="The IPM of a click of the same size (28 dB above the background noise) that gets longer, from 1 ms to 200 ms of rise."
+          <Figure n={17} title="The IPM of a click of the same size (28 dB above the background noise) that gets longer, from 1 ms to 200 ms of rise."
             note="The shorter the event, the more impulsive: with a rise of up to 20 ms almost every band has an event and the MPI goes above 6 dB; at 40 and 80 ms the MPI falls close to the 5 dB threshold (5.9 and 5.2) and bands drop out; from 120 ms on it is below 5 dB (4.2 and, at 200 ms, 3.9): the sound grows too slowly to be impulsive. Below about 5 ms the MPI changes little (8.3 to 8.0), because the auditory filter of the low bands already smooths the rise.">
             <IpmDurationDemo />
           </Figure>
@@ -1056,6 +1067,11 @@ export default function PostProcessingDocEn() {
             reads 90 % whatever its level; the lines below 1 Hz, next to DC, are left out; <K>Modulation up to</K> bounds the search, 500 Hz by default), <K>Order map</K> (order cuts × RPM) and any
             <K> Metric</K> of Post-Processing (global value, time curve and specific curve, for example N&apos;(z) against Bark).
           </P>
+        <Figure n={18} title="An example flow: a common trunk and two branches. The dots show each file going through the chain."
+          source={<>PySQA.</>}
+          note="Sketch. An analysis gets the trunk and the processing blocks above it in its branch.">
+          <FlowDiagram />
+        </Figure>
           <P>
             The flow has a <strong>common trunk</strong> (blocks that apply to everything) and one or more <strong>branches</strong>. Inside a branch, each analysis gets the
             trunk and the processing blocks above it: for example, trunk <K>High-pass 10 Hz</K>; branch 1 <K>A-weighting</K> → <K>Order map</K>; branch 2
@@ -1116,6 +1132,11 @@ export default function PostProcessingDocEn() {
             already arrived: changing them needs no new run. Files on another unit or calibration are left out of the statistics and are not checked
             against a reference on another scale.
           </P>
+        <Figure n={19} title="Why the default reference is the median. Put bad parts in the batch and compare who passes and who fails with each reference."
+          source={<>PySQA (computed on this page).</>}
+          note="Illustrative N5 values; the reference of each part leaves that part out and is computed by the same function the Batch page uses. An × marks a bad part; orange = failed. With almost half of the batch bad even the median gives way: use a reference group or a golden unit then.">
+          <RobustReferenceDemo />
+        </Figure>
           <P>
             <strong>Parts that stand apart and incomplete ranges.</strong> Before any block the server measures the analysed channel (RMS and peak in
             dBFS, 0 dBFS = full-scale sine) and warns when samples are stuck at full scale (clipping). With 3 files or more (per group, when there

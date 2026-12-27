@@ -1,4 +1,5 @@
-import { Bibliography, Callout, Cite, Eq, K, P, Section, Table, UL } from './ui'
+import { Bibliography, Callout, Cite, Eq, Figure, K, P, Section, Table, UL } from './ui'
+import { BradleyTerryDemo, HeadphoneCheckDemo, SessionDemo, TriadDemo } from './juryDemos'
 
 export default function JuryDoc() {
   return (
@@ -79,6 +80,11 @@ export default function JuryDoc() {
 
       <Section id="aplicar" title="Aplicar">
         <P>Na aba Aplicar, digite o código do avaliador (P01, P02... é sugerido) e clique em <K>Iniciar</K>. O avaliador passa por:</P>
+        <Figure n={1} title="O caminho do avaliador, passo a passo. Anime ou clique numa etapa."
+          source={<>PySQA.</>}
+          note="Os passos opcionais só aparecem se o pesquisador os ligar.">
+          <SessionDemo />
+        </Figure>
         <ol className="text-sm text-fg leading-relaxed list-decimal pl-5 flex flex-col gap-1 max-w-[72ch]">
           <li><strong>Termo de consentimento</strong>, com o texto que você escreveu. Só continua quem concorda.</li>
           <li><strong>Perguntas opcionais:</strong> faixa de idade e problema auditivo conhecido, se o teste pedir. Nada de nome ou contato.</li>
@@ -110,6 +116,11 @@ export default function JuryDoc() {
             <K>Próximo avaliador</K>, <K>Ver resultados</K>) pede esse código, para que o avaliador não abra os resultados por engano. Ele evita enganos,
             não é proteção: fica no teste e no arquivo <K>.pysqa-teste</K> sem cifra.</li>
         </ol>
+        <Figure n={2} title="Por que a checagem do fone funciona. Troque a saída e veja qual tom parece o mais fraco."
+          source={<>Adaptado de <Cite ids={['woods2017']} />.</>}
+          note="Alturas das barras: nível percebido, esquemático.">
+          <HeadphoneCheckDemo />
+        </Figure>
       </Section>
 
       <Section id="resultados" title="Resultados e estatística">
@@ -120,6 +131,11 @@ export default function JuryDoc() {
         <Eq n={2} where={<>com Σ p<sub>i</sub> = 1. As forças são estimadas por máxima verossimilhança com todas as escolhas dos avaliadores na análise, pelo algoritmo MM de Hunter <Cite ids={['hunter2004']} />.</>}>
           P(i &gt; j) = p<sub>i</sub> / (p<sub>i</sub> + p<sub>j</sub>)
         </Eq>
+        <Figure n={3} title="O modelo de Bradley–Terry: as forças de dois sons viram uma probabilidade de escolha."
+          source={<>PySQA (Equação 2 nesta página); modelo de <Cite ids={['bradley1952']} />.</>}
+          note="Só a razão entre as forças importa: 6 contra 3 dá o mesmo que 2 contra 1.">
+          <BradleyTerryDemo />
+        </Figure>
         <P>
           O intervalo de 95 % de cada p<sub>i</sub> vem de 1000 reamostras dos avaliadores, com reposição (bootstrap percentil <Cite ids={['efron1993']} />); ele
           precisa de pelo menos 3 avaliadores e mede a variação entre pessoas, não só entre escolhas. Com poucos avaliadores o bootstrap percentil é
@@ -141,6 +157,11 @@ export default function JuryDoc() {
         <Eq n={3} where={<>c<sub>máx</sub> = (n³ − n)/24 para n ímpar e (n³ − 4n)/24 para n par. ζ = 1: nenhuma tríade circular; ζ = 0: o máximo possível.</>}>
           c = n(n − 1)(2n − 1)/12 − ½ Σ a<sub>i</sub>² ,&nbsp;&nbsp; ζ = 1 − c / c<sub>máx</sub>
         </Eq>
+        <Figure n={4} title="A tríade circular. Troque as escolhas e veja quando elas se contradizem."
+          source={<>Segundo <Cite ids={['kendall1940']} />.</>}
+          note="Com mais sons, ζ compara o número de tríades circulares com o máximo possível.">
+          <TriadDemo />
+        </Figure>
         <P>
           ζ sozinho não separa quem escolhe ao acaso de quem é consistente quando há poucos sons: um avaliador que escolhe ao acaso não faz nenhuma
           tríade circular em 75 % das vezes com 3 sons, 38 % com 4 e 12 % com 5. Por isso a tabela mostra também <K>p (acaso)</K>, a probabilidade de quem escolhe

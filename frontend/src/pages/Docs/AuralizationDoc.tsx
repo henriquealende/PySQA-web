@@ -1,4 +1,5 @@
-import { Bibliography, Callout, Cite, Eq, K, P, Section, Table, UL } from './ui'
+import { Bibliography, Callout, Cite, Eq, Figure, K, P, Section, Table, UL } from './ui'
+import { ChainDemo, DecayDemo, HeadphoneDemo, HrtfDemo } from './auralDemos'
 
 export default function AuralizationDoc() {
   return (
@@ -30,6 +31,11 @@ export default function AuralizationDoc() {
         <P>
           O arquivo final é estéreo. Em telas estreitas (celular) a barra do rodapé fica mais compacta: o aviso sobre fones de ouvido some dela, mas continua valendo.
         </P>
+        <Figure n={1} title="A cadeia de processamento. Cada bloco age sobre a saída do anterior."
+          source={<>PySQA.</>}
+          note="Esquema. Blocos desligados deixam o sinal passar.">
+          <ChainDemo />
+        </Figure>
       </Section>
 
       <Section id="hrtf" title="Como o som ganha direção">
@@ -45,6 +51,11 @@ export default function AuralizationDoc() {
           seguem sempre a convenção acima.
         </Callout>
 
+        <Figure n={2} title="Como as duas orelhas revelam a direção. Mova a fonte em torno da cabeça."
+          source={<>PySQA (ITD pela Equação 1; diferença de nível apenas ilustrativa); ver <Cite ids={['woodworth1954', 'blauert1997']} />.</>}
+          note="A mesma ITD serve para uma fonte à frente e outra atrás: é a orelha externa, numa HRTF medida, que ajuda a separar as duas.">
+          <HrtfDemo />
+        </Figure>
         <h3 className="text-base font-semibold text-fg mt-2">O modelo de cabeça esférica</h3>
         <P>
           É o conjunto que já vem com o PySQA, para você experimentar sem baixar nada. Ele combina o atraso de Woodworth <Cite ids={['woodworth1954']} /> com o
@@ -165,6 +176,11 @@ export default function AuralizationDoc() {
           Um número muito diferente entre T20 e T30 também avisa que o decaimento não é uma reta, o que é comum em salas pequenas.
         </P>
 
+        <Figure n={3} title="Da resposta ao impulso aos parâmetros. Mude a reverberação e a distância e veja a curva de Schroeder."
+          source={<>PySQA (resposta sintética calculada nesta página); método de <Cite ids={['schroeder1965', 'iso33821']} />.</>}
+          note="Sala de 45 m³. A amostra em t = 0 é o som direto; a cauda é ruído com decaimento exponencial.">
+          <DecayDemo />
+        </Figure>
         <h3 className="text-base font-semibold text-fg mt-2">Onde achar respostas de sala de uso livre</h3>
         <Table
           head={['Conjunto', 'Licença', 'Observação']}
@@ -271,6 +287,11 @@ export default function AuralizationDoc() {
           espectro, não o nível geral. O filtro é de <strong>fase mínima</strong> (2048 amostras), construído a partir do módulo da resposta pelo cepstro
           <Cite ids={['oppenheim2010']} />: não cria pré-eco, e a fase da resposta real do fone não é usada.
         </P>
+        <Figure n={4} title="Compensação com reforço limitado. Mude o teto e veja a cava de 8 kHz ficar, ou não, corrigida."
+          source={<>PySQA (cálculo nesta página).</>}
+          note="Resposta inventada para o exemplo (Equação 8, sem a suavização e sem o esmaecimento nas pontas que o PySQA aplica).">
+          <HeadphoneDemo />
+        </Figure>
         <Callout kind="warn" title="Vale para o fone que foi medido">
           A resposta de um fone muda de um exemplar para outro e com o assentamento nas orelhas. A compensação corrige a <strong>medição que você enviou</strong>, não o seu
           fone em uso. A medição de um cabeça artificial não é a resposta no ouvido de uma pessoa.

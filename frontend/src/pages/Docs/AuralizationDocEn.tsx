@@ -1,4 +1,5 @@
-import { Bibliography, Callout, Cite, Eq, K, P, Section, Table, UL } from './ui'
+import { Bibliography, Callout, Cite, Eq, Figure, K, P, Section, Table, UL } from './ui'
+import { ChainDemo, DecayDemo, HeadphoneDemo, HrtfDemo } from './auralDemos'
 
 export default function AuralizationDocEn() {
   return (
@@ -30,6 +31,11 @@ export default function AuralizationDocEn() {
         <P>
           The final file is stereo. On narrow screens (phones) the bottom bar is more compact: the headphones notice is hidden from it but still applies.
         </P>
+        <Figure n={1} title="The processing chain. Each block works on the output of the one before."
+          source={<>PySQA.</>}
+          note="Sketch. A block that is off lets the signal through.">
+          <ChainDemo />
+        </Figure>
       </Section>
 
       <Section id="hrtf" title="How the sound gets a direction">
@@ -45,6 +51,11 @@ export default function AuralizationDocEn() {
           always follow the convention above.
         </Callout>
 
+        <Figure n={2} title="How the two ears reveal the direction. Move the source around the head."
+          source={<>PySQA (ITD from Equation 1; the level difference is only illustrative); see <Cite ids={['woodworth1954', 'blauert1997']} />.</>}
+          note="The same ITD fits a source in front and one behind: in a measured HRTF the outer ear helps tell them apart.">
+          <HrtfDemo />
+        </Figure>
         <h3 className="text-base font-semibold text-fg mt-2">The spherical-head model</h3>
         <P>
           This is the set that ships with PySQA, so you can try it without downloading anything. It combines the Woodworth delay <Cite ids={['woodworth1954']} />
@@ -165,6 +176,11 @@ export default function AuralizationDocEn() {
           A large gap between T20 and T30 also warns that the decay is not a straight line, which is common in small rooms.
         </P>
 
+        <Figure n={3} title="From the impulse response to the parameters. Change the reverberation and the distance and watch the Schroeder curve."
+          source={<>PySQA (synthetic response computed on this page); method of <Cite ids={['schroeder1965', 'iso33821']} />.</>}
+          note="A 45 m³ room. The sample at t = 0 is the direct sound; the tail is noise with an exponential decay.">
+          <DecayDemo />
+        </Figure>
         <h3 className="text-base font-semibold text-fg mt-2">Where to find freely available room responses</h3>
         <Table
           head={['Set', 'Licence', 'Note']}
@@ -271,6 +287,11 @@ export default function AuralizationDocEn() {
           spectrum, not the overall level. The filter is <strong>minimum phase</strong> (2048 samples), built from the magnitude of the response through the cepstrum
           <Cite ids={['oppenheim2010']} />: it creates no pre-ringing, and the phase of the real headphone response is not used.
         </P>
+        <Figure n={4} title="Compensation with a limited boost. Change the ceiling and see whether the 8 kHz dip is corrected."
+          source={<>PySQA (computed on this page).</>}
+          note="A made-up response (Equation 8, without the smoothing and the fading at the ends that PySQA applies).">
+          <HeadphoneDemo />
+        </Figure>
         <Callout kind="warn" title="It holds for the headphone that was measured">
           A headphone’s response changes from one unit to another and with how it sits on the ears. The compensation corrects the <strong>measurement you uploaded</strong>, not the
           headphone you are using. A measurement on an artificial head is not the response at a person’s ear.

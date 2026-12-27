@@ -107,6 +107,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   drafts (no minimum number of sounds); a `.pysqa-teste` file still needs enough sounds to run.
 
 ### Added
+- **Documentation: animated figures** for what was text only: orders (a run-up in Hz and in orders), ramps, the batch flow and its
+  robust reference, the MDOF stabilization diagram and mode shapes (`dev-tests/gen_docs_modal.py`), the listening test (session,
+  headphone check, Bradley–Terry, circular triad), Audio Preparation (chain, direction, Schroeder decay, headphone compensation) and
+  the spectrogram's time against frequency resolution. PT and EN; with reduced motion they start still. Outdated texts fixed: the six
+  tools in About, audio kept in 32 bits, several inputs and UFF in the System Analysis feature map.
 - **Post-Processing > Process: Ramps** (#372): fade-in and fade-out in ms at the ends of a stretch, with the middle untouched; preview, history and undo
   like the other tools. The listening test's warning about sounds that click points to it.
 - **Listening test: hear every sound before starting** (#329), once, in a random order and without answering (step 4, on in new tests). The practice trials

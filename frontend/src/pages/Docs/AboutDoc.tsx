@@ -91,12 +91,15 @@ function AboutPt() {
 
       <Section id="hoje" title="O PySQA hoje">
         <P>
-          Agora o PySQA chega ao navegador. A ideia é torná-lo acessível a quem precisa dele, sem instalação e sem cadastro, em três módulos:
+          Agora o PySQA chega ao navegador. A ideia é torná-lo acessível a quem precisa dele, sem instalação e sem cadastro, em seis ferramentas:
         </P>
         <UL>
-          <li><Link to="/data-acquisition" className="text-teal underline"><strong>Aquisição de dados</strong></Link>: grava pelo microfone, calibra em dB SPL, dispara a gravação por nível e mede o nível sonoro ao vivo.</li>
-          <li><Link to="/post-processing" className="text-teal underline"><strong>Pós-processamento</strong></Link>: espectro, espectrograma, 1/3 de oitava, envelope e as métricas de qualidade sonora (loudness, sharpness, roughness, fluctuation strength (ECMA-418-2), tonalidade e impulsividade), com análise em lote.</li>
-          <li><Link to="/system-analysis" className="text-teal underline"><strong>Análise de sistemas</strong></Link>: funções de resposta em frequência, Bode, coerência, modos e amortecimento.</li>
+          <li><Link to="/data-acquisition" className="text-teal underline"><strong>Aquisição de dados</strong></Link>: grava pelo microfone (até 8 canais), calibra em dB SPL, dispara por nível e mostra nível e espectrograma ao vivo.</li>
+          <li><Link to="/post-processing" className="text-teal underline"><strong>Pós-processamento</strong></Link>: visualizações, processamento com prévia, métricas de qualidade sonora, análise de ordens, comparação de arquivos, relatório e projeto.</li>
+          <li><Link to="/batch" className="text-teal underline"><strong>Lote</strong></Link>: as mesmas métricas em muitos arquivos, modelos de incômodo, fluxo de processamento com limites de aprovação e regressão sobre um teste de júri.</li>
+          <li><Link to="/system-analysis" className="text-teal underline"><strong>Análise de sistemas</strong></Link>: funções de resposta em frequência, coerência, modos, amortecimento e análise modal MDOF.</li>
+          <li><Link to="/auralization" className="text-teal underline"><strong>Preparação de áudios</strong></Link>: dá direção, sala, ruído, fone e nível a um som, para o teste de escuta.</li>
+          <li><Link to="/listening-test" className="text-teal underline"><strong>Teste de júri</strong></Link>: monta e aplica o teste no laboratório e entrega a estatística.</li>
         </UL>
         <P>
           A <Link to="/" className="text-teal underline">página inicial</Link> mostra esses módulos em cartões, os passos de um estudo de qualidade sonora e as grandezas
@@ -214,12 +217,15 @@ function AboutEn() {
 
       <Section id="hoje" title="PySQA today">
         <P>
-          Now PySQA comes to the browser. The idea is to make it accessible to the people who need it, with no installation and no sign-up, in three modules:
+          Now PySQA comes to the browser. The idea is to make it accessible to the people who need it, with no installation and no sign-up, in six tools:
         </P>
         <UL>
-          <li><Link to="/data-acquisition" className="text-teal underline"><strong>Data Acquisition</strong></Link>: records from the microphone, calibrates in dB SPL, triggers recording by level, and measures sound level live.</li>
-          <li><Link to="/post-processing" className="text-teal underline"><strong>Post-Processing</strong></Link>: spectrum, spectrogram, 1/3-octave bands, envelope and sound quality metrics (loudness, sharpness, roughness, fluctuation strength (ECMA-418-2), tonality and impulsiveness), with batch analysis.</li>
-          <li><Link to="/system-analysis" className="text-teal underline"><strong>System Analysis</strong></Link>: frequency response functions, Bode plots, coherence, modes and damping.</li>
+          <li><Link to="/data-acquisition" className="text-teal underline"><strong>Data Acquisition</strong></Link>: records from the microphone (up to 8 channels), calibrates in dB SPL, triggers on level and shows level and spectrogram live.</li>
+          <li><Link to="/post-processing" className="text-teal underline"><strong>Post-Processing</strong></Link>: views, processing with a preview, sound quality metrics, order analysis, file comparison, report and project file.</li>
+          <li><Link to="/batch" className="text-teal underline"><strong>Batch</strong></Link>: the same metrics on many files, annoyance models, a processing flow with pass/fail limits and regression on a listening test.</li>
+          <li><Link to="/system-analysis" className="text-teal underline"><strong>System Analysis</strong></Link>: frequency response functions, coherence, modes, damping and MDOF modal analysis.</li>
+          <li><Link to="/auralization" className="text-teal underline"><strong>Audio Preparation</strong></Link>: gives a sound a direction, a room, noise, a headphone and a level, for a listening test.</li>
+          <li><Link to="/listening-test" className="text-teal underline"><strong>Listening test</strong></Link>: builds and runs the test in the laboratory and delivers the statistics.</li>
         </UL>
         <P>
           The <Link to="/" className="text-teal underline">home page</Link> shows these modules as cards, the steps of a sound quality study and the quantities with
@@ -240,7 +246,7 @@ function AboutEn() {
           for a moment (the long touch only shows the tip, it does not press the button).
         </P>
         <P>
-          Every feature is explained in the pages of this Documentation, with graphical demonstrations and references (currently in Portuguese; the English version is in preparation):{' '}
+          Every feature is explained in the pages of this Documentation, with graphical demonstrations and references:{' '}
           <Link to="/docs/data-acquisition" className="text-teal underline">Data Acquisition</Link>,{' '}
           <Link to="/docs/post-processing" className="text-teal underline">Post-Processing</Link> and{' '}
           <Link to="/docs/system-analysis" className="text-teal underline">System Analysis</Link>.
