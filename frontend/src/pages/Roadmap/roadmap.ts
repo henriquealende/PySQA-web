@@ -48,7 +48,7 @@ export const REPO = 'henriquealende/PySQA-web'
 
 const l = (pt: string, en: string): L => ({ pt, en })
 
-/** What each module does today (version 0.6.0). */
+/** What each module does today (version 0.7.0). */
 export const MODULES: Module[] = [
   {
     id: 'pp', label: 'nav.postProc', to: '/post-processing', features: [
@@ -219,6 +219,21 @@ export const PHASES: Phase[] = [
     ],
   },
   {
+    id: 'v07', status: 'done', version: '0.7.0', pr: 0, date: '2026-12',
+    title: l('Versão 0.7.0 · Análises de engenharia', 'Version 0.7.0 · Engineering analyses'),
+    summary: l('Ordens e RPM, análise modal, relatório, projeto salvo e ajustes de uso, vindos da Fase 4. A lista completa, com o que muda nos resultados, está nas notas da versão.',
+      'Orders and RPM, modal analysis, report, saved project and everyday tools, brought from Phase 4. The full list, with the results that change, is in the release notes.'),
+    items: [
+      it('f4-rpm', 'pp', 'Análise de ordens e RPM', 'Order and RPM analysis', 45),
+      it('f4-mdof', 'sa', 'FRF MDOF, estabilização, MAC', 'FRF MDOF, stabilisation, MAC', 50),
+      it('f4-pdf', 'pp', 'Relatório PDF/HTML', 'PDF/HTML report', 52),
+      it('f4-project', 'pp', 'Projeto salvo (.pysqa)', 'Saved project (.pysqa)', 53),
+      it('f4-cursor', 'pp', 'Cursor tempo-frequência', 'Time-frequency cursor', 55),
+      it('f4-theme', 'pp', 'Tema claro', 'Light theme', 56),
+      it('f4-undo', 'pp', 'Desfazer/refazer processamento', 'Undo/redo processing', 57),
+    ],
+  },
+  {
     id: 'edu', status: 'next', milestone: 7,
     title: l('Plataforma intuitiva e educacional', 'An intuitive and educational platform'),
     summary: l('Épico #109: fácil para estudantes e para quem não conhece qualidade sonora, sem perder a parte técnica. Primeiro o glossário.',
@@ -382,19 +397,12 @@ export const PHASES: Phase[] = [
     title: l('Fase 4 · Depois da vitrine', 'Phase 4 · Beyond the showcase'),
     summary: l('Quando o site deixar de ser só vitrine.', 'When the site is more than a showcase.'),
     items: [
-      it('f4-rpm', 'pp', 'Análise de ordens e RPM', 'Order and RPM analysis', 45),
       it('f4-stream', 'infra', 'ECMA-418-2 em blocos (arquivos longos)', 'ECMA-418-2 in blocks (long files)', 46),
       it('f4-docker', 'infra', 'Modo local (Docker / pip)', 'Local mode (Docker / pip)', 47),
       it('f4-jobs', 'infra', 'Fila de jobs com workers', 'Job queue with workers', 48),
       it('f4-registry', 'infra', 'Registro único de métricas', 'Single metric registry', 49),
-      it('f4-mdof', 'sa', 'FRF MDOF, estabilização, MAC', 'FRF MDOF, stabilisation, MAC', 50),
       it('f4-api', 'infra', 'API pública e cliente Python', 'Public API and Python client', 51),
-      it('f4-pdf', 'pp', 'Relatório PDF/HTML', 'PDF/HTML report', 52),
-      it('f4-project', 'pp', 'Projeto salvo (.pysqa)', 'Saved project (.pysqa)', 53),
       it('f4-formats', 'pp', 'UFF 58, .mat/HDF5, TDMS', 'UFF 58, .mat/HDF5, TDMS', 54),
-      it('f4-cursor', 'pp', 'Cursor tempo-frequência', 'Time-frequency cursor', 55),
-      it('f4-theme', 'pp', 'Tema claro', 'Light theme', 56),
-      it('f4-undo', 'pp', 'Desfazer/refazer processamento', 'Undo/redo processing', 57),
       it('f4-ideas', 'pp', 'Ideias para avaliar (golden sample, pasta observada, link)', 'Ideas to weigh (golden sample, watched folder, link)', 58),
       it('f4-md-close', 'sa', 'Modal: modos próximos e repetidos (ordem automática, polos sobrepostos)', 'Modal: close and repeated modes (automatic order, overlapping poles)', 271),
       it('f4-md-alarms', 'sa', 'Modal: menos falsos alarmes (CMIF, ponta macia)', 'Modal: fewer false alarms (CMIF, soft tip)', 272),
