@@ -9,6 +9,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-27
+
+**Highlights:** order and RPM analysis with Vold-Kalman; MDOF modal analysis; batch processing flow with limits and a verdict per part;
+Post-Processing with View / Metrics / Process tabs; report, project file, undo and light theme; more validation cases and animated documentation.
+
+**Before comparing with numbers from 0.6.0, read *Results that change*.** The main ones: uncalibrated sound levels are now in dBFS
+(90.97 lower than before) and 0 dBFS of the 1/3-octave bands is a full-scale sine; low-pass, high-pass, band-pass and band-stop filters now
+follow their nominal response (-3 dB at the cutoff, not -6 dB); the low 1/3-octave bands and A/C-weighted levels changed where they were
+read near the ends of a file; MDOF residues, shapes and suggested poles changed; Audio Preparation files made with a room and a direction
+are different.
+
 ### Results that change
 - **Sound level (LAF, LAS) of a file without a calibration** is in dBFS, 0 for a full-scale sine (#345): 90.97 lower than the "dB" shown
   before, which looked like a sound pressure level. The same in the result card, the charts, Batch, Excel and the report; a pass/fail
