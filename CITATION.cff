@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "PySQA Web: sound quality analysis in the browser"
+type: software
+authors:
+  - family-names: "Alende da Silveira"
+    given-names: "Henrique"
+    affiliation: "Universidade Federal de Santa Catarina (UFSC)"
+abstract: >-
+  Web application for sound quality analysis: psychoacoustic metrics (ISO 532-1,
+  ECMA-418-2, DIN 45692), spectra, order and modal analysis, batch processing,
+  auralization and listening tests.
+version: "0.6.0"
+date-released: "2026-12-12"
+license: AGPL-3.0-only
+repository-code: "https://github.com/henriquealende/PySQA-web"
+url: "https://pysqa-web.onrender.com"
+keywords:
+  - acoustics
+  - psychoacoustics
+  - sound quality
+  - signal processing

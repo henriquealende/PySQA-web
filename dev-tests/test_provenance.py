@@ -30,6 +30,8 @@ check("frontend/package.json carries the same version as backend/version.py", pk
 lock = json.loads((Path(os.getcwd()).parent / "frontend" / "package-lock.json").read_text(encoding="utf-8"))
 check("package-lock.json carries it too", lock["version"] == __version__ and lock["packages"][""]["version"] == __version__)
 
+cff = (Path(__file__).resolve().parent.parent / "CITATION.cff").read_text(encoding="utf-8")
+check("CITATION.cff carries it too", f'\nversion: "{__version__}"\n' in cff)
 v = provenance.version_info()
 check("version_info: app, version and the libraries that decide the numbers",
       v["version"] == __version__ and all(k in v["libraries"] and v["libraries"][k] != "not installed" for k in ("python", "numpy", "scipy", "mosqito", "sottek-hearing-model", "soundfile")), v)

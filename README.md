@@ -2,39 +2,54 @@
 
 **Sound quality analysis in your browser, with no programming needed.**
 
-PySQA Web is the web version of [PySQA](https://github.com/henriquealende/PySQA) (Python Sound Quality Analyser). You give it sound recordings (WAV or FLAC files, or a microphone) and it shows you what they look like and how they are *perceived*: how loud, how sharp, how rough, how tonal. It also helps you measure how a structure vibrates and prepare listening-test sounds.
+[![CI](https://github.com/henriquealende/PySQA-web/actions/workflows/ci.yml/badge.svg)](https://github.com/henriquealende/PySQA-web/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/henriquealende/PySQA-web)](https://github.com/henriquealende/PySQA-web/releases)
+[![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
-You do not need to write code, install audio tools or know signal processing. Open the page, drop a file, click a metric.
+### ▶ Open it: **[pysqa-web.onrender.com](https://pysqa-web.onrender.com)**
 
-> The pictures below were taken with two synthetic test sounds (an engine-like hum with harmonics and a fan-like noise) and a simulated vibrating structure, so you can see the screens without any personal data.
+No installation and no sign-up. The server sleeps when idle, so the first page may take a moment.
+
+![PySQA Web home page](docs/img/home.png)
+
+PySQA Web is the web version of [PySQA](https://github.com/henriquealende/PySQA) (Python Sound Quality Analyser). You give it sound recordings (WAV, FLAC or AIFF files, or a microphone) and it shows you what they look like and how they are *perceived*: how loud, how sharp, how rough, how tonal. It also measures how a structure vibrates, prepares listening-test sounds and runs the test.
+
+You do not need to write code, install audio tools or know signal processing. Open the page, drop a file, click a metric. With no recording at hand, the empty pages offer **example sounds and measurements**.
+
+The interface and its documentation are in **English and Portuguese** (PT / EN buttons at the top right).
+
+> The pictures below show synthetic sounds and a simulated vibrating structure, the same examples the app offers.
+
+**Contents:** [What is it for?](#what-is-it-for) · [A first session](#a-first-session) · [The modules](#the-modules) · [Glossary](#glossary) · [Run it locally](#running-it-on-your-computer) · [Feature checklist](#feature-checklist) · [Cite](#citing-pysqa-web) · [License](#license)
 
 ---
 
 ## What is it for?
 
-| If you want to... | Use this module |
+| If you want to... | Use this page |
 |---|---|
 | Record a sound with your microphone, check its level in dB SPL and send it to analysis | **Data Acquisition** |
-| See a sound as a waveform, spectrum or spectrogram, and compute loudness, sharpness, roughness, tonality... | **Post-Processing** |
-| Find the resonances (natural frequencies) of a structure from a hammer or shaker test | **System Analysis** |
+| See a sound as a waveform, spectrum, spectrogram or order map, and compute loudness, sharpness, roughness, tonality... | **Post-Processing** |
+| Analyse many files at once, chain processing steps and judge each part against limits | **Batch** |
+| Find the resonances, damping and mode shapes of a structure from a hammer or shaker test | **System Analysis** |
 | Place a sound in a room, around a head and on headphones to prepare a listening test | **Audio Preparation** |
-| Learn what each control and metric means, with worked examples | **Documentation** (button at the top right of the app) |
-| Run a listening test (paired comparison, 0–10 annoyance scale, semantic differential) with one listener at a time on the lab computer and read the Bradley–Terry scale and Kendall's ζ, u, W | **Listening test** |
-| See what comes next and what is being worked on now | **Roadmap** (side menu, above Documentation) |
+| Run a listening test and relate the scores to the metrics | **Listening test** |
+| Learn what each control and metric means, with animated figures and references | **Documentation** |
+| See what comes next and what is being worked on now | **Roadmap** |
 
-The four modules sit in the bar at the top of the page. The **PT / EN** buttons switch the language of the whole interface.
+All pages are in the side menu.
 
 ---
 
-## A typical session in 60 seconds
+## A first session
 
-1. Open **Post-Processing** and drop one or more `.wav` files on the box at the top left.
-2. Click a file in the list: you see its waveform (top) and spectrum (bottom).
-3. Switch the view (Spectrogram, 1/3 Octave, Envelope, Orders) with the buttons above the plot.
-4. Pick a metric in the **Metric** menu (for example *Loudness ISO 532-1*). A progress bar shows the calculation.
-5. Open **Batch** (menu, or the button in Post-Processing) to compute several metrics for several files at once, see them in charts and export the table to Excel.
+1. Open **Post-Processing** and drop one or more `.wav` files on the box at the top left (or choose *Try with example sounds*).
+2. Click a file in the list: in the **View** tab you see its waveform and spectrum. Switch to Spectrogram, 1/3 Octave, Envelope or Orders with the buttons under the tab.
+3. Open the **Metrics** tab and pick one (for example *Loudness ISO 532-1*). A progress bar shows the calculation.
+4. Use the **Process** tab to filter, weight, trim or adjust the loudness; the result is a new file.
+5. Open **Batch** to compute several metrics for several files, see them in charts and export the table to Excel.
 
-If something goes wrong, every page has a **Report a bug** button at the bottom of the left column.
+If something goes wrong, every page has a **Report a bug** button at the bottom of the side column.
 
 ---
 
@@ -54,7 +69,7 @@ in this browser (last 500 events, localStorage `pysqa.log`).
 
 ### Post-Processing
 
-The main workbench. Load WAV or FLAC files, look at them in four ways, compute psychoacoustic metrics, clean the sound with filters and compare files.
+The main workbench. Load WAV, FLAC or AIFF files, look at them in five ways, compute psychoacoustic metrics, clean the sound with filters and compare files.
 
 ![Post-Processing, start screen](docs/img/post-start.png)
 
@@ -77,9 +92,11 @@ The main workbench. Load WAV or FLAC files, look at them in four ways, compute p
 
 ![Envelope](docs/img/post-envelope.png)
 
-**Psychoacoustic metrics.** These numbers try to describe what a person hears rather than what a microphone measures. Choose one in the **Metric** menu; the plot shows how it evolves over time (top) and how it is spread over frequency (bottom), with the global value above the plot.
+![Order analysis of a motor run-up: RPM × order map](docs/img/post-orders.png)
 
-![Loudness ISO 532-1 of the engine sound](docs/img/post-metric.png)
+**Psychoacoustic metrics.** These numbers try to describe what a person hears rather than what a microphone measures. Choose one in the **Metrics** tab; the plot shows how it evolves over time (top) and how it is spread over frequency (bottom), with the global value above the plot.
+
+![Roughness of three modulation depths, compared](docs/img/post-metric.png)
 
 | Metric | In plain words | Unit |
 |---|---|---|
@@ -101,13 +118,15 @@ Two options matter for these numbers: **Field type** (*Free-field* or *Diffuse*)
 
 **Processing.** The *Process* tab works on the selected file, with a before/after preview: *Filter* (band-pass, low-pass, high-pass, band-reject, harmonic notch), *Equaliser* (1/3 octave), *Weighting* (A or C), *Trim*, *Ramps* (fade-in and fade-out), *Window* and *Loudness adjustment* (scale a sound to a target loudness). The result is a new file in the list; the original is never changed.
 
-![Processing window](docs/img/post-processing.png)
+![Process tab: filter with a before/after preview](docs/img/post-processing.png)
 
 **Batch** (its own page, `/batch`; files, calibrations and sections are shared with Post-Processing). Tick the files, choose the columns with **Add column** (metrics by group, annoyance indices and your own models, with a search and ready-made sets such as classic psychoacoustics N, S, R, F), press **Compute**, and get one table you can sort (with a rank column), give pass/fail limits and export to Excel (XLSX) or to a report (HTML / PDF: the table, pass/fail summary per limit, ranking, a bar chart per column, the correlation table with p and 95 % CI, the jury regression, the formulas of the computed columns and the calculations that were skipped). Under the table, the **Charts** area has a bar chart per column (limits coloured), a metric × metric scatter plot with a least-squares line (equation, R², Pearson r, Spearman ρ) and a Pearson/Spearman correlation matrix (with a warning below 5 files); the XLSX then also has a *Correlation* sheet.
 
 **Batch > Processing flow** chains processing blocks and analyses for every ticked file, the way node-based acquisition suites do: a common trunk (trim, gain, A/C weighting, zero-phase Butterworth filters, Tukey/Hann windows) and branches with their own blocks and analyses (narrow-band and 1/3-octave spectra, envelope spectrum, order cuts × RPM from a tachometer or the sound, any metric with its time and specific curves). The curves of every file are overlaid with Δ against the first, downloadable as CSV, and the single values (total level, peak, maximum of each order cut, global/N5/max of a metric) become Batch columns. Nothing is written to the file list; the server runs one file at a time, and the same chain on a file is processed once (`POST /api/flow/run`). On a computer the flow is edited as a canvas of linked boxes (drag blocks from a palette); a Vold-Kalman block keeps or removes orders before the analyses; the flow is saved as a `.pysqa-fluxo` file and inside the project, and its results export to Excel (one sheet per chart) and to the HTML/PDF report.
 
-![Batch table](docs/img/post-batch.png)
+![Batch table with a bar chart](docs/img/post-batch.png)
+
+![Batch processing flow: 1/3-octave spectra of three files](docs/img/batch-flow.png)
 
 Other things you can do here: play a file, compare it with up to seven others (every view overlays them in fixed colours; *Δ vs A* shows the difference to the reference; the A/B player and keys A, B, 1-8 switch between them without stopping), analyse only a section, export the processed sound as WAV or the data as XLSX / CSV, or make a report (HTML, or PDF through the browser's print dialog) with the results, the charts on white, the provenance and your logo.
 
@@ -148,7 +167,9 @@ For close modes and several measurement points, the **Modal (MDOF)** view fits e
 
 ![Detected modes and damping](docs/img/analysis-modes.png)
 
-The example is a simulated system with three known resonances (about 87, 214 and 390 Hz). Peaks at very low frequency, where coherence is near zero, are flagged as unreliable by the app itself.
+![Modal (MDOF) view: stabilization diagram and chosen modes](docs/img/analysis-mdof.png)
+
+The pictures use the example shaker test, a simulated bar of three masses with exact modes at about 44, 99 and 140 Hz. Peaks where the coherence is low are flagged as unreliable by the app itself.
 
 ---
 
@@ -184,7 +205,7 @@ Runs a **listening test** with the stimuli you prepared, one listener at a time,
 
 ### Documentation
 
-A full help section inside the app, in Portuguese and English, with the theory, guided examples and the references behind every module. Open it with the **Documentation** button at the top right. Its **Examples** page has scales to hear a sensation low, medium and high (opened together and compared in Post-Processing), two synthetic scenes to try the views and three simulated vibration tests for System Analysis, with the exact modes they should give. Its **Glossary** explains every term in plain words, with what a high or a low value means, a small drawing where a picture helps and, where there is one, the reference sound to listen to.
+A full help section inside the app, in Portuguese and English, with the theory, guided examples and the references behind every module. Open it from the side menu, or with the book button in the header for the page you are on. Animated and interactive figures show how the calculations behave. Its **Examples** page has scales to hear a sensation low, medium and high (opened together and compared in Post-Processing), two synthetic scenes to try the views and three simulated vibration tests for System Analysis, with the exact modes they should give. Its **Glossary** explains every term in plain words, with what a high or a low value means, a small drawing where a picture helps and, where there is one, the reference sound to listen to.
 
 ![Documentation page](docs/img/documentation.png)
 
@@ -194,7 +215,7 @@ A full help section inside the app, in Portuguese and English, with the theory, 
 
 | Term | Meaning |
 |---|---|
-| **WAV**, **FLAC** | An uncompressed audio file, and its lossless compressed relative; the formats this app reads (AIFF too) |
+| **WAV**, **FLAC**, **AIFF** | Lossless audio files; the formats this app reads |
 | **dBFS** | Level relative to the largest value the file can hold. Always negative; without calibration this is all the app can say |
 | **dB SPL** | Real sound pressure level (re 20 µPa). Needs a calibrated microphone |
 | **dB(A)** | A level weighted to follow human hearing; the usual choice for noise |
@@ -214,239 +235,58 @@ A full help section inside the app, in Portuguese and English, with the theory, 
 
 ## Running it on your computer
 
-PySQA Web can run locally so your files never leave your machine. The easy way is the two start scripts below; you only need Python and Node.js installed once.
+PySQA Web can run locally so your files never leave your machine (and the hosted size limits do not apply). Install once:
 
+| Tool | Version |
+|------|---------|
+| Python | 3.12 (the version the dependencies are pinned and tested with) |
+| Node.js | 20.19 or later, or 22.12 or later |
 
-## Requirements
+Then open **two terminals** in the project folder:
 
-| Tool | Minimum version |
-|------|----------------|
-| Python | 3.10 |
-| Node.js | 18 |
-| npm | 9 |
+| | Windows (PowerShell) | Linux / macOS |
+|---|---|---|
+| Backend, http://localhost:8000 | `.\start_backend.ps1` | `./start_backend.sh` |
+| Frontend, http://localhost:5173 | `.\start_frontend.ps1` | `./start_frontend.sh` |
 
-> On Windows, running scripts requires PowerShell execution policy to allow local scripts:
-> ```powershell
-> Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
-> ```
+Open **http://localhost:5173**. On the first run the scripts create `backend/.venv` and install everything; the API docs are at http://localhost:8000/api/docs.
 
----
+> On Windows, local scripts may need: `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned`
 
-## Quick Start
+<details>
+<summary><b>Manual setup, without the scripts</b></summary>
 
-Open **two terminals** in the project root folder (`PySQA web/`).
-
-### Terminal 1 -- Backend (FastAPI)
-
-**Windows (PowerShell):**
-```powershell
-.\start_backend.ps1
-```
-
-**Linux / macOS:**
-```bash
-./start_backend.sh
-```
-
-What the script does on first run:
-1. Creates a Python virtual environment in `backend/.venv`
-2. Installs all dependencies from `backend/requirements.txt`
-3. Starts the FastAPI server on **http://localhost:8000**
-
-Interactive API docs available at **http://localhost:8000/api/docs**
-
----
-
-### Terminal 2 -- Frontend (Vite + React)
-
-**Windows (PowerShell):**
-```powershell
-.\start_frontend.ps1
-```
-
-**Linux / macOS:**
-```bash
-./start_frontend.sh
-```
-
-What the script does on first run:
-1. Runs `npm install --legacy-peer-deps` to install all Node dependencies
-2. Starts the Vite dev server on **http://localhost:5173**
-
-The frontend proxies all `/api` requests to `http://localhost:8000`.
-
----
-
-## Manual Setup (without scripts)
-
-### Backend
 ```bash
 cd backend
 python -m venv .venv
-
-# Windows
-.venv\Scripts\activate
-# Linux / macOS
-source .venv/bin/activate
-
+.venv\Scripts\activate          # Windows
+source .venv/bin/activate       # Linux / macOS
 pip install -r requirements.txt
 uvicorn main:app --reload --port 8000
 ```
 
-**Reproducible versions.** `backend/requirements.txt` pins every direct dependency to an exact version (`==`), so a new deploy cannot bring a SciPy or MoSQITo that changes the numbers.
-`backend/requirements-lock.txt` is the full environment, transitive dependencies included, that the tests and the validation page were run with: to reproduce a result exactly, run
-`pip install -r requirements-lock.txt` instead. Both are resolved for Python 3.12 (the version in `.python-version`, used by Render and CI); regenerate the lock with `uv pip compile requirements.txt --python-version 3.12 --python-platform x86_64-manylinux_2_28 --no-annotate`. `backend/requirements-dev.txt` adds what only the tests need (`httpx2`, for the FastAPI test client); CI installs it, Render does not. `GET /api/version` and every export say which versions produced a number. The frontend is pinned by `frontend/package-lock.json` (`npm ci`).
-
-### Frontend
 ```bash
 cd frontend
 npm install --legacy-peer-deps
 npm run dev
 ```
 
----
+</details>
 
-## ECMA-418-2 metrics (`sottek-hearing-model`)
+**Reproducible versions.** `backend/requirements.txt` pins every direct dependency (`==`); `backend/requirements-lock.txt` is the full environment the tests and the validation page were run with (`pip install -r requirements-lock.txt` reproduces a result exactly). `GET /api/version` and every export say which versions produced a number.
 
-Loudness, Roughness and Tonality ECMA-418-2 use the `sottek-hearing-model` package, which is pinned in
-`backend/requirements.txt` and installed with the other dependencies. If the import fails in some environment,
-those three metrics are disabled and all other features keep working.
+**Validation.** `python dev-tests/validation.py` checks the metrics against reference signals of the standards; the results are in the app under *Documentation > Validation*.
 
-Tonality runs on `backend/psychoacoustics/ecma_fast/tonality_exact.py`, a reorganised copy of the package's function
-(AGPL-3.0, see License) that gives the same results (to about 1e-6) with about a sixth of the memory and a third of the time; if it fails
-for an unexpected reason, the package's own function answers instead. The same file has an approximate `shm_tonality_ecma_fast`
-(about twice as fast again; global tonality within 0.2%, tonal frequency within about 1 Hz), chosen with the "Tonality precision"
-selector (Exact is the default; the API takes `precision: "exact" | "fast"`).
-`dev-tests/bench_ecma.py` (`tonality`, `roughness`) records a
-reference from the package and compares any candidate with it (time, peak memory, relative difference).
+**ECMA-418-2.** Loudness, roughness and tonality use the [`sottek-hearing-model`](https://github.com/acoustics-code-salford/sottek-hearing-model) package and leaner copies of its functions in `backend/psychoacoustics/ecma_fast/`.
 
----
-
-## Hosted deployment: resource limits
-
-On a small container (the project runs on the Render Standard plan, 2 GiB and 1 CPU; it used to run on Starter, 512 MiB) the server protects itself instead of
-running out of memory. The limits switch on automatically when a memory limit is detected (the
-container's cgroup limit, `PYSQA_MEMORY_MB`, or the `RENDER` variable) and stay off on a local
-machine. `GET /api/health` reports the limits in force.
-
-| Variable | Hosted default (512 MiB; ×4 on 2 GiB) | Meaning |
-|----------|--------------------------|---------|
-| `PYSQA_MEMORY_MB` | detected | Memory budget of the process |
-| `PYSQA_MAX_UPLOAD_MB` | 30 | Largest upload |
-| `PYSQA_MAX_AUDIO_SECONDS` | 60 | Longest file |
-| `PYSQA_MAX_FILES_PER_SESSION` | 20 | Uploads plus processed copies in one session |
-| `PYSQA_MAX_AUDIO_RAM_MB` | 120 | audio held in RAM across all sessions (float32: about 10 min of mono 48 kHz audio per 110 MB) |
-| `PYSQA_SESSION_IDLE_MIN` | 30 | Minutes without activity before a session is dropped |
-| `PYSQA_HEAVY_WAIT_S` | 120 | How long a heavy calculation waits for its turn |
-| `PYSQA_MAX_EXPORT_CELLS` | 100000 | Largest Excel table the server builds (CSV is made in the browser) |
-| `PYSQA_TMP_DIR` | `backend/tmp_sessions` | Where session files are kept |
-
-`PYSQA_MAX_COMPUTE_S` (75) is the longest one calculation may be expected to take: the slow analyses (Tonality, Loudness and Roughness
-ECMA, Loudness ISO, Roughness D&W, Fluctuation) have a measured time model and are refused, with the length that does fit, when it
-would hold the only compute slot for longer. `/api/health` also reports `peak_rss_mb`, the highest memory since the server started.
-
-Set a limit to `0` to disable it alone; larger containers get proportionally larger defaults.
-Only one heavy calculation runs at a time, and a calculation whose estimated memory does not fit is
-refused up front with a message instead of crashing the process. Measured on a 512 MiB container:
-Loudness ISO 532-1 and Sharpness accept about 4-5 s of audio, Loudness ECMA-418-2 about 1.7 s, and
-Roughness / Tonality ECMA-418-2 do not fit at all (they need roughly 440 and 540 MB per second of audio).
-On the 2 GiB Standard plan the caps are four times larger (120 MB upload, 240 s, 80 files, 480 MB of audio, 400000 cells)
-and, estimated from the same cost table, Loudness ISO 532-1 and Sharpness accept about 30 s, Loudness ECMA-418-2 about 10 s,
-and Roughness / Tonality ECMA-418-2 about 2.5-3 s.
-
-On Linux the server also tunes the memory allocator when the limits are on: it answers each request in
-its own thread, and without this the memory freed by one calculation stayed in that thread's arena, so the
-free memory shrank after every heavy calculation (a 512 MiB container ended up refusing a 3 s section).
-`GET /api/health` shows `allocator_tuned`; setting `MALLOC_ARENA_MAX` or `MALLOC_MMAP_THRESHOLD_` yourself
-leaves it alone.
-
-A longer file can still be analysed in pieces: select a section (drag on the waveform in the Normal view, or
-type the limits in the Section bar). Every analysis (spectrum, spectrogram, 1/3-octave, envelope, metrics,
-batch) then runs on that part only, and the memory check is made on the length of the section. The API takes
-the same `t0` / `t1` (seconds) on the view endpoints and in the body of `/metrics`, and `sections`
-(`audio_id` -> `[t0, t1]`) in the body of `/batch`.
-
----
-
-## Bug reports
-
-Every page has a **Report a bug** button at the bottom of the left column. The report (text, optional contact, page, open file, view and browser, and the event log while its box is checked; never the audio) is appended to `backend/feedback/reports.jsonl` and, when configured, forwarded so it reaches you even though the hosted disk is temporary:
-
-| Variable | Effect |
-|---|---|
-| `PYSQA_FEEDBACK_WEBHOOK` | URL of a Slack / Discord incoming webhook; each report is posted there |
-| `PYSQA_FEEDBACK_EMAIL_TO` | e-mail that receives each report; needs `PYSQA_SMTP_HOST` (and `PYSQA_SMTP_PORT`, `PYSQA_SMTP_USER`, `PYSQA_SMTP_PASSWORD`, `PYSQA_SMTP_FROM`) |
-| `PYSQA_FEEDBACK_TOKEN` | secret that opens `GET /api/feedback` (header `X-Feedback-Token`), which lists the reports kept on the server |
-| `PYSQA_FEEDBACK_DIR` | folder of the JSON-lines file (default `backend/feedback`) |
-
-A sender can file 5 reports per 10 minutes.
-
-## Session recovery
-
-The server keeps uploaded files in memory and on a temporary disk, so a restart, a deploy or an
-out-of-memory kill wipes every session. To make that invisible, the browser keeps what is needed to
-rebuild its session in its own IndexedDB: a copy of each uploaded WAV and the processing steps applied
-to it (nothing is sent anywhere else). The browser also chooses the id of every file it uploads or
-creates, so a restored file comes back under the same id and nothing on screen changes.
-
-- After a page reload the file list, selection and microphone calibrations come back.
-- When the server answers 404 for a file it forgot, the missing files are re-uploaded and the processing
-  steps replayed (parents first), then the request is repeated; a banner shows the progress.
-- A request that stays pending while `/api/health` does not answer shows a "server is not responding" banner.
-- Copies of sessions untouched for 7 days are deleted; **Clear & re-upload** forgets the current session's copy.
-- Recordings made in Data Acquisition are copied the same way once they are sent to Post-Processing.
-
----
-
-## Project Structure
-
-```
-PySQA web/
-+-- backend/
-|   +-- main.py                  # FastAPI entry point; also serves frontend/dist
-|   +-- requirements.txt        (direct dependencies, exact versions)
-|   +-- requirements-lock.txt   (full environment, for reproducing results)
-|   +-- routers/
-|   |   +-- audio.py             # Upload, visualisation, psychoacoustic metrics
-|   |   +-- processing.py        # Filter, window, weighting, loudness adj.
-|   |   +-- export.py            # WAV / XLSX / CSV download
-|   |   +-- frf.py               # System Analysis (FRF) endpoints
-|   +-- services/
-|   |   +-- session_store.py     # In-memory session management
-|   |   +-- audio_service.py     # Signal processing & metrics logic
-|   |   +-- frf_service.py       # FRF estimators, coherence, modes, damping, UFF/WAV/CSV readers
-|   +-- psychoacoustics/         # Psychoacoustic metric implementations
-|   +-- processing/              # DSP helpers (filtering, windowing)
-|   +-- utils/                   # lang (PT/EN server messages), limits (memory guard), samples
-|
-+-- frontend/
-|   +-- public/                  # Logo and the recorder AudioWorklet
-|   +-- src/
-|       +-- pages/PostProcessing/    # Post-Processing
-|       +-- pages/Batch/             # Batch page: table, limits, own models, charts (bars, scatter, correlation), jury column and regression (JuryPanel, jury.ts), XLSX
-|       +-- pages/SystemAnalysis/    # FRF page and plots
-|       +-- pages/DataAcquisition/   # Recording, calibration wizard, SPL meter
-|       +-- pages/Jury/              # Listening test: model.ts (test file, trial order), juryStats.ts (Bradley-Terry, Kendall), Builder, Runner, Results, exports
-|       +-- pages/Home/              # Home page: content.ts (cards, steps, quantities), Art.tsx (drawings in place of screenshots), Reveal.tsx
-|       +-- pages/Roadmap/           # Roadmap page: roadmap.ts (content, PT/EN) and live.ts (state of the GitHub issues)
-|       +-- pages/Docs/              # Documentation pages (PT/EN), demo data, validation.json (generated by dev-tests/validation.py), glossary.ts
-|       +-- components/              # Processing modal, layout, shared UI; plot/ has one file per view of the plot panel (NormalView, MetricView, ResultCard...)
-|       +-- i18n/                    # PT (default) / EN dictionaries in locales/<lang>/
-|       +-- store/                   # Zustand stores
-|       +-- api/                     # Typed fetch wrappers, session recovery, caches
-|       +-- types/index.ts
-|
-+-- dev-tests/                   # Development checks (see its README); archive/ holds one-off scripts
-+-- render.yaml                  # Render deployment (single web service)
-+-- PROJECT_MAP.md               # Map of the repository and cleanup notes
-+-- start_backend.ps1 / start_backend.sh
-+-- start_frontend.ps1 / start_frontend.sh
-+-- README.md
-```
+**Server and hosting:** resource limits, bug reports, session recovery and deployment are in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md). What each folder is: [`PROJECT_MAP.md`](PROJECT_MAP.md). How to contribute: [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ---
 
 ## Feature checklist
+
+<details>
+<summary><b>Show the full list</b></summary>
 
 | Feature | Status |
 |---------|--------|
@@ -528,15 +368,13 @@ PySQA web/
 | Data Acquisition: live sound level meter (dB SPL or dB(A), Leq, Max, Peak) | Done |
 | Data Acquisition: exact fixed duration, silence stop and level trigger (counted in samples inside the AudioWorklet) | Done |
 
+</details>
+
 ---
 
-## Deployment
+## Citing PySQA Web
 
-Hosted on Render (`render.yaml`): one web service, Standard plan (2 GiB, 1 CPU). The build installs the backend,
-builds the frontend and FastAPI serves it; `/api/health` is the health check and `main` deploys automatically once the
-GitHub checks pass. Each new version is tagged and released on GitHub with its `CHANGELOG.md` notes. How issues, pull requests,
-versions and deploys are recorded: [`CONTRIBUTING.md`](CONTRIBUTING.md).
-The disk is ephemeral, so the browser keeps a copy of the uploaded files and restores them after a restart.
+If you use PySQA Web in a study, please cite it. GitHub's **Cite this repository** button (top right of the repository page) gives APA and BibTeX from [`CITATION.cff`](CITATION.cff). State the version you used: every export records it.
 
 ## License
 
