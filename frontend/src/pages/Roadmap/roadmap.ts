@@ -219,7 +219,7 @@ export const PHASES: Phase[] = [
     ],
   },
   {
-    id: 'v07', status: 'done', version: '0.7.0', pr: 0, date: '2026-12',
+    id: 'v07', status: 'done', version: '0.7.0', pr: 376, date: '2026-12',
     title: l('Versão 0.7.0 · Análises de engenharia', 'Version 0.7.0 · Engineering analyses'),
     summary: l('Ordens e RPM, análise modal, relatório, projeto salvo e ajustes de uso, vindos da Fase 4. A lista completa, com o que muda nos resultados, está nas notas da versão.',
       'Orders and RPM, modal analysis, report, saved project and everyday tools, brought from Phase 4. The full list, with the results that change, is in the release notes.'),
