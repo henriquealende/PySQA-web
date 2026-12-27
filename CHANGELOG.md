@@ -107,6 +107,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   drafts (no minimum number of sounds); a `.pysqa-teste` file still needs enough sounds to run.
 
 ### Added
+- README rewritten around the live site, with current screenshots, corrected requirements and server limits; hosting notes moved to `docs/DEPLOYMENT.md`; `CITATION.cff` added.
 - **Documentation: animated figures** for what was text only: orders (a run-up in Hz and in orders), ramps, the batch flow and its
   robust reference, the MDOF stabilization diagram and mode shapes (`dev-tests/gen_docs_modal.py`), the listening test (session,
   headphone check, Bradley–Terry, circular triad), Audio Preparation (chain, direction, Schroeder decay, headphone compensation) and

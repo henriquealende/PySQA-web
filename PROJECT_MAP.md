@@ -23,6 +23,8 @@ Repositório = esta pasta (`PySQA web`). Deploy: Render (`render.yaml`), um úni
 | `frontend/public/` | logo e `recorder-processor.js` (worklet) | em uso |
 | `dev-tests/` | verificações de desenvolvimento (não fazem parte do app) | ver abaixo |
 | `render.yaml` | Blueprint do Render | em uso |
+| `docs/` | `DEPLOYMENT.md` (limites do servidor, relatos de bug, recuperação de sessão, deploy) e `img/` (capturas do README) | em uso |
+| `CITATION.cff` | como citar o PySQA Web (a versão acompanha `backend/version.py`, conferida por `test_provenance.py`) | em uso |
 | `start_backend.*`, `start_frontend.*` | subir o app local (o README os cita) | em uso |
 
 ## Fora da `main`
