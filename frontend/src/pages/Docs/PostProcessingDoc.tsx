@@ -4,6 +4,7 @@ import {
   SpectrogramChart, SpectrumChart, TonalityChart, WeightingDemo, WindowDemo,
 } from './demos'
 import { IpmDurationDemo, IpmEventDemo } from './ipmDemos'
+import { FlowDiagram, OrdersDemo, RampDemo, RobustReferenceDemo } from './ppDemos'
 
 export default function PostProcessingDoc() {
   return (
@@ -43,7 +44,7 @@ export default function PostProcessingDoc() {
       <Section id="formatos" title="Formatos de arquivo e canais">
         <P>
           O servidor lê, com uma única biblioteca (libsndfile, pelo <em>soundfile</em>), arquivos <strong>WAV</strong> (inteiro de 8, 16, 24 ou 32 bits; ponto flutuante de 32 ou 64 bits; cabeçalho estendido; A-law e μ-law),
-          <strong> FLAC</strong> (16 ou 24 bits) e <strong>AIFF</strong>. Todos viram o mesmo sinal interno: números de ponto flutuante de 64 bits com o fundo de escala em 1,0 (inteiro dividido por 2<sup>bits−1</sup>),
+          <strong> FLAC</strong> (16 ou 24 bits) e <strong>AIFF</strong>. Todos viram o mesmo sinal interno: números de ponto flutuante com o fundo de escala em 1,0 (inteiro dividido por 2<sup>bits−1</sup>), guardados na memória em 32 bits (exato para arquivos de até 24 bits) e calculados em 64 bits,
           de modo que um FLAC dá resultados idênticos, número por número, aos do WAV com as mesmas amostras.
         </P>
         <UL>
@@ -63,7 +64,7 @@ export default function PostProcessingDoc() {
             <li>Cada arquivo guarda a sua escolha, também na comparação (cada arquivo comparado tem a sua linha) e no Lote (o canal aparece ao lado do nome e vira uma coluna da planilha). A escolha entra no arquivo de configuração e na cópia do navegador.</li>
             <li>O player toca os canais mostrados. Um arquivo com mais de dois canais é tocado como um WAV de ponto flutuante com os dois canais escolhidos, porque os navegadores tocam dois canais com segurança, não dezesseis.</li>
             <li>Filtros, janelas, ponderações e ajuste de loudness continuam valendo para <strong>todos</strong> os canais, cada um por si; o ajuste de loudness calcula um único ganho, pelo canal mais alto, e o aplica a todos.</li>
-            <li>A memória conta todos os canais (64 bits por amostra): um arquivo de 16 canais pesa 16 vezes o de um canal, e o servidor recusa, antes de decodificar, o que não cabe.</li>
+            <li>A memória conta todos os canais (32 bits por amostra): um arquivo de 16 canais pesa 16 vezes o de um canal, e o servidor recusa, antes de decodificar, o que não cabe.</li>
           </UL>
         </Section>
       </Section>
@@ -381,6 +382,11 @@ export default function PostProcessingDoc() {
             aceleração sintética de RPM conhecida está em <em>Documentação &gt; Validação</em>. A validação do filtro de Vold-Kalman
             (banda de −3 dB, nível de uma ordem estável e de uma aceleração) também está lá.
           </P>
+        <Figure n={5} title="Uma aceleração em hertz e em ordens. Anime e compare: em frequência os picos andam; em ordens ficam parados e é a ressonância fixa que anda."
+          source={<>PySQA (esquema nesta página); rastreamento de ordens segundo <Cite ids={['fyfe1997']} />.</>}
+          note="Sinal esquemático: ordens 1, 2 e 4 e uma ressonância estrutural em 180 Hz, que amplifica a ordem que passa por ela.">
+          <OrdersDemo />
+        </Figure>
         </Section>
 
         <Section id="v-comparar" title="Comparar vários arquivos" level={3}>
@@ -505,7 +511,7 @@ export default function PostProcessingDoc() {
             frente e para trás <Cite ids={['gustafsson1996']} />, o que elevava a resposta ao quadrado (−6 dB no corte do Butterworth, −12 dB no
             do Linkwitz-Riley e o dobro da inclinação); agora a mesma fase zero é obtida no domínio da frequência, com a amplitude exata. Mova o controle:
           </Callout>
-          <Figure n={5} title="Resposta de um filtro passa-baixa de 1 kHz: Butterworth e Linkwitz-Riley da mesma ordem."
+          <Figure n={6} title="Resposta de um filtro passa-baixa de 1 kHz: Butterworth e Linkwitz-Riley da mesma ordem."
             source="curvas teóricas do filtro analógico equivalente; o filtro digital do PySQA é muito próximo longe da frequência de Nyquist.">
             <FilterDemo />
           </Figure>
@@ -522,7 +528,7 @@ export default function PostProcessingDoc() {
             <li><strong>Lóbulos laterais baixos</strong>: um tom forte não “contamina” o resto do espectro.</li>
             <li><strong>Ganho coerente alto</strong>: o sinal perde menos energia ao ser janelado.</li>
           </UL>
-          <Figure n={6} title="As seis janelas do PySQA (à esquerda, no tempo) e suas respostas em frequência (à direita)."
+          <Figure n={7} title="As seis janelas do PySQA (à esquerda, no tempo) e suas respostas em frequência (à direita)."
             source="PySQA (cálculo próprio; janelas de 64 pontos, as mesmas fórmulas do módulo de janelamento)."
             note="O Kaiser usa β = 14, o valor padrão do PySQA. O Retangular não suaviza as bordas, por isso tem o lóbulo mais estreito e o vazamento mais alto.">
             <WindowDemo />
@@ -555,6 +561,11 @@ export default function PostProcessingDoc() {
             Use nos estímulos do <K>Teste de júri</K>, que avisa quando um som começa ou termina de repente. Para comparar métricas, aplique as mesmas rampas a todos os
             arquivos: elas tiram um pouco de energia das pontas, o que pesa mais em sons curtos.
           </P>
+        <Figure n={8} title="Por que um corte seco estala. Com rampa de 0 ms o tom começa e termina na crista; aumente a rampa e veja o espectro se limpar."
+          source={<>PySQA (cálculo nesta página, mesma rampa de cosseno do servidor); sobre janelas, ver <Cite ids={['harris1978']} />.</>}
+          note="Tom de 1 kHz de 40 ms. A rampa de entrada e a de saída têm a mesma duração.">
+          <RampDemo />
+        </Figure>
         </Section>
 
         <Section id="p-ponderacao" title="Ponderação em frequência (A e C)" level={3}>
@@ -563,7 +574,7 @@ export default function PostProcessingDoc() {
             medidores de nível sonoro <Cite ids={['iec61672']} /> imitam essa sensibilidade: a curva A atenua bastante os graves e é a
             usada em limites de ruído (dB(A)); a curva C é mais plana e costuma servir para sons de alto nível.
           </P>
-          <Figure n={7} title="Curvas de ponderação A e C (resposta em magnitude) e os valores tabelados na norma."
+          <Figure n={9} title="Curvas de ponderação A e C (resposta em magnitude) e os valores tabelados na norma."
             note="Ambas valem 0 dB em 1 kHz. Os círculos e losangos são os valores nominais da IEC 61672-1; as curvas passam por eles.">
             <WeightingDemo />
           </Figure>
@@ -602,7 +613,7 @@ export default function PostProcessingDoc() {
           Model de Lotinga <Cite ids={['lotinga']} />, e recorre à MoSQITo quando ele não está disponível. NumPy e SciPy fazem o restante <Cite ids={['harris2020', 'virtanen2020']} />. Diversas métricas mostram
           também uma <strong>distribuição por banda crítica</strong>. A escala é a escala Bark:
         </P>
-        <Figure n={8} title="Escala Bark e largura da banda crítica em função da frequência."
+        <Figure n={10} title="Escala Bark e largura da banda crítica em função da frequência."
           source="PySQA (cálculo próprio), com as expressões de Traunmüller (1990) e de Zwicker e Terhardt (1980)."
           note="Abaixo de 500 Hz a banda crítica tem cerca de 100 Hz; acima, ela cresce em proporção à frequência. 24 bandas cobrem toda a audição.">
           <BarkDemo />
@@ -618,7 +629,7 @@ export default function PostProcessingDoc() {
             <strong>O que é:</strong> a sensação de “volume”. Unidade: <strong>sone</strong>. 1 sone é a loudness de um tom de 1 kHz a 40 dB SPL;
             dobrar a loudness (2 sone) corresponde a aproximadamente +10 dB.
           </P>
-          <Figure n={9} title="Loudness (ISO 532-1) de um tom de 1 kHz em função do nível."
+          <Figure n={11} title="Loudness (ISO 532-1) de um tom de 1 kHz em função do nível."
             note="O eixo vertical é logarítmico: a reta mostra que a loudness dobra a cada 10 dB (ponto de 1 sone em 40 dB).">
             <LoudnessChart />
           </Figure>
@@ -669,7 +680,7 @@ export default function PostProcessingDoc() {
             <strong>O que é:</strong> o quanto o som é “agudo” ou “estridente”, ligado ao peso das altas frequências. Unidade: <strong>acum</strong>.
             1 acum é a sharpness de um ruído de uma banda crítica centrado em 1 kHz a 60 dB.
           </P>
-          <Figure n={10} title="Sharpness (DIN 45692) de um ruído de 1 banda crítica de largura, a 60 dB, em função da frequência central."
+          <Figure n={12} title="Sharpness (DIN 45692) de um ruído de 1 banda crítica de largura, a 60 dB, em função da frequência central."
             note="A curva sobe devagar até cerca de 15 Bark e dispara nas bandas mais altas, onde a ponderação cresce exponencialmente.">
             <SharpnessChart />
           </Figure>
@@ -701,7 +712,7 @@ export default function PostProcessingDoc() {
             <strong>O que é:</strong> a <strong>flutuação rápida</strong>, a sensação de um som que vibra ou trepida quando modulado rapidamente (entre uns 20 e 300 Hz): motores, rolamentos,
             vozes roucas. Unidade: <strong>asper</strong>. 1 asper é a roughness de um tom de 1 kHz a 60 dB com 100 % de modulação em amplitude a 70 Hz.
           </P>
-          <Figure n={11} title="Roughness (Daniel e Weber) de um tom de 1 kHz a 60 dB com 100 % de modulação, em função da frequência de modulação."
+          <Figure n={13} title="Roughness (Daniel e Weber) de um tom de 1 kHz a 60 dB com 100 % de modulação, em função da frequência de modulação."
             note="O máximo está perto de 70 Hz (1 asper), onde o ouvido é mais sensível a essa flutuação rápida.">
             <RoughnessChart />
           </Figure>
@@ -729,7 +740,7 @@ export default function PostProcessingDoc() {
             <Cite ids={['fastl2007']} />. O PySQA usa a versão normalizada, a da cláusula 9 da ECMA-418-2 (edição de 2025), sobre o mesmo modelo auditivo
             de Sottek da loudness, da roughness e da tonalidade <Cite ids={['ecma418']} />.
           </P>
-          <Figure n={12} title="Fluctuation strength (ECMA-418-2) de um tom de 1 kHz a 60 dB com 100 % de modulação, em função da frequência de modulação."
+          <Figure n={14} title="Fluctuation strength (ECMA-418-2) de um tom de 1 kHz a 60 dB com 100 % de modulação, em função da frequência de modulação."
             note="A curva tem o máximo em 4 Hz, como previsto pela literatura, e cai nos dois lados.">
             <FluctuationChart />
           </Figure>
@@ -763,7 +774,7 @@ export default function PostProcessingDoc() {
             <strong>O que é:</strong> quanto o som contém componentes tonais audíveis (um zumbido, um apito) em meio ao ruído. Unidade:
             <strong> tu<sub>HMS</sub></strong>; 1 tu corresponde, aproximadamente, a um tom de 1 kHz a 40 dB SPL.
           </P>
-          <Figure n={13} title="Tonalidade (ECMA-418-2) de um tom puro de 1 kHz e de um ruído de banda larga, em função do nível."
+          <Figure n={15} title="Tonalidade (ECMA-418-2) de um tom puro de 1 kHz e de um ruído de banda larga, em função do nível."
             note="O tom tem tonalidade alta e crescente com o nível; o ruído fica perto de zero.">
             <TonalityChart />
           </Figure>
@@ -947,11 +958,11 @@ export default function PostProcessingDoc() {
           </UL>
           <P>O gráfico mostra o IPM por banda (em Bark<sub>HMS</sub>) e uma linha tracejada no <strong>limiar de impulsividade de 5 dB</strong>. Precisa de pelo menos 0,5 s de áudio e taxa de amostragem de 16 kHz ou mais.
             A versão anterior (21 bandas de 1/3 de oitava, sem medir o início do evento) foi substituída em outubro de 2026 e continua no código como <code>mpi_legacy.py</code>.</P>
-          <Figure n={14} title="O IPM de um estalo que vai diminuindo, de 40 dB até 0 dB acima do ruído de fundo."
+          <Figure n={16} title="O IPM de um estalo que vai diminuindo, de 40 dB até 0 dB acima do ruído de fundo."
             note="Arraste o controle: com o estalo grande, todas as bandas têm evento e o MPI passa de 5 dB; ao diminuir, primeiro somem as bandas graves (o estalo é de ruído branco, e as bandas agudas respondem mais depressa), depois o MPI cai abaixo do limiar, e por fim não há evento e o valor global é 0.">
             <IpmEventDemo />
           </Figure>
-          <Figure n={15} title="O IPM de um estalo do mesmo tamanho (28 dB acima do ruído de fundo) que vai ficando mais longo, de 1 ms a 200 ms de subida."
+          <Figure n={17} title="O IPM de um estalo do mesmo tamanho (28 dB acima do ruído de fundo) que vai ficando mais longo, de 1 ms a 200 ms de subida."
             note="Quanto mais curto o evento, mais impulsivo: com subida de até 20 ms quase todas as bandas têm evento e o MPI passa de 6 dB; com 40 e 80 ms o MPI cai para perto do limiar de 5 dB (5,9 e 5,2) e faltam bandas; a partir de 120 ms fica abaixo de 5 dB (4,2 e, com 200 ms, 3,9): o som cresce devagar demais para ser impulsivo. Abaixo de uns 5 ms o MPI muda pouco (8,3 a 8,0), porque o filtro auditivo das bandas graves já suaviza a subida.">
             <IpmDurationDemo />
           </Figure>
@@ -1060,6 +1071,11 @@ export default function PostProcessingDoc() {
             busca, 500 Hz por padrão), <K>Mapa de ordens</K> (cortes de ordem
             × RPM) e qualquer <K>Métrica</K> do Pós-processamento (valor global, curva no tempo e curva específica, por exemplo N&apos;(z) contra Bark).
           </P>
+        <Figure n={18} title="Um fluxo de exemplo: tronco comum e dois ramos. Os pontos mostram cada arquivo percorrendo a cadeia."
+          source={<>PySQA.</>}
+          note="Esquema. Uma análise recebe o tronco e os blocos de processamento acima dela no seu ramo.">
+          <FlowDiagram />
+        </Figure>
           <P>
             O fluxo tem um <strong>tronco comum</strong> (blocos que valem para tudo) e um ou mais <strong>ramos</strong>. Dentro de um ramo, cada análise recebe o tronco e
             os blocos de processamento que estão acima dela: por exemplo, tronco <K>Passa-alta 10 Hz</K>; ramo 1 <K>Ponderação A</K> → <K>Mapa de ordens</K>; ramo 2
@@ -1120,6 +1136,11 @@ export default function PostProcessingDoc() {
             calculados no navegador com as curvas que já chegaram: mudá-los não exige rodar de novo. Arquivos em outra unidade ou calibração ficam
             fora da estatística e não são verificados contra uma referência de outra escala.
           </P>
+        <Figure n={19} title="Por que a referência padrão é a mediana. Ponha peças ruins no lote e compare quem passa e quem reprova em cada referência."
+          source={<>PySQA (cálculo nesta página).</>}
+          note="Valores ilustrativos de N5; a referência de cada peça é calculada sem ela, com a mesma função que o Lote usa. Marcador × = peça ruim; laranja = reprovada. Com quase metade do lote ruim, nem a mediana resiste: use então um grupo de referência ou um golden.">
+          <RobustReferenceDemo />
+        </Figure>
           <P>
             <strong>Peças que destoam e faixas incompletas.</strong> Antes de qualquer bloco o servidor mede o canal analisado (RMS e pico em dBFS,
             0 dBFS = senoide de fundo de escala) e avisa quando há amostras presas no fundo de escala (saturação). Com 3 arquivos ou mais (por

@@ -3,6 +3,7 @@ import { Bibliography, Callout, Cite, Eq, Figure, K, P, Section, Table, UL } fro
 import {
   BodeCoherenceChart, EstimatorsChart, HalfPowerDemo, ImpactWindowsDemo, ModesCheckTable, ModesFoundChart, NyquistModeChart, ResolutionDemo,
 } from './saDemos'
+import { ModeShapeDemo, StabilizationDemo } from './mdofDemos'
 
 export default function SystemAnalysisDoc() {
   return (
@@ -37,7 +38,7 @@ export default function SystemAnalysisDoc() {
           widths={['22%', '50%', '28%']}
           rows={[
             ['Arquivos', 'Lê registros no tempo e FRFs já prontas', 'UFF (dataset 58), WAV, CSV'],
-            ['Canais', 'Define entrada (um) e saídas (vários)', 'Marcação na tabela de canais'],
+            ['Canais', 'Define as entradas (forças) e as saídas; várias entradas usam H1 de múltiplas entradas', 'Marcação na tabela de canais'],
             ['Estimador', 'Como a FRF é calculada', 'H1, H2, Hv'],
             ['Média', 'Como as médias são formadas', 'Aleatório / contínuo (Welch); Impacto (martelo)'],
             ['Comprimento do bloco', 'Tamanho de cada bloco da FFT', '512 a 65 536 amostras'],
@@ -47,7 +48,9 @@ export default function SystemAnalysisDoc() {
             ['Faixa de frequência', 'Faixa mostrada e analisada', 'De… até…; desenrolar a fase'],
             ['Vistas', 'Formas de ver a FRF', 'Bode, Real / Imag, Nyquist, Modos'],
             ['Modos', 'Detecção de modos e amortecimento', 'Proeminência, espaçamento, método'],
-            ['Exportar', 'Salva os resultados', 'FRF CSV; Modos CSV'],
+            ['Modal (MDOF)', 'Ajusta todos os modos de uma vez (pLSCF), com formas modais, MPC e MAC', 'Ordem máxima, faixa, banda e ordem automáticas'],
+            ['Medições de exemplo', 'Três ensaios simulados com modos conhecidos e um conjunto de FRFs', 'CSV ou UFF'],
+            ['Exportar', 'Salva os resultados', 'FRF CSV; Modos CSV; UFF (datasets 58 e 55)'],
           ]}
         />
       </Section>
@@ -322,6 +325,11 @@ export default function SystemAnalysisDoc() {
             em duas curvas do CMIF: quando um valor singular abaixo do primeiro faz um pico claro (12 dB de proeminência, a até 25 dB do primeiro ali) onde a sugestão tem menos
             polos, um aviso diz a frequência.
           </P>
+        <Figure n={8} title="Diagrama de estabilização de um sistema de três massas. Anime a ordem do modelo: os modos físicos formam colunas; o resto se espalha."
+          source={<>PySQA (pLSCF calculado pelo próprio código, sobre FRFs simuladas com 3 % de ruído); método de <Cite ids={['peeters2004']} />.</>}
+          note="Uma referência, três respostas. As linhas pontilhadas são as frequências exatas; a curva âmbar é a soma das FRFs.">
+          <StabilizationDemo />
+        </Figure>
           <P>
             O PySQA já sugere um polo por coluna: a coluna é seguida de ordem em ordem (frequência, amortecimento e, com várias referências, o vetor de participação) e precisa ser estável
             em pelo menos 4 ordens e numa boa parte das ordens acima de onde começou. Depois, cada candidato é ajustado junto com os já aceitos: entra só se o seu termo explica
@@ -388,6 +396,11 @@ export default function SystemAnalysisDoc() {
             Conferência: com um sistema simulado de três massas e duas referências (receptância exata com 1 % de ruído), as frequências ficam a menos de 0,01 % das verdadeiras,
             o amortecimento a menos de 0,5 % e o MAC com as formas exatas acima de 0,9999 (Documentação &gt; Validação, grupo “Análise modal (pLSCF)”). O mesmo acontece com dois modos a 2 % um do outro.
           </P>
+        <Figure n={9} title="As três formas modais da cadeia de massas, em câmera lenta."
+          source={<>PySQA (cálculo nesta página).</>}
+          note="Massas 1,2 kg, 0,9 kg e 0,6 kg; formas exatas do sistema simulado, com o maior componente igual a 1. Sinais opostos vibram em oposição de fase.">
+          <ModeShapeDemo />
+        </Figure>
         </Section>
       </Section>
 

@@ -7,7 +7,7 @@ import { useLang } from '../../i18n'
 import { LEGEND_TOP } from '../../components/plotLegend'
 
 const AXIS = { gridcolor: '#1e2d3d', zerolinecolor: '#2b3c50', color: '#8ab4c9', linecolor: '#2b3c50' }
-export const TEAL = '#50b89e', ORANGE = '#ed693b', AMBER = '#ffa94d', BLUE = '#60a5fa'
+export const TEAL = '#50b89e', ORANGE = '#ed693b', AMBER = '#ffa94d', BLUE = '#60a5fa', GREY = '#55728d'
 
 const BASE: any = {
   paper_bgcolor: 'transparent',

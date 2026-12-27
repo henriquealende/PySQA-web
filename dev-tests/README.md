@@ -56,6 +56,7 @@ Every script must exit non-zero when it has a FAIL.
 
 Other files:
 - `test_aweight.js` and `test_worklet.js` (Node, from `frontend/`: `node ../dev-tests/test_aweight.js public/recorder-processor.js`): the A-weighting filter of the recorder against IEC 61672 (fails above 1 dB) and the clipping report of the worklet.
+- `gen_docs_data.py`, `gen_docs_frf.py`, `gen_docs_ipm.py`, `gen_docs_modal.py`: rebuild the data of the Documentation figures (`pages/Docs/demo*.ts`) from the app's own calculations (run from `backend/`).
 - `test_stats.js` (Node, `node ../dev-tests/test_stats.js`): Pearson, Spearman with ties, least-squares line and R², pairwise correlation matrix, p-values and Fisher intervals (scipy constants) and column ranks of the Batch charts, against constants computed with numpy/scipy.
 - `test_config.js` and `test_compare.js` (Node, from `frontend/`: `node ../dev-tests/test_compare.js`): saved configuration (calibration voltage, comparison, old files), comparison palette (contrast and colour-blind distances), resampling and delta, listening keys, merged export sheets. They bundle the TypeScript with esbuild (`ts_load.js`).
 - `measure_cost.py` (not a test; run it in the Render Shell: `cd backend && python ../dev-tests/measure_cost.py [--long]`): peak memory growth and time of each metric on 10 and 30 s of synthetic audio, one process per case, fitted to the (base MB, MB per second) of `COST` and the (fixed s, s per second) of `TIME` in `limits.py`, with a JSON block for issue #37. It skips a case that would not fit in the memory free now.
