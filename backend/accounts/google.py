@@ -29,8 +29,6 @@ import urllib.request
 from dataclasses import dataclass
 from urllib.parse import urlencode
 
-import jwt
-
 from . import providers, web
 from .providers import LoginError, VerifiedIdentity
 
@@ -110,6 +108,7 @@ class KeyCache:
             self._refresh()
 
     def _refresh(self) -> None:
+        import jwt    # here, not at the top: a server without sign-in does not pay its memory (~5 MB with cryptography)
         self._tried_at = time.monotonic()
         try:
             status, body = _fetch(self.url)
@@ -205,6 +204,7 @@ class GoogleProvider:
             raise LoginError("invalid answer") from None
 
     def _verify(self, token: str) -> VerifiedIdentity:
+        import jwt
         header = jwt.get_unverified_header(token)
         if header.get("alg") != ALGORITHM or not isinstance(header.get("kid"), str):
             raise LoginError("ID token not signed as expected")
