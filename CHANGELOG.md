@@ -10,6 +10,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **Batch models, processing flows and preferences in the account** (#384): where accounts exist and you are signed in, *Account* in the
+  processing flow and in the model editor saves to the account and opens what was saved; *My account* lists, renames and deletes them and
+  holds theme, language and start page. The first time an account is used in a browser with something to take, it is offered. The browser
+  stays the default: nothing is sent or replaced without asking, and nothing local is deleted. No audio and no results. The saved items
+  are in the data export and go with the account.
 - **Sign-in with Google, server side** (#380, second part): OpenID Connect with PKCE, only the basic scopes (name and e-mail), no
   Google token kept, and the e-mail stored only when Google says it is verified. It is **off until the server has its two keys**
   (`PYSQA_GOOGLE_CLIENT_ID`, `PYSQA_GOOGLE_CLIENT_SECRET`). It is offered only on pysqa.com (`PYSQA_CANONICAL_HOST`) and on the

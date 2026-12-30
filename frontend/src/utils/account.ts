@@ -16,6 +16,8 @@ export interface Me {
   identities: Identity[]
   consent: { policy_version: string; accepted_at: string } | null
   policy_version: string
+  /** When the account was made: tells two accounts apart in this browser without keeping anything personal (#384). */
+  created_at: string
 }
 
 export const PROFILE_MAX = { display_name: 120, company: 120, sector: 120, intended_use: 500 } as const
@@ -42,6 +44,7 @@ export function parseMe(body: unknown): Me | null {
       .map((i: any) => ({ provider: i.provider, email: str(i.email) || null })),
     consent: isObj(c) && str(c.policy_version) ? { policy_version: c.policy_version, accepted_at: str(c.accepted_at) } : null,
     policy_version: body.policy_version,
+    created_at: str(body.created_at),
   }
 }
 

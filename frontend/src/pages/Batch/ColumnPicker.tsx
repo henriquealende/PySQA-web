@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Search, X, Pencil, Plus } from 'lucide-react'
+import { Search, X, Pencil, Plus, Cloud } from 'lucide-react'
 import clsx from 'clsx'
 import type { MetricKey, BatchModel } from '../../types'
 import { useLocale, useT } from '../../i18n'
@@ -17,6 +17,8 @@ interface Props {
   onToggleModel: (id: string) => void
   onEditModel: (id: string) => void
   onNewModel: () => void
+  /** Open the models saved in the account; absent without an account. */
+  onAccountModels?: () => void
   onClear: () => void
   onClose: () => void
 }
@@ -163,6 +165,10 @@ export default function ColumnPicker(p: Props) {
               {!q && (
                 <button type="button" onClick={p.onNewModel} disabled={p.models.length >= 20}
                   className="flex items-center gap-1 px-1.5 py-1 text-xs text-teal hover:underline disabled:opacity-40"><Plus size={12} /> {t('pp.batch.modelNew')}</button>
+              )}
+              {!q && p.onAccountModels && (
+                <button type="button" onClick={p.onAccountModels} data-testid="picker-account-models"
+                  className="flex items-center gap-1 px-1.5 py-1 text-xs text-teal hover:underline"><Cloud size={12} aria-hidden="true" /> {t('acc.items.fromAccount')}</button>
               )}
             </div>
           )}

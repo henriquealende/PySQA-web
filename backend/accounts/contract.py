@@ -13,7 +13,7 @@ General rules
 
     Without DATABASE_URL only `GET /api/auth/providers` answers normally (`enabled: false`); every other path below is
     503 `accounts_unavailable`, as when the database is down. The interface then shows nothing about accounts.
-    An unknown GET /api/... is a JSON 404 (`detail` only). `/api/me/items` is not registered until #384.
+    An unknown GET /api/... is a JSON 404 (`detail` only).
 
 Sign-in (#380)
     A provider is offered only on the addresses it is registered for (Google: PYSQA_CANONICAL_HOST, default pysqa.com,
@@ -50,7 +50,11 @@ Saved items (#384); an item of another user is `item_not_found`, never 403
     DELETE /api/me/items/{id}                     -> 204         404
     MAX_ITEMS is checked with the user's row locked (SELECT ... FOR UPDATE), so two requests cannot both pass it.
     `preferences` is one item, named "default". The browser validates a payload with its own parsers (parseFlow, the
-    batch models'); the server treats it as data and only limits its size.
+    batch models'); the server treats it as data and only limits its size (MAX_PAYLOAD_BYTES as compact JSON; a request
+    body over twice that is refused with `item_too_large` before it is read to the end) and its depth. A body that is not
+    JSON, a name that is empty, or a payload the database could not give back (NaN, NUL, too deep) is a 422.
+    A kind is kept in the format of `frontend/src/utils/accountItems.ts`: `pysqa-batch-model`, `pysqa-batch-flow` (the
+    file of *Save flow*) and `pysqa-preferences` (theme, language, start page).
 
 Tools that need a free account (#382; the list and the check are accounts/gating.py)
     POST /api/flow/run; POST /api/frf/{session}/modal, /modal/fit and /export/uff with `modal.poles` (mode shapes);
@@ -80,6 +84,7 @@ from utils.lang import msg
 SESSION_COOKIE = "__Host-pysqa_session"      # __Host-: a subdomain cannot plant it
 LOCAL_SESSION_COOKIE = "pysqa_session"       # on this machine over plain http
 MAX_NAME = 120
+PREFERENCES_NAME = "default"
 MAX_USE = 500
 MAX_ITEMS = 200                     # saved items per user
 MAX_PAYLOAD_BYTES = 256 * 1024      # UTF-8 bytes of the payload as compact JSON

@@ -9,6 +9,8 @@ import { BINAURAL_METRICS } from '../../utils/channelState'
 import { useT } from '../../i18n'
 import { newModelId } from '../../utils/batchModels'
 import ModelEditor from './ModelEditor'
+import ItemsDialog from '../../components/account/ItemsDialog'
+import { useSignedIn } from '../../components/account/AccountItemsButton'
 import ColumnPicker from './ColumnPicker'
 import { applyPreset } from './columnGroups'
 import { ANNOYANCE_MODELS, BATCH_METRICS } from './config'
@@ -20,6 +22,8 @@ export default function Controls({ busy, actions }: { busy: boolean; actions: Re
   const { fieldType, setFieldType, batchMetrics: selected, batchAnnoyance: annoyance, batchModels: models, setBatchMetrics, setBatchAnnoyance, setBatchModels } = useStore()
   const [editingId, setEditingId] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
+  const signedIn = useSignedIn()
+  const [accountModels, setAccountModels] = useState(false)
   const close = useCallback(() => setOpen(false), [])
 
   const editing = editingId ? models.find(x => x.id === editingId) : null
@@ -80,6 +84,7 @@ export default function Controls({ busy, actions }: { busy: boolean; actions: Re
             onToggleModel={id => setModelOn(id, !models.find(m => m.id === id)?.on)}
             onEditModel={id => { setOpen(false); setEditingId(id) }}
             onNewModel={newModel}
+            onAccountModels={signedIn ? () => { setOpen(false); setAccountModels(true) } : undefined}
             onClear={() => { setBatchMetrics([]); setBatchAnnoyance([]); setBatchModels(models.map(m => ({ ...m, on: false }))) }}
             onClose={close}
           />
@@ -103,6 +108,8 @@ export default function Controls({ busy, actions }: { busy: boolean; actions: Re
         <div className="flex-1" />
         <div className="flex flex-wrap items-center gap-2">{actions}</div>
       </div>
+
+      {signedIn && accountModels && <ItemsDialog kind="batch_model" onClose={() => setAccountModels(false)} />}
 
       {editing && (
         <ModelEditor

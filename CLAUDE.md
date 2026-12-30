@@ -81,7 +81,7 @@ work, `/api/health` ok and quick, startup never waits). `backend/accounts/`: `db
 migrates in a background thread that retries; `available()`; `connection()` = one transaction with a statement timeout, raising
 `DatabaseUnavailable` at once while not ready; psycopg is imported only with `DATABASE_URL`), `migrate.py` + `migrations/NNNN_name.sql`
 (plain SQL, no ORM, no BEGIN/COMMIT; advisory transaction lock; **never edit a released file, add the next number**), `contract.py`
-(the pydantic models, error codes and the documented paths of `/api/auth/*`, `/api/me`, `/api/me/items`: #380-#384 implement it; change
+(the pydantic models, error codes and the documented paths of `/api/auth/*`, `/api/me`, `/api/me/items`; change
 it there first). Tables: `users`, `identities` (key provider + subject; **never find or merge accounts by e-mail**), `auth_sessions`
 (SHA-256 of the token only), `consents`, `saved_items`; deleting a user cascades. **Never store audio, results, passwords or IP
 addresses**, and never log `DATABASE_URL`. `/api/health` → `accounts {configured, state}` (last known, no query). Steps for the host:
@@ -210,6 +210,18 @@ before the first render (`main.tsx` → `prepareAccount`). Snapshots older than
 `RESUME_MAX_MS` (nobody came back) are deleted at each start and before saving (`pruneResume`). **A new store with the person's work goes into `Snapshot` there**; component state
 is lost, and the dialog's sentence (`acc.dialog.keep*`, chosen by page) only promises what was checked. A recording not accepted
 (`daqUnsaved`) blocks signing in. `requireAccount({reason, intent})` + `onResume(kind, fn)` open the dialog and resume after it (#383).
+
+## Saved items of the account (#384)
+
+Batch models, processing flows and preferences (theme, language, start page). Server: `accounts/items.py` + routes in `routers/me.py`
+(every statement by the session's user; another's item = `item_not_found`; the user row locked for `MAX_ITEMS`; `revision` conflicts;
+the body read by `body_of` with a cap, never whole when too large; depth 32, no NaN/NUL). Browser: `utils/accountItems.ts` (pure:
+payload formats, read with `parseModel` / `parseFlow`, sameness, what to offer), `api/itemsApi.ts`, `components/account/`
+(`ItemsDialog` from the Flow toolbar, the model editor and the column picker; `SavedList` and `PreferencesCard` in My account;
+`OfferDialog`, once per account and browser: localStorage `pysqa.accountAsked` = creation times). **The browser is the default**:
+nothing goes or is replaced without the person saying so, nothing local is deleted, and a failure of the account never stops local
+saving. Signed out or accounts off: no element. A flow is stored as its file, so it can hold file names (golden part, groups): the
+dialogs say so. Tests: `test_accounts_items.py` (Postgres), `test_account_items.js`. **What is stored changes the privacy policy.**
 
 ## Privacy policy (#379)
 

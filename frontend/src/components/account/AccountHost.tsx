@@ -4,6 +4,7 @@ import { useLocation } from 'react-router'
 import Modal from './Modal'
 import SignInDialog from './SignInDialog'
 import GateDialog from './GateDialog'
+import OfferDialog from './OfferDialog'
 import '../../api/accountGate'     // registers what continues after a sign-in (#383)
 import { useSignOut } from './useSignOut'
 import Notice from '../Notice'
@@ -68,6 +69,7 @@ export default function AccountHost() {
     <>
       {!dialog && !me && <GateDialog />}
       {dialog && !me && <SignInDialog />}
+      {me && !needsConsent(me) && <OfferDialog key={me.created_at} account={me.created_at} />}
       {needsConsent(me) && !consentLater && !onPolicy && <ConsentDialog />}
     </>
   )
