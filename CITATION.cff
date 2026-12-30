@@ -14,7 +14,7 @@ version: "0.7.0"
 date-released: "2026-12-27"
 license: AGPL-3.0-only
 repository-code: "https://github.com/henriquealende/PySQA-web"
-url: "https://pysqa-web.onrender.com"
+url: "https://pysqa.com"
 keywords:
   - acoustics
   - psychoacoustics

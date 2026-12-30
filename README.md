@@ -6,7 +6,7 @@
 [![Release](https://img.shields.io/github/v/release/henriquealende/PySQA-web)](https://github.com/henriquealende/PySQA-web/releases)
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
-### ▶ Open it: **[pysqa-web.onrender.com](https://pysqa-web.onrender.com)**
+### ▶ Open it: **[pysqa.com](https://pysqa.com)**
 
 No installation and no sign-up. The server sleeps when idle, so the first page may take a moment.
 
