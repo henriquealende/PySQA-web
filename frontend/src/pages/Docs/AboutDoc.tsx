@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { Callout, P, Section, UL } from './ui'
 import { useLang } from '../../i18n'
 import { useVersionInfo, librariesText } from '../../api/provenance'
+import { PRIVACY_EMAIL } from '../../utils/privacy'
 
 function VersionBlock({ lang }: { lang: 'pt' | 'en' }) {
   const v = useVersionInfo()
@@ -36,7 +37,6 @@ export const ABOUT_TOC = {
   ],
 }
 
-const EMAIL = 'henrique.alende@posgrad.ufsc.br'
 const REPO = 'https://github.com/henriquealende/PySQA-web'
 
 function Timeline({ items }: { items: { when: string; what: string }[] }) {
@@ -53,7 +53,7 @@ function Timeline({ items }: { items: { when: string; what: string }[] }) {
   )
 }
 
-const Mail = () => <a href={`mailto:${EMAIL}`} className="text-teal underline">{EMAIL}</a>
+const Mail = () => <a href={`mailto:${PRIVACY_EMAIL}`} className="text-teal underline">{PRIVACY_EMAIL}</a>
 const Repo = () => <a href={REPO} target="_blank" rel="noreferrer" className="text-teal underline">github.com/henriquealende/PySQA-web</a>
 
 function AboutPt() {

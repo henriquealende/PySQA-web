@@ -14,6 +14,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   contato@pysqa.com.
 
 ### Changed
+- The contact in Documentation > About is now contato@pysqa.com.
 - The Inter font is served by the site itself: opening it no longer asks anything of Google Fonts. Same files, same look.
 
 ### Fixed
