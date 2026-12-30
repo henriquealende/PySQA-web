@@ -50,6 +50,16 @@ databases are used): migrations on an empty and a migrated database, six at once
 limits), and a database that is down, comes back and goes away again (through a TCP forwarder). Skipped locally without the variable;
 **fails under GitHub Actions** without it (`ci.yml` runs a Postgres service). Locally: `docker run -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgres:17`.
 
+`test_accounts_api` (#380; `TestClient`, plus one uvicorn on a free port): the accounts backend. Always: the routes of the
+contract; the policy version equal to the frontend's (`utils/privacy.ts`); no sign-in provider in the server whatever the
+environment says; same-origin rule; return address; accounts off and database down (503, analyses untouched); unknown `/api` is a
+JSON 404. With `PYSQA_TEST_DATABASE_URL` (same rules as above; **fails under GitHub Actions** without it): sign-in with the
+simulated provider (`fake_provider.py`), wrong state and nonce, flow cookie, rotation, expiry, sign-out, `/api/me`, consent,
+export, deletion with cascade, isolation between accounts, rate limit, and a server log without token, code or personal data.
+
+`dev_accounts_server.py` (not a test): the backend with the simulated provider for work on the account screens, on
+`127.0.0.1` only; needs a local `DATABASE_URL`, then start the frontend as usual and sign in from http://localhost:5173.
+
 `test_security` (no server, `TestClient`, #40): CORS refuses other origins (no `Access-Control-Allow-Origin`) and allows the dev servers and `PYSQA_CORS_ORIGINS`; the bug-report rate limit uses the X-Forwarded-For entry of the trusted proxy, so a forged header does not dodge it.
 
 `test_removed_metric` (no server, `TestClient`): the in-house `fluctuation_strength` (removed in 0.3.0) is gone from the limits, the provenance table and the dispatcher; a request for it gets HTTP 410 in PT and EN with a message that names `fluctuation_ecma` (also in the Batch, as a skipped item); a cached result under the old key is never served and is dropped when a session is restored; `fluctuation_ecma` answers on the same file.

@@ -8,8 +8,7 @@ though the server disk is temporary (Render wipes it on every deploy):
                              PYSQA_SMTP_PORT, PYSQA_SMTP_USER, PYSQA_SMTP_PASSWORD, PYSQA_SMTP_FROM)
     PYSQA_FEEDBACK_TOKEN     secret that opens GET /api/feedback (the reports stored on this server)
     PYSQA_FEEDBACK_DIR       where the file lives (default: backend/feedback)
-    PYSQA_TRUSTED_PROXY_HOPS how many proxies in front of the app append to X-Forwarded-For (default 1: Render's); the
-                             rate limit reads the address the outermost of them saw, never an entry the client wrote
+    PYSQA_TRUSTED_PROXY_HOPS see utils/rate_limit.py
 """
 from __future__ import annotations
 
@@ -18,18 +17,17 @@ import json
 import os
 import smtplib
 import threading
-import time
 import urllib.request
-from collections import defaultdict, deque
 from datetime import datetime, timezone
 from email.message import EmailMessage
 from pathlib import Path
-from typing import Deque, Dict, Optional
+from typing import Optional
 
 from fastapi import APIRouter, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from utils.lang import msg
+from utils.rate_limit import TRUSTED_PROXY_HOPS, SlidingWindow, client_address
 
 router = APIRouter()
 
@@ -39,7 +37,8 @@ _LOCK = threading.Lock()
 
 _MAX_PER_WINDOW = 5          # reports per sender ...
 _WINDOW_S = 600              # ... in ten minutes
-_SENDS: Dict[str, Deque[float]] = defaultdict(deque)
+_LIMITER = SlidingWindow(_MAX_PER_WINDOW, _WINDOW_S)
+_SENDS = _LIMITER.hits
 
 
 class Report(BaseModel):
@@ -54,28 +53,12 @@ class Report(BaseModel):
     log: Optional[str] = Field(default=None, max_length=20000)       # the browser's event log, when the user leaves it attached (#82)
 
 
-TRUSTED_PROXY_HOPS = max(0, int(os.environ.get("PYSQA_TRUSTED_PROXY_HOPS", "1") or 0))
-
-
 def _sender(request: Request) -> str:
-    """The client address for the rate limit. Each proxy appends the address it received the request from to X-Forwarded-For,
-    so with N trusted proxies the N-th entry from the right is the one the outermost proxy saw. Entries further left were written
-    by the client (anyone can send "X-Forwarded-For: 1.2.3.4") and are ignored (issue #40)."""
-    hops = [h.strip() for h in request.headers.get("x-forwarded-for", "").split(",") if h.strip()]
-    if TRUSTED_PROXY_HOPS and hops:
-        return hops[-min(TRUSTED_PROXY_HOPS, len(hops))]
-    return request.client.host if request.client else "?"
+    return client_address(request, TRUSTED_PROXY_HOPS)
 
 
 def _rate_ok(who: str) -> bool:
-    now = time.monotonic()
-    q = _SENDS[who]
-    while q and now - q[0] > _WINDOW_S:
-        q.popleft()
-    if len(q) >= _MAX_PER_WINDOW:
-        return False
-    q.append(now)
-    return True
+    return _LIMITER.allow(who)
 
 
 def _text(r: dict) -> str:

@@ -67,7 +67,10 @@ switch: **without it the accounts are off and the app behaves as before** (the u
 holds accounts, sign-in sessions (only a hash of the token), the accepted privacy-policy versions and saved items (Batch
 models, processing flows, preferences). It never holds audio, results, passwords or IP addresses.
 
-The sign-in itself is not available yet (#380): with the variable set, the server only creates and updates the tables.
+The sign-in itself is not available yet (#380): the server has the sessions and the account routes (`/api/auth/*`,
+`/api/me`), but no sign-in provider, so `GET /api/auth/providers` answers `enabled: false` and the site shows nothing about
+accounts. The providers will use the variables `PYSQA_GOOGLE_CLIENT_ID`, `PYSQA_GOOGLE_CLIENT_SECRET`,
+`PYSQA_MICROSOFT_CLIENT_ID` and `PYSQA_MICROSOFT_CLIENT_SECRET`, which nothing reads yet.
 
 **On Render** (the web service is configured in the dashboard, not from `render.yaml`, which only records the intent, so
 editing that file changes nothing):
@@ -93,9 +96,18 @@ its connection string (with `sslmode=require`); connection poolers in transactio
   applied when it returns.
 - At most 4 connections; none is kept idle for more than a minute.
 - Rolling back a deploy does not roll back the database; the older code ignores migrations it does not know.
+- A sign-in lasts 30 days, in an HttpOnly, Secure cookie; the database keeps only the hash of its token. Expired sessions
+  are deleted at the next sign-in of anyone.
+- Requests that change an account are accepted only from the address they are sent to (`Origin` equal to `Host`, over
+  https), so the proxy in front of the app must pass the `Host` header through, as Render does. `PYSQA_CORS_ORIGINS` does
+  not apply to them.
+- Sign-in attempts are limited to 30 per address in ten minutes (the address as `PYSQA_TRUSTED_PROXY_HOPS` says), counted
+  in memory only.
 
 To try it locally, set `DATABASE_URL` (for instance `postgresql://postgres:secret@localhost:5432/pysqa`) before starting
-the backend. The tests use another variable, `PYSQA_TEST_DATABASE_URL` (see `dev-tests/README.md`).
+the backend. To sign in without a provider, on your own machine only, start the backend with
+`python ../dev-tests/dev_accounts_server.py` from `backend/` (a simulated provider that no published server has). The tests
+use another variable, `PYSQA_TEST_DATABASE_URL` (see `dev-tests/README.md`).
 
 ---
 
