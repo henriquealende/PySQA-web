@@ -69,7 +69,9 @@ models, processing flows, preferences). It never holds audio, results, passwords
 
 The sign-in itself is not available yet (#380): the server has the sessions and the account routes (`/api/auth/*`,
 `/api/me`), but no sign-in provider, so `GET /api/auth/providers` answers `enabled: false` and the site shows nothing about
-accounts. The providers will use the variables `PYSQA_GOOGLE_CLIENT_ID`, `PYSQA_GOOGLE_CLIENT_SECRET`,
+accounts. Once a provider is connected, a few advanced tools (Batch flow, modal analysis, Vold-Kalman) ask for a free account to
+compute on the person's own file; while there is no provider, no database, or the database is down, they are open to everyone
+(`backend/accounts/gating.py`). The providers will use the variables `PYSQA_GOOGLE_CLIENT_ID`, `PYSQA_GOOGLE_CLIENT_SECRET`,
 `PYSQA_MICROSOFT_CLIENT_ID` and `PYSQA_MICROSOFT_CLIENT_SECRET`, which nothing reads yet.
 
 **On Render** (the web service is configured in the dashboard, not from `render.yaml`, which only records the intent, so

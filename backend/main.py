@@ -13,6 +13,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from accounts import db as accounts_db
+from accounts.gating import AccountRequired
 from accounts.web import error_response as account_error
 from routers import audio, processing, export, frf, feedback, auralization, limits_info, reference_sounds, example_sounds, example_frf, flow, auth, me
 from services.audio_service import ChannelError, SectionError
@@ -101,6 +102,13 @@ async def channel_handler(request: Request, exc: ChannelError):
 @app.exception_handler(accounts_db.DatabaseUnavailable)
 async def database_unavailable_handler(request: Request, exc: accounts_db.DatabaseUnavailable):
     response = account_error("accounts_unavailable")
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@app.exception_handler(AccountRequired)
+async def account_required_handler(request: Request, exc: AccountRequired):
+    response = account_error("account_required")
     response.headers["Cache-Control"] = "no-store"
     return response
 

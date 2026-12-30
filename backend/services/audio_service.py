@@ -15,6 +15,7 @@ import numpy as np
 from scipy.signal import spectrogram as scipy_spectrogram, hilbert, oaconvolve
 
 from services.session_store import AudioEntry, audio_ram_mb, new_audio_id, persist_session, usable_audio_id
+from utils.example_content import audio_fingerprint
 from utils import limits
 from utils.lang import msg
 from utils import audio_io
@@ -91,6 +92,7 @@ def load_audio(file_bytes: bytes, filename: str, audio_id: Optional[str] = None)
         duration_s=duration_s,
         data=norm,
         raw_path=tmp_path,
+        sources=[audio_fingerprint(norm, sr)],
     )
 
 
@@ -1456,12 +1458,14 @@ def _metric_ipm(mono, sr):
 # ── Processing helpers ────────────────────────────────────────────────────────
 
 def _derive(entry: AudioEntry, new_data: np.ndarray, tag: str, audio_id: Optional[str] = None,
-            step: Optional[str] = None) -> AudioEntry:
+            step: Optional[str] = None, mixed_with: tuple = ()) -> AudioEntry:
     """Create a new AudioEntry derived from *entry* with *new_data* and a name tag. *step* describes the processing with
-    its parameters; it joins the parent's history, which the export metadata writes (#280)."""
+    its parameters; it joins the parent's history, which the export metadata writes (#280). *mixed_with* = the `sources` of
+    anything else the data was made with (another file, an uploaded response): the new file is an example only if all are (#382)."""
     import copy, uuid
     import soundfile as sf
     new_entry = copy.copy(entry)
+    new_entry.sources = list(dict.fromkeys([*(entry.sources or [""]), *mixed_with]))   # unknown origin is not an example
     new_entry.history = list(getattr(entry, "history", []) or []) + [step or tag.strip("[]")]
     new_entry.audio_id = usable_audio_id(audio_id) or uuid.uuid4().hex[:12]
     base = entry.name.rsplit('.', 1)[0]
@@ -1637,4 +1641,4 @@ def apply_loudness_adj_to_entry(entry: AudioEntry, ref: AudioEntry, audio_id: Op
             scale *= (ref_global / got) ** (1.0 / exponent)
     step = msg(f"Ajuste de loudness para {ref.name} ({ref_global:.3g} sone ISO 532-1 estacionária), ganho {20 * np.log10(scale):+.2f} dB",
                f"Loudness matched to {ref.name} ({ref_global:.3g} sone ISO 532-1 stationary), gain {20 * np.log10(scale):+.2f} dB")
-    return _derive(entry, _as64(entry.data) * scale, "[loudness_adj]", audio_id, step)
+    return _derive(entry, _as64(entry.data) * scale, "[loudness_adj]", audio_id, step, mixed_with=tuple(ref.sources) or ("",))

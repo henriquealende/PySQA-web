@@ -49,9 +49,19 @@ Saved items (#384); an item of another user is `item_not_found`, never 403
     `preferences` is one item, named "default". The browser validates a payload with its own parsers (parseFlow, the
     batch models'); the server treats it as data and only limits its size.
 
-Tools that need an account (#382)
-    401 `account_required` (the ApiError above), only while the database is available: without it, or with it down,
-    everything is open.
+Tools that need a free account (#382; the list and the check are accounts/gating.py)
+    POST /api/flow/run; POST /api/frf/{session}/modal, /modal/fit and /export/uff with `modal.poles` (mode shapes);
+    GET /api/audio/{session}/{audio}/orders/vk; POST /api/processing/order-filter and /order-split.
+    401 {"detail": <text in X-Lang>, "code": "account_required"}, `Cache-Control: no-store`, before anything is computed.
+    It is not `auth_required` (an account route without a session): here the site goes on working, and the browser offers to
+    sign in or to use an example, then sends the same request again (nothing was created or changed by the refused one).
+    Refused only when a provider is configured, the database answers and the request has no live session. Without
+    DATABASE_URL or a provider, or with the database down, slow or failing, everything is open.
+    The site's example files need no account, recognised by content (utils/example_content.py), and neither do the files
+    made from them by processing or Audio Preparation; a file made with anything else (another of the person's files, an
+    uploaded room, HRTF or headphone response) does. Rebuilding a session (recovery, project) repeats the requests, so the
+    same rules apply to it: a Vold-Kalman file of one's own gets this 401 while signed out, and the files made from it are
+    not rebuilt either.
 """
 from __future__ import annotations
 
@@ -86,8 +96,8 @@ ERRORS: dict[str, tuple[int, str, str]] = {
     "accounts_unavailable": (503, "As contas estão fora do ar. As análises funcionam normalmente; tente entrar mais tarde.",
                              "Accounts are unavailable. The analyses work as usual; try signing in later."),
     "auth_required": (401, "Sua sessão não está ativa. Entre de novo.", "You are not signed in. Sign in again."),
-    "account_required": (401, "Esta ferramenta pede uma conta para calcular com o seu arquivo. Entre, ou use um exemplo.",
-                         "This tool needs an account to compute on your file. Sign in, or use an example."),
+    "account_required": (401, "Esta ferramenta pede uma conta gratuita para calcular com o seu arquivo. Entre, ou use um exemplo.",
+                         "This tool needs a free account to compute on your file. Sign in, or use an example."),
     "bad_origin": (403, "Pedido recusado porque veio de outro endereço. Recarregue a página e tente de novo.",
                    "Request refused because it came from another address. Reload the page and try again."),
     "rate_limited": (429, "Muitas tentativas. Espere alguns minutos e tente de novo.",

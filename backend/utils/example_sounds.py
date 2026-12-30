@@ -163,10 +163,15 @@ def pressure(sound_id: str) -> np.ndarray:
     return _MAKERS[sound_id]()
 
 
+def samples(sound_id: str) -> np.ndarray:
+    """What the WAV holds: the sound in 32-bit float, full scale = 1.0 (also how an upload of it is recognised, #382)."""
+    return (pressure(sound_id) / FULL_SCALE_PA).astype(np.float32)
+
+
 @lru_cache(maxsize=8)
 def wav_bytes(sound_id: str) -> bytes:
     import soundfile as sf
-    x = (pressure(sound_id) / FULL_SCALE_PA).astype(np.float32)
+    x = samples(sound_id)
     if np.max(np.abs(x)) >= 1.0:
         raise ValueError(f"example sound {sound_id} clips")
     buf = io.BytesIO()

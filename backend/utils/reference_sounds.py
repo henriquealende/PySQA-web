@@ -205,11 +205,16 @@ def pressure(sound_id: str) -> np.ndarray:
     return _BY_ID[sound_id]["make"]()
 
 
+def samples(sound_id: str) -> np.ndarray:
+    """What the WAV holds: the sound in 32-bit float, full scale = 1.0 (also how an upload of it is recognised, #382)."""
+    return (pressure(sound_id) / FULL_SCALE_PA).astype(np.float32)
+
+
 @lru_cache(maxsize=8)
 def wav_bytes(sound_id: str) -> bytes:
     """The sound as a mono 32-bit float WAV, full scale = FULL_SCALE_PA."""
     import soundfile as sf
-    x = (pressure(sound_id) / FULL_SCALE_PA).astype(np.float32)
+    x = samples(sound_id)
     buf = io.BytesIO()
     sf.write(buf, x, FS, subtype="FLOAT", format="WAV")
     return buf.getvalue()

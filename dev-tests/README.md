@@ -57,6 +57,12 @@ JSON 404. With `PYSQA_TEST_DATABASE_URL` (same rules as above; **fails under Git
 simulated provider (`fake_provider.py`), wrong state and nonce, flow cookie, rotation, expiry, sign-out, `/api/me`, consent,
 export, deletion with cascade, isolation between accounts, rate limit, and a server log without token, code or personal data.
 
+`test_accounts_gating` (#382; `TestClient`): the tools that need a free account. Every site sound and measurement record is
+recognised (also from an earlier download), altered files are not; signed out: the gated routes refuse own data (401
+`account_required`, before any heavy work) and serve examples and files made from them; renamed own files, mixed inputs, a file
+replaced under its id, rebuilt sessions, a server restart; open without database or provider and when the database fails. With
+`PYSQA_TEST_DATABASE_URL` (same rules): signed in, expired, revoked and invented sessions, a database that stops answering.
+
 `dev_accounts_server.py` (not a test): the backend with the simulated provider for work on the account screens, on
 `127.0.0.1` only; needs a local `DATABASE_URL`, then start the frontend as usual and sign in from http://localhost:5173.
 

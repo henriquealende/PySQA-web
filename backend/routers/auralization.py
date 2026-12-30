@@ -323,6 +323,16 @@ def preview(body: RenderRequest):
     return Response(buf.getvalue(), media_type="audio/wav", headers=headers)
 
 
+def _own_assets(blocks: Blocks) -> tuple:
+    """("",) when the render uses a response the person uploaded (room, HRTF set, headphone): the result is then not one of
+    the site's examples (#382, `AudioEntry.sources`). The built-in head model, headphone library and synthetic rooms are."""
+    env, h, hp = blocks.environment, blocks.hrtf, blocks.headphone
+    used = (env.synth is None and env.type != "none" and bool(env.asset),
+            h.enabled and env.type != "brir" and h.asset != hrtf_mod.SPHERE_ID,
+            hp.mode != "off" and bool(hp.asset) and not hp.asset.startswith(hp_library.PREFIX))
+    return ("",) if any(used) else ()
+
+
 def _short(name: str) -> str:
     """An uploaded file or a synthetic room as a few words that are safe inside a file name."""
     stem = re.sub(r"\.(wav|flac|aiff?|sofa|csv|txt)$", "", name, flags=re.I)
@@ -377,7 +387,8 @@ def render(body: RenderRequest):
     """Render the whole file; the result is a new stereo audio of the session, ready for Post-Processing."""
     entry = _entry(body.session_id, body.audio_id)
     res = _run(body.session_id, entry.data, entry.sample_rate, body.blocks, "auralization", entry.calibration_pa)
-    new_entry = svc._derive(entry, res.data, _tag(body.session_id, body.blocks, res), body.new_audio_id)
+    new_entry = svc._derive(entry, res.data, _tag(body.session_id, body.blocks, res), body.new_audio_id,
+                            mixed_with=_own_assets(body.blocks))
     kept = re.sub(r'[\\/:*?"<>|\x00-\x1f]+', " ", body.name).strip() if body.name else ""
     new_entry.name = _unique(body.session_id, kept or new_entry.name, new_entry.audio_id)
     new_entry.channels = 2

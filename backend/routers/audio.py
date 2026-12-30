@@ -14,11 +14,13 @@ from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 
 import services.audio_service as svc
+from accounts import gating
 from services import calibrator_service
 from services.session_store import (
     add_entry, check_session_id, ensure_room, get_entry, list_entries, new_audio_id, remove_entry, persist_session
 )
 from utils import audio_io, limits, single_flight
+from utils.example_content import is_example_audio
 from utils.lang import msg
 from utils.series_stats import default_batch_statistic, pick_statistic
 from psychoacoustics.binaural import BINAURAL_METRICS
@@ -26,7 +28,7 @@ from psychoacoustics.binaural import BINAURAL_METRICS
 router = APIRouter()
 
 
-def _view(request: Request, kind: str, session_id: str, audio_id: str, fn):
+def _view(request: Request, kind: str, session_id: str, audio_id: str, fn, account_tool: Optional[str] = None):
     """A chart calculation: one identical request computes at a time, and it holds the compute slot.
 
     Views used to run outside the slot, so several of them (and repeated identical requests) allocated at
@@ -34,6 +36,8 @@ def _view(request: Request, kind: str, session_id: str, audio_id: str, fn):
     behind metrics; a request whose browser left leaves the queue, and duplicates share one result.
     """
     entry = _get(session_id, audio_id)
+    if account_tool:        # checked on the very entry that is computed, before the queue (#382)
+        gating.require(account_tool, request, lambda: is_example_audio(entry.sources))
     gone = lambda: anyio.from_thread.run(request.is_disconnected)
     key = (kind, session_id, audio_id, entry.calibration_pa, tuple(sorted(request.query_params.multi_items())))
 
@@ -320,7 +324,8 @@ def orders_vold_kalman(
                   ref_order=ref_order, rpm_min=rpm_min, rpm_max=rpm_max, rpm_step=rpm_step, vk_orders=vk_orders,
                   vk_bandwidth=vk_bandwidth, vk_poles=vk_poles, vk_joint=vk_joint)
     try:
-        return _view(request, "vold_kalman", session_id, audio_id, lambda e: compute_vold_kalman(e, params, t0=t0, t1=t1))
+        return _view(request, "vold_kalman", session_id, audio_id, lambda e: compute_vold_kalman(e, params, t0=t0, t1=t1),
+                     account_tool="vold_kalman")
     except OrderError as exc:
         raise HTTPException(400, str(exc)) from None
 

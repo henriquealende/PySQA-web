@@ -23,6 +23,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 - **Accounts, server side** (#380, first part): sessions, profile, export and deletion of the account (`/api/me`), sign-out, the list
   of sign-in providers and everything of the sign-in that does not depend on one. No provider is connected yet, so the site still
   shows no sign-in and everything works as before.
+- **Advanced tools with a free account, server side** (#382): where accounts are enabled, the Batch processing flow, the modal (MDOF)
+  analysis and Vold-Kalman ask for a free account to compute on your own file. The site's example files, and files made from them,
+  work without one, and so does everything else. With no sign-in provider or database, or with the database down, everything is open;
+  today no provider is connected, so nothing changes.
 
 ### Changed
 - **One menu in the header** (#391): settings, keyboard shortcuts, the page tutorial and the event log moved from separate icons into one menu

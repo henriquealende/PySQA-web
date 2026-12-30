@@ -9,9 +9,11 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 import services.audio_service as svc
+from accounts import gating
 from services import flow_service
 from services.session_store import check_session_id, get_entry
 from utils import limits
+from utils.example_content import is_example_audio
 from utils.lang import msg
 
 router = APIRouter()
@@ -51,6 +53,7 @@ def run(body: FlowRunRequest, request: Request):
     if not entry:
         raise HTTPException(404, msg("Áudio não encontrado. Recarregue a página para restaurar os arquivos.",
                                      "Audio not found. Reload the page to restore the files."))
+    gating.require("flow", request, lambda: is_example_audio(entry.sources))
     gone = lambda: anyio.from_thread.run(request.is_disconnected)
     job = body.job if body.job and _JOB_ID.match(body.job) else ""
     try:
