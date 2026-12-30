@@ -9,7 +9,7 @@ export default {
   'tour.next': 'Próximo',
   'tour.done': 'Começar',
   'tour.docs': 'Ler a Documentação',
-  'tour.again': 'O chapéu no topo abre de novo.',
+  'tour.again': 'O menu no alto abre de novo (Tutorial desta página).',
 
   'tour.post.intro.title': 'Bem-vindo ao Pós-processamento',
   'tour.post.intro.body': 'Aqui você analisa gravações: vê o sinal no tempo e na frequência, calcula métricas psicoacústicas e compara arquivos.',

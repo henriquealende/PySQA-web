@@ -1,7 +1,7 @@
 /**
  * The event log of this browser (issue #82): notifications (also the ones that fade), server and browser errors, calculations with their time,
  * Batch calculations that were not done and notices the user closed. Kept in localStorage (`pysqa.log`, the newest LOG_CAP events), never sent
- * anywhere unless the user attaches it to a bug report. Pure helpers: utils/eventLog.ts. Panel: components/EventLogButton.tsx.
+ * anywhere unless the user attaches it to a bug report. Pure helpers: utils/eventLog.ts. Panel: components/EventLog.tsx.
  */
 import { create } from 'zustand'
 import { addEvent, parseStored, type LogEvent, type LogLevel } from '../utils/eventLog'
@@ -15,7 +15,7 @@ interface LogState {
   add: (level: LogLevel, text: string) => void
   clear: () => void
   markSeen: () => void
-  /** The log panel (header button); a notice can open it. */
+  /** The log panel (menu of the header and of the phone); a notice can open it. */
   open: boolean
   setOpen: (open: boolean) => void
 }

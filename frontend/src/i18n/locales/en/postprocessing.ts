@@ -280,7 +280,7 @@ export default {
   'pp.batch.skippedOne': '{n} calculation was skipped to protect the server',
   'pp.batch.skippedMany': '{n} calculations were skipped to protect the server',
   'pp.batch.more': '+{n} more',
-  'pp.batch.noResult': 'No result for: {list}. The reason for each is in the Event log (icon at the top of the page).',
+  'pp.batch.noResult': 'No result for: {list}. The reason for each is in the Event log (in the menu at the top of the page).',
   'pp.proc.live.title': 'Hear with the filter',
   'pp.proc.live.play': 'Play',
   'pp.proc.live.pause': 'Pause',

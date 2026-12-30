@@ -1,5 +1,5 @@
 /**
- * Preferences of this browser, chosen in the header's Settings menu and kept in localStorage.
+ * Preferences of this browser, chosen in Settings (the menu of the header) and kept in localStorage.
  *
  * - motion: 'auto' follows the system (prefers-reduced-motion); 'reduce' turns the decorative animations off everywhere
  *   (`html[data-motion=reduce]` in index.css).

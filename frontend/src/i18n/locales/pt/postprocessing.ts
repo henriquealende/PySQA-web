@@ -280,7 +280,7 @@ export default {
   'pp.batch.skippedOne': '{n} cálculo foi ignorado para proteger o servidor',
   'pp.batch.skippedMany': '{n} cálculos foram ignorados para proteger o servidor',
   'pp.batch.more': '+{n} a mais',
-  'pp.batch.noResult': 'Sem resultado para: {list}. O motivo de cada um está no Registro de eventos (ícone no topo da página).',
+  'pp.batch.noResult': 'Sem resultado para: {list}. O motivo de cada um está no Registro de eventos (no menu do alto da página).',
   'pp.proc.live.title': 'Ouvir com o filtro',
   'pp.proc.live.play': 'Tocar',
   'pp.proc.live.pause': 'Pausar',

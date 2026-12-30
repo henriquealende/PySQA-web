@@ -72,7 +72,7 @@ export default function PostProcessingDocEn() {
       {/* ── shortcuts ── */}
       <Section id="atalhos" title="Keyboard shortcuts">
         <P>
-          Post-Processing has shortcuts for what you repeat all day. Press <K>?</K> (or the keyboard button in the top bar) to see the list on screen; <K>Esc</K> closes it. They do not work while you type
+          Post-Processing has shortcuts for what you repeat all day. Press <K>?</K> (or <em>Keyboard shortcuts</em>, in the menu at the top right) to see the list on screen; <K>Esc</K> closes it. They do not work while you type
           in a box or a list, or while a window is open, and they use no Ctrl, Alt or Cmd combination, which stay with the browser, except undo and redo (<K>Ctrl</K> <K>Z</K>, <K>Ctrl</K> <K>Shift</K> <K>Z</K>).
         </P>
         <Table

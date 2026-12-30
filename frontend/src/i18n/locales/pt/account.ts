@@ -1,5 +1,8 @@
 // Contas opcionais (#381)
 export default {
+  'menu.title': 'Menu',
+  'menu.open': 'Abrir o menu',
+  'menu.back': 'Voltar ao menu',
   'nav.account': 'Minha conta',
   'hdr.desc.account': 'Perfil, exportação dos dados e exclusão da conta',
   'acc.signIn': 'Entrar',

@@ -62,6 +62,6 @@ const prefs = text['store/usePrefs.ts']
 check('index.html sets data-theme from pysqa.prefs before the app loads', html.indexOf("localStorage.getItem('pysqa.prefs')") > 0 && html.indexOf('data-theme') < html.indexOf('src="/src/main.tsx"'))
 check('index.html and usePrefs agree on the bar colours', /dark: '#0f1923', light: '#eef2f6'/.test(prefs) && html.includes("'#eef2f6'") && html.includes("'#0f1923'"))
 check('the theme switch is in Settings and the phone menu, not elsewhere',
-  Object.entries(text).filter(([, s]) => /<ThemeSwitch\b/.test(s)).map(([f]) => f).sort().join() === 'components/AppHeader.tsx,components/Layout.tsx')
+  Object.entries(text).filter(([, s]) => /<ThemeSwitch\b/.test(s)).map(([f]) => f).sort().join() === 'components/Layout.tsx,components/SettingsPanel.tsx')
 
 done()

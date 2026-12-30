@@ -72,7 +72,7 @@ export default function PostProcessingDoc() {
       {/* ── atalhos ── */}
       <Section id="atalhos" title="Atalhos de teclado">
         <P>
-          O Pós-processamento tem atalhos para o que se repete o dia todo. Aperte <K>?</K> (ou o botão de teclado na barra de cima) para ver a lista na tela; <K>Esc</K> fecha. Eles não funcionam enquanto você
+          O Pós-processamento tem atalhos para o que se repete o dia todo. Aperte <K>?</K> (ou <em>Atalhos de teclado</em>, no menu do alto à direita) para ver a lista na tela; <K>Esc</K> fecha. Eles não funcionam enquanto você
           digita numa caixa ou lista, nem com uma janela aberta, e não usam combinações com Ctrl, Alt ou Cmd, que ficam com o navegador, exceto desfazer e refazer (<K>Ctrl</K> <K>Z</K>, <K>Ctrl</K> <K>Shift</K> <K>Z</K>).
         </P>
         <Table

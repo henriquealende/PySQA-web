@@ -9,7 +9,7 @@ export default {
   'tour.next': 'Next',
   'tour.done': 'Get started',
   'tour.docs': 'Read the Documentation',
-  'tour.again': 'The cap at the top opens it again.',
+  'tour.again': 'The menu at the top opens it again (Tutorial of this page).',
 
   'tour.post.intro.title': 'Welcome to Post-Processing',
   'tour.post.intro.body': 'This is where you analyse recordings: see the signal in time and frequency, compute psychoacoustic metrics and compare files.',

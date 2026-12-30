@@ -6,6 +6,7 @@ import './fonts.css'
 import './index.css'
 import { useLang } from './i18n'
 import { prepareAccount } from './store/useAccount'
+import { pruneResume } from './api/resume'
 
 // Every request to the API says which language the messages should come in
 const nativeFetch = window.fetch.bind(window)
@@ -26,4 +27,5 @@ void prepareAccount().finally(() => {
       </BrowserRouter>
     </React.StrictMode>
   )
+  void pruneResume()      // screens kept for a sign-in that never came back
 })

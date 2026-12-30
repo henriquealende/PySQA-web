@@ -104,16 +104,17 @@ function AboutPt() {
         <P>
           A <Link to="/" className="text-teal underline">página inicial</Link> mostra esses módulos em cartões, os passos de um estudo de qualidade sonora e as grandezas
           com os sons de referência para ouvir. No alto de cada página, o cabeçalho diz onde você está, quantos arquivos estão abertos e calibrados, o estado do
-          microfone e do servidor, e leva à documentação da página. Em <strong>Configurações</strong> (a engrenagem) ficam o idioma, o <strong>tema</strong> (claro, escuro ou o
-          mesmo do sistema do aparelho, que é o padrão; no celular, no menu ☰), as animações (reduzidas para quem prefere menos movimento), a página que o site
+          microfone e do servidor, leva à documentação da página e troca o idioma (PT/EN). O resto está em <strong>um só menu</strong> à direita (a engrenagem ou, com a
+          conta conectada, a sua inicial): Configurações, atalhos de teclado, tutorial da página e registro de eventos; no celular, no menu ☰. Em <strong>Configurações</strong> ficam
+          o idioma, o <strong>tema</strong> (claro, escuro ou o mesmo do sistema do aparelho, que é o padrão), as animações (reduzidas para quem prefere menos movimento), a página que o site
           abre e a largura do menu; essas escolhas ficam neste navegador. No tema claro os gráficos têm fundo branco e as curvas mantêm o significado das cores
           (teal = tempo, laranja = frequência, âmbar = envelope) em tons mais fundos, para ter contraste; as cores dos arquivos comparados formam outra paleta,
           verificada para daltonismo como a do tema escuro.
         </P>
         <P>
           Na primeira vez em cada ferramenta (Pós-processamento, Lote, Análise de sistemas, Aquisição de dados, Preparação de áudios e Teste de júri),
-          alguns <strong>cartões de tutorial</strong> dizem o que ela faz e quais são os passos. Depois eles somem; o <strong>chapéu de formatura</strong> no
-          cabeçalho abre os cartões da página de novo, e em Configurações você pode desligá-los ou mostrá-los outra vez.
+          alguns <strong>cartões de tutorial</strong> dizem o que ela faz e quais são os passos. Depois eles somem; <strong>Tutorial desta página</strong>, no
+          menu, abre os cartões de novo, e em Configurações você pode desligá-los ou mostrá-los outra vez.
         </P>
         <P>
           Todo botão mostra o que faz: no computador, ao passar o mouse por cima; no celular ou tablet, ao <strong>segurar o dedo</strong> sobre ele por um
@@ -157,7 +158,7 @@ function AboutPt() {
           Um resultado que não bate, um botão confuso, um texto que não ficou claro: conte. É assim que a ferramenta melhora. Use o botão <strong>Reportar um bug</strong>, no fim da coluna da esquerda de qualquer página: o texto chega até nós junto com a tela, o arquivo aberto e o navegador (o áudio não é enviado).
         </Callout>
         <P>
-          <strong>Avisos e registro de eventos.</strong> Todo aviso tem um <strong>×</strong> que o fecha nesta aba; ele volta se o que diz mudar (outro arquivo, outro cálculo). Avisos só informativos têm também <em>Não mostrar de novo</em>, que vale para este navegador; em <strong>Configurações</strong>, <em>Mostrar de novo os avisos fechados ou ocultos</em> traz todos de volta. Nada se perde: o botão de <strong>Registro de eventos</strong> no cabeçalho (com um número quando há erros ou avisos novos) guarda as notificações, inclusive as que somem sozinhas, os erros do servidor e do navegador, cada cálculo de métrica com o valor e o tempo, o resumo de cada Lote e os avisos fechados. Dá para filtrar (erros, avisos, cálculos, info), copiar, baixar em .txt e limpar. O registro fica só neste navegador (os últimos 500 eventos); ao reportar um bug, ele vai junto apenas se a caixa <em>Anexar o registro de eventos</em> estiver marcada, e dá para ver antes o que será enviado.
+          <strong>Avisos e registro de eventos.</strong> Todo aviso tem um <strong>×</strong> que o fecha nesta aba; ele volta se o que diz mudar (outro arquivo, outro cálculo). Avisos só informativos têm também <em>Não mostrar de novo</em>, que vale para este navegador; em <strong>Configurações</strong>, <em>Mostrar de novo os avisos fechados ou ocultos</em> traz todos de volta. Nada se perde: o <strong>Registro de eventos</strong>, no menu (o botão do menu mostra um número quando há erros ou avisos novos), guarda as notificações, inclusive as que somem sozinhas, os erros do servidor e do navegador, cada cálculo de métrica com o valor e o tempo, o resumo de cada Lote e os avisos fechados. Dá para filtrar (erros, avisos, cálculos, info), copiar, baixar em .txt e limpar. O registro fica só neste navegador (os últimos 500 eventos); ao reportar um bug, ele vai junto apenas se a caixa <em>Anexar o registro de eventos</em> estiver marcada, e dá para ver antes o que será enviado.
         </P>
         <P>
           O que vem a seguir está na página <Link to="/roadmap" className="text-teal underline">Roadmap</Link> (menu lateral, acima da Documentação): as fases do projeto, o que está em andamento agora e, para cada tarefa, a issue no GitHub onde ela é discutida. Para sugerir uma funcionalidade ou relatar um número que não bate com a norma, abra uma issue pelo formulário certo; o passo a passo está no <a href={`${REPO}/blob/main/CONTRIBUTING.md`} target="_blank" rel="noreferrer" className="text-teal underline">guia de contribuição</a>.
@@ -230,16 +231,17 @@ function AboutEn() {
         <P>
           The <Link to="/" className="text-teal underline">home page</Link> shows these modules as cards, the steps of a sound quality study and the quantities with
           their reference sounds to play. At the top of every page, the header says where you are, how many files are open and calibrated, the state of the
-          microphone and the server, and links to the page's documentation. <strong>Settings</strong> (the gear) hold the language, the <strong>theme</strong> (light, dark or
-          the device's, which is the default; on a phone, in the ☰ menu), the animations (reduced for those who prefer less motion), the page the site opens on
+          microphone and the server, links to the page's documentation and switches the language (PT/EN). The rest is in <strong>one menu</strong> on the right (the gear or, when
+          signed in, your initial): Settings, keyboard shortcuts, the page's tutorial and the event log; on a phone, in the ☰ menu. <strong>Settings</strong> hold the
+          language, the <strong>theme</strong> (light, dark or the device's, which is the default), the animations (reduced for those who prefer less motion), the page the site opens on
           and the width of the menu; these choices are kept in this browser. In the light theme the charts have a white background and the curves keep the
           meaning of their colours (teal = time, orange = frequency, amber = envelope) in deeper shades, for contrast; the colours of the compared files are
           another palette, checked for colour blindness like the dark one.
         </P>
         <P>
           The first time you open each tool (Post-Processing, Batch, System Analysis, Data Acquisition, Audio Preparation and Listening test), a few
-          <strong> tutorial cards</strong> say what it does and what the steps are. Then they go away; the <strong>graduation cap</strong> in the header opens
-          the page's cards again, and Settings can turn them off or show them once more.
+          <strong> tutorial cards</strong> say what it does and what the steps are. Then they go away; <strong>Tutorial of this page</strong>, in the menu, opens
+          the cards again, and Settings can turn them off or show them once more.
         </P>
         <P>
           Every button says what it does: on a computer when the mouse rests on it; on a phone or tablet when you <strong>rest a finger</strong> on it
@@ -283,7 +285,7 @@ function AboutEn() {
           A result that does not add up, a confusing button, a text that is not clear: tell us. That is how the tool gets better. Use the <strong>Report a bug</strong> button at the bottom of the left column on any page: your text reaches us together with the current page, the open file and your browser (the audio itself is not sent).
         </Callout>
         <P>
-          <strong>Notices and event log.</strong> Every notice has a <strong>×</strong> that closes it in this tab; it comes back when what it says changes (another file, another calculation). Notices that only inform also have <em>Don't show again</em>, which holds in this browser; in <strong>Settings</strong>, <em>Show closed or hidden notices again</em> brings them all back. Nothing is lost: the <strong>Event log</strong> button in the header (with a number when there are new errors or warnings) keeps the notifications, also the ones that fade away, server and browser errors, every metric calculation with its value and time, the summary of each Batch and the notices you closed. You can filter it (errors, warnings, calculations, info), copy it, download it as .txt and clear it. The log stays in this browser (the last 500 events); a bug report carries it only while the box <em>Attach the event log</em> is checked, and you can see beforehand what will be sent.
+          <strong>Notices and event log.</strong> Every notice has a <strong>×</strong> that closes it in this tab; it comes back when what it says changes (another file, another calculation). Notices that only inform also have <em>Don't show again</em>, which holds in this browser; in <strong>Settings</strong>, <em>Show closed or hidden notices again</em> brings them all back. Nothing is lost: the <strong>Event log</strong>, in the menu (the menu button shows a number when there are new errors or warnings), keeps the notifications, also the ones that fade away, server and browser errors, every metric calculation with its value and time, the summary of each Batch and the notices you closed. You can filter it (errors, warnings, calculations, info), copy it, download it as .txt and clear it. The log stays in this browser (the last 500 events); a bug report carries it only while the box <em>Attach the event log</em> is checked, and you can see beforehand what will be sent.
         </P>
         <P>
           What comes next is on the <Link to="/roadmap" className="text-teal underline">Roadmap</Link> page (side menu, above Documentation): the phases of the project, what is being worked on now and, for each task, the GitHub issue where it is discussed. To suggest a feature or report a number that does not match the standard, open an issue with the right form; the steps are in the <a href={`${REPO}/blob/main/CONTRIBUTING.md`} target="_blank" rel="noreferrer" className="text-teal underline">contributing guide</a>.
