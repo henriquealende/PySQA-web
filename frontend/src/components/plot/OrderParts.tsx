@@ -15,7 +15,9 @@ import { PLOT_CONFIG, BASE_LAYOUT, C_TEAL, C_ORANGE, C_AMBER, C_RIGHT, C_VIOLET,
 import { Spinner, ErrorMsg } from './parts'
 import InfoTip from '../ui/InfoTip'
 import { useBusyWhile } from '../../store/useBusy'
-import { messageOf } from '../../api/errors'
+import { AccountRequiredError, messageOf } from '../../api/errors'
+import { askForAccount } from '../../api/accountGate'
+import { useGate } from '../../store/useGate'
 import { useThemeColor } from '../../hooks/useThemeColor'
 
 export const CUT_COLORS = [C_TEAL, C_ORANGE, C_AMBER, C_RIGHT, C_VIOLET, C_PINK, '#a3e635', '#e2e8f0']
@@ -92,11 +94,20 @@ export default function OrderParts({ data, params, sessionId, audioId, section, 
       setOrderSplit(key, made.map((f) => ({ order: f.order, audio_id: f.audio_id })))
       toast.success(t('ord.parts.made', { n: made.length }))
     } catch (e: any) {
-      toast.error(messageOf(e))
+      if (e instanceof AccountRequiredError) void askForAccount('vk', { resume: { do: 'split' } })
+      else toast.error(messageOf(e))
     } finally {
       setBusy('')
     }
   }
+
+  // back from signing in (#383)
+  const resume = useGate((s) => s.pending?.tool === 'vk' && s.pending.do === 'split')
+  useEffect(() => {
+    if (!resume) return
+    useGate.setState({ pending: null })
+    void split()
+  }, [resume])   // eslint-disable-line react-hooks/exhaustive-deps
 
   // the parts stay in the file list until removed here (or one by one there)
   const removeParts = async () => {

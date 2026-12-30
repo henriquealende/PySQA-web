@@ -1,3 +1,4 @@
+import AccountNote from '../../components/account/AccountNote'
 import { Link } from 'react-router'
 import { Bibliography, Callout, Cite, Eq, Figure, K, P, Section, Table, UL } from './ui'
 import {
@@ -280,6 +281,7 @@ export default function SystemAnalysisDoc() {
       </Section>
 
       <Section id="mdof" title="Análise modal com vários graus de liberdade (MDOF)">
+          <AccountNote />
         <P>
           A detecção de picos trata cada modo sozinho. Quando há modos próximos, várias respostas e várias referências, o caminho é ajustar <strong>um modelo de
           todos os modos ao mesmo tempo</strong> a todas as FRFs. A vista <K>Modal (MDOF)</K> faz isso em três passos: o diagrama de estabilização acha os polos,

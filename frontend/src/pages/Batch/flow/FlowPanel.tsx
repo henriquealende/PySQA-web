@@ -18,6 +18,7 @@ import { useFlowRun } from './useFlowRun'
 import { blockName, metricName } from './labels'
 import Notice from '../../../components/Notice'
 import { fittedSection, flowMisfits } from './flowFit'
+import { useGate } from '../../../store/useGate'
 
 const FlowResults = lazy(() => import('./FlowResults'))     // Plotly only when there is something to draw
 
@@ -71,11 +72,18 @@ export default function FlowPanel({ files, sectionOf }: { files: AudioFile[]; se
         const cell = misfits.find(m => m.audio_id === f.audio_id && m.jobId === jobId)
         return cell ? fittedSection(cell, f, sectionOf(f)) : 'file' as const
       } : undefined
-      await runner.run(files, sectionOf, sectionFor, t('flow.fit.none'))
+      if (await runner.run(files, sectionOf, sectionFor, t('flow.fit.none')) === false) return
       if (window.matchMedia?.('(max-width: 1023px)').matches) setTab('results')
       else setTimeout(() => resultsRef.current?.scrollIntoView({ behavior: document.documentElement.dataset.motion === 'reduce' ? 'auto' : 'smooth', block: 'start' }), 150)
     } catch (e) { toast.error(messageOf(e)) }
   }
+  // back from signing in: the run goes on (#383), once the limits that shorten long files are known
+  const resume = useGate((s) => s.pending?.tool === 'flow')
+  useEffect(() => {
+    if (!resume || !limits || !files.length) return
+    useGate.setState({ pending: null })
+    void run()
+  }, [resume, limits, files.length])   // eslint-disable-line react-hooks/exhaustive-deps
   const save = () => {
     const blob = new Blob([serializeFlow(flow)], { type: 'application/json' })
     const a = document.createElement('a')

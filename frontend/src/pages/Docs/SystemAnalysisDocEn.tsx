@@ -1,3 +1,4 @@
+import AccountNote from '../../components/account/AccountNote'
 import { Link } from 'react-router'
 import { Bibliography, Callout, Cite, Eq, Figure, K, P, Section, Table, UL } from './ui'
 import {
@@ -280,6 +281,7 @@ export default function SystemAnalysisDocEn() {
       </Section>
 
       <Section id="mdof" title="Multi-degree-of-freedom modal analysis (MDOF)">
+          <AccountNote />
         <P>
           Peak picking treats each mode on its own. With close modes, several responses and several references, the way is to fit <strong>a model of all modes at once</strong>
           to all FRFs. The <K>Modal (MDOF)</K> view does it in three steps: the stabilization diagram finds the poles, you choose the physical poles and PySQA computes the mode shapes.

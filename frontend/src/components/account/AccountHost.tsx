@@ -3,6 +3,8 @@ import { useState } from 'react'
 import { useLocation } from 'react-router'
 import Modal from './Modal'
 import SignInDialog from './SignInDialog'
+import GateDialog from './GateDialog'
+import '../../api/accountGate'     // registers what continues after a sign-in (#383)
 import { useSignOut } from './useSignOut'
 import Notice from '../Notice'
 import { useAccount } from '../../store/useAccount'
@@ -64,6 +66,7 @@ export default function AccountHost() {
   if (status !== 'on') return null
   return (
     <>
+      {!dialog && !me && <GateDialog />}
       {dialog && !me && <SignInDialog />}
       {needsConsent(me) && !consentLater && !onPolicy && <ConsentDialog />}
     </>

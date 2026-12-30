@@ -5,7 +5,8 @@ import { useBusyWhile } from '../../../store/useBusy'
 import { logEvent } from '../../../store/useEventLog'
 import { newClientId } from '../../../api/http'
 import { isAbort } from '../../../api/audioApi'
-import { messageOf } from '../../../api/errors'
+import { AccountRequiredError, messageOf } from '../../../api/errors'
+import { askForAccount } from '../../../api/accountGate'
 import { runFlowJob } from '../../../api/flowApi'
 import { metricChannel } from '../../../utils/channelState'
 import { flowJobs, jobRequest, type FlowCell, type FlowResult } from '../../../utils/batchFlow'
@@ -72,7 +73,7 @@ export function useFlowRun() {
             if (own !== 'file' && own) answer.fitted = [own[0], own[1]]
             cell = { ok: true, answer }
           } catch (e) {
-            if (isAbort(e)) throw e
+            if (isAbort(e) || e instanceof AccountRequiredError) throw e      // the same answer would come for every file
             cell = { ok: false, error: messageOf(e) }
           }
           ;(result.cells[j.id] ??= {})[f.audio_id] = cell
@@ -84,10 +85,16 @@ export function useFlowRun() {
       setResult({ ...result })
       const s = ((Date.now() - started) / 1000).toFixed(1)
       logEvent('calc', t('flow.ran', { files: files.length, jobs: jobs.length, s }))
+      return true
     } catch (e) {
       if (isAbort(e)) {
         logEvent('info', t('flow.cancelled'))
         if (Object.keys(result.cells).length) setResult({ ...result })      // what finished stays on screen
+      } else if (e instanceof AccountRequiredError) {
+        if (Object.keys(result.cells).length) setResult({ ...result })
+        setProgress({ done, total, current: '', cells: {} })
+        void askForAccount('flow', { resume: { do: 'run' } })
+        return false
       } else throw e
     } finally {
       setBusy(false)

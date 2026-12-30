@@ -18,6 +18,7 @@ import TrailPanel from './TrailPanel'
 import TouchTips from './TouchTips'
 import { EventBadge, PhoneMenu, useUnseenEvents } from './AppMenu'
 import AccountHost, { LoginErrorNotice } from './account/AccountHost'
+import LockedNotice from './account/LockedNotice'
 import { pageFor } from './pageInfo'
 import { useT } from '../i18n'
 import { NavLink, Outlet, useLocation } from 'react-router'
@@ -210,6 +211,7 @@ export default function Layout() {
         <StatusBanner />
         <MovedNotice />
         <LoginErrorNotice />
+        <LockedNotice />
 
         {/* ── Page content ─────────────────────────────────────────────── */}
         <main className="flex flex-1 overflow-hidden">

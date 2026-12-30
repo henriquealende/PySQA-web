@@ -1,3 +1,4 @@
+import AccountNote from '../../components/account/AccountNote'
 import { Bibliography, Callout, Cite, Eq, Figure, K, P, Section, Table, UL } from './ui'
 import {
   BarkDemo, EnvelopeChart, FilterDemo, FluctuationChart, LoudnessChart, OctaveChart, RoughnessChart, SharpnessChart,
@@ -357,6 +358,7 @@ export default function PostProcessingDoc() {
         </Section>
 
         <Section id="v-ordens" title="Análise de ordens (RPM)" level={3}>
+          <AccountNote />
           <P>
             Em máquinas rotativas (motores, compressores, ventiladores, engrenagens) boa parte do som acompanha a rotação. Uma{' '}
             <strong>ordem</strong> é um múltiplo da frequência de rotação do eixo: a ordem <em>k</em> a <em>n</em> rpm está em{' '}
@@ -1062,6 +1064,7 @@ export default function PostProcessingDoc() {
           </Callout>
         </Section>
         <Section id="l-fluxo" title="Fluxo de processamento" level={3}>
+          <AccountNote />
           <P>
             A aba <K>Fluxo de processamento</K> da página Lote aplica a mesma <strong>cadeia de blocos</strong> a todos os arquivos marcados e compara os resultados
             como <strong>curvas</strong>, não só como números. Os blocos de processamento são <K>Recorte</K>, <K>Ganho</K>, <K>Ponderação</K> (A ou C exata da

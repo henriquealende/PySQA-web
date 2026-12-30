@@ -11,7 +11,7 @@
 import type { AudioFile } from '../types'
 import { toast } from '../store/useToast'
 import { t } from '../i18n'
-import { errorText } from './errors'
+import { AccountRequiredError, serverError } from './errors'
 import { messageOf } from './errors'
 
 const DB_NAME = 'pysqa-recovery'
@@ -270,12 +270,12 @@ export async function missingRecords(sessionId: string, serverIds: Set<string>):
 
 export interface RestoreResult {
   restored: number
-  failed: { name: string; reason: string }[]
+  failed: { name: string; reason: string; account?: boolean }[]     // account: refused until the person signs in (#383)
 }
 
 async function send(path: string, init: RequestInit): Promise<void> {
   const res = await fetch(path, init)
-  if (!res.ok) throw new Error(await errorText(res))
+  if (!res.ok) throw await serverError(res)
 }
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' }
@@ -287,6 +287,7 @@ export async function restoreRecords(
   const db = await openDb()
   const result: RestoreResult = { restored: 0, failed: [] }
   const failedIds = new Set<string>()
+  const lockedIds = new Set<string>()
   const hidden: string[] = []
   let count = 0
 
@@ -325,7 +326,10 @@ export async function restoreRecords(
     } catch (e) {
       failedIds.add(rec.audioId)
       failedThisLoad.add(rec.audioId)
-      result.failed.push({ name: rec.name, reason: messageOf(e) })
+      // what depends on a file that needs an account needs it too
+      const account = e instanceof AccountRequiredError || rec.parents.some((p) => lockedIds.has(p))
+      if (account) lockedIds.add(rec.audioId)
+      result.failed.push({ name: rec.name, reason: messageOf(e), ...(account ? { account } : {}) })
     }
     onProgress(++count)
   }
