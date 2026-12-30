@@ -60,6 +60,45 @@ the same `t0` / `t1` (seconds) on the view endpoints and in the body of `/metric
 
 ---
 
+## Accounts database (optional)
+
+User accounts (#377) need a Postgres database, reached through the environment variable `DATABASE_URL`. It is the only
+switch: **without it the accounts are off and the app behaves as before** (the usual local installation). The database
+holds accounts, sign-in sessions (only a hash of the token), the accepted privacy-policy versions and saved items (Batch
+models, processing flows, preferences). It never holds audio, results, passwords or IP addresses.
+
+The sign-in itself is not available yet (#380): with the variable set, the server only creates and updates the tables.
+
+**On Render** (the web service is configured in the dashboard, not from `render.yaml`, which only records the intent, so
+editing that file changes nothing):
+
+1. *New → Postgres*. Choose the **same region as the web service** (Oregon), so the two talk over the private network, and
+   an instance type that keeps the data (some have an expiry date) and has backups.
+2. When it is available, copy its **Internal Database URL** (*Info* tab of the database). The external URL is only for
+   tools outside Render.
+3. In the web service: *Environment → Add Environment Variable*, key `DATABASE_URL`, value the URL; save and deploy.
+4. Check `GET /api/health`: `"accounts": {"configured": true, "state": "ready"}`. The log says `[accounts] applied
+   migrations [...]` the first time.
+
+The URL contains the password: it belongs only in the dashboard, never in the repository, an issue or a log. Use a
+database of its own for PySQA (the tables have general names such as `users`). Another Postgres provider works too: give
+its connection string (with `sslmode=require`); connection poolers in transaction mode are supported.
+
+**How it behaves**
+
+- The server connects in the background after it starts. The numbered SQL files of `backend/accounts/migrations/` are
+  applied once each, under a Postgres advisory lock, each in its own transaction, and recorded in `schema_migrations`.
+- With the database down, slow or unreachable, analyses work as usual, `/api/health` still answers `ok` (it never queries
+  the database: `state` is the last known one) and the server keeps retrying (every 30 s at most); pending migrations are
+  applied when it returns.
+- At most 4 connections; none is kept idle for more than a minute.
+- Rolling back a deploy does not roll back the database; the older code ignores migrations it does not know.
+
+To try it locally, set `DATABASE_URL` (for instance `postgresql://postgres:secret@localhost:5432/pysqa`) before starting
+the backend. The tests use another variable, `PYSQA_TEST_DATABASE_URL` (see `dev-tests/README.md`).
+
+---
+
 ## Bug reports
 
 Every page has a **Report a bug** button at the bottom of the left column. The report (text, optional contact, page, open file, view and browser, and the event log while its box is checked; never the audio) is appended to `backend/feedback/reports.jsonl` and, when configured, forwarded so it reaches you even though the hosted disk is temporary:

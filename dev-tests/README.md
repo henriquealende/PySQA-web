@@ -43,6 +43,13 @@ the louder channel and is the same on both, so the interaural level difference s
 
 `test_float32_storage` (no server, #41): audio is stored as float32 and read as float64; a 24-bit file gives exactly the metrics of the float64 calculation, a float64 file differs by less than 1e-4 relative; sections and channel views are float64, processed files are float32.
 
+`test_accounts_db` (no server of its own, #378): the optional accounts database. Always: without `DATABASE_URL` the app is unchanged
+(psycopg not imported), with a database that refuses connections or never answers it starts at once, `/api/health` is ok and analyses work,
+the password is not logged. With `PYSQA_TEST_DATABASE_URL` (a Postgres user that may `CREATE DATABASE`; only throw-away `pysqa_test_*`
+databases are used): migrations on an empty and a migrated database, six at once, a failing file, the schema (cascade, unique identity,
+limits), and a database that is down, comes back and goes away again (through a TCP forwarder). Skipped locally without the variable;
+**fails under GitHub Actions** without it (`ci.yml` runs a Postgres service). Locally: `docker run -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgres:17`.
+
 `test_security` (no server, `TestClient`, #40): CORS refuses other origins (no `Access-Control-Allow-Origin`) and allows the dev servers and `PYSQA_CORS_ORIGINS`; the bug-report rate limit uses the X-Forwarded-For entry of the trusted proxy, so a forged header does not dodge it.
 
 `test_removed_metric` (no server, `TestClient`): the in-house `fluctuation_strength` (removed in 0.3.0) is gone from the limits, the provenance table and the dispatcher; a request for it gets HTTP 410 in PT and EN with a message that names `fluctuation_ecma` (also in the Batch, as a skipped item); a cached result under the old key is never served and is dropped when a session is restored; `fluctuation_ecma` answers on the same file.

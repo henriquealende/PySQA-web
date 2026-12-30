@@ -17,6 +17,10 @@ services:
         value: "22"
       - key: PYSQA_MEMORY_MB    # explicit, so the limits never fall back to the 512 MB assumed when the cgroup cannot be read
         value: "2048"
+      # Optional user accounts (#377): the connection string of a Postgres database (the internal one, database in the same region).
+      # Without it the accounts are off and everything else works. Set the value in the Render dashboard (docs/DEPLOYMENT.md).
+      - key: DATABASE_URL
+        sync: false
       # Bug reports from the "Report a bug" button (see backend/routers/feedback.py). Set the values in the Render dashboard.
       - key: PYSQA_FEEDBACK_WEBHOOK     # Slack / Discord incoming-webhook URL that receives each report
         sync: false

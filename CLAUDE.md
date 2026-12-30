@@ -40,6 +40,9 @@ Deployed on Render as one FastAPI service that also serves the built frontend. `
 - **Channels:** a file has any number of channels (numbered from 0 in the API, named L/R for stereo and 1..N otherwise on screen). Store field `channelSel[audio_id] = {metric, view[]}` (absent = metric channel 0, charts show the first two): `utils/channels.ts` (pure) and `utils/channelState.ts` (reads the store; `api/audioApi.ts` adds `channel`/`channel2` to every view request and `channel` to metrics and Batch, so every caller follows). Backend: `channel` on `/metrics` (cache key suffix `_ch{n}` only when n > 0), `/spectrogram`, `/calibrator`; `channel`+`channel2` on `/waveform`, `/spectrum`, `/octave`, `/envelope` and `/stream` (more than 2 channels is streamed as a float WAV of the chosen ones); invalid channel = `ChannelError` = 400. The choice is saved in the setup file (`files[].channels`), in the IndexedDB copy (`recordChannels`) and written to the export metadata (`channels` in `MetaRequest`). Memory counts every channel (`data.nbytes`).
 - **Keyboard shortcuts** (Post-Processing only): `hooks/useShortcuts.ts` applies the pure decision in `utils/shortcuts.ts` (tested by `dev-tests/test_shortcuts.js`): Space, ←/→, V, M, C, Esc, `?`, Ctrl+Z / Ctrl+Shift+Z (#57, the only Ctrl keys) (help window `components/ShortcutsHelp.tsx`, list = `SHORTCUT_GROUPS`, PT/EN keys `sc.*`). Rules: nothing while typing, with a dialog open or with Ctrl/Alt/Cmd; A, B and 1-8 belong to the player. A new shortcut goes in `actionFor`, `SHORTCUT_GROUPS`, the `sc.*` texts and the Documentation table.
 - **Sessions** live in memory and in `tmp_sessions/` (ephemeral on Render: lost on restart; the browser keeps a copy of the uploaded files and restores them).
+- **Address** (#385): https://pysqa.com (www redirects). `pysqa-web.onrender.com` serves the same app with **no redirect** (IndexedDB and
+  localStorage are bound to the address): `components/MovedNotice.tsx` shows there only; the canonical link is set per route on the public hosts
+  by `Layout`. Pure rules in `utils/siteAddress.ts` (`dev-tests/test_site_address.js`).
 - **Phones** (#97): Post-Processing and Audio Preparation scroll as one column on a phone (the player `sticky bottom-0`); from sm up each panel
   fills the window as before. A chart's phone height comes from `.plot-box` / `.plot-fill` (`index.css`), never from what is left over: a view with
   a controls row puts them above a `plot-box`. `components/Plot.tsx` adapts every chart under 640 px (`forPhone`: at most 6
@@ -70,6 +73,20 @@ Deployed on Render as one FastAPI service that also serves the built frontend. `
   `dev-tests/test_theme.js` fails on `text-white`, untokened Tailwind palettes, `-[#hex]` classes and hex outside the chart/canvas files;
   `test_chart_theme.js` checks the table and the light file palette. Check a screen in both themes.
 - Colours: teal `#50b89e` time domain / primary, orange `#ed693b` frequency domain, amber `#ffa94d` envelope. These are the dark-theme values; the light theme deepens them (`#267461`, `#c4511f`, `#a8650f`). `tailwind.config.js` lists every `amber` shade in use as a token (DEFAULT is the envelope colour); a shade not listed falls back to Tailwind's own and ignores the theme (`test_theme.js` fails).
+
+## Accounts database (#377, #378)
+
+Optional sign-in; **no analysis may ever depend on it** (no `DATABASE_URL` = off, as in a local install; database down = analyses
+work, `/api/health` ok and quick, startup never waits). `backend/accounts/`: `db.py` (psycopg 3 + a pool of 4; `start()` connects and
+migrates in a background thread that retries; `available()`; `connection()` = one transaction with a statement timeout, raising
+`DatabaseUnavailable` at once while not ready; psycopg is imported only with `DATABASE_URL`), `migrate.py` + `migrations/NNNN_name.sql`
+(plain SQL, no ORM, no BEGIN/COMMIT; advisory transaction lock; **never edit a released file, add the next number**), `contract.py`
+(the pydantic models, error codes and the documented paths of `/api/auth/*`, `/api/me`, `/api/me/items`: #380-#384 implement it; change
+it there first). Tables: `users`, `identities` (key provider + subject; **never find or merge accounts by e-mail**), `auth_sessions`
+(SHA-256 of the token only), `consents`, `saved_items`; deleting a user cascades. **Never store audio, results, passwords or IP
+addresses**, and never log `DATABASE_URL`. `/api/health` → `accounts {configured, state}` (last known, no query). Steps for the host:
+`docs/DEPLOYMENT.md`. `dev-tests/test_accounts_db.py` needs `PYSQA_TEST_DATABASE_URL` for the migration and reconnection checks
+(skipped locally without it, required in CI, which runs a Postgres service).
 
 ## Listening test (Phase 3C)
 
