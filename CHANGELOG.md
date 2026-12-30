@@ -15,6 +15,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   `DATABASE_URL` (local installs) the accounts are off; with the database down the analyses work as usual. `/api/health` also reports
   `accounts`. New dependencies: `psycopg` and `psycopg-pool`.
 
+### Changed
+- The site's address is now **https://pysqa.com** (#385). The old `pysqa-web.onrender.com` keeps working, without a redirect, and shows a notice
+  on how to take along what is saved in the browser, which is bound to the address.
+
 ## [0.7.0] - 2026-12-27
 
 **Highlights:** order and RPM analysis with Vold-Kalman; MDOF modal analysis; batch processing flow with limits and a verdict per part;

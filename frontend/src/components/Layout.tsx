@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import ToastContainer from './ToastContainer'
 import StatusBanner from './StatusBanner'
+import MovedNotice from './MovedNotice'
+import { canonicalFor } from '../utils/siteAddress'
 import RecordingPage from '../pages/DataAcquisition/RecordingPage'
 import { useStore } from '../store/useStore'
 import { useFrfStore } from '../store/useFrfStore'
@@ -101,6 +103,15 @@ export default function Layout() {
   useEffect(() => {
     document.title = pathname === '/' ? `PySQA · ${t('nav.tagline')}` : pageKey ? `${t(pageKey)} · PySQA` : 'PySQA'
   }, [pageKey, pathname, t])
+  // One canonical URL per page, on the public addresses only (utils/siteAddress.ts)
+  useEffect(() => {
+    const href = canonicalFor(window.location.hostname, pathname)
+    if (!href) return
+    const link = document.head.appendChild(document.createElement('link'))
+    link.rel = 'canonical'
+    link.href = href
+    return () => link.remove()
+  }, [pathname])
   const [daqVisited, setDaqVisited] = useState(isDaq)
   useEffect(() => { if (isDaq) setDaqVisited(true) }, [isDaq])
 
@@ -189,6 +200,7 @@ export default function Layout() {
 
         <AppHeader wide={wide} setWide={saveWide} />
         <StatusBanner />
+        <MovedNotice />
 
         {/* ── Page content ─────────────────────────────────────────────── */}
         <main className="flex flex-1 overflow-hidden">
