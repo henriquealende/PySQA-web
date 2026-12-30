@@ -86,6 +86,18 @@ addresses**, and never log `DATABASE_URL`. `/api/health` → `accounts {configur
 `docs/DEPLOYMENT.md`. `dev-tests/test_accounts_db.py` needs `PYSQA_TEST_DATABASE_URL` for the migration and reconnection checks
 (skipped locally without it, required in CI, which runs a Postgres service).
 
+## Accounts (#377, #380; optional)
+
+`backend/accounts/` (`contract.py` = the API specification: change it first) with `routers/auth.py` and `routers/me.py`. Off without
+`DATABASE_URL`; **no analysis depends on it**. Rules for any account route: `APIRouter(route_class=web.AccountRoute)` (no-store,
+503/401/403 codes, crashes logged without their message), `Depends(web.require_same_origin)` on every change, plain `def` (DB work off
+the event loop), the user from `signed_in(request)` and every query filtered by it; psycopg only imported inside functions; never log
+tokens, codes, e-mails or names. An account is (provider, subject), never an e-mail. **No sign-in provider exists yet**
+(`accounts/providers.py` is the interface; `configured()` is empty, so the site shows no sign-in). The simulated one is
+`dev-tests/fake_provider.py`, registered only by the tests and by `dev-tests/dev_accounts_server.py`: never load it from `backend/`.
+`accounts/policy.py` `PRIVACY_VERSION` = the one of `frontend/src/utils/privacy.ts`. Test: `dev-tests/test_accounts_api.py` (real
+Postgres). An unknown `GET /api/...` is a JSON 404 (before the SPA fallback in `main.py`).
+
 ## Listening test (Phase 3C)
 
 Page `/listening-test` (`pages/Jury/`, side menu below Audio Preparation, Documentation page `listening-test`). **Nothing goes to the server**: tests (with the stimuli, base64) and answers live in IndexedDB (`storage.ts`, database `pysqa-jury`); the test file is `.pysqa-teste` (JSON, `JURY_FORMAT_VERSION`); XLSX is written in the browser by `utils/xlsxLite.ts` (stored ZIP), CSV by `csvFromColumns`. Pure parts: `model.ts` (seeded trial order, validation, ear level = fs_db_spl + RMS dBFS + 3.01) and `juryStats.ts` (Bradley–Terry by MM, bootstrap CI over listeners with ≥ 3, Kendall ζ/u on first presentations, W with ties, Student CI cut at the ends of the scale; #331: `agreementP` = p of u, exact by convolution or chi-square, Friedman from W, `side` = binomial test of the first sound), tested by `dev-tests/test_jury.js` against scipy. Decisions are in issue #25 (lab only, flag ζ < 0.5 without excluding, level shown but not required). A test with answers is locked (copy to edit). **Batch > Jury and regression** (#27): `pages/Batch/jury.ts` (pure: scores from a test or a CSV, ln π by default for paired, name matching) puts a `jury` column in `useBatchTable` (store `batchJury`, this session only); `useJuryRegression` + `utils/regression.ts` (OLS with p, CI, VIF, PRESS/Q², checked against statsmodels in `test_stats.js`, reference script `dev-tests/ref_regression.py`) feed `JuryPanel.tsx` and the XLSX sheet; *Save as a model* writes a `BatchModel` whose `stats` keep each metric's statistic (`modelInput` in `utils/batchModels.ts`).

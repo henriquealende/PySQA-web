@@ -14,8 +14,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   once at start-up, and the API contract the next steps follow. There is no sign-in yet and nothing changes in the app. Without
   `DATABASE_URL` (local installs) the accounts are off; with the database down the analyses work as usual. `/api/health` also reports
   `accounts`. New dependencies: `psycopg` and `psycopg-pool`.
+- **Accounts, server side** (#380, first part): sessions, profile, export and deletion of the account (`/api/me`), sign-out, the list
+  of sign-in providers and everything of the sign-in that does not depend on one. No provider is connected yet, so the site still
+  shows no sign-in and everything works as before.
 
 ### Changed
+- An unknown `/api/...` address now answers 404 (JSON) instead of the web page.
 - The site's address is now **https://pysqa.com** (#385). The old `pysqa-web.onrender.com` keeps working, without a redirect, and shows a notice
   on how to take along what is saved in the browser, which is bound to the address.
 

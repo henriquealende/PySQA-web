@@ -1,30 +1,33 @@
-"""The API of the accounts: paths, bodies, responses and error codes (#378). **A contract, not an implementation**: no route
-is registered here. #380 (sign-in and /api/me), #382 (tools that need an account) and #384 (saved items) implement it, and
-#381 builds the screens against it. Change it here first when an implementation needs something else.
+"""The API of the accounts: paths, bodies, responses and error codes (#378). This module registers no route: #380 (sign-in
+and /api/me, `routers/auth.py` and `routers/me.py`), #382 (tools that need an account) and #384 (saved items) implement it,
+and #381 builds the screens against it. Change it here first when an implementation needs something else.
 
 General rules
     JSON in and out, snake_case, times in ISO 8601 UTC. Session = cookie `pysqa_session` (random token of 32 bytes;
-    HttpOnly, Secure, SameSite=Lax, Path=/); the database keeps only its SHA-256 (`auth_sessions.token_hash`). Every
-    POST, PUT, PATCH and DELETE below must carry an `Origin` equal to the site's, else 403 `bad_origin`. Every query of
+    HttpOnly, Secure, SameSite=Lax, Path=/); the database keeps only its SHA-256 (`auth_sessions.token_hash`). A
+    session lasts 30 days from the sign-in. Every POST, PUT, PATCH and DELETE below must carry an `Origin` equal to the
+    site's (the host the request is addressed to, over https; on this machine also the Vite servers), else 403
+    `bad_origin`. Account answers are `Cache-Control: no-store`. Every query of
     personal data filters by the signed-in user. Errors are `ApiError`: `{"detail": <text in X-Lang>, "code": <ErrorCode>}`
     (a 422 of body validation keeps FastAPI's own shape).
 
     Without DATABASE_URL only `GET /api/auth/providers` answers normally (`enabled: false`); every other path below is
     503 `accounts_unavailable`, as when the database is down. The interface then shows nothing about accounts.
-    Until the routes exist, an unknown GET /api/... falls through to the web page: a client treats a non-JSON answer as
-    "not enabled".
+    An unknown GET /api/... is a JSON 404 (`detail` only). `/api/me/items` is not registered until #384.
 
 Sign-in (#380)
     GET  /api/auth/providers                      -> 200 ProvidersResponse (never needs the database)
     GET  /api/auth/{provider}/login               ?return_to=/path&policy_version=v&language=pt|en
          A page navigation: 302 to the provider (OpenID Connect, code + PKCE, `state` and `nonce`, kept for a few minutes
-         in an HttpOnly cookie). `return_to` must be a path of this site (starts with one "/", no "//", no "\\").
+         in an HttpOnly cookie). `return_to` must be a path of this site (starts with one "/", no "//", no "\\",
+         printable ASCII, at most 512 characters). A navigation started by another site is refused (`login_failed`).
     GET  /api/auth/{provider}/callback            ?code&state  (or ?error)
          302 to `return_to` with the session cookie set. A new (provider, subject) creates a user; the accepted
          `policy_version` is written to `consents`. An existing user is never found by e-mail.
     Both fail by redirecting to `return_to` (or "/") with `?login_error=<ErrorCode>`: login_failed, login_cancelled,
     provider_unknown, bad_return_to, policy_required, rate_limited, accounts_unavailable.
-    POST /api/auth/logout                         -> 204, deletes the session and the cookie (also when already out)
+    POST /api/auth/logout                         -> 204, deletes the session and the cookie (also when already out);
+         503 with the database away, and the cookie is deleted all the same
 
 Account (#380)
     GET    /api/me                                -> 200 Me                          401 auth_required

@@ -133,7 +133,6 @@ try:
     check("a body with an unknown field is refused", False)
 except ValueError:
     check("a body with an unknown field is refused", True)
-check("the contract registers no route", not any(getattr(r, "path", "").startswith(("/api/auth", "/api/me")) for r in main.app.routes))
 
 # ── without DATABASE_URL ─────────────────────────────────────────────────────
 code = """
