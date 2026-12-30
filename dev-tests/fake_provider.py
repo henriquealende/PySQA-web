@@ -23,6 +23,12 @@ class FakeProvider:
         self.broken = None
         self.codes = {}
 
+    def serves(self, host):
+        return True
+
+    def reachable(self):
+        return True
+
     def authorization_url(self, *, redirect_uri, state, nonce, code_challenge):
         code = secrets.token_urlsafe(16)
         self.codes[code] = (redirect_uri, nonce, code_challenge, dict(self.person))

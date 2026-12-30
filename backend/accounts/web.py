@@ -18,7 +18,7 @@ from starlette.exceptions import HTTPException
 from utils.lang import msg
 
 from . import db
-from .contract import SESSION_COOKIE, ErrorCode, error_body, error_status
+from .contract import LOCAL_SESSION_COOKIE, SESSION_COOKIE, ErrorCode, error_body, error_status
 from .sessions import SESSION_LIFETIME
 
 LOOPBACK = ("localhost", "127.0.0.1", "::1")
@@ -38,18 +38,29 @@ def error_response(code: ErrorCode) -> JSONResponse:
 
 
 # ── cookies ───────────────────────────────────────────────────────────────
+def is_https(request: Request) -> bool:
+    """Whether the browser is on an https address (anything but this machine over plain http)."""
+    origin = site_origin(request)
+    return origin is None or origin.startswith("https://")
+
+
+def _session_cookie(request: Request) -> str:
+    # over https only the prefixed name is read: a cookie without it could have been planted by a subdomain
+    return SESSION_COOKIE if is_https(request) else LOCAL_SESSION_COOKIE
+
+
 def session_token(request: Request) -> str | None:
-    return request.cookies.get(SESSION_COOKIE)
+    return request.cookies.get(_session_cookie(request))
 
 
-def set_session_cookie(response: Response, token: str) -> None:
+def set_session_cookie(request: Request, response: Response, token: str) -> None:
     # Secure also in local development: Chrome and Firefox accept Secure cookies from http://localhost
-    response.set_cookie(SESSION_COOKIE, token, max_age=int(SESSION_LIFETIME.total_seconds()), path="/",
+    response.set_cookie(_session_cookie(request), token, max_age=int(SESSION_LIFETIME.total_seconds()), path="/",
                         secure=True, httponly=True, samesite="lax")
 
 
-def clear_session_cookie(response: Response) -> None:
-    response.delete_cookie(SESSION_COOKIE, path="/", secure=True, httponly=True, samesite="lax")
+def clear_session_cookie(request: Request, response: Response) -> None:
+    response.delete_cookie(_session_cookie(request), path="/", secure=True, httponly=True, samesite="lax")
 
 
 # ── where the request is addressed, and where it came from ─────────────────
@@ -65,6 +76,11 @@ def _address(url: str) -> tuple[str, str, int] | None:
     if parts.path or parts.query or parts.fragment or any(c <= " " or c in "\\?#" for c in url):
         return None
     return parts.scheme, parts.hostname, port or (443 if parts.scheme == "https" else 80)
+
+
+def host_of(request: Request) -> str:
+    """The address the browser asked for, as the Host header says it."""
+    return request.headers.get("host", "").lower()
 
 
 def site_origin(request: Request) -> str | None:

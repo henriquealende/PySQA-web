@@ -77,7 +77,7 @@ def cookies_set(r):
 
 
 def session_cookie(r):
-    return next((c for c in cookies_set(r) if c.startswith("pysqa_session=")), None)
+    return next((c for c in cookies_set(r) if c.startswith("__Host-pysqa_session=")), None)
 
 
 # ── what is in the code ──────────────────────────────────────────────────────
@@ -97,7 +97,7 @@ check("the routes are the ones of the contract for #380", registered == sorted([
     "GET /api/auth/providers", "GET /api/auth/{provider}/login", "GET /api/auth/{provider}/callback", "POST /api/auth/logout",
     "GET /api/me", "PATCH /api/me", "PUT /api/me/consent", "GET /api/me/export", "DELETE /api/me"]), registered)
 
-# no provider in the server, and no way to turn the simulated one on from outside
+# no provider in the server without its keys, and no way to turn the simulated one on from outside
 
 
 def code_only(path):
@@ -106,14 +106,18 @@ def code_only(path):
 
 
 shipped = [p for p in (REPO / "backend").rglob("*.py") if ".venv" not in p.parts]
-loads = [p.name for p in shipped if re.search(r"fake_provider|FakeProvider|providers\.register\(", code_only(p))]
-check("nothing under backend/ imports the simulated provider or registers a provider", len(shipped) > 20 and not loads, loads)
+loads = [p.name for p in shipped if re.search(r"fake_provider|FakeProvider|fake_google|FakeGoogle", code_only(p))]
+register = [p.name for p in shipped if re.search(r"providers\.register\(", code_only(p))]
+check("nothing under backend/ imports a simulated provider; only Google is registered", len(shipped) > 20 and not loads
+      and register == ["google.py"], (loads, register))
 code = ("import sys, warnings; warnings.filterwarnings('ignore'); sys.path.insert(0, '.'); import main; "
-        "from accounts import providers; print(len(providers.configured()), 'fake_provider' in sys.modules)")
-env = dict(os.environ, PYSQA_GOOGLE_CLIENT_ID="x", PYSQA_GOOGLE_CLIENT_SECRET="y", PYSQA_FAKE_SUBJECT="z",
-           PYSQA_FAKE_PROVIDER="1")
+        "from accounts import providers; from fastapi.testclient import TestClient\n"
+        "with TestClient(main.app): print(len(providers.configured()), 'fake_provider' in sys.modules)")
+env = dict(os.environ, PYSQA_FAKE_SUBJECT="z", PYSQA_FAKE_PROVIDER="1")
+for key in ("PYSQA_GOOGLE_CLIENT_ID", "PYSQA_GOOGLE_CLIENT_SECRET"):
+    env.pop(key, None)
 out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env, timeout=300)
-check("a started server has no provider, whatever the environment says", out.stdout.strip().endswith("0 False"),
+check("a server started without keys has no provider", out.stdout.strip().endswith("0 False"),
       out.stdout + out.stderr)
 out = subprocess.run([sys.executable, str(HERE / "dev_accounts_server.py")], capture_output=True, text=True,
                      env=dict(os.environ, RENDER="true", DATABASE_URL="postgresql://x@localhost/x"), timeout=300)
@@ -190,7 +194,7 @@ with client() as c:
           and r.headers["cache-control"] == "no-store", r.text)
     all_unavailable(c, "no database")
     r = c.post("/api/auth/logout", headers=SAME)
-    check("no database: logout still removes the cookie", 'pysqa_session=""' in (session_cookie(r) or ""), cookies_set(r))
+    check("no database: logout still removes the cookie", '__Host-pysqa_session=""' in (session_cookie(r) or ""), cookies_set(r))
     r = c.get("/api/auth/google/login", params={"return_to": "/batch", "policy_version": PRIVACY_VERSION})
     check("no database: login goes back with accounts_unavailable",
           r.status_code == 302 and r.headers["location"] == "/batch?login_error=accounts_unavailable", r.headers)
@@ -232,7 +236,7 @@ try:
         t = time.monotonic()
         all_unavailable(c, "database down")
         check("database down: answered without waiting", time.monotonic() - t < 3, time.monotonic() - t)
-        c.cookies.set("pysqa_session", "a" * 43)
+        c.cookies.set("__Host-pysqa_session", "a" * 43)
         check("database down, with a cookie: still 503", c.get("/api/me").status_code == 503)
 finally:
     os.environ.pop("DATABASE_URL", None)
@@ -334,29 +338,29 @@ def signed_in_checks(c, sql):
     state = parse_qs(urlsplit(to).query)["state"][0]
     r = refused("cancelled at the provider", "login_cancelled", cl, f"/api/auth/google/callback?error=access_denied&state={state}")
     check("... back to the page it started from, keeping the flow cookie no longer",
-          r.headers["location"].startswith("/batch?") and any(c.startswith('pysqa_login=""') for c in cookies_set(r)), r.headers)
+          r.headers["location"].startswith("/batch?") and any(c.startswith('__Host-pysqa_login=""') for c in cookies_set(r)), r.headers)
     cl = client()
     to = start(cl).headers["location"]
     refused("a flow of one provider does not answer at the other", "login_failed", cl, to.replace("/google/", "/microsoft/"))
     cl = client()
     to = start(cl).headers["location"]
-    flow = json.loads(base64.urlsafe_b64decode(cl.cookies["pysqa_login"].strip('"')))
+    flow = json.loads(base64.urlsafe_b64decode(cl.cookies["__Host-pysqa_login"].strip('"')))
     for label, change in (("expired flow cookie", {"expires": int(time.time()) - 1}),
                           ("flow cookie with an external return", {"return_to": "//evil.example"})):
         forged = client()
-        forged.cookies.set("pysqa_login", base64.urlsafe_b64encode(json.dumps({**flow, **change}).encode()).decode())
+        forged.cookies.set("__Host-pysqa_login", base64.urlsafe_b64encode(json.dumps({**flow, **change}).encode()).decode())
         refused(label, "login_failed", forged, to)
     forged = client()
-    forged.cookies.set("pysqa_login", "not base64 json")
+    forged.cookies.set("__Host-pysqa_login", "not base64 json")
     refused("garbage flow cookie", "login_failed", forged, to)
 
     # ── a sign-in ──
     ana = client()
-    ana.cookies.set("pysqa_session", "A" * 43, domain="pysqa.com", path="/")    # planted before the sign-in
+    ana.cookies.set("__Host-pysqa_session", "A" * 43, domain="pysqa.com", path="/")    # planted before the sign-in
     r = start(ana, return_to="/batch?tab=flow#top")
     login_cookie = cookies_set(r)[0]
-    check("flow cookie: HttpOnly, Secure, Lax, only under /api/auth, a few minutes",
-          all(a in login_cookie for a in ("HttpOnly", "Secure", "SameSite=lax", "Path=/api/auth", "Max-Age=600")), login_cookie)
+    check("flow cookie: __Host-, HttpOnly, Secure, Lax, Path=/, a few minutes", login_cookie.startswith("__Host-pysqa_login=")
+          and all(a in login_cookie for a in ("HttpOnly", "Secure", "SameSite=lax", "Path=/;", "Max-Age=600")), login_cookie)
     to = r.headers["location"]
     r = ana.get(to)
     check("sign-in: back to return_to", r.status_code == 302 and r.headers["location"] == "/batch?tab=flow#top"
@@ -370,9 +374,9 @@ def signed_in_checks(c, sql):
     stored = [bytes(x[0]) for x in sql.execute("SELECT token_hash FROM auth_sessions")]
     check("the database keeps only the SHA-256 of the token", stored == [hashlib.sha256(token.encode()).digest()])
     ana.cookies.clear()
-    ana.cookies.set("pysqa_session", token)
+    ana.cookies.set("__Host-pysqa_session", token)
     replay = client()
-    replay.cookies.set("pysqa_session", token)
+    replay.cookies.set("__Host-pysqa_session", token)
     r = ana.get("/api/me")
     me = r.json()
     check("GET /api/me", r.status_code == 200 and r.headers["cache-control"] == "no-store" and me["display_name"] == "Ana Teste"
@@ -389,7 +393,7 @@ def signed_in_checks(c, sql):
     check("signing in again rotates the token and ends the old session",
           second != token and count("auth_sessions") == 1 and replay.get("/api/me").status_code == 401, count("auth_sessions"))
     ana.cookies.clear()
-    ana.cookies.set("pysqa_session", second)
+    ana.cookies.set("__Host-pysqa_session", second)
     check("... and the same person is the same account", count("users") == 1 and ana.get("/api/me").status_code == 200)
 
     # ── another person with the same e-mail ──
@@ -450,11 +454,11 @@ def signed_in_checks(c, sql):
     check("no cookie: 401 auth_required", (lambda r: r.status_code == 401 and code_of(r) == "auth_required")(client().get("/api/me")))
     for bad in ("x", "B" * 43, second[:-1], second + "a", "'; DROP TABLE users;--"):
         cl = client()
-        cl.cookies.set("pysqa_session", bad)
+        cl.cookies.set("__Host-pysqa_session", bad)
         r = cl.get("/api/me")
         check(f"a token that is not ours: 401 ({bad[:12]!r})", r.status_code == 401, r.status_code)
     cl = client()
-    cl.cookies.set("pysqa_session", hashlib.sha256(second.encode()).hexdigest()[:43])
+    cl.cookies.set("__Host-pysqa_session", hashlib.sha256(second.encode()).hexdigest()[:43])
     check("the stored hash does not sign anyone in", cl.get("/api/me").status_code == 401)
     sql.execute("UPDATE auth_sessions SET created_at = now() - interval '31 days', expires_at = now() - interval '1 second'"
                 " WHERE user_id = %s", (uid,))
@@ -466,11 +470,11 @@ def signed_in_checks(c, sql):
 
     ana = client()
     sign_in(ana)
-    token = ana.cookies["pysqa_session"]
+    token = ana.cookies["__Host-pysqa_session"]
     r = ana.post("/api/auth/logout", headers=SAME)
-    check("logout: 204 and the cookie goes", r.status_code == 204 and 'pysqa_session=""' in (session_cookie(r) or ""), cookies_set(r))
+    check("logout: 204 and the cookie goes", r.status_code == 204 and '__Host-pysqa_session=""' in (session_cookie(r) or ""), cookies_set(r))
     cl = client()
-    cl.cookies.set("pysqa_session", token)
+    cl.cookies.set("__Host-pysqa_session", token)
     check("... and the session ended on the server", cl.get("/api/me").status_code == 401)
     check("logout when already out: 204", client().post("/api/auth/logout", headers=SAME).status_code == 204)
 
@@ -529,9 +533,9 @@ def signed_in_checks(c, sql):
     sign_in(ana)
     elsewhere = client()
     sign_in(elsewhere)
-    token = ana.cookies["pysqa_session"]
+    token = ana.cookies["__Host-pysqa_session"]
     r = ana.delete("/api/me", headers=SAME)
-    check("DELETE /api/me: 204 and the cookie goes", r.status_code == 204 and 'pysqa_session=""' in (session_cookie(r) or ""),
+    check("DELETE /api/me: 204 and the cookie goes", r.status_code == 204 and '__Host-pysqa_session=""' in (session_cookie(r) or ""),
           (r.status_code, cookies_set(r)))
     left = [count(t, "user_id = %s", (uid,)) for t in ("identities", "auth_sessions", "consents", "saved_items")]
     check("deletion removes everything of the account", left == [0, 0, 0, 0] and count("users", "id = %s", (uid,)) == 0, left)

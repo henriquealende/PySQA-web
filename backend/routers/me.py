@@ -64,5 +64,5 @@ def delete_me(request: Request):
     with signed_in(request) as (conn, user_id):
         users.delete(conn, user_id)
     response = Response(status_code=204)    # only after the transaction was committed
-    web.clear_session_cookie(response)
+    web.clear_session_cookie(request, response)
     return response

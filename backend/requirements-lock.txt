@@ -8,6 +8,7 @@ bottleneck==1.6.1
 cffi==2.1.1
 click==8.5.1
 contourpy==1.4.0
+cryptography==51.0.1
 cycler==0.12.1
 et-xmlfile==2.0.0
 fastapi==0.168.0
@@ -37,6 +38,7 @@ pyqt6-sip==13.13.1
 python-dateutil==4.0.0
 python-dotenv==1.2.4
 python-multipart==0.0.32
+pyjwt==2.15.1
 pyuff==2.5.8
 pyyaml==6.0.4
 scipy==1.18.1

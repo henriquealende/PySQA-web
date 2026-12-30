@@ -414,11 +414,11 @@ def postgres_checks():
                 sql.execute("UPDATE auth_sessions SET created_at = now() - interval '2 days', expires_at = now() - interval '1 day'")
             all_refused("expired session", page, own)
             sign_in()
-            token = c.cookies.get("pysqa_session")
+            token = c.cookies.get("__Host-pysqa_session")
             c.post("/api/auth/logout", headers={"Origin": SITE})
             for label, value in (("signed out again (revoked token)", token), ("an invented token", "A" * 43), ("a garbage cookie", "x")):
                 c.cookies.clear()
-                c.cookies.set("pysqa_session", value)
+                c.cookies.set("__Host-pysqa_session", value)
                 r = page.flow(own)
                 check(f"{label}: 401", refused(r), show(r))
             c.cookies.clear()

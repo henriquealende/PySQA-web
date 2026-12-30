@@ -67,12 +67,10 @@ switch: **without it the accounts are off and the app behaves as before** (the u
 holds accounts, sign-in sessions (only a hash of the token), the accepted privacy-policy versions and saved items (Batch
 models, processing flows, preferences). It never holds audio, results, passwords or IP addresses.
 
-The sign-in itself is not available yet (#380): the server has the sessions and the account routes (`/api/auth/*`,
-`/api/me`), but no sign-in provider, so `GET /api/auth/providers` answers `enabled: false` and the site shows nothing about
-accounts. Once a provider is connected, a few advanced tools (Batch flow, modal analysis, Vold-Kalman) ask for a free account to
-compute on the person's own file; while there is no provider, no database, or the database is down, they are open to everyone
-(`backend/accounts/gating.py`). The providers will use the variables `PYSQA_GOOGLE_CLIENT_ID`, `PYSQA_GOOGLE_CLIENT_SECRET`,
-`PYSQA_MICROSOFT_CLIENT_ID` and `PYSQA_MICROSOFT_CLIENT_SECRET`, which nothing reads yet.
+The database alone shows nothing: without a sign-in provider `GET /api/auth/providers` answers `enabled: false` and the site
+has no sign-in. With Google connected (below), a few advanced tools (Batch flow, modal analysis, Vold-Kalman) ask for a free
+account to compute on the person's own file; while there is no provider, no database, the database or Google is not answering, or
+the request comes through another address, they are open to everyone (`backend/accounts/gating.py`).
 
 **On Render** (the web service is configured in the dashboard, not from `render.yaml`, which only records the intent, so
 editing that file changes nothing):
@@ -110,6 +108,59 @@ To try it locally, set `DATABASE_URL` (for instance `postgresql://postgres:secre
 the backend. To sign in without a provider, on your own machine only, start the backend with
 `python ../dev-tests/dev_accounts_server.py` from `backend/` (a simulated provider that no published server has). The tests
 use another variable, `PYSQA_TEST_DATABASE_URL` (see `dev-tests/README.md`).
+
+---
+
+## Sign-in with Google (optional)
+
+Needs the accounts database above. **Before setting the keys, publish the version of the privacy policy that describes the
+accounts and Google**: the keys are the switch. Google's "Testing" status does *not* keep other people out here, because for the
+basic scopes (name, e-mail, profile) Google does not limit sign-in to the list of test users.
+
+In the [Google Auth Platform](https://console.cloud.google.com/auth/overview) (names of the screens may change):
+
+1. *Branding*: application name (PySQA Web), support e-mail (a project address, not a personal one), home page
+   `https://pysqa.com`, privacy policy `https://pysqa.com/docs/privacidade`, authorized domain `pysqa.com`, developer contact.
+2. *Audience*: user type *External*. While in *Testing*, add your own account as a test user.
+3. *Data access*: only `openid`, `.../auth/userinfo.email` and `.../auth/userinfo.profile`.
+4. *Clients → Create client*: type *Web application*; authorized redirect URI exactly
+   `https://pysqa.com/api/auth/google/callback`. No JavaScript origins are needed. Copy the client ID and the client secret
+   (the secret may be shown only once). For development on your own machine, create a **separate** client with
+   `http://localhost:8000/api/auth/google/callback` (sign in from the address the backend sees).
+5. In Render, web service → *Environment*: `DATABASE_URL` (already set), `PYSQA_GOOGLE_CLIENT_ID`,
+   `PYSQA_GOOGLE_CLIENT_SECRET`. `PYSQA_CANONICAL_HOST` only if the public address is not `pysqa.com`. Save and deploy. The log
+   says `[accounts] Google sign-in is offered on https://pysqa.com`. Never put the values in the repository, an issue or a chat.
+6. Check (next section), then sign in once on https://pysqa.com, sign out, and delete the test account in *My account*.
+7. *Audience → Publish app*, then *Branding → verify* if the name and logo should show on Google's screen (Google may ask to
+   prove the domain in Search Console and takes a few working days).
+
+**To switch it off**: delete `PYSQA_GOOGLE_CLIENT_SECRET` (or the ID) in Render and deploy. The sign-in disappears, every tool
+is open again, and the accounts stay in the database (the signed-in browsers can still read and delete their account until their
+session ends). To rotate the secret: add a new one in *Clients*, put it in Render, deploy, then disable the old one.
+
+**Only the canonical address offers sign-in.** `pysqa-web.onrender.com` serves the same app, but Google would refuse its callback,
+so there the site shows no sign-in and every tool is open. That also means a person can use the advanced tools without an account
+through the old address, as long as it stays up.
+
+**If it fails**, the person returns to the page with "Sign-in failed" and the log has one line `[accounts] google: ...`:
+`invalid_client` (wrong ID or secret), `redirect_uri_mismatch` (the callback in the client differs), `invalid_grant` (code used or
+expired), `no answer` (Google did not reply; tools are open for five minutes).
+
+### Checking the proxy in production
+
+Nothing here shows anything private. From any computer:
+
+1. The `Host` header arrives as typed: `curl -s -o /dev/null -w '%{http_code}\n' -X POST -H 'Origin: https://pysqa.com'
+   https://pysqa.com/api/auth/logout` answers `204`. A `403` means the proxy changes `Host`, and no account change would work.
+   `curl -s https://pysqa.com/api/auth/providers` says `"enabled":true` (same conclusion, once the keys are set).
+2. Forged addresses are ignored by the limit (30 attempts in 10 minutes):
+   `for i in $(seq 31); do curl -s -o /dev/null -w '%{redirect_url}\n' -H "X-Forwarded-For: 10.0.0.$i"
+   'https://pysqa.com/api/auth/google/login?policy_version=check'; done` ends in `policy_required` thirty times and then
+   `rate_limited`. If it never says `rate_limited`, `PYSQA_TRUSTED_PROXY_HOPS` is too high (the limit reads what the client wrote).
+3. Right after, **from another network** (a phone on mobile data), open
+   `https://pysqa.com/api/auth/google/login?policy_version=check` in the browser: the address bar must end in `policy_required`.
+   `rate_limited` means the limit sees a proxy's address, the same for everybody: raise `PYSQA_TRUSTED_PROXY_HOPS` by one, deploy
+   and repeat from step 2.
 
 ---
 

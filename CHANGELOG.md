@@ -10,6 +10,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **Sign-in with Google, server side** (#380, second part): OpenID Connect with PKCE, only the basic scopes (name and e-mail), no
+  Google token kept, and the e-mail stored only when Google says it is verified. It is **off until the server has its two keys**
+  (`PYSQA_GOOGLE_CLIENT_ID`, `PYSQA_GOOGLE_CLIENT_SECRET`). It is offered only on pysqa.com (`PYSQA_CANONICAL_HOST`) and on the
+  developer's machine; on the old address there is no sign-in and every tool stays open, as also while Google does not answer. The
+  session cookie is now `__Host-pysqa_session`. Microsoft is left for later. New dependency: `PyJWT[crypto]`.
 - **The advanced tools and the free account, on screen** (#383): where accounts exist, the processing flow, the MDOF modal analysis and
   Vold-Kalman computing on your own file open a dialog that names the tool and offers to sign in or to use an example; after signing in the
   calculation goes on. Files made with Vold-Kalman that cannot be rebuilt without an account stay kept in the browser, with a notice.

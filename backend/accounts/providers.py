@@ -1,8 +1,6 @@
-"""The sign-in providers (#380). **This is the interface only**: no provider is built into the server yet, so
-`configured()` is empty, `GET /api/auth/providers` says `enabled: false` and the site shows no sign-in.
-
-The OpenID Connect providers will be registered at start-up from their keys (PYSQA_GOOGLE_CLIENT_ID and
-PYSQA_GOOGLE_CLIENT_SECRET, PYSQA_MICROSOFT_CLIENT_ID and PYSQA_MICROSOFT_CLIENT_SECRET), and only when both are set.
+"""The sign-in providers (#380): their interface and the registry. Google is in `google.py`; it is registered at start-up
+only when both of its keys are set, so without them `configured()` is empty, `GET /api/auth/providers` says
+`enabled: false` and the site shows no sign-in. Microsoft has its place in the contract but is not built (see `google.py`).
 
 The tests register a simulated provider of their own (`dev-tests/fake_provider.py`) from the outside. Nothing in the server
 loads it, and no environment variable turns one on.
@@ -45,6 +43,14 @@ class IdentityProvider(Protocol):
         its own short network timeouts."""
         ...
 
+    def serves(self, host: str) -> bool:
+        """Whether sign-in works for a person at this address (the Host header)."""
+        ...
+
+    def reachable(self) -> bool:
+        """False while the provider is known not to answer. Must not wait for the network."""
+        ...
+
 
 _REGISTRY: dict[str, IdentityProvider] = {}
 
@@ -65,3 +71,8 @@ def get(provider_id: str) -> IdentityProvider | None:
 
 def configured() -> list[IdentityProvider]:
     return [_REGISTRY[i] for i in get_args(ProviderId) if i in _REGISTRY]
+
+
+def offered(host: str) -> list[IdentityProvider]:
+    """The providers a person at this address can sign in with."""
+    return [p for p in configured() if p.serves(host)]

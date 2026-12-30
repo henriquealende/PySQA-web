@@ -3,8 +3,8 @@ and /api/me, `routers/auth.py` and `routers/me.py`), #382 (tools that need an ac
 and #381 builds the screens against it. Change it here first when an implementation needs something else.
 
 General rules
-    JSON in and out, snake_case, times in ISO 8601 UTC. Session = cookie `pysqa_session` (random token of 32 bytes;
-    HttpOnly, Secure, SameSite=Lax, Path=/); the database keeps only its SHA-256 (`auth_sessions.token_hash`). A
+    JSON in and out, snake_case, times in ISO 8601 UTC. Session = cookie `__Host-pysqa_session` (`pysqa_session` on this
+    machine over plain http; random token of 32 bytes; HttpOnly, Secure, SameSite=Lax, Path=/, no Domain); the database keeps only its SHA-256 (`auth_sessions.token_hash`). A
     session lasts 30 days from the sign-in. Every POST, PUT, PATCH and DELETE below must carry an `Origin` equal to the
     site's (the host the request is addressed to, over https; on this machine also the Vite servers), else 403
     `bad_origin`. Account answers are `Cache-Control: no-store`. Every query of
@@ -16,10 +16,13 @@ General rules
     An unknown GET /api/... is a JSON 404 (`detail` only). `/api/me/items` is not registered until #384.
 
 Sign-in (#380)
+    A provider is offered only on the addresses it is registered for (Google: PYSQA_CANONICAL_HOST, default pysqa.com,
+    and this machine). On any other address of the server, `providers` says `enabled: false`, login and callback answer
+    `provider_unknown` and the tools are open.
     GET  /api/auth/providers                      -> 200 ProvidersResponse (never needs the database)
     GET  /api/auth/{provider}/login               ?return_to=/path&policy_version=v&language=pt|en
          A page navigation: 302 to the provider (OpenID Connect, code + PKCE, `state` and `nonce`, kept for a few minutes
-         in an HttpOnly cookie). `return_to` must be a path of this site (starts with one "/", no "//", no "\\",
+         in an HttpOnly cookie: `__Host-pysqa_login`, Path=/; `pysqa_login`, Path=/api/auth, on this machine). `return_to` must be a path of this site (starts with one "/", no "//", no "\\",
          printable ASCII, at most 512 characters). A navigation started by another site is refused (`login_failed`).
     GET  /api/auth/{provider}/callback            ?code&state  (or ?error)
          302 to `return_to` with the session cookie set. A new (provider, subject) creates a user; the accepted
@@ -55,8 +58,9 @@ Tools that need a free account (#382; the list and the check are accounts/gating
     401 {"detail": <text in X-Lang>, "code": "account_required"}, `Cache-Control: no-store`, before anything is computed.
     It is not `auth_required` (an account route without a session): here the site goes on working, and the browser offers to
     sign in or to use an example, then sends the same request again (nothing was created or changed by the refused one).
-    Refused only when a provider is configured, the database answers and the request has no live session. Without
-    DATABASE_URL or a provider, or with the database down, slow or failing, everything is open.
+    Refused only when a provider is offered on the address of the request and answers, the database answers and the request
+    has no live session. Without DATABASE_URL or a provider, on another address, with the database down, slow or failing,
+    or while the provider is known not to answer, everything is open.
     The site's example files need no account, recognised by content (utils/example_content.py), and neither do the files
     made from them by processing or Audio Preparation; a file made with anything else (another of the person's files, an
     uploaded room, HRTF or headphone response) does. Rebuilding a session (recovery, project) repeats the requests, so the
@@ -73,7 +77,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from utils.lang import msg
 
-SESSION_COOKIE = "pysqa_session"
+SESSION_COOKIE = "__Host-pysqa_session"      # __Host-: a subdomain cannot plant it
+LOCAL_SESSION_COOKIE = "pysqa_session"       # on this machine over plain http
 MAX_NAME = 120
 MAX_USE = 500
 MAX_ITEMS = 200                     # saved items per user
