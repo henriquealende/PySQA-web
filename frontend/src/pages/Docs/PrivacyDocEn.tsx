@@ -27,11 +27,12 @@ export default function PrivacyDocEn() {
 
       <Section id="resumo" title="In short">
         <UL>
-          <li>Today the site has no accounts: analysing needs no sign-up, name or e-mail.</li>
+          <li>The account is optional: the analyses need no sign-up, name or e-mail.</li>
+          <li>If you sign in with Google, PySQA keeps your name and e-mail. You can download that data or delete the account whenever you want.</li>
           <li>The files you upload go to the server to be calculated and stay there for a short time.</li>
           <li>Preferences, recordings and listening tests stay in your browser.</li>
-          <li>PySQA creates no cookies today and uses no usage statistics or advertising tools.</li>
-          <li>The server is in the United States.</li>
+          <li>The only cookies of PySQA are those of the sign-in. There are no usage statistics or advertising tools.</li>
+          <li>The server and the database of the accounts are in the United States.</li>
         </UL>
       </Section>
 
@@ -56,7 +57,8 @@ export default function PrivacyDocEn() {
           </li>
         </UL>
         <P>
-          A session is identified by a random code made by the browser, not by your name. A recording may hold voices or other personal information: only
+          A session is identified by a random code made by the browser, not by your name, and the files are not linked to your account. With them the server may
+          keep a code calculated from the contents, which only serves to recognise the example sounds of the site and goes away with the file. A recording may hold voices or other personal information: only
           upload what you are allowed to send to a server outside Brazil.
         </P>
       </Section>
@@ -71,6 +73,10 @@ export default function PrivacyDocEn() {
           <li>
             <strong>Preferences and work in progress:</strong> language, theme, microphone calibrations (with the device name), flows and chains, author,
             organisation and logo of reports, progress of the learning paths and the event log (up to 500 lines, which may name files).
+          </li>
+          <li>
+            <strong>Copy of the screen while signing in:</strong> settings and results, so you come back to the same point. It is deleted on the way back; if you
+            do not come back, it is no longer used after 1 hour and is deleted on a later visit.
           </li>
         </UL>
         <P>
@@ -107,7 +113,8 @@ export default function PrivacyDocEn() {
 
       <Section id="terceiros" title="Other services involved">
         <UL>
-          <li><strong>Render</strong> (hosting): the site and the calculations run on its servers, in the USA.</li>
+          <li><strong>Render</strong> (hosting): the site, the calculations and the database of the accounts are on its servers, in the USA.</li>
+          <li><strong>Google:</strong> only if you sign in with it (see <em>Account</em>).</li>
           <li><strong>GitHub:</strong> the Roadmap page asks GitHub directly from your browser.</li>
           <li><strong>YouTube:</strong> the video in Audio Preparation is only loaded if you click to watch it.</li>
           <li><strong>Links to other sites</strong> (some say you came from PySQA): after the click, each site's own policy applies.</li>
@@ -121,23 +128,45 @@ export default function PrivacyDocEn() {
         </P>
       </Section>
 
-      <Section id="contas" title="Once there are accounts (there are none yet)">
-        <Callout kind="info">This part does not apply yet. It describes what is planned for the optional sign-in.</Callout>
-        <P>The account will be optional, signing in with Google or Microsoft, with no PySQA password. It will keep:</P>
+      <Section id="contas" title="Account (optional)">
+        <P>
+          The account is free and optional. You sign in with Google; PySQA has no password of its own and does not see your Google password. Without an
+          account the analyses work; some advanced tools ask for one to compute on your files. Google only learns about it when you press
+          <strong> Sign in with Google</strong>, and its own policy then applies as well. Sign-in only works at pysqa.com.
+        </P>
+        <P>The account keeps, in a database at Render, in the USA:</P>
         <UL>
-          <li><strong>To know who signed in:</strong> name, e-mail and the identifier the provider gives.</li>
-          <li><strong>Profile:</strong> language and, if you want to give them, company, sector and use.</li>
-          <li><strong>To take to another computer:</strong> the Batch models, processing flows and preferences you save.</li>
           <li>
-            <strong>To keep you signed in and record your acceptance:</strong> a session cookie (the database keeps only a code derived from it) and the
-            version of this policy you accepted, with the date.
+            <strong>To know who signed in:</strong> the name, e-mail and account identifier that Google gives. PySQA does not keep the photo and does not ask
+            for access to Gmail, the calendar or files.
+          </li>
+          <li><strong>Profile:</strong> language and, if you want to give them, company, sector and use.</li>
+          <li><strong>To take to another computer:</strong> the Batch models, processing flows and preferences you save in the account.</li>
+          <li>
+            <strong>To keep you signed in and record your acceptance:</strong> a code derived from the session cookie, the version of this policy you accepted
+            and the dates.
           </li>
         </UL>
         <P>
-          This data will be kept in a database at Render, in the USA, while the account exists. You will be able to see and edit the profile, download the
-          data and delete the account. Google or Microsoft will know that you signed in to PySQA. Audio, results, passwords and IP addresses will not be kept
-          in the database. There is no usage tracking today; if that changes, this policy will be updated first.
+          Audio, results, passwords and IP addresses do not go into that database. Account data is not sold or used for advertising. When you sign in, the IP
+          address stays in the server's memory for about 10 minutes, to limit excessive attempts.
         </P>
+        <P>
+          The data stays while the account exists. In <strong>My account</strong> you see and edit the profile, download everything as JSON and delete the
+          account. Deleting it removes the data from the database at once; Render's backup copies, used only to recover the database, are gone within 7 days.
+          Deleting the PySQA account does not change your Google account, where you can also withdraw PySQA's access.
+        </P>
+      </Section>
+
+      <Section id="cookies" title="Cookies">
+        <P>PySQA only creates cookies for signing in, none for statistics or advertising. Whoever does not use the account gets none of them.</P>
+        <UL>
+          <li>
+            <strong>__Host-pysqa_login:</strong> created when you start signing in, to check the way back from Google. It lasts up to 10 minutes and is deleted
+            on the way back.
+          </li>
+          <li><strong>__Host-pysqa_session:</strong> keeps you signed in for up to 30 days. It is deleted when you sign out or delete the account.</li>
+        </UL>
       </Section>
 
       <Section id="direitos" title="Your rights (LGPD)">
@@ -150,7 +179,7 @@ export default function PrivacyDocEn() {
           <li>withdrawal of a consent, and information on what happens if you do not consent.</li>
         </UL>
         <P>
-          What is in the browser you delete yourself. For what is on the server or in a report you sent, write to <strong>{email}</strong>, saying what you
+          What is in the browser you delete yourself, and the account data is in <strong>My account</strong>. For other requests and for what is on the server or in a report you sent, write to <strong>{email}</strong>, saying what you
           ask for and something that helps find the data (the date of the report, for instance). You may also complain to the Brazilian data protection
           authority, <A href="https://www.gov.br/anpd">ANPD</A>.
         </P>
@@ -158,7 +187,7 @@ export default function PrivacyDocEn() {
 
       <Section id="mudancas" title="Changes to this policy">
         <P>
-          When the way data is handled changes, this text changes and gets a new version. Its history is in the{' '}
+          When the way data is handled changes, this text changes first and gets a new version; whoever has an account is asked to read and accept it. Its history is in the{' '}
           <A href="https://github.com/henriquealende/PySQA-web">project's public code</A>.
         </P>
       </Section>
