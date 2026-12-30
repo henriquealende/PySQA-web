@@ -167,6 +167,19 @@ all-passes per ear (#361). A synthetic room is sent as `environment.synth` (`env
 *compensate* the level is measured before the inverse filter (#363); `ear_levels` = left, right (#364). Number inputs use
 `components/ui/NumField.tsx` (never clamp on every key, #350). `dev-tests/test_aural_truth.py`: a review finding becomes a case there.
 
+## Accounts in the browser (#381)
+
+Everything depends on `store/useAccount.ts` `status`: `GET /api/auth/providers` is asked once, without blocking, and only an exact enabled
+answer turns it `on` (`parseProviders`); anything else (disabled, 503, 404, not JSON, no network) is `off`: **no account UI, no message, no
+log entry**, `/account` redirects. New account UI must check `status`. Pure part `utils/account.ts` (`dev-tests/test_account.js`, which holds
+the error codes and limits to `backend/accounts/contract.py`); `api/accountApi.ts` (`SignedOutError` on 401); `components/account/`
+(`SignInDialog` + `BrandPanel`, `AccountMenu`, `AccountHost` = dialogs and the `?login_error` notice, `ProviderButton`: brand colours, logos
+never faded or altered); `pages/Account/`. The hero background of the home page is shared in `components/HeroArt.tsx`.
+**Round trip**: signing in reloads the page. `api/resume.ts` writes the stores to IndexedDB `pysqa-resume` before leaving and puts them back
+before the first render (`main.tsx` → `prepareAccount`). **A new store with the person's work goes into `Snapshot` there**; component state
+is lost, and the dialog's sentence (`acc.dialog.keep*`, chosen by page) only promises what was checked. A recording not accepted
+(`daqUnsaved`) blocks signing in. `requireAccount({reason, intent})` + `onResume(kind, fn)` open the dialog and resume after it (#383).
+
 ## Privacy policy (#379)
 
 Documentation > Privacidade (`/docs/privacidade`, `pages/Docs/PrivacyDoc.tsx` + `PrivacyDocEn.tsx`, linked from the footer). `utils/privacy.ts`:

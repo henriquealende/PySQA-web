@@ -2,7 +2,7 @@
  * Every page of the app with its name, the sentence the header shows under it and its documentation, so the side
  * menu, the header, the tab title and the home page agree. `dev-tests/test_home.js` checks the routes and anchors.
  */
-import { Activity, BarChart2, BookOpen, Headphones, Home, ListChecks, Mic, Milestone, Table2, type LucideIcon } from 'lucide-react'
+import { Activity, BarChart2, BookOpen, Headphones, Home, ListChecks, Mic, Milestone, Table2, UserRound, type LucideIcon } from 'lucide-react'
 
 export interface PageInfo {
   path: string           // route; '/' matches only itself, the others also their sub-paths
@@ -23,6 +23,8 @@ export const PAGES: PageInfo[] = [
   { path: '/audio-preparation', label: 'nav.audioPrep',   desc: 'hdr.desc.aural',   doc: '/docs/audio-preparation',       Icon: Headphones },
   { path: '/listening-test',    label: 'nav.jury',        desc: 'hdr.desc.jury',    doc: '/docs/listening-test',          Icon: ListChecks },
   { path: '/roadmap',           label: 'nav.roadmap',     desc: 'hdr.desc.roadmap', doc: null,                            Icon: Milestone },
+  // reached from the header and the phone menu, only when the server offers accounts (#381): not in the side menu
+  { path: '/account',           label: 'nav.account',     desc: 'hdr.desc.account', doc: '/docs/privacidade',             Icon: UserRound },
   { path: '/docs',              label: 'nav.docs',        desc: 'hdr.desc.docs',    doc: null,                            Icon: BookOpen },
 ]
 

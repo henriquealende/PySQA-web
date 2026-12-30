@@ -5,6 +5,7 @@ import App from './App'
 import './fonts.css'
 import './index.css'
 import { useLang } from './i18n'
+import { prepareAccount } from './store/useAccount'
 
 // Every request to the API says which language the messages should come in
 const nativeFetch = window.fetch.bind(window)
@@ -16,10 +17,13 @@ window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
   return nativeFetch(input, { ...init, headers })
 }
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>
-    <BrowserRouter>
-      <App />
-    </BrowserRouter>
-  </React.StrictMode>
-)
+// On the way back from a sign-in the screen is put back first (#381); any other visit draws at once
+void prepareAccount().finally(() => {
+  ReactDOM.createRoot(document.getElementById('root')!).render(
+    <React.StrictMode>
+      <BrowserRouter>
+        <App />
+      </BrowserRouter>
+    </React.StrictMode>
+  )
+})

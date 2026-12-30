@@ -248,6 +248,8 @@ input[type=range]:disabled { opacity: 0.4; cursor: default; }
    Decorative motion only: everything is readable without it. It runs when the system does not ask for reduced
    motion and the user has not chosen "Reduced" in Settings (html[data-motion=reduce], store/usePrefs.ts). */
 @keyframes home-rise   { from { opacity: 0; transform: translateY(14px); } }
+/* the sign-in dialog (components/account/Modal.tsx) */
+@keyframes acc-pop     { from { opacity: 0; transform: scale(0.96); } }
 /* Listening test, end card (pages/Jury/Runner.tsx): the same motion rules as the home page */
 @keyframes jury-end-pop   { from { opacity: 0; transform: translateY(16px) scale(0.96); } }
 @keyframes jury-end-draw  { from { stroke-dashoffset: 210; } to { stroke-dashoffset: 0; } }
@@ -280,6 +282,7 @@ input[type=range]:disabled { opacity: 0.4; cursor: default; }
   html:not([data-motion=reduce]) .home-reveal.is-in .home-grow-x { transform-box: fill-box; transform-origin: left; animation: home-grow 1.6s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
   html:not([data-motion=reduce]) .home-ripple { transform-box: fill-box; transform-origin: center; animation: home-ripple 2.4s ease-out infinite; }
   html:not([data-motion=reduce]) .home-pick   { animation: home-pick 1.6s ease-in-out infinite; }
+  html:not([data-motion=reduce]) .acc-pop     { animation: acc-pop 0.35s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
   html:not([data-motion=reduce]) .home-drift  { animation: home-drift 40s linear infinite; }
   html:not([data-motion=reduce]) .jury-end-card { animation: jury-end-pop 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
   html:not([data-motion=reduce]) .jury-end-ring { stroke-dasharray: 210; animation: jury-end-draw 0.7s ease-out 0.1s both; }

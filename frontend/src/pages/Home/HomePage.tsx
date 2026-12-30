@@ -10,7 +10,8 @@ import { useT } from '../../i18n'
 import { METRIC_COUNT } from '../../utils/analysisConfig'
 import { referenceSoundUrl } from '../../api/referenceSounds'
 import Logo from '../../components/Logo'
-import Art, { HeroWaves } from './Art'
+import Art from './Art'
+import { HeroGlow, HeroWaves } from '../../components/HeroArt'
 import Reveal from './Reveal'
 import ValidationShowcase from './ValidationShowcase'
 import { ACCENT_HEX, MODULES, QUANTITIES, STEPS, type ModuleCard, type Quantity } from './content'
@@ -126,7 +127,7 @@ export default function HomePage() {
     <div className="flex-1 overflow-y-auto" data-testid="home-page">
       {/* ── Hero ───────────────────────────────────────────────────────── */}
       <section className="relative overflow-hidden border-b border-border">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(80,184,158,0.16),transparent_55%),radial-gradient(ellipse_at_bottom_right,rgba(237,105,59,0.12),transparent_55%)]" aria-hidden="true" />
+        <HeroGlow />
         <HeroWaves className="absolute inset-x-0 bottom-0 w-full h-28 sm:h-36 opacity-50" />
         <div className="relative max-w-6xl mx-auto px-5 sm:px-8 pt-10 pb-14 sm:pt-16 sm:pb-24 grid gap-10 lg:grid-cols-[1fr_auto] items-center">
           <div className="flex flex-col gap-5 max-w-2xl">

@@ -17,6 +17,8 @@ import TourHost from './TourHost'
 import TrailPanel from './TrailPanel'
 import TouchTips from './TouchTips'
 import { TourButton } from './TourButton'
+import { PhoneAccount } from './account/AccountMenu'
+import AccountHost, { LoginErrorNotice } from './account/AccountHost'
 import { pageFor } from './pageInfo'
 import { useT } from '../i18n'
 import { NavLink, Outlet, useLocation } from 'react-router'
@@ -191,6 +193,7 @@ export default function Layout() {
             ))}
             <SideItem to="/roadmap" label="nav.roadmap" Icon={Milestone} wide />
             <SideItem to="/docs" label="nav.docs" Icon={BookOpen} wide />
+            <PhoneAccount />
             <div onClick={(e) => e.stopPropagation()} className="self-start mt-2 flex flex-wrap gap-2">
               <LanguageSwitch />
               <ThemeSwitch />
@@ -201,6 +204,7 @@ export default function Layout() {
         <AppHeader wide={wide} setWide={saveWide} />
         <StatusBanner />
         <MovedNotice />
+        <LoginErrorNotice />
 
         {/* ── Page content ─────────────────────────────────────────────── */}
         <main className="flex flex-1 overflow-hidden">
@@ -214,6 +218,7 @@ export default function Layout() {
         {/* Post-Processing on a phone has it at the end of its column, so it takes no room from the chart */}
         <SiteFooter className={pathname.startsWith('/post-processing') ? 'hidden sm:flex' : 'flex'} />
       </div>
+      <AccountHost />
       <ToastContainer />
       <BusyOverlay />
       <EventLogHost />

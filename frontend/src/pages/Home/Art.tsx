@@ -21,17 +21,6 @@ function wave(x0: number, x1: number, y: number, amp: number, cycles: number, se
   return 'M' + pts.join(' L')
 }
 
-/** A waveform that repeats every 1200 units, so the hero background can slide by 1200 without a jump. */
-function loopWave(y: number, amp: number, k: number, seed: number): string {
-  const pts: string[] = []
-  for (let x = 0; x <= 2400; x += 6) {
-    const u = (2 * Math.PI * x) / 1200
-    const v = Math.sin(k * u) * (0.6 + 0.4 * Math.sin(2 * u + seed)) + 0.2 * Math.sin(3 * k * u + seed)
-    pts.push(`${x},${(y - amp * v).toFixed(1)}`)
-  }
-  return 'M' + pts.join(' L')
-}
-
 function Grid() {
   const lines = []
   for (let x = 20; x < 320; x += 40) lines.push(<line key={'x' + x} x1={x} y1={14} x2={x} y2={166} stroke={GRID} strokeWidth={0.6} />)
@@ -187,23 +176,6 @@ export default function Art({ kind, className }: { kind: ArtKind; className?: st
   return (
     <svg viewBox="0 0 320 180" className={className} aria-hidden="true" focusable="false" preserveAspectRatio="xMidYMid meet">
       <Draw />
-    </svg>
-  )
-}
-
-/** The moving background of the top of the home page: three layered waveforms. */
-export function HeroWaves({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 1200 300" preserveAspectRatio="none" className={className} aria-hidden="true" focusable="false">
-      <g className="home-drift">
-        <path d={loopWave(150, 70, 11, 0.2)} fill="none" stroke={TEAL} strokeWidth={2} opacity={0.5} />
-      </g>
-      <g className="home-drift home-drift-slow">
-        <path d={loopWave(170, 50, 7, 1.4)} fill="none" stroke={ORANGE} strokeWidth={1.5} opacity={0.35} />
-      </g>
-      <g className="home-drift home-drift-slower">
-        <path d={loopWave(130, 40, 4, 2.6)} fill="none" stroke={AMBER} strokeWidth={1.2} opacity={0.3} />
-      </g>
     </svg>
   )
 }

@@ -19,4 +19,5 @@ export default {
   'busy.render': 'Rendering the audio…',
   'busy.loadResponse': 'Loading the response…',
   'busy.jury': 'Preparing the stimuli…',
+  'busy.account': 'Talking to the account server…',
 }

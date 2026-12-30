@@ -78,6 +78,7 @@ interface AppState extends TabState {
   restore: { done: number; total: number } | null   // files being put back after the server forgot them
   serverWaking: boolean                              // the server is not answering: a cold start
   daqState: 'idle' | 'monitoring' | 'recording'      // is the microphone in use on the Data Acquisition page?
+  daqUnsaved: boolean                                // a take that a reload would lose (#381)
 
   setFiles: (files: AudioFile[]) => void
   addFiles: (files: AudioFile[]) => void
@@ -128,6 +129,7 @@ interface AppState extends TabState {
   setRestore: (r: { done: number; total: number } | null) => void
   setServerWaking: (v: boolean) => void
   setDaqState: (s: 'idle' | 'monitoring' | 'recording') => void
+  setDaqUnsaved: (v: boolean) => void
 }
 
 // Stable session ID per tab — persists across hot-reloads in dev
@@ -179,6 +181,7 @@ export const useStore = create<AppState>((set, get) => ({
   restore: null,
   serverWaking: false,
   daqState: 'idle',
+  daqUnsaved: false,
 
   setFiles: (files) => set({ files }),
   addFiles: (incoming) => set((s) => {
@@ -289,4 +292,5 @@ export const useStore = create<AppState>((set, get) => ({
   setRestore: (restore) => set({ restore }),
   setServerWaking: (serverWaking) => set({ serverWaking }),
   setDaqState: (daqState) => set({ daqState }),
+  setDaqUnsaved: (daqUnsaved) => set({ daqUnsaved }),
 }))

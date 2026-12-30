@@ -857,6 +857,8 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
 
   // Warn before closing the tab or reloading with a take that has not been kept yet
   const hasUnsaved = ['waiting', 'recording', 'busy', 'reviewing'].includes(recState) || avgCount > 0 || !!pendingRec
+  // the sign-in dialog will not leave the page while there is one (#381)
+  useEffect(() => { useStore.getState().setDaqUnsaved(hasUnsaved) }, [hasUnsaved])
   useEffect(() => {
     if (!hasUnsaved) return
     const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = '' }
