@@ -1,4 +1,5 @@
 import AccountNote from '../../components/account/AccountNote'
+import AccountItemsNote from '../../components/account/AccountItemsNote'
 import { Bibliography, Callout, Cite, Eq, Figure, K, P, Section, Table, UL } from './ui'
 import {
   BarkDemo, EnvelopeChart, FilterDemo, FluctuationChart, LoudnessChart, OctaveChart, RoughnessChart, SharpnessChart,
@@ -984,6 +985,7 @@ export default function PostProcessingDoc() {
 
       {/* ── 9 ── */}
       <Section id="lote" title="Análise em lote e incômodo">
+        <AccountItemsNote />
         <P>
           <K>Lote</K> calcula várias métricas em vários arquivos e junta tudo numa tabela. É uma página própria (item <K>Lote</K> do menu, ou o botão <K>Lote</K>
           do Pós-processamento), que compartilha com o Pós-processamento os arquivos, as calibrações e os trechos; o último resultado fica guardado enquanto você

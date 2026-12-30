@@ -10,6 +10,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **Batch models, processing flows and preferences in the account** (#384): where accounts exist and you are signed in, *Account* in the
+  processing flow and in the model editor saves to the account and opens what was saved; *My account* lists, renames and deletes them and
+  holds theme, language and start page. The first time an account is used in a browser with something to take, it is offered. The browser
+  stays the default: nothing is sent or replaced without asking, and nothing local is deleted. No audio and no results. The saved items
+  are in the data export and go with the account.
 - **The advanced tools and the free account, on screen** (#383): where accounts exist, the processing flow, the MDOF modal analysis and
   Vold-Kalman computing on your own file open a dialog that names the tool and offers to sign in or to use an example; after signing in the
   calculation goes on. Files made with Vold-Kalman that cannot be rebuilt without an account stay kept in the browser, with a notice.

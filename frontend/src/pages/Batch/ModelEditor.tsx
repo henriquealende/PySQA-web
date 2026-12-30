@@ -1,6 +1,9 @@
+import { useState } from 'react'
 import { Trash2, X } from 'lucide-react'
 import type { BatchModel, MetricKey } from '../../types'
 import NumberInput from '../../components/NumberInput'
+import AccountItemsButton, { useSignedIn } from '../../components/account/AccountItemsButton'
+import ItemsDialog from '../../components/account/ItemsDialog'
 import { MODEL_METRICS, describeModel, silPreset } from '../../utils/batchModels'
 import { useT, currentLocale } from '../../i18n'
 
@@ -14,6 +17,8 @@ export default function ModelEditor({ model, labelOf, shortOf, onChange, onDelet
   onClose: () => void
 }) {
   const t = useT()
+  const signedIn = useSignedIn()
+  const [inAccount, setInAccount] = useState(false)     // the models saved in the account (#384)
   const setWeight = (k: MetricKey, v: number | null) => {
     const weights = { ...model.weights }
     if (v == null || v === 0) delete weights[k]
@@ -38,6 +43,9 @@ export default function ModelEditor({ model, labelOf, shortOf, onChange, onDelet
           <NumberInput value={model.intercept} onChange={v => onChange({ intercept: v ?? 0 })} title={t('pp.batch.modelIntercept')} className="w-24 !py-1 !text-xs" />
         </label>
         <div className="flex-1" />
+        <AccountItemsButton label={t('acc.items.button')} title={t('acc.items.modelTip')} onClick={() => setInAccount(true)} testId="model-account"
+          className="flex items-center gap-1.5 px-2.5 py-1 text-xs rounded border border-border text-muted hover:text-fg hover:bg-panel transition-colors" />
+        {signedIn && inAccount && <ItemsDialog kind="batch_model" model={model} onClose={() => setInAccount(false)} />}
         <button onClick={() => onChange(silPreset())}
           className="px-2.5 py-1 text-xs rounded border border-border text-muted hover:text-fg hover:bg-panel transition-colors">
           {t('pp.batch.modelFromSil')}

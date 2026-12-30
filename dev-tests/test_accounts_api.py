@@ -93,9 +93,11 @@ else:
 
 registered = sorted(f"{method.upper()} {path}" for path, ops in main.app.openapi()["paths"].items()
                     if path.startswith(("/api/auth", "/api/me")) for method in ops)
-check("the routes are the ones of the contract for #380", registered == sorted([
+check("the routes are the ones of the contract (#380, #384)", registered == sorted([
     "GET /api/auth/providers", "GET /api/auth/{provider}/login", "GET /api/auth/{provider}/callback", "POST /api/auth/logout",
-    "GET /api/me", "PATCH /api/me", "PUT /api/me/consent", "GET /api/me/export", "DELETE /api/me"]), registered)
+    "GET /api/me", "PATCH /api/me", "PUT /api/me/consent", "GET /api/me/export", "DELETE /api/me",
+    "GET /api/me/items", "POST /api/me/items", "GET /api/me/items/{item_id}", "PATCH /api/me/items/{item_id}",
+    "DELETE /api/me/items/{item_id}"]), registered)
 
 # no provider in the server without its keys, and no way to turn the simulated one on from outside
 
@@ -173,7 +175,9 @@ check("access log: no code or state of a sign-in", seen and "SECRET" not in seen
 
 # ── without DATABASE_URL ─────────────────────────────────────────────────────
 CALLS = [("GET", "/api/me", None), ("PATCH", "/api/me", {}), ("PUT", "/api/me/consent", {"policy_version": PRIVACY_VERSION}),
-         ("GET", "/api/me/export", None), ("DELETE", "/api/me", None), ("POST", "/api/auth/logout", None)]
+         ("GET", "/api/me/export", None), ("DELETE", "/api/me", None), ("POST", "/api/auth/logout", None),
+         ("GET", "/api/me/items", None), ("POST", "/api/me/items", {"kind": "batch_flow", "name": "a", "payload": {}}),
+         ("DELETE", "/api/me/items/00000000-0000-0000-0000-000000000000", None)]
 
 
 def all_unavailable(c, label):
@@ -202,9 +206,9 @@ with client() as c:
     check("another origin is refused first, in the language asked",
           r.status_code == 403 and r.json() == {"detail": contract.ERRORS["bad_origin"][2], "code": "bad_origin"}, r.text)
     got = [c.request(m, p).status_code for m, p, _ in CALLS if m != "GET"]
-    check("a change without Origin is refused", got == [403] * 4, got)
+    check("a change without Origin is refused", got == [403] * 6, got)
     check("error texts in Portuguese by default", c.get("/api/me").json()["detail"] == contract.ERRORS["accounts_unavailable"][1])
-    for path in ("/api/nothing", "/api", "/api/me/items", "/api/auth/google"):
+    for path in ("/api/nothing", "/api", "/api/me/nothing", "/api/auth/google"):
         r = c.get(path)
         ok = r.status_code == 404 and r.headers["content-type"].startswith("application/json") and "detail" in r.json()
         if path == "/api":

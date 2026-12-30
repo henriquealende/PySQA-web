@@ -1,4 +1,5 @@
 import AccountNote from '../../components/account/AccountNote'
+import AccountItemsNote from '../../components/account/AccountItemsNote'
 import { Bibliography, Callout, Cite, Eq, Figure, K, P, Section, Table, UL } from './ui'
 import {
   BarkDemo, EnvelopeChart, FilterDemo, FluctuationChart, LoudnessChart, OctaveChart, RoughnessChart, SharpnessChart,
@@ -981,6 +982,7 @@ export default function PostProcessingDocEn() {
 
       {/* ── 9 ── */}
       <Section id="lote" title="Batch analysis and annoyance">
+        <AccountItemsNote />
         <P>
           <K>Batch</K> computes several metrics on several files and gathers everything in a table. It is a page of its own (the <K>Batch</K> item of the menu, or the <K>Batch</K>
           button of Post-Processing) that shares the files, the calibrations and the sections with Post-Processing; the last result is kept while you

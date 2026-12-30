@@ -5,6 +5,8 @@ import Card from '../../components/ui/Card'
 import EmptyState from '../../components/ui/EmptyState'
 import { HeroGlow, HeroWaves } from '../../components/HeroArt'
 import Notice from '../../components/Notice'
+import SavedList from '../../components/account/SavedList'
+import PreferencesCard from '../../components/account/PreferencesCard'
 import Modal from '../../components/account/Modal'
 import { useSignOut } from '../../components/account/useSignOut'
 import { useAccount } from '../../store/useAccount'
@@ -144,6 +146,16 @@ export default function AccountPage() {
           </Notice>
         )}
         <Profile me={me} />
+        <Card title={t('acc.saved.title')} bodyClassName="px-3 pb-3 flex flex-col gap-2" testId="saved-card">
+          <p className="text-[11px] text-muted">{t('acc.saved.text')}</p>
+          {(['batch_flow', 'batch_model'] as const).map((kind) => (
+            <div key={kind} className="flex flex-col gap-1">
+              <h4 className="eyebrow">{t(kind === 'batch_flow' ? 'acc.saved.flows' : 'acc.saved.models')}</h4>
+              <SavedList kind={kind} />
+            </div>
+          ))}
+        </Card>
+        <PreferencesCard />
         <Card title={t('acc.identity.title')} bodyClassName="px-3 pb-3 flex flex-col gap-1.5">
           {me.identities.map((i) => (
             <p key={i.provider} className="text-xs text-fg break-all">{PROVIDER_NAME[i.provider]} · <span className="text-fg-soft">{i.email ?? t('acc.identity.noEmail')}</span></p>

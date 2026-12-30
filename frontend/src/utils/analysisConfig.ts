@@ -116,6 +116,25 @@ export function buildConfig(s: {
   }
 }
 
+/** One user-defined Batch model, cleaned (setup files, project files and the models saved in an account); null when it is not one. */
+export function parseModel(m: unknown, mig: (k: unknown) => unknown = migrateKey): BatchModel | null {
+  if (!isObj(m) || typeof m.id !== 'string' || !m.id || typeof m.name !== 'string') return null
+  const weights: BatchModel['weights'] = {}
+  if (isObj(m.weights)) for (const [k0, w] of Object.entries(m.weights)) {
+    const k = mig(k0) as string
+    if (METRICS.includes(k as MetricKey) && k !== 'none' && num(w) != null && w !== 0 && !(k !== k0 && k in weights)) weights[k as MetricKey] = w as number
+  }
+  const stats: NonNullable<BatchModel['stats']> = {}
+  if (isObj(m.stats)) for (const [k0, st] of Object.entries(m.stats)) {
+    const k = mig(k0) as MetricKey
+    if (k in weights && BATCH_STATS.includes(st as BatchStat) && st !== 'global') stats[k] = st as BatchStat
+  }
+  return {
+    id: m.id.slice(0, 16), name: m.name.slice(0, 40), unit: typeof m.unit === 'string' ? m.unit.slice(0, 16) : '',
+    intercept: num(m.intercept) ?? 0, weights, ...(Object.keys(stats).length ? { stats } : {}), on: m.on !== false,
+  }
+}
+
 /** Reads and cleans a setup file: anything that is not valid is dropped, never trusted. Throws a ConfigError if it is not ours. */
 export function parseConfig(text: string, current: { spectrogram: SpectrogramParams; spectrum: SpectrumParams; envelope: EnvelopeParams }): AnalysisConfig {
   let raw: unknown
@@ -170,21 +189,8 @@ export function parseConfig(text: string, current: { spectrogram: SpectrogramPar
   const models: BatchModel[] = []
   if (Array.isArray(b.models)) {
     for (const m of b.models.slice(0, 20)) {
-      if (!isObj(m) || typeof m.id !== 'string' || !m.id || typeof m.name !== 'string') continue
-      const weights: BatchModel['weights'] = {}
-      if (isObj(m.weights)) for (const [k0, w] of Object.entries(m.weights)) {
-        const k = mig(k0) as string
-        if (METRICS.includes(k as MetricKey) && k !== 'none' && num(w) != null && w !== 0 && !(k !== k0 && k in weights)) weights[k as MetricKey] = w as number
-      }
-      const stats: NonNullable<BatchModel['stats']> = {}
-      if (isObj(m.stats)) for (const [k0, st] of Object.entries(m.stats)) {
-        const k = mig(k0) as MetricKey
-        if (k in weights && BATCH_STATS.includes(st as BatchStat) && st !== 'global') stats[k] = st as BatchStat
-      }
-      models.push({
-        id: m.id.slice(0, 16), name: m.name.slice(0, 40), unit: typeof m.unit === 'string' ? m.unit.slice(0, 16) : '',
-        intercept: num(m.intercept) ?? 0, weights, ...(Object.keys(stats).length ? { stats } : {}), on: m.on !== false,
-      })
+      const model = parseModel(m, mig)
+      if (model) models.push(model)
     }
   }
 

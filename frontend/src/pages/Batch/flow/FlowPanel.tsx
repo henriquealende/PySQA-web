@@ -17,6 +17,8 @@ import FlowProgress from './FlowProgress'
 import { useFlowRun } from './useFlowRun'
 import { blockName, metricName } from './labels'
 import Notice from '../../../components/Notice'
+import AccountItemsButton, { useSignedIn } from '../../../components/account/AccountItemsButton'
+import ItemsDialog from '../../../components/account/ItemsDialog'
 import { fittedSection, flowMisfits } from './flowFit'
 import { useGate } from '../../../store/useGate'
 
@@ -29,6 +31,8 @@ export default function FlowPanel({ files, sectionOf }: { files: AudioFile[]; se
   const calibrations = useStore(s => s.calibrations)
   const precision = useStore(s => s.precision)
   const runner = useFlowRun()
+  const signedIn = useSignedIn()
+  const [inAccount, setInAccount] = useState(false)     // the flows saved in the account (#384)
   const limits = useLimits()
   const [tab, setTab] = useState<'editor' | 'results' | 'progress'>('editor')
   const [layout, setLayoutState] = useState<'canvas' | 'list'>(() => (localStorage.getItem('pysqa.batchFlowLayout') === 'list' ? 'list' : 'canvas'))
@@ -119,6 +123,8 @@ export default function FlowPanel({ files, sectionOf }: { files: AudioFile[]; se
         <button type="button" className="btn btn-secondary" onClick={() => fileInput.current?.click()} title={t('flow.openTip')} aria-label={t('flow.open')} data-testid="flow-open"><FolderOpen size={13} /> <span className="hidden sm:inline">{t('flow.open')}</span></button>
         <input ref={fileInput} type="file" accept=".pysqa-fluxo,.json,application/json" className="hidden" data-testid="flow-open-input"
           onChange={e => { const f = e.target.files?.[0]; if (f) void open(f); e.target.value = '' }} />
+        <AccountItemsButton label={t('acc.items.button')} title={t('acc.items.flowsTip')} onClick={() => setInAccount(true)} testId="flow-account" />
+        {signedIn && inAccount && <ItemsDialog kind="batch_flow" onClose={() => setInAccount(false)} />}
         <button type="button" className="btn btn-secondary" title={t('flow.resetTip')} aria-label={t('flow.reset')}
           onClick={() => { if (window.confirm(t('flow.resetConfirm'))) setFlow(defaultFlow()) }}><RotateCcw size={13} /></button>
         <label className="flex items-center gap-1.5 text-[11px] text-muted" title={t('flow.toTableTip')}>
