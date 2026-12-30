@@ -269,6 +269,9 @@ def registered(**env):
 
 KEYS = {"PYSQA_GOOGLE_CLIENT_ID": "id", "PYSQA_GOOGLE_CLIENT_SECRET": "secret"}
 check("no keys: no provider", registered() == [])
+loaded = subprocess.run([sys.executable, "-c", "import sys, main; sys.exit('jwt' in sys.modules or 'cryptography' in sys.modules)"],
+                        env={**os.environ, "PYTHONPATH": os.getcwd()}, capture_output=True)
+check("no sign-in: the server does not load PyJWT and cryptography (~5 MB, test_limits)", loaded.returncode == 0, loaded.stderr[-300:])
 check("only the id: no provider", registered(PYSQA_GOOGLE_CLIENT_ID="id") == [])
 check("only the secret: no provider", registered(PYSQA_GOOGLE_CLIENT_SECRET="secret") == [])
 got = registered(**KEYS)
