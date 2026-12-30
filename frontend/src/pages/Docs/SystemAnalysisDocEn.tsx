@@ -104,7 +104,7 @@ export default function SystemAnalysisDocEn() {
           {' '}<Link to="/docs/trilhas#trilha-frf" className="text-teal underline">First FRF and modes</Link> walks through the page step by step with them.
         </Callout>
         <Callout kind="info" title="Records and the server">
-          The records are kept on the server during the session (up to 30 minutes without use), and the browser keeps the original files. If the server restarts, PySQA re-uploads them
+          The records are kept in the server's memory during the session (they may be discarded after about 30 minutes without use), and the browser keeps the original files. If the server restarts, PySQA re-uploads them
           by itself and redoes the calculation. All records of an analysis must have the same sample rate.
         </Callout>
       </Section>

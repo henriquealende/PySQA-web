@@ -104,7 +104,7 @@ export default function SystemAnalysisDoc() {
           {' '}<Link to="/docs/trilhas#trilha-frf" className="text-teal underline">Primeira FRF e modos</Link> percorre a página passo a passo com eles.
         </Callout>
         <Callout kind="info" title="Os registros e o servidor">
-          Os registros ficam guardados no servidor durante a sessão (até 30 minutos sem uso), e o navegador guarda os arquivos originais. Se o servidor reiniciar, o PySQA reenvia
+          Os registros ficam guardados na memória do servidor durante a sessão (podem ser descartados depois de cerca de 30 minutos sem uso), e o navegador guarda os arquivos originais. Se o servidor reiniciar, o PySQA reenvia
           sozinho e refaz o cálculo. Todos os registros de uma análise precisam ter a mesma taxa de amostragem.
         </Callout>
       </Section>

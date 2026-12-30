@@ -10,6 +10,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **Privacy policy** (PT and EN) in Documentation > Privacy, linked from the footer (#379), with the data controller and the contact
+  contato@pysqa.com.
 - **Groundwork for optional user accounts** (#378): a Postgres database set by `DATABASE_URL`, with numbered SQL migrations applied
   once at start-up, and the API contract the next steps follow. There is no sign-in yet and nothing changes in the app. Without
   `DATABASE_URL` (local installs) the accounts are off; with the database down the analyses work as usual. `/api/health` also reports
@@ -18,6 +20,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ### Changed
 - The site's address is now **https://pysqa.com** (#385). The old `pysqa-web.onrender.com` keeps working, without a redirect, and shows a notice
   on how to take along what is saved in the browser, which is bound to the address.
+- The contact in Documentation > About is now contato@pysqa.com.
+- The Inter font is served by the site itself: opening it no longer asks anything of Google Fonts. Same files, same look.
+
+### Fixed
+- The texts of the event log and of the System Analysis records now say what happens: the log box of a bug report starts checked, and the
+  records may be discarded after about 30 minutes without use.
 
 ## [0.7.0] - 2026-12-27
 

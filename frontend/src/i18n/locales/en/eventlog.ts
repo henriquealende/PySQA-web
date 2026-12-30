@@ -30,7 +30,7 @@ export default {
   'log.clearConfirm': 'Delete the whole event log of this browser?',
   'log.empty': 'Nothing logged yet. Errors, warnings, notifications and calculations appear here.',
   'log.noneFiltered': 'Nothing of this kind in the log.',
-  'log.privacy': 'The log stays in this browser (the last 500 events) and is only sent if you attach it to a bug report.',
+  'log.privacy': 'The log stays in this browser (the last 500 events) and is only sent with a bug report, while the box that attaches it is checked (it starts checked).',
   'log.serverWaking': 'The server was asleep and is starting (it can take up to a minute).',
   'log.batchDone': 'Batch: {files} files × {metrics} metrics in {s} s, {skipped} not calculated',
 

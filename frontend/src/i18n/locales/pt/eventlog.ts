@@ -30,7 +30,7 @@ export default {
   'log.clearConfirm': 'Apagar todo o registro de eventos deste navegador?',
   'log.empty': 'Nada registrado ainda. Erros, avisos, notificações e cálculos aparecem aqui.',
   'log.noneFiltered': 'Nada deste tipo no registro.',
-  'log.privacy': 'O registro fica só neste navegador (os últimos 500 eventos) e só é enviado se você o anexar a um relato de problema.',
+  'log.privacy': 'O registro fica só neste navegador (os últimos 500 eventos) e só é enviado junto de um relato de problema, se a caixa de anexar estiver marcada (ela vem marcada).',
   'log.serverWaking': 'O servidor estava parado e está iniciando (pode levar até um minuto).',
   'log.batchDone': 'Lote: {files} arquivos × {metrics} métricas em {s} s, {skipped} não calculados',
 

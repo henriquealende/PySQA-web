@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation, useParams } from 'react-router'
 import { Hammer } from 'lucide-react'
 import clsx from 'clsx'
 import { CiteContext } from './ui'
-import { AURALIZATION_TOC, DATA_ACQUISITION_TOC, JURY_TOC, POST_PROCESSING_TOC, SYSTEM_ANALYSIS_TOC, VALIDATION_TOC } from './tocs'
+import { AURALIZATION_TOC, DATA_ACQUISITION_TOC, JURY_TOC, POST_PROCESSING_TOC, PRIVACY_TOC, SYSTEM_ANALYSIS_TOC, VALIDATION_TOC } from './tocs'
 import { ABOUT_TOC } from './AboutDoc'
 import { GLOSSARY_GROUPS } from './glossary'
 import { useLang, useT } from '../../i18n'
@@ -24,6 +24,8 @@ const GlossaryDoc = lazy(() => import('./GlossaryDoc'))
 const ExamplesDoc = lazy(() => import('./ExamplesDoc'))
 const TrailsDoc = lazy(() => import('./TrailsDoc'))
 const ValidationDoc = lazy(() => import('./ValidationDoc'))     // loads validation.json (a separate chunk) when opened
+const PrivacyDoc = lazy(() => import('./PrivacyDoc'))
+const PrivacyDocEn = lazy(() => import('./PrivacyDocEn'))
 
 const PAGES = [
   { key: 'sobre',            label: 'docs.about',       ready: true },
@@ -36,6 +38,7 @@ const PAGES = [
   { key: 'audio-preparation', label: 'nav.audioPrep',   ready: true },
   { key: 'listening-test',   label: 'nav.jury',         ready: true },
   { key: 'validacao',        label: 'docs.validation',  ready: true },
+  { key: 'privacidade',      label: 'docs.privacy',     ready: true },
 ] as const
 
 const TOCS: Record<string, Record<'pt' | 'en', { id: string; title: string }[]>> = {
@@ -45,6 +48,7 @@ const TOCS: Record<string, Record<'pt' | 'en', { id: string; title: string }[]>>
   'audio-preparation': AURALIZATION_TOC,
   'listening-test': JURY_TOC,
   'validacao': VALIDATION_TOC,
+  'privacidade': PRIVACY_TOC,
   'glossario': {
     pt: [{ id: 'nomes', title: 'Por que estes nomes' }, ...GLOSSARY_GROUPS.map((g) => ({ id: g.id, title: g.title.pt })), { id: 'referencias', title: 'Referências' }],
     en: [{ id: 'nomes', title: 'About the Portuguese names' }, ...GLOSSARY_GROUPS.map((g) => ({ id: g.id, title: g.title.en })), { id: 'referencias', title: 'References' }],
@@ -142,6 +146,7 @@ export default function DocsPage() {
     : page === 'audio-preparation' ? (en ? <AuralizationDocEn /> : <AuralizationDoc />)
     : page === 'listening-test' ? (en ? <JuryDocEn /> : <JuryDoc />)
     : page === 'validacao' ? <ValidationDoc />
+    : page === 'privacidade' ? (en ? <PrivacyDocEn /> : <PrivacyDoc />)
     : page === 'glossario' ? <GlossaryDoc />
     : page === 'exemplos' ? <ExamplesDoc />
     : page === 'trilhas' ? <TrailsDoc />
