@@ -20,6 +20,7 @@ import { TourButton } from './TourButton'
 import { useTours } from '../store/useTours'
 import { useNotices } from '../store/useNotices'
 import { pageFor } from './pageInfo'
+import { HeaderAccount } from './account/AccountMenu'
 
 const chip = 'inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full border text-xs whitespace-nowrap transition-colors'
 
@@ -198,6 +199,7 @@ export default function AppHeader({ wide, setWide }: { wide: boolean; setWide: (
         <EventLogButton />
         <LanguageSwitch className="hidden lg:inline-flex mx-1 [&>button]:px-2 [&>button]:text-xs" />
         <SettingsMenu wide={wide} setWide={setWide} />
+        <HeaderAccount />
       </div>
       {help && <ShortcutsHelp onClose={() => setHelp(false)} />}
     </header>

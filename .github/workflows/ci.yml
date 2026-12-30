@@ -110,3 +110,4 @@ jobs:
           node ../dev-tests/test_site_address.js
           node ../dev-tests/test_project.js
           node ../dev-tests/test_order_metric.js
+          node ../dev-tests/test_account.js

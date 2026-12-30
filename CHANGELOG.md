@@ -10,6 +10,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **Screens of the optional account** (#381): *Sign in* in the header and in the phone menu (Google or Microsoft, with the acceptance of the
+  privacy policy), *My account* (profile, data export, deletion) and sign out. What is open (files, calibration, settings, results) is kept
+  across the trip to the provider. All of it appears only where the server reports accounts as enabled: with no provider configured, the
+  site is unchanged.
 - **Privacy policy** (PT and EN) in Documentation > Privacy, linked from the footer (#379), with the data controller and the contact
   contato@pysqa.com.
 - **Groundwork for optional user accounts** (#378): a Postgres database set by `DATABASE_URL`, with numbered SQL migrations applied
