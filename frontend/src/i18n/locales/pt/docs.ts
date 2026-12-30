@@ -1,5 +1,6 @@
 export default {
   'docs.validation': 'Validação',
+  'docs.privacy': 'Privacidade',
   'docs.glossary': 'Glossário',
   'docs.examples': 'Exemplos',
   'docs.about': 'Sobre',

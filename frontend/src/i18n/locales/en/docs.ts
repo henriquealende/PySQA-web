@@ -1,6 +1,7 @@
 export default {
   'docs.about': 'About',
   'docs.validation': 'Validation',
+  'docs.privacy': 'Privacy',
   'docs.glossary': 'Glossary',
   'docs.examples': 'Examples',
   'docs.title': 'PySQA documentation',

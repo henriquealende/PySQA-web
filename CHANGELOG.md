@@ -9,6 +9,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 
 ## [Unreleased]
 
+### Added
+- **Privacy policy** (PT and EN) in Documentation > Privacy, linked from the footer (#379). Draft under review: the data controller and the
+  contact are still to be decided.
+
+### Fixed
+- The texts of the event log and of the System Analysis records now say what happens: the log box of a bug report starts checked, and the
+  records may be discarded after about 30 minutes without use.
+
 ## [0.7.0] - 2026-12-27
 
 **Highlights:** order and RPM analysis with Vold-Kalman; MDOF modal analysis; batch processing flow with limits and a verdict per part;

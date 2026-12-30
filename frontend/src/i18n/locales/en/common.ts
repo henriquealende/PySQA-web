@@ -17,4 +17,5 @@ export default {
   'footer.free': 'PySQA Web is free software.',
   'footer.license': 'AGPL-3.0 license',
   'footer.source': 'Source code',
+  'footer.privacy': 'Privacy',
 } as Record<string, string>

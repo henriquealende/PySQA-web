@@ -178,3 +178,32 @@ export const VALIDATION_TOC: Record<'pt' | 'en', Toc> = {
     { id: 'limites-val', title: 'What the validation does not cover' },
   ],
 }
+
+export const PRIVACY_TOC: Record<'pt' | 'en', Toc> = {
+  pt: [
+    { id: 'resumo', title: 'Em poucas linhas' },
+    { id: 'responsavel', title: 'Quem responde pelos dados' },
+    { id: 'arquivos', title: 'Arquivos enviados ao servidor' },
+    { id: 'navegador', title: 'O que fica no navegador' },
+    { id: 'relatos', title: 'Relatos de problema' },
+    { id: 'registros', title: 'Registros do servidor' },
+    { id: 'terceiros', title: 'Outros serviços' },
+    { id: 'fora-do-brasil', title: 'Dados fora do Brasil' },
+    { id: 'contas', title: 'Quando houver contas' },
+    { id: 'direitos', title: 'Seus direitos (LGPD)' },
+    { id: 'mudancas', title: 'Mudanças' },
+  ],
+  en: [
+    { id: 'resumo', title: 'In short' },
+    { id: 'responsavel', title: 'Who answers for the data' },
+    { id: 'arquivos', title: 'Files sent to the server' },
+    { id: 'navegador', title: 'What stays in the browser' },
+    { id: 'relatos', title: 'Bug reports' },
+    { id: 'registros', title: 'Server logs' },
+    { id: 'terceiros', title: 'Other services' },
+    { id: 'fora-do-brasil', title: 'Data outside Brazil' },
+    { id: 'contas', title: 'Once there are accounts' },
+    { id: 'direitos', title: 'Your rights (LGPD)' },
+    { id: 'mudancas', title: 'Changes' },
+  ],
+}

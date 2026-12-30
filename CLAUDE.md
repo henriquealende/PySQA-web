@@ -148,6 +148,13 @@ all-passes per ear (#361). A synthetic room is sent as `environment.synth` (`env
 *compensate* the level is measured before the inverse filter (#363); `ear_levels` = left, right (#364). Number inputs use
 `components/ui/NumField.tsx` (never clamp on every key, #350). `dev-tests/test_aural_truth.py`: a review finding becomes a case there.
 
+## Privacy policy (#379)
+
+Documentation > Privacidade (`/docs/privacidade`, `pages/Docs/PrivacyDoc.tsx` + `PrivacyDocEn.tsx`, linked from the footer). `utils/privacy.ts`:
+`PRIVACY_VERSION` (accepted and recorded by the accounts), controller and contact (empty = the page shows a draft). **A change in what is stored,
+sent or shared** (server, browser, third party, accounts) **goes into both texts and raises the version.** The accounts section says "not yet";
+rewrite it when the login ships.
+
 ## Home page and header (#65)
 
 `/` is `pages/Home/HomePage.tsx` (lazy; `Start` in `App.tsx` sends the first page of a visit to Post-Processing when Settings say so). Cards, steps and quantities are data in `pages/Home/content.ts`; `Art.tsx` draws SVG placeholders until real screenshots (`image` field, `public/home/`). `ValidationShowcase.tsx` (#166) is the validation infographic: counts by area (`AREAS` maps validation groups: **a new validation group goes in an area there**), the DIN 45692 chart and the ISO 532-1 Annex B card, read lazily from `validation.json`. `components/AppHeader.tsx` (tablet/desktop; phones keep their top bar) reads `components/pageInfo.ts` (one entry per page: label, `hdr.desc.*`, documentation link): **a new page goes there and in the side menu**. Settings live in `store/usePrefs.ts` (`html[data-motion=reduce]` stops decorative animation, rules in `index.css`). Texts in `locales/*/home.ts`. `dev-tests/test_home.js` checks routes, doc anchors, reference sounds and keys.
