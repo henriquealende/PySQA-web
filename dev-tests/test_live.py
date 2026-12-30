@@ -10,7 +10,7 @@ import uuid
 import numpy as np
 import soundfile as sf
 
-HOST = "pysqa-web.onrender.com"
+HOST = "pysqa.com"
 fails = []
 
 
