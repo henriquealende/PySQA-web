@@ -13,7 +13,8 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from accounts import db as accounts_db
-from routers import audio, processing, export, frf, feedback, auralization, limits_info, reference_sounds, example_sounds, example_frf, flow
+from accounts.web import error_response as account_error
+from routers import audio, processing, export, frf, feedback, auralization, limits_info, reference_sounds, example_sounds, example_frf, flow, auth, me
 from services.audio_service import ChannelError, SectionError
 from services.session_store import InvalidIdError, audio_ram_mb, load_all_sessions, start_janitor
 from utils import limits, provenance
@@ -97,6 +98,13 @@ async def channel_handler(request: Request, exc: ChannelError):
     return JSONResponse(status_code=400, content={"detail": str(exc)})
 
 
+@app.exception_handler(accounts_db.DatabaseUnavailable)
+async def database_unavailable_handler(request: Request, exc: accounts_db.DatabaseUnavailable):
+    response = account_error("accounts_unavailable")
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 @app.exception_handler(limits.ResourceLimitError)
 async def resource_limit_handler(request: Request, exc: limits.ResourceLimitError):
     return JSONResponse(status_code=413, content={"detail": str(exc)})
@@ -123,6 +131,8 @@ app.include_router(reference_sounds.router, prefix="/api/reference-sounds", tags
 app.include_router(example_sounds.router, prefix="/api/example-sounds", tags=["reference"])
 app.include_router(example_frf.router, prefix="/api/example-frf", tags=["reference"])
 app.include_router(flow.router, prefix="/api/flow", tags=["flow"])
+app.include_router(auth.router, prefix="/api/auth", tags=["accounts"])      # optional accounts (#380); off without
+app.include_router(me.router, prefix="/api/me", tags=["accounts"])          # DATABASE_URL or a configured provider
 
 
 @app.get("/api/health")
@@ -155,6 +165,12 @@ if DIST.exists():
     assets_dir = DIST / "assets"
     if assets_dir.exists():
         app.mount("/assets", StaticFiles(directory=assets_dir), name="assets")
+
+    # An unknown API address is a JSON 404, not the web page: it must stay before the SPA fallback.
+    @app.get("/api/{path:path}", include_in_schema=False)
+    def unknown_api(path: str):
+        return JSONResponse(status_code=404, content={"detail": msg("Endereço da API não encontrado. Recarregue a página.",
+                                                                     "API address not found. Reload the page.")})
 
     # SPA fallback — serve static file if it exists, otherwise return index.html
     @app.get("/{full_path:path}")
