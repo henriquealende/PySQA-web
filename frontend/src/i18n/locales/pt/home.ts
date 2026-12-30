@@ -47,7 +47,7 @@ export default {
   'home.kicker': 'Qualidade sonora no navegador',
   'home.title': 'Meça como um som é percebido, não só o quanto ele é alto.',
   'home.logo': 'PySQA: clique para animar o cubo',
-  'home.lead.account': 'O PySQA grava, calibra e analisa sons com as métricas da psicoacústica (loudness, sharpness, roughness, tonalidade e outras), compara arquivos e aplica testes de escuta. Sem instalação; analise sem cadastro e use as ferramentas avançadas com uma conta gratuita, com o código aberto.',
+  'home.lead.account': 'O PySQA grava, calibra e analisa sons com as métricas da psicoacústica (loudness, sharpness, roughness, tonalidade e outras), compara arquivos e aplica testes de escuta. Sem instalação e com o código aberto: analise sem cadastro e use as ferramentas avançadas com uma conta gratuita.',
   'home.lead': 'O PySQA grava, calibra e analisa sons com as métricas da psicoacústica (loudness, sharpness, roughness, tonalidade e outras), compara arquivos e aplica testes de escuta. Sem instalação e sem cadastro, com o código aberto.',
   'home.ctaAnalyse': 'Analisar um arquivo',
   'home.ctaDocs': 'Ler a documentação',
