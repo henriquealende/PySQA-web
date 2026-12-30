@@ -13,6 +13,7 @@ Everything here is plain numpy/scipy so it can be tested without a server. Conve
 """
 from __future__ import annotations
 
+import contextvars
 import io
 import os
 import re
@@ -20,8 +21,9 @@ import tempfile
 import threading
 import time
 from collections import OrderedDict
+from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import numpy as np
 from scipy import signal as sps
@@ -50,6 +52,7 @@ class Channel:
     node: str = ""                              # UFF: the response point "node:dir" (dataset 58), for the modal export
     ref: str = ""                               # UFF FRF: the reference (excitation) point "node:dir"
     quantity: str = ""                          # UFF: displacement / velocity / acceleration (ordinate data type, #241)
+    source: str = ""                            # fingerprint of the loaded file (utils/example_content.py, #382)
 
     @property
     def n(self) -> int:
@@ -114,6 +117,27 @@ def store_channels(session_id: str, channels: List[Channel]) -> None:
         _TOUCHED[session_id] = now
 
 
+# A check made on every channel as a calculation reads it (#382): what is checked is exactly what is computed, also when a
+# file is loaded again under the same id while the request waits for the compute slot
+_read_check: contextvars.ContextVar[Optional[Callable[[Channel], None]]] = contextvars.ContextVar("frf_read_check", default=None)
+
+
+@contextmanager
+def reading(check: Callable[[Channel], None]):
+    token = _read_check.set(check)
+    try:
+        yield
+    finally:
+        _read_check.reset(token)
+
+
+def stored_channels(session_id: str, channel_ids: List[str]) -> List[Channel]:
+    """The channels of these ids that the session holds."""
+    with _LOCK:
+        bucket = _STORE.get(session_id, {})
+        return [bucket[c] for c in channel_ids if c in bucket]
+
+
 def get_channel(session_id: str, channel_id: str) -> Channel:
     with _LOCK:
         ch = _STORE.get(session_id, {}).get(channel_id)
@@ -121,6 +145,9 @@ def get_channel(session_id: str, channel_id: str) -> Channel:
             _TOUCHED[session_id] = time.time()
     if ch is None:
         raise KeyError(channel_id)
+    check = _read_check.get()
+    if check is not None:
+        check(ch)
     return ch
 
 

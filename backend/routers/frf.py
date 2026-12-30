@@ -4,13 +4,15 @@ from __future__ import annotations
 from typing import Dict, List, Optional
 
 import anyio
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 import services.frf_service as frf
+from accounts import gating
 from services.session_store import check_session_id, usable_audio_id
 from utils import limits
+from utils.example_content import is_example_record, record_fingerprint
 from utils.lang import msg
 
 router = APIRouter()
@@ -79,6 +81,9 @@ async def load_files(session_id: str, files: List[UploadFile] = File(...), file_
             limits.check_upload_size(name, len(raw))
             notes: List[str] = []
             got = await anyio.to_thread.run_sync(frf.read_any, fid, name, raw, fs, notes)
+            source = await anyio.to_thread.run_sync(record_fingerprint, raw)
+            for c in got:
+                c.source = source
             channels.extend(got)
             errors.extend({"file": name, "error": n} for n in notes)
         except (frf.FrfError, limits.ResourceLimitError) as exc:
@@ -98,14 +103,27 @@ def remove(session_id: str, file_id: str):
     return {"ok": True}
 
 
-def _run(fn, session_id: str, body: ComputeRequest, heavy: bool = False):
+def _compute(fn, session_id: str, body: ComputeRequest, heavy: bool):
+    if heavy:
+        # the modal routes can take seconds on a large matrix: they hold the single compute slot like the metrics (#256)
+        with limits.heavy_slot(kind="modal"):
+            return fn(session_id, body.model_dump())
+    return fn(session_id, body.model_dump())
+
+
+def _run(fn, session_id: str, body: ComputeRequest, heavy: bool = False, gate: Optional[gating.Gate] = None):
     check_session_id(session_id)
+
+    def check(channel: frf.Channel) -> None:
+        if gate is not None:
+            gate.require(lambda: is_example_record(channel.source))
+
+    # refuse at once, before the queue; `reading` checks again the channels the calculation really reads (#382)
+    for c in frf.stored_channels(session_id, [*body.excitations, *body.responses, body.excitation or ""]):
+        check(c)
     try:
-        if heavy:
-            # the modal routes can take seconds on a large matrix: they hold the single compute slot like the metrics (#256)
-            with limits.heavy_slot(kind="modal"):
-                return fn(session_id, body.model_dump())
-        return fn(session_id, body.model_dump())
+        with frf.reading(check):
+            return _compute(fn, session_id, body, heavy)
     except KeyError:
         # The server forgot these records (restart, or idle for too long): the browser re-sends them
         raise HTTPException(status_code=404, detail=msg("O servidor não tem mais estes registros.", "The server no longer has these records."))
@@ -119,19 +137,21 @@ def compute(session_id: str, body: ComputeRequest):
 
 
 @router.post("/{session_id}/modal")
-def modal(session_id: str, body: ComputeRequest):
+def modal(session_id: str, body: ComputeRequest, request: Request):
     """Stabilization diagram (pLSCF, orders 1..max_order) of the FRF matrix and the poles it suggests."""
-    return _run(frf.modal_stabilization, session_id, body, heavy=True)
+    return _run(frf.modal_stabilization, session_id, body, heavy=True, gate=gating.Gate("modal", request))
 
 
 @router.post("/{session_id}/modal/fit")
-def modal_fit(session_id: str, body: ComputeRequest):
+def modal_fit(session_id: str, body: ComputeRequest, request: Request):
     """Mode shapes (LSFD) of the chosen poles, their MPC and MAC and the synthesized FRFs."""
-    return _run(frf.modal_fit, session_id, body, heavy=True)
+    return _run(frf.modal_fit, session_id, body, heavy=True, gate=gating.Gate("modal", request))
 
 
 @router.post("/{session_id}/export/uff")
-def export_uff(session_id: str, body: ComputeRequest):
-    data = _run(frf.export_uff, session_id, body, heavy=True)
+def export_uff(session_id: str, body: ComputeRequest, request: Request):
+    # exporting the FRFs is open; with poles the file carries mode shapes, fitted here: that is the modal analysis
+    gate = gating.Gate("modal", request) if body.modal.poles else None
+    data = _run(frf.export_uff, session_id, body, heavy=True, gate=gate)
     return Response(content=data, media_type="application/octet-stream",
                     headers={"Content-Disposition": 'attachment; filename="pysqa_modal.uff"'})

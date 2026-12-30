@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 from typing import List, Optional, Tuple, Union
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
 import services.audio_service as svc
+from accounts import gating
 from services.session_store import add_entry, get_entry, remove_entry
+from utils.example_content import is_example_audio
 from utils.lang import msg
 
 router = APIRouter()
@@ -131,10 +133,11 @@ def _order_step(mode: str, orders: str, bandwidth: float) -> str:
 
 
 @router.post("/order-filter")
-def order_filter(body: OrderFilterRequest):
+def order_filter(body: OrderFilterRequest, request: Request):
     from services.audio_service import ChannelError
     from services.order_service import OrderError, vold_kalman_data
     entry = _entry(body.session_id, body.audio_id)
+    gating.require("vold_kalman", request, lambda: is_example_audio(entry.sources))
     p = body.model_dump(exclude={"session_id", "audio_id", "new_audio_id"})
     try:
         data, tag = vold_kalman_data(entry, p)
@@ -152,10 +155,11 @@ class OrderSplitRequest(OrderFilterRequest):
 
 
 @router.post("/order-split")
-def order_split(body: OrderSplitRequest):
+def order_split(body: OrderSplitRequest, request: Request):
     from services.audio_service import ChannelError
     from services.order_service import OrderError, vold_kalman_split
     entry = _entry(body.session_id, body.audio_id)
+    gating.require("vold_kalman", request, lambda: is_example_audio(entry.sources))
     p = body.model_dump(exclude={"session_id", "audio_id", "new_audio_id", "new_audio_ids", "mode", "vk_keep"})
     try:
         parts = vold_kalman_split(entry, p)

@@ -100,6 +100,17 @@ tokens, codes, e-mails or names. An account is (provider, subject), never an e-m
 `accounts/policy.py` `PRIVACY_VERSION` = the one of `frontend/src/utils/privacy.ts`. Test: `dev-tests/test_accounts_api.py` (real
 Postgres). An unknown `GET /api/...` is a JSON 404 (before the SPA fallback in `main.py`).
 
+**Tools that need a free account** (#382): the one list is `ACCOUNT_TOOLS` in `accounts/gating.py` (Batch flow, modal analysis,
+Vold-Kalman); a route names its tool (`gating.require(tool, request, only_examples)`, or `gating.Gate` for several inputs) before any
+calculation, on the very object it computes. Refusal = 401 `account_required` (contract.py). **Fail open**: no provider, no database,
+database down/slow/erroring => allowed; the database is only asked when the answer is not already "allowed". Example files need no
+account, recognised **by content** (`utils/example_content.py`: sounds by their decoded samples, since libsndfile stamps the time into
+float WAVs; measurement records by their bytes). `AudioEntry.sources` (fingerprints of the uploads a file was made from) and
+`frf_service.Channel.source` are set by the server only; **a new way of making a file from others passes their `sources` in
+`_derive(..., mixed_with=)`** (also anything the person uploaded, like an Audio Preparation response), and a new System Analysis
+calculation reads its data through `get_channel`. A new example goes in the modules those fingerprints come from (a sound: `samples()`).
+A new route that runs a gated calculation calls the gate. Test: `dev-tests/test_accounts_gating.py`.
+
 ## Listening test (Phase 3C)
 
 Page `/listening-test` (`pages/Jury/`, side menu below Audio Preparation, Documentation page `listening-test`). **Nothing goes to the server**: tests (with the stimuli, base64) and answers live in IndexedDB (`storage.ts`, database `pysqa-jury`); the test file is `.pysqa-teste` (JSON, `JURY_FORMAT_VERSION`); XLSX is written in the browser by `utils/xlsxLite.ts` (stored ZIP), CSV by `csvFromColumns`. Pure parts: `model.ts` (seeded trial order, validation, ear level = fs_db_spl + RMS dBFS + 3.01) and `juryStats.ts` (Bradley–Terry by MM, bootstrap CI over listeners with ≥ 3, Kendall ζ/u on first presentations, W with ties, Student CI cut at the ends of the scale; #331: `agreementP` = p of u, exact by convolution or chi-square, Friedman from W, `side` = binomial test of the first sound), tested by `dev-tests/test_jury.js` against scipy. Decisions are in issue #25 (lab only, flag ζ < 0.5 without excluding, level shown but not required). A test with answers is locked (copy to edit). **Batch > Jury and regression** (#27): `pages/Batch/jury.ts` (pure: scores from a test or a CSV, ln π by default for paired, name matching) puts a `jury` column in `useBatchTable` (store `batchJury`, this session only); `useJuryRegression` + `utils/regression.ts` (OLS with p, CI, VIF, PRESS/Q², checked against statsmodels in `test_stats.js`, reference script `dev-tests/ref_regression.py`) feed `JuryPanel.tsx` and the XLSX sheet; *Save as a model* writes a `BatchModel` whose `stats` keep each metric's statistic (`modelInput` in `utils/batchModels.ts`).

@@ -64,6 +64,9 @@ class AudioEntry:
     sensitivity_mv_pa: Optional[float] = None   # as typed by the user (kept for the export metadata)
     fs_voltage: Optional[float] = None
     history: List[str] = field(default_factory=list)   # processing steps that made this file, with their parameters (#280)
+    # Fingerprints of the uploads this file was made from (utils/example_content.py; "" = not a site sound): what says whether
+    # it is one of the site's examples or made only from them (#382). Set by the server, never by the browser.
+    sources: List[str] = field(default_factory=list)
 
     # Cached computation results — persisted to JSON
     _cache: Dict = field(default_factory=dict)
@@ -140,6 +143,7 @@ def persist_session(session_id: str) -> None:
                 "sensitivity_mv_pa": entry.sensitivity_mv_pa,
                 "fs_voltage":     entry.fs_voltage,
                 "history":        list(entry.history),
+                "sources":        list(entry.sources),
                 "cache":          safe_cache,
             }
         payload = {"session_id": session_id, "entries": entries_data}
@@ -182,6 +186,7 @@ def load_all_sessions() -> None:
                     sensitivity_mv_pa= meta.get("sensitivity_mv_pa"),
                     fs_voltage    = meta.get("fs_voltage"),
                     history       = list(meta.get("history") or []),
+                    sources       = list(meta.get("sources") or []),
                 )
                 # results of a metric that was removed (in-house fluctuation strength) are dropped, not served
                 entry._cache = {k: v for k, v in meta.get("cache", {}).items() if not k.startswith(_REMOVED_CACHE_PREFIXES)}
