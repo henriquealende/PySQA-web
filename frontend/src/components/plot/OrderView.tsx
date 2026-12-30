@@ -18,7 +18,10 @@ import { OrderSettings } from './Settings'
 import Chip from '../ui/Chip'
 import InfoTip from '../ui/InfoTip'
 import { useBusyWhile } from '../../store/useBusy'
-import { messageOf } from '../../api/errors'
+import { AccountRequiredError, messageOf } from '../../api/errors'
+import { askForAccount } from '../../api/accountGate'
+import AccountNeeded from '../account/AccountNeeded'
+import { useGate } from '../../store/useGate'
 import { colorscaleOf } from '../../utils/colormaps'
 
 export type OrderChart = 'order' | 'freq' | 'cuts' | 'vk' | 'metric' | 'parts' | 'rpm'
@@ -36,6 +39,13 @@ export default function OrderView({ sessionId, audioId, section }: { sessionId: 
   const [data, setData] = useState<OrderData | null>(null)
   const [err, setErr] = useState('')
   const [chart, setChart] = useState<OrderChart>('order')
+  // back from signing in for Vold-Kalman (#383): the chart it was asked from; the action itself is taken by that chart
+  const resume = useGate((s) => (s.pending?.tool === 'vk' ? s.pending.do : null))
+  useEffect(() => {
+    if (!resume) return
+    setChart(resume === 'split' ? 'parts' : 'vk')
+    if (resume === 'chart') useGate.setState({ pending: null })
+  }, [resume])
   const [showSettings, setShowSettings] = useState(false)
   const [pending, setPending] = useState(orderParams)
   // A tachometer needs a second channel: a mono file always uses the sound
@@ -165,14 +175,20 @@ function VoldKalman({ params, sessionId, audioId, section, calKey }: { params: O
   const [err, setErr] = useState('')
   const [axis, setAxis] = useState<'rpm' | 'time'>('rpm')
   const [busy, setBusy] = useState<'' | 'extract' | 'remove'>('')
+  const [locked, setLocked] = useState(false)
   useBusyWhile(!!busy, t('busy.vkFile'))
   const pKey = JSON.stringify(params)
   useEffect(() => {
     let alive = true
     const ctrl = new AbortController()
-    setD(null); setErr('')
+    setD(null); setErr(''); setLocked(false)
     fetchOrderVk(sessionId, audioId, params, section, ctrl.signal).then((r) => { if (alive) setD(r) })
-      .catch((e) => { if (alive && !isAbort(e)) setErr(messageOf(e)) })
+      .catch((e) => {
+        if (!alive || isAbort(e)) return
+        if (!(e instanceof AccountRequiredError)) { setErr(messageOf(e)); return }
+        setLocked(true)
+        void askForAccount('vk', { auto: `vk:${audioId}`, resume: { do: 'chart' } })
+      })
     return () => { alive = false; ctrl.abort() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId, audioId, pKey, sectionKey(section), calKey])
@@ -188,11 +204,18 @@ function VoldKalman({ params, sessionId, audioId, section, calKey }: { params: O
       selectFile(f.audio_id)
       toast.success(t('ord.vk.created', { name: f.name }))
     } catch (e: any) {
-      toast.error(messageOf(e))
+      if (e instanceof AccountRequiredError) void askForAccount('vk', { resume: { do: mode } })
+      else toast.error(messageOf(e))
     } finally {
       setBusy('')
     }
   }
+  const back = useGate((s) => (s.pending?.tool === 'vk' && (s.pending.do === 'extract' || s.pending.do === 'remove') ? s.pending.do : null))
+  useEffect(() => {
+    if (!back || !d) return
+    useGate.setState({ pending: null })
+    void makeFile(back)
+  }, [back, d])   // eslint-disable-line react-hooks/exhaustive-deps
 
   const unit = d?.unit ?? ''
   const byRpm = axis === 'rpm'
@@ -233,7 +256,7 @@ function VoldKalman({ params, sessionId, audioId, section, calKey }: { params: O
         <InfoTip label={t('ord.vk.title')}>{t('ord.vk.help')}</InfoTip>
       </div>
       <div className="relative plot-box">
-        {err ? <ErrorMsg msg={err} /> : !d ? <Spinner /> : (
+        {locked ? <AccountNeeded tool="vk" resume={{ tool: 'vk', do: 'chart' }} /> : err ? <ErrorMsg msg={err} /> : !d ? <Spinner /> : (
           <div className="h-full w-full" data-testid="ord-vk-plot"><Plot data={traces as any[]} layout={lay} config={PLOT_CONFIG} className="w-full h-full" useResizeHandler style={{ width: '100%', height: '100%' }} /></div>
         )}
       </div>

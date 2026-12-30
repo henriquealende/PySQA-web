@@ -1,3 +1,4 @@
+import { useAccount } from '../../store/useAccount'
 import { Link } from 'react-router'
 import { Callout, P, Section, UL } from './ui'
 import { useLang } from '../../i18n'
@@ -57,6 +58,7 @@ const Mail = () => <a href={`mailto:${PRIVACY_EMAIL}`} className="text-teal unde
 const Repo = () => <a href={REPO} target="_blank" rel="noreferrer" className="text-teal underline">github.com/henriquealende/PySQA-web</a>
 
 function AboutPt() {
+  const accounts = useAccount((s) => s.status === 'on')
   return (
     <article className="flex flex-col gap-4">
       <header className="flex flex-col gap-2">
@@ -91,7 +93,7 @@ function AboutPt() {
 
       <Section id="hoje" title="O PySQA hoje">
         <P>
-          Agora o PySQA chega ao navegador. A ideia é torná-lo acessível a quem precisa dele, sem instalação e sem cadastro, em seis ferramentas:
+          Agora o PySQA chega ao navegador. A ideia é torná-lo acessível a quem precisa dele, {accounts ? 'sem instalação, com as análises sem cadastro e as ferramentas avançadas com uma conta gratuita,' : 'sem instalação e sem cadastro,'} em seis ferramentas:
         </P>
         <UL>
           <li><Link to="/data-acquisition" className="text-teal underline"><strong>Aquisição de dados</strong></Link>: grava pelo microfone (até 8 canais), calibra em dB SPL, dispara por nível e mostra nível e espectrograma ao vivo.</li>
@@ -184,6 +186,7 @@ function AboutPt() {
 }
 
 function AboutEn() {
+  const accounts = useAccount((s) => s.status === 'on')
   return (
     <article className="flex flex-col gap-4">
       <header className="flex flex-col gap-2">
@@ -218,7 +221,7 @@ function AboutEn() {
 
       <Section id="hoje" title="PySQA today">
         <P>
-          Now PySQA comes to the browser. The idea is to make it accessible to the people who need it, with no installation and no sign-up, in six tools:
+          Now PySQA comes to the browser. The idea is to make it accessible to the people who need it, {accounts ? 'with no installation, analyses without signing up and advanced tools with a free account,' : 'with no installation and no sign-up,'} in six tools:
         </P>
         <UL>
           <li><Link to="/data-acquisition" className="text-teal underline"><strong>Data Acquisition</strong></Link>: records from the microphone (up to 8 channels), calibrates in dB SPL, triggers on level and shows level and spectrogram live.</li>

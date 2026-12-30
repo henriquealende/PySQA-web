@@ -11,7 +11,10 @@ import BusyPanel from '../../components/BusyPanel'
 import { useFrfStore } from '../../store/useFrfStore'
 import { useBusyWhile } from '../../store/useBusy'
 import { toast } from '../../store/useToast'
-import { messageOf } from '../../api/errors'
+import { AccountRequiredError, messageOf } from '../../api/errors'
+import { askForAccount } from '../../api/accountGate'
+import AccountNeeded from '../../components/account/AccountNeeded'
+import { useGate } from '../../store/useGate'
 import { provenanceLines } from '../../api/provenance'
 import { useT } from '../../i18n'
 import { byCode, CODE_STYLE, CODES, macTextColor, modesCsv, similarPairs, type StabCode } from '../../utils/modal'
@@ -78,11 +81,19 @@ export default function ModalPanel({ xLog, settingsKey, ready }: { xLog: boolean
       save('pysqa_modal.uff', await useFrfStore.getState().exportUff())
       toast.success(t('md.uffSaved'))
     } catch (e) {
-      toast.error(messageOf(e))
+      if (e instanceof AccountRequiredError) void askForAccount('modal', { resume: { do: 'uff', picked } })
+      else toast.error(messageOf(e))
     } finally {
       setExporting(false)
     }
   }
+  // back from signing in for the UFF file (#383): it is made once the fit is back
+  const resumeUff = useGate((s) => s.pending?.tool === 'modal' && s.pending.do === 'uff')
+  useEffect(() => {
+    if (!resumeUff || !fit) return
+    useGate.setState({ pending: null })
+    void exportUff()
+  }, [resumeUff, fit])   // eslint-disable-line react-hooks/exhaustive-deps
   const exportCsv = async () => {
     if (!fit) return
     const head = await provenanceLines([
@@ -97,7 +108,7 @@ export default function ModalPanel({ xLog, settingsKey, ready }: { xLog: boolean
   if (!stab) {
     return (
       <Card fill title={t('md.title')} testId="card-mdof">
-        {modal.error
+        {modal.locked ? <div className="plot-box"><AccountNeeded tool="modal" resume={{ tool: 'modal', do: 'fit' }} /></div> : modal.error
           ? <p className="m-3 text-xs text-red-300 bg-red-400/10 border border-red-400/30 rounded px-3 py-2">{modal.error}</p>
           : <div className="plot-box"><BusyPanel label={modal.busy ? t('md.calculating') : t('md.waiting')} /></div>}
       </Card>
@@ -213,6 +224,8 @@ export default function ModalPanel({ xLog, settingsKey, ready }: { xLog: boolean
           <div className="space-y-0.5">{[...allWarnings, modal.error].filter(Boolean).map((w, i) => <p key={i}>{w}</p>)}</div>
         </Notice>
       )}
+
+      {modal.locked && <AccountNeeded tool="modal" resume={{ tool: 'modal', do: 'fit', picked }} />}
 
       <Card title={t('md.modesTitle', { n: picked.length })} testId="card-mdof-modes" right={
         <>
