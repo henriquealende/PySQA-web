@@ -136,7 +136,7 @@ export default function PrivacyDocEn() {
         <P>
           This data will be kept in a database at Render, in the USA, while the account exists. You will be able to see and edit the profile, download the
           data and delete the account. Google or Microsoft will know that you signed in to PySQA. Audio, results, passwords and IP addresses will not be kept
-          in the database, and there will be no usage tracking.
+          in the database. There is no usage tracking today; if that changes, this policy will be updated first.
         </P>
       </Section>
 

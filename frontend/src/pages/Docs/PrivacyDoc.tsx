@@ -138,8 +138,8 @@ export default function PrivacyDoc() {
         </UL>
         <P>
           Esses dados ficarão em um banco de dados no Render, nos EUA, enquanto a conta existir. Você poderá ver e editar o perfil, baixar os dados e excluir
-          a conta. O Google ou a Microsoft saberão que você entrou no PySQA. Áudios, resultados, senhas e endereço IP não serão guardados no banco de dados,
-          e não haverá rastreamento de uso.
+          a conta. O Google ou a Microsoft saberão que você entrou no PySQA. Áudios, resultados, senhas e endereço IP não serão guardados no banco de dados.
+          Hoje não há rastreamento de uso; se isso mudar, esta política será atualizada antes.
         </P>
       </Section>
 
