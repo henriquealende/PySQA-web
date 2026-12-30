@@ -2,7 +2,8 @@
 
 A tool in `ACCOUNT_TOOLS` computes on the person's own data only for someone signed in; on the site's example files (and on
 files made from them) it works for everyone. **Everything is open unless accounts are certainly working**: with no database,
-no sign-in provider, or a database that is down, slow or failing, the answer is "allowed". The refusal is the 401
+no sign-in provider at the address of the request, a provider or a database that is down, slow or failing, the answer is
+"allowed". The refusal is the 401
 `account_required` of `accounts/contract.py`, raised before any calculation.
 """
 from __future__ import annotations
@@ -38,7 +39,7 @@ class Gate:
     def require(self, only_examples: Callable[[], bool]) -> None:
         """Raise `AccountRequired` unless this request may run the tool on this data. `only_examples` says whether all of it
         comes from the site's example files; it is only called when that decides the answer."""
-        if self.tool not in ACCOUNT_TOOLS or not (providers.configured() and db.available()) or self._refuse is False:
+        if self.tool not in ACCOUNT_TOOLS or self._refuse is False or not _sign_in_works(self.request):
             return
         if only_examples():
             return
@@ -46,6 +47,12 @@ class Gate:
             self._refuse = _signed_out(self.request)
         if self._refuse:
             raise AccountRequired(self.tool)
+
+
+def _sign_in_works(request: Request) -> bool:
+    """Whether the person could sign in here and now: nothing is refused to someone who cannot."""
+    offered = providers.offered(web.host_of(request))
+    return bool(offered) and db.available() and any(p.reachable() for p in offered)
 
 
 def require(tool: str, request: Request, only_examples: Callable[[], bool]) -> None:

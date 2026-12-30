@@ -14,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 
 from accounts import db as accounts_db
 from accounts.gating import AccountRequired
+from accounts.google import register_from_env as register_google
 from accounts.web import error_response as account_error
 from routers import audio, processing, export, frf, feedback, auralization, limits_info, reference_sounds, example_sounds, example_frf, flow, auth, me
 from services.audio_service import ChannelError, SectionError
@@ -27,6 +28,7 @@ from utils.lang import msg, set_lang
 async def lifespan(app: FastAPI):
     load_all_sessions()
     start_janitor()
+    register_google()      # optional sign-in: only with both keys set (#380)
     accounts_db.start()    # optional (DATABASE_URL); connects and migrates in the background, never delays the start
     yield
     accounts_db.stop()

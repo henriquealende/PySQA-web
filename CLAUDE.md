@@ -94,15 +94,22 @@ addresses**, and never log `DATABASE_URL`. `/api/health` → `accounts {configur
 `DATABASE_URL`; **no analysis depends on it**. Rules for any account route: `APIRouter(route_class=web.AccountRoute)` (no-store,
 503/401/403 codes, crashes logged without their message), `Depends(web.require_same_origin)` on every change, plain `def` (DB work off
 the event loop), the user from `signed_in(request)` and every query filtered by it; psycopg only imported inside functions; never log
-tokens, codes, e-mails or names. An account is (provider, subject), never an e-mail. **No sign-in provider exists yet**
-(`accounts/providers.py` is the interface; `configured()` is empty, so the site shows no sign-in). The simulated one is
-`dev-tests/fake_provider.py`, registered only by the tests and by `dev-tests/dev_accounts_server.py`: never load it from `backend/`.
+tokens, codes, e-mails or names. An account is (provider, subject), never an e-mail. **Only Google exists** (`accounts/google.py`:
+OpenID Connect, code + PKCE, registered in the lifespan only with `PYSQA_GOOGLE_CLIENT_ID` and `_SECRET`; without them
+`configured()` is empty and the site shows no sign-in; Microsoft is not built, and its subject must be `tid` + `oid`, never `sub`).
+A provider says where it works (`serves(host)`: `PYSQA_CANONICAL_HOST`, default pysqa.com, and this machine, because only that
+callback is registered; elsewhere no sign-in and tools open) and whether it answers (`reachable()`); use
+`providers.offered(host)`, not `configured()`, for anything a person sees. Cookies are `__Host-pysqa_session` / `__Host-pysqa_login`
+(unprefixed only on this machine over http). The simulated provider is `dev-tests/fake_provider.py`, registered only by the tests
+and by `dev-tests/dev_accounts_server.py`: never load it from `backend/`; `dev-tests/fake_google.py` is the local stand-in for
+Google's endpoints (`dev-tests/test_google_signin.py`: every check of the ID token has a case there).
 `accounts/policy.py` `PRIVACY_VERSION` = the one of `frontend/src/utils/privacy.ts`. Test: `dev-tests/test_accounts_api.py` (real
 Postgres). An unknown `GET /api/...` is a JSON 404 (before the SPA fallback in `main.py`).
 
 **Tools that need a free account** (#382): the one list is `ACCOUNT_TOOLS` in `accounts/gating.py` (Batch flow, modal analysis,
 Vold-Kalman); a route names its tool (`gating.require(tool, request, only_examples)`, or `gating.Gate` for several inputs) before any
-calculation, on the very object it computes. Refusal = 401 `account_required` (contract.py). **Fail open**: no provider, no database,
+calculation, on the very object it computes. Refusal = 401 `account_required` (contract.py). **Fail open**: no provider at this
+address or Google not answering, no database,
 database down/slow/erroring => allowed; the database is only asked when the answer is not already "allowed". Example files need no
 account, recognised **by content** (`utils/example_content.py`: sounds by their decoded samples, since libsndfile stamps the time into
 float WAVs; measurement records by their bytes). `AudioEntry.sources` (fingerprints of the uploads a file was made from) and

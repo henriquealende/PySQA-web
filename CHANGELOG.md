@@ -14,6 +14,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   Vold-Kalman computing on your own file open a dialog that names the tool and offers to sign in or to use an example; after signing in the
   calculation goes on. Files made with Vold-Kalman that cannot be rebuilt without an account stay kept in the browser, with a notice.
   The home page, About and the documentation of the three tools mention it only where accounts exist.
+- **Sign-in with Google, server side** (#380, second part): OpenID Connect with PKCE, only the basic scopes (name and e-mail), no
+  Google token kept, and the e-mail stored only when Google says it is verified. It is **off until the server has its two keys**
+  (`PYSQA_GOOGLE_CLIENT_ID`, `PYSQA_GOOGLE_CLIENT_SECRET`). It is offered only on pysqa.com (`PYSQA_CANONICAL_HOST`) and on the
+  developer's machine; on the old address there is no sign-in and every tool stays open, as also while Google does not answer. The
+  session cookie is now `__Host-pysqa_session`. Microsoft is left for later. New dependency: `PyJWT[crypto]`.
 - **Screens of the optional account** (#381): *Sign in* in the header and in the phone menu (Google or Microsoft, with the acceptance of the
   privacy policy), *My account* (profile, data export, deletion) and sign out. What is open (files, calibration, settings, results) is kept
   across the trip to the provider. All of it appears only where the server reports accounts as enabled: with no provider configured, the

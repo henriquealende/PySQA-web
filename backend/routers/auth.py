@@ -27,8 +27,8 @@ from utils.lang import lang
 router = APIRouter(route_class=web.AccountRoute)
 web.quiet_access_log()
 
-FLOW_COOKIE = "pysqa_login"
-FLOW_PATH = "/api/auth"
+FLOW_COOKIE = "__Host-pysqa_login"            # __Host- asks for Path=/: a subdomain cannot plant a sign-in of its own
+LOCAL_FLOW_COOKIE, LOCAL_FLOW_PATH = "pysqa_login", "/api/auth"      # this machine over plain http
 FLOW_S = 600                      # time to come back from the provider
 MAX_RETURN_TO = 512
 LIMITER = rate_limit.SlidingWindow(30, 600)     # login and callback together: 30 per address in ten minutes
@@ -54,14 +54,25 @@ def _redirect(url: str) -> RedirectResponse:
     return RedirectResponse(url, status_code=302, headers={"Referrer-Policy": "no-referrer"})
 
 
+def _flow_cookie(request: Request) -> tuple[str, str]:
+    """(name, path) of the cookie of a sign-in under way."""
+    return (FLOW_COOKIE, "/") if web.is_https(request) else (LOCAL_FLOW_COOKIE, LOCAL_FLOW_PATH)
+
+
+def _provider(request: Request, provider_id: str):
+    """The provider, when it is configured and works at the address of the request."""
+    chosen = providers.get(provider_id)
+    return chosen if chosen is not None and chosen.serves(web.host_of(request)) else None
+
+
 def _redirect_uri(request: Request, provider_id: str) -> str | None:
     origin = web.site_origin(request)
     return origin and f"{origin}/api/auth/{provider_id}/callback"
 
 
 @router.get("/providers", response_model=ProvidersResponse)
-async def list_providers() -> ProvidersResponse:
-    configured = providers.configured() if db.available() else []
+async def list_providers(request: Request) -> ProvidersResponse:
+    configured = providers.offered(web.host_of(request)) if db.available() else []
     return ProvidersResponse(enabled=bool(configured),
                              providers=[ProviderInfo(id=p.id, label=p.label) for p in configured],
                              policy_version=PRIVACY_VERSION if configured else None)
@@ -82,7 +93,7 @@ def login(provider: str, request: Request, return_to: str = "/", policy_version:
         return fail("login_failed")
     if not db.available():
         return fail("accounts_unavailable")
-    chosen = providers.get(provider)
+    chosen = _provider(request, provider)
     redirect_uri = chosen and _redirect_uri(request, chosen.id)
     if chosen is None or redirect_uri is None:
         return fail("provider_unknown")
@@ -96,15 +107,16 @@ def login(provider: str, request: Request, return_to: str = "/", policy_version:
             "expires": int(time.time()) + FLOW_S}
     response = _redirect(chosen.authorization_url(redirect_uri=redirect_uri, state=state, nonce=nonce,
                                                   code_challenge=challenge))
-    response.set_cookie(FLOW_COOKIE, base64.urlsafe_b64encode(json.dumps(flow).encode()).decode(), max_age=FLOW_S,
-                        path=FLOW_PATH, secure=True, httponly=True, samesite="lax")
+    name, path = _flow_cookie(request)
+    response.set_cookie(name, base64.urlsafe_b64encode(json.dumps(flow).encode()).decode(), max_age=FLOW_S,
+                        path=path, secure=True, httponly=True, samesite="lax")
     return response
 
 
 def _read_flow(request: Request, provider_id: str) -> dict | None:
     """The flow cookie, everything in it checked again (a cookie is input like any other)."""
     try:
-        flow = json.loads(base64.urlsafe_b64decode(request.cookies.get(FLOW_COOKIE, "")))
+        flow = json.loads(base64.urlsafe_b64decode(request.cookies.get(_flow_cookie(request)[0], "")))
         texts = ("provider", "state", "nonce", "verifier", "return_to", "policy", "language")
         if not all(isinstance(flow[k], str) and flow[k].isascii() and flow[k] for k in texts):
             return None
@@ -123,7 +135,8 @@ def callback(provider: str, request: Request, code: str = "", state: str = "", e
     return_to = flow["return_to"] if flow else "/"
 
     def done(response: Response) -> Response:
-        response.delete_cookie(FLOW_COOKIE, path=FLOW_PATH, secure=True, httponly=True, samesite="lax")
+        name, path = _flow_cookie(request)
+        response.delete_cookie(name, path=path, secure=True, httponly=True, samesite="lax")
         return response
 
     def fail(failure: ErrorCode):
@@ -133,7 +146,7 @@ def callback(provider: str, request: Request, code: str = "", state: str = "", e
         return fail("rate_limited")
     if not db.available():
         return fail("accounts_unavailable")
-    chosen = providers.get(provider)
+    chosen = _provider(request, provider)
     if chosen is None:
         return fail("provider_unknown")
     redirect_uri = _redirect_uri(request, chosen.id)
@@ -158,7 +171,7 @@ def callback(provider: str, request: Request, code: str = "", state: str = "", e
         print(f"[accounts] sign-in with {chosen.id} failed: {type(e).__name__}", flush=True)
         return fail("login_failed")
     response = _redirect(return_to)
-    web.set_session_cookie(response, token)
+    web.set_session_cookie(request, response, token)
     return done(response)
 
 
@@ -174,5 +187,5 @@ def logout(request: Request):
         response = Response(status_code=204)
     except db.DatabaseUnavailable:
         response = web.error_response("accounts_unavailable")
-    web.clear_session_cookie(response)
+    web.clear_session_cookie(request, response)
     return response
