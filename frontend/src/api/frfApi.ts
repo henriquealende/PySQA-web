@@ -1,4 +1,4 @@
-import { errorText } from './errors'
+import { errorText, serverError } from './errors'
 
 const BASE = '/api/frf'
 
@@ -110,7 +110,7 @@ function frfBody(excitations: string[], responses: string[], p: FrfParams, modal
 async function postFrf(path: string, body: string, signal?: AbortSignal): Promise<Response> {
   const res = await fetch(`${BASE}/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal, body })
   if (res.status === 404) throw new FrfExpiredError()
-  if (!res.ok) throw new Error(await errorText(res))
+  if (!res.ok) throw await serverError(res)
   return res
 }
 

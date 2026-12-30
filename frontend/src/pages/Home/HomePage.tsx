@@ -7,6 +7,7 @@ import { Link } from 'react-router'
 import { ArrowRight, BookOpen, Github, Pause, Play, Volume2 } from 'lucide-react'
 import clsx from 'clsx'
 import { useT } from '../../i18n'
+import { useAccount } from '../../store/useAccount'
 import { METRIC_COUNT } from '../../utils/analysisConfig'
 import { referenceSoundUrl } from '../../api/referenceSounds'
 import Logo from '../../components/Logo'
@@ -120,6 +121,7 @@ function QuantityTile({ q, i, playing, onPlay }: { q: Quantity; i: number; playi
 
 export default function HomePage() {
   const t = useT()
+  const accounts = useAccount((s) => s.status === 'on')
   const { playing, play } = useReferencePlayer()
   const [burst, setBurst] = useState(0)
 
@@ -133,7 +135,7 @@ export default function HomePage() {
           <div className="flex flex-col gap-5 max-w-2xl">
             <span className="home-rise text-xs font-semibold uppercase tracking-[0.18em] text-teal">{t('home.kicker')}</span>
             <h1 className="home-rise text-3xl sm:text-5xl font-semibold text-fg leading-tight" style={{ animationDelay: '80ms' }}>{t('home.title')}</h1>
-            <p className="home-rise text-base sm:text-lg text-fg-soft leading-relaxed" style={{ animationDelay: '160ms' }}>{t('home.lead')}</p>
+            <p className="home-rise text-base sm:text-lg text-fg-soft leading-relaxed" style={{ animationDelay: '160ms' }}>{t(accounts ? 'home.lead.account' : 'home.lead')}</p>
             <div className="home-rise flex flex-wrap gap-3" style={{ animationDelay: '240ms' }}>
               <Link to="/post-processing" className="btn btn-primary h-11 px-5 text-sm">
                 {t('home.ctaAnalyse')}<ArrowRight size={16} aria-hidden="true" />

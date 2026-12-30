@@ -11,11 +11,12 @@
  */
 import type { AudioFile } from '../types'
 import { useStore } from '../store/useStore'
+import { useGate } from '../store/useGate'
 import { toast } from '../store/useToast'
 import { logEvent } from '../store/useEventLog'
 import { t } from '../i18n'
 import * as recovery from './recovery'
-import { errorText, SessionExpiredError } from './errors'
+import { errorText, serverError, SessionExpiredError } from './errors'
 
 export { errorText, SessionExpiredError }
 
@@ -27,7 +28,7 @@ export function newClientId(): string {
 
 export async function checkResponse(res: Response): Promise<Response> {
   if (res.status === 404) throw new SessionExpiredError()
-  if (!res.ok) throw new Error(await errorText(res))
+  if (!res.ok) throw await serverError(res)
   return res
 }
 
@@ -113,9 +114,12 @@ async function doRestore(sessionId: string): Promise<boolean> {
   setRestore({ done: 0, total: missing.length })
   try {
     const result = await recovery.restoreRecords(sessionId, missing, (done) => setRestore({ done, total: missing.length }))
-    if (result.failed.length) {
-      toast.error(t('cal.api.restoreFailed', { names: result.failed.map((f) => f.name).join(', '), reason: result.failed[0].reason }))
-    } else {
+    const failed = result.failed.filter((f) => !f.account)
+    // files that need an account are not an error: a notice offers to sign in (#383); their records stay in this browser
+    useGate.getState().lock(result.failed.filter((f) => f.account).map((f) => f.name))
+    if (failed.length) {
+      toast.error(t('cal.api.restoreFailed', { names: failed.map((f) => f.name).join(', '), reason: failed[0].reason }))
+    } else if (result.restored) {
       toast.info(t(result.restored > 1 ? 'cal.api.restoredMany' : 'cal.api.restoredOne', { count: result.restored }))
     }
     if (result.restored > 0) restoreEpoch++

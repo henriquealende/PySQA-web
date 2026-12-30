@@ -218,6 +218,15 @@ Documentation > Privacidade (`/docs/privacidade`, `pages/Docs/PrivacyDoc.tsx` + 
 sent or shared** (server, browser, third party, accounts) **goes into both texts and raises the version.** The accounts section says "not yet";
 rewrite it when the login ships.
 
+## Tools with a free account, on screen (#383)
+
+The server decides (`ACCOUNT_TOOLS`); the browser asks and reads the answer. `serverError` (`api/errors.ts`) turns the 401 with
+`code: account_required` into `AccountRequiredError` (no log, no error toast); `api/accountGate.ts` (`askForAccount`, refreshes `me` first)
+shows `GateDialog`; `auto` keys make a calculation that starts by itself ask once, then `AccountNeeded` stays in its place. What goes on after
+the sign-in is a `Resume` (`store/useGate.ts`, plain data through `onResume('gate', ...)`), taken by the component that owns the tool. Restore
+and projects mark refused files `account` (records kept; `LockedNotice`). Texts `gate.*`; site texts change only when `status === 'on'`
+(`AccountNote`, `home.lead.account`, AboutDoc). **A new gated tool**: add it to `GatedTool`, `EXAMPLES_OF`, the texts and a resume.
+
 ## Home page and header (#65)
 
 `/` is `pages/Home/HomePage.tsx` (lazy; `Start` in `App.tsx` sends the first page of a visit to Post-Processing when Settings say so). Cards, steps and quantities are data in `pages/Home/content.ts`; `Art.tsx` draws SVG placeholders until real screenshots (`image` field, `public/home/`). `ValidationShowcase.tsx` (#166) is the validation infographic: counts by area (`AREAS` maps validation groups: **a new validation group goes in an area there**), the DIN 45692 chart and the ISO 532-1 Annex B card, read lazily from `validation.json`. `components/AppHeader.tsx` (tablet/desktop; phones keep their top bar) reads `components/pageInfo.ts` (one entry per page: label, `hdr.desc.*`, documentation link): **a new page goes there and in the side menu**. Settings live in `store/usePrefs.ts` (`html[data-motion=reduce]` stops decorative animation, rules in `index.css`).

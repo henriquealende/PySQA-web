@@ -1,11 +1,24 @@
 import { t } from '../i18n'
 import { logEvent } from '../store/useEventLog'
 import { toast } from '../store/useToast'
+import { isAccountRequired } from '../utils/accountGate'
 import { AUDIO_EXTENSIONS, formatsLabel } from '../utils/audioFormats'
 import { headlineKey, kindOf, looksLikeHtml, nextStepKey, withNextStep } from '../utils/errorHelp'
 
 export class SessionExpiredError extends Error {
   constructor() { super(t('cal.api.sessionExpired')) }
+}
+
+/** The tool asked for a free account (#383): not a failure, so it is neither logged nor shown as an error. */
+export class AccountRequiredError extends Error {}
+
+/** The error of a refused request: the account refusal apart, anything else through `errorText`. */
+export async function serverError(res: Response): Promise<Error> {
+  if (res.status === 401) {
+    const text = await res.clone().text()
+    if (isAccountRequired(res.status, text)) return new AccountRequiredError(detailOf(text))
+  }
+  return new Error(await errorText(res))
 }
 
 // FastAPI answers errors as {"detail": "..."}; show the sentence, not the JSON, and add the next step when the server

@@ -7,7 +7,8 @@ import { t } from '../i18n'
 import { afterRedo, afterUndo, type FileSnapshot, type UndoEntry } from '../utils/undoStack'
 import { deleteAudio, setCalibration as apiSetCalibration, clearCalibration as apiClearCalibration } from './audioApi'
 import { apiFetch, checkResponse } from './http'
-import { messageOf } from './errors'
+import { AccountRequiredError, messageOf } from './errors'
+import { askForAccount } from './accountGate'
 import * as recovery from './recovery'
 
 const exists = (id: string | null) => !!id && useStore.getState().files.some((f) => f.audio_id === id)
@@ -21,7 +22,10 @@ async function guarded(work: () => Promise<void>) {
   const u = useUndo.getState()
   if (u.busy) return
   u.setBusy(true)
-  try { await work() } catch (e) { toast.error(messageOf(e)) } finally { useUndo.getState().setBusy(false) }
+  try { await work() } catch (e) {
+    if (e instanceof AccountRequiredError) void askForAccount('vk', { resume: { do: 'redo' } })     // only Vold-Kalman steps are gated
+    else toast.error(messageOf(e))
+  } finally { useUndo.getState().setBusy(false) }
 }
 
 /** Remove the files of the last step and show again the file that was on screen before it. */

@@ -3,7 +3,9 @@ import { useStore } from './useStore'
 import { toast } from './useToast'
 import { t } from '../i18n'
 import { newClientId } from '../api/http'
-import { messageOf } from '../api/errors'
+import { AccountRequiredError, messageOf } from '../api/errors'
+import { askForAccount } from '../api/accountGate'
+import { useGate } from './useGate'
 import {
   computeFrf, FrfChannel, FrfExpiredError, FrfParams, FrfResult, loadFrfFiles, removeFrfFile,
   modalFit, modalStabilization, modalUff, ModalFit, ModalPole, ModalStab,
@@ -44,7 +46,7 @@ interface FrfState {
   loading: boolean
   error: string
   /** MDOF modal analysis (#50): the stabilization diagram, the poles chosen in it and their fit. */
-  modal: { maxOrder: number; auto: boolean; stab: ModalStab | null; picked: ModalPole[]; fit: ModalFit | null; busy: boolean; fitting: boolean; error: string }
+  modal: { maxOrder: number; auto: boolean; stab: ModalStab | null; picked: ModalPole[]; fit: ModalFit | null; busy: boolean; fitting: boolean; error: string; locked?: boolean }
   view: FrfPageView
 
   setView: (v: FrfPageView) => void
@@ -181,15 +183,21 @@ export const useFrfStore = create<FrfState>((set, get) => ({
     const mine = new AbortController()
     mctrl = mine
     const sessionId = useStore.getState().sessionId
-    set((s) => ({ modal: { ...s.modal, busy: true, error: '' } }))
+    set((s) => ({ modal: { ...s.modal, busy: true, error: '', locked: false } }))
     try {
       const stab = await withReload(() => modalStabilization(sessionId, excitations, responses, params, modal.maxOrder, mine.signal, modal.auto))
       if (mine.signal.aborted) return
       // a new diagram starts from the poles it suggests; the fit follows them
-      set((s) => ({ modal: { ...s.modal, stab, picked: stab.suggested, fit: null, busy: false } }))
+      // back from signing in (#383): the poles chosen before leaving stay chosen
+      const back = useGate.getState().pending
+      const picked = back?.tool === 'modal' && back.picked?.length ? back.picked : stab.suggested
+      if (back?.tool === 'modal') useGate.setState({ pending: back.do === 'uff' ? { tool: 'modal', do: 'uff' } : null })
+      set((s) => ({ modal: { ...s.modal, stab, picked, fit: null, busy: false } }))
     } catch (e: any) {
       if (e?.name === 'AbortError') return
-      set((s) => ({ modal: { ...s.modal, busy: false, stab: null, fit: null, error: messageOf(e) } }))
+      const locked = e instanceof AccountRequiredError
+      set((s) => ({ modal: { ...s.modal, busy: false, stab: null, fit: null, locked, error: locked ? '' : messageOf(e) } }))
+      if (locked) void askForAccount('modal', { auto: `modal:${excitations}:${responses}`, resume: { do: 'fit' } })
     } finally {
       if (mctrl === mine) mctrl = null
     }
@@ -205,14 +213,16 @@ export const useFrfStore = create<FrfState>((set, get) => ({
     const mine = new AbortController()
     fctrl = mine
     const sessionId = useStore.getState().sessionId
-    set((s) => ({ modal: { ...s.modal, fitting: true, error: '' } }))
+    set((s) => ({ modal: { ...s.modal, fitting: true, error: '', locked: false } }))
     try {
       const fit = await withReload(() => modalFit(sessionId, excitations, responses, params, { maxOrder: modal.maxOrder, poles: modal.picked, auto: modal.auto }, mine.signal))
       if (mine.signal.aborted) return
       set((s) => ({ modal: { ...s.modal, fit, fitting: false } }))
     } catch (e: any) {
       if (e?.name === 'AbortError') return
-      set((s) => ({ modal: { ...s.modal, fitting: false, fit: null, error: messageOf(e) } }))
+      const locked = e instanceof AccountRequiredError
+      set((s) => ({ modal: { ...s.modal, fitting: false, fit: null, locked, error: locked ? '' : messageOf(e) } }))
+      if (locked) void askForAccount('modal', { auto: `modal:${excitations}:${responses}`, resume: { do: 'fit', picked: modal.picked } })
     } finally {
       if (fctrl === mine) fctrl = null
     }

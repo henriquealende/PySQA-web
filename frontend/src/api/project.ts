@@ -15,6 +15,7 @@ import { cachedMetricResults, seedMetricResult } from './audioApi'
 import { downloadBlob } from './exportApi'
 import { getVersionInfo } from './provenance'
 import { syncFiles } from './http'
+import { useGate } from '../store/useGate'
 import { clearViewCache } from './viewCache'
 import * as recovery from './recovery'
 import type { BatchJury } from '../pages/Batch/jury'
@@ -143,9 +144,12 @@ export async function openProject(read: { project: ProjectJson; entries: Map<str
   const steps = recs.filter((r) => !onServer.has(r.audioId)).map((r) => ({ ...r, id: `${sid}:${r.audioId}`, sessionId: sid, updatedAt: Date.now() }))
   st.setRestore({ done: 0, total: steps.length })
   let failed: OpenSummary['failed'] = []
+  let locked: string[] = []
+  useGate.setState({ locked: [] })
   try {
     const res = await recovery.restoreRecords(sid, steps, (done) => useStore.getState().setRestore({ done, total: steps.length }), (r) => blobs.get(r.audioId))
-    failed = res.failed
+    failed = res.failed.filter((f) => !f.account)
+    locked = res.failed.filter((f) => f.account).map((f) => f.name)
     // Files already on the server keep what they had: set the calibration the project says
     for (const f of p.files.filter((x) => onServer.has(x.audioId))) {
       const url = `/api/audio/${sid}/${f.audioId}/calibrate`
@@ -155,6 +159,7 @@ export async function openProject(read: { project: ProjectJson; entries: Map<str
     }
   } finally { useStore.getState().setRestore(null) }
 
+  useGate.getState().lock(locked)
   await syncFiles()
   const s2 = useStore.getState()
   for (const f of p.files) {

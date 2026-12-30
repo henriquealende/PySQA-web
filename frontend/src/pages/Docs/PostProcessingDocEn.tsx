@@ -1,3 +1,4 @@
+import AccountNote from '../../components/account/AccountNote'
 import { Bibliography, Callout, Cite, Eq, Figure, K, P, Section, Table, UL } from './ui'
 import {
   BarkDemo, EnvelopeChart, FilterDemo, FluctuationChart, LoudnessChart, OctaveChart, RoughnessChart, SharpnessChart,
@@ -355,6 +356,7 @@ export default function PostProcessingDocEn() {
         </Section>
 
         <Section id="v-ordens" title="Order analysis (RPM)" level={3}>
+          <AccountNote />
           <P>
             In rotating machines (engines, compressors, fans, gears) much of the sound follows the speed. An <strong>order</strong> is a
             multiple of the shaft's rotation frequency: order <em>k</em> at <em>n</em> rpm is at <em>k</em>·<em>n</em>/60 Hz (order 2
@@ -1059,6 +1061,7 @@ export default function PostProcessingDocEn() {
           </Callout>
         </Section>
         <Section id="l-fluxo" title="Processing flow" level={3}>
+          <AccountNote />
           <P>
             The <K>Processing flow</K> tab of the Batch page applies the same <strong>chain of blocks</strong> to every ticked file and compares the results
             as <strong>curves</strong>, not only as numbers. The processing blocks are <K>Trim</K>, <K>Gain</K>, <K>Weighting</K> (exact IEC 61672-1 A or C),

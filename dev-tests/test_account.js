@@ -53,4 +53,20 @@ const keys = (lang) => [...read(`i18n/locales/${lang}/account.ts`).matchAll(/^\s
 check('PT and EN have the same keys', same(keys('pt'), keys('en')))
 check('the account screens ask nothing from a third party', !/https?:\/\//.test(['components/account/ProviderButton.tsx', 'components/account/SignInDialog.tsx', 'pages/Account/AccountPage.tsx', 'api/accountApi.ts'].map(read).join('')))
 
+// ── tools with a free account (#383) ──
+const G = loadTs('utils/accountGate.ts')
+check('gate: only the code says account_required', G.isAccountRequired(401, '{"detail":"x","code":"account_required"}'))
+for (const [n, st, body] of [['another 401', 401, '{"detail":"x","code":"auth_required"}'], ['bare 401', 401, '{"detail":"conta gratuita"}'], ['a page', 401, '<html>'],
+  ['null', 401, 'null'], ['another status', 403, '{"code":"account_required"}']]) check(`gate: ${n} is not it`, !G.isAccountRequired(st, body))
+check('gate: a calculation that starts by itself asks once', G.shouldAsk(new Set(), 'vk:a') && !G.shouldAsk(new Set(['vk:a']), 'vk:a') && G.shouldAsk(new Set(['vk:a'])))
+const sounds = fs.readFileSync(path.resolve(__dirname, '..', 'backend', 'utils', 'example_sounds.py'), 'utf8')
+check('gate: the examples of each tool exist', G.EXAMPLES_OF.vk === '/docs/exemplos#ex-runup' && sounds.includes('"id": "runup"')
+  && read('pages/Docs/ExamplesDoc.tsx').includes('id="medicoes"') && read('pages/Docs/ExamplesDoc.tsx').includes('id="banco"'))
+for (const f of ['api/http.ts', 'api/frfApi.ts', 'api/recovery.ts']) check(`gate: ${f} tells the refusal apart`, read(f).includes('serverError(res)'))
+check('gate: the flow stops at the first refusal', read('pages/Batch/flow/useFlowRun.ts').includes('e instanceof AccountRequiredError) throw e'))
+for (const lang of ['pt', 'en']) {
+  const texts = read(`i18n/locales/${lang}/gate.ts`)
+  for (const tool of ['flow', 'modal', 'vk']) check(`gate: ${lang} texts of ${tool}`, texts.includes(`'gate.reason.${tool}'`) && texts.includes(`'gate.example.${tool}'`))
+}
+check('gate: the documentation line shows only where accounts exist', /status\) !== 'on'\) return null/.test(read('components/account/AccountNote.tsx')))
 done()
