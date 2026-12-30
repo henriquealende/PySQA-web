@@ -8,7 +8,7 @@
  * recording under review, which the sign-in dialog refuses to leave behind).
  */
 import { useStore } from '../store/useStore'
-import { pickData, resumeIsFresh } from '../utils/account'
+import { pickData, resumeIsFresh, resumeIsStale } from '../utils/account'
 
 const FLAG = 'pysqa.resume'               // sessionStorage: this tab went to sign in
 const DB_NAME = 'pysqa-resume'
@@ -54,6 +54,34 @@ async function inDb<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDB
   } finally { db.close() }
 }
 
+/** Deletes the screens left behind. Silent: it is only tidying, and it never creates the database of a browser that has none. */
+export async function pruneResume(): Promise<void> {
+  try {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, 1)
+      req.onupgradeneeded = () => { req.transaction?.abort() }      // it did not exist: leave it so
+      req.onsuccess = () => resolve(req.result)
+      req.onerror = () => reject(req.error)
+      req.onblocked = () => reject(new Error('blocked'))
+    })
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction(STORE, 'readwrite')
+        const walk = tx.objectStore(STORE).openCursor()
+        walk.onsuccess = () => {
+          const c = walk.result
+          if (!c) return
+          if (resumeIsStale((c.value as { at?: unknown })?.at, Date.now())) c.delete()
+          c.continue()
+        }
+        tx.oncomplete = () => resolve()
+        tx.onerror = () => reject(tx.error)
+        tx.onabort = () => reject(tx.error)
+      })
+    } finally { db.close() }
+  } catch { /* nothing to tidy, or this browser refused */ }
+}
+
 const modules = () => Promise.all([
   import('../store/useFrfStore'), import('../store/useAuralStore'), import('../store/useBatchFlow'), import('../store/useUndo'), import('./audioApi'),
 ])
@@ -77,6 +105,7 @@ export async function saveResume(intent?: Intent): Promise<boolean> {
       undo: pickData(useUndo.getState(), ['busy']),
       results: cachedMetricResults(app.sessionId),
     }
+    await pruneResume()
     await inDb('readwrite', (s) => s.put(snap, app.sessionId))
     sessionStorage.setItem(FLAG, String(snap.at))
     return true

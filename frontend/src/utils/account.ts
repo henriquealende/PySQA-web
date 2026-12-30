@@ -91,5 +91,13 @@ export function resumeIsFresh(flag: string | null, now: number): boolean {
   return Number.isFinite(at) && now - at >= 0 && now - at < RESUME_MAX_MS
 }
 
+/**
+ * A kept screen nobody will come back for (the tab was closed at the provider): as old as a sign-in that is no longer resumed,
+ * or without a readable time. A younger one may be another tab's, still at the provider.
+ */
+export function resumeIsStale(at: unknown, now: number): boolean {
+  return typeof at !== 'number' || !Number.isFinite(at) || now - at >= RESUME_MAX_MS
+}
+
 /** The word typed to delete the account, in the interface language (case and outer spaces ignored). */
 export const confirmsDelete = (typed: string, word: string): boolean => typed.trim().toLocaleUpperCase() === word.toLocaleUpperCase()

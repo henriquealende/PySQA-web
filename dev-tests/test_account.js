@@ -39,6 +39,7 @@ check('login_error: absent', same(A.stripLoginError('?a=1'), { code: null, searc
 // ── what crosses the round trip ──
 check('pickData: no actions, no excluded fields', same(A.pickData({ a: 1, b: () => 0, c: [2], d: null, skip: 3 }, ['skip']), { a: 1, c: [2], d: null }))
 check('resume: fresh, stale, none, nonsense', A.resumeIsFresh('1000', 2000) && !A.resumeIsFresh('1000', 1000 + A.RESUME_MAX_MS) && !A.resumeIsFresh(null, 1) && !A.resumeIsFresh('x', 1))
+check('stale screens: old or unreadable ones go, fresh ones of other tabs stay', A.resumeIsStale(0, A.RESUME_MAX_MS) && A.resumeIsStale(undefined, 1) && A.resumeIsStale('5', 6) && !A.resumeIsStale(1000, 2000) && !A.resumeIsStale(1000, 999 + A.RESUME_MAX_MS))
 check('delete word', A.confirmsDelete(' excluir ', 'EXCLUIR') && !A.confirmsDelete('exclui', 'EXCLUIR') && !A.confirmsDelete('', 'DELETE'))
 
 // ── texts and limits agree with the contract ──

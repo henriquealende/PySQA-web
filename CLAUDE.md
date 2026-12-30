@@ -188,7 +188,8 @@ the error codes and limits to `backend/accounts/contract.py`); `api/accountApi.t
 (`SignInDialog` + `BrandPanel`, `AccountHost` = dialogs and the `?login_error` notice, `ProviderButton`: brand colours, logos
 never faded or altered); `pages/Account/`. The hero background of the home page is shared in `components/HeroArt.tsx`.
 **Round trip**: signing in reloads the page. `api/resume.ts` writes the stores to IndexedDB `pysqa-resume` before leaving and puts them back
-before the first render (`main.tsx` → `prepareAccount`). **A new store with the person's work goes into `Snapshot` there**; component state
+before the first render (`main.tsx` → `prepareAccount`). Snapshots older than
+`RESUME_MAX_MS` (nobody came back) are deleted at each start and before saving (`pruneResume`). **A new store with the person's work goes into `Snapshot` there**; component state
 is lost, and the dialog's sentence (`acc.dialog.keep*`, chosen by page) only promises what was checked. A recording not accepted
 (`daqUnsaved`) blocks signing in. `requireAccount({reason, intent})` + `onResume(kind, fn)` open the dialog and resume after it (#383).
 
