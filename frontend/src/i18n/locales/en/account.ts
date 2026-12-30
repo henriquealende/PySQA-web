@@ -1,5 +1,8 @@
 // Optional accounts (#381)
 export default {
+  'menu.title': 'Menu',
+  'menu.open': 'Open the menu',
+  'menu.back': 'Back to the menu',
   'nav.account': 'My account',
   'hdr.desc.account': 'Profile, data export and account deletion',
   'acc.signIn': 'Sign in',

@@ -25,6 +25,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   shows no sign-in and everything works as before.
 
 ### Changed
+- **One menu in the header** (#391): settings, keyboard shortcuts, the page tutorial and the event log moved from separate icons into one menu
+  (the gear; your initial when signed in, together with *My account* and *Sign out*). PT/EN and the page documentation stay in the header. On a
+  phone the same entries are in the ☰ menu, which now also has Settings. New errors and warnings are still counted on the menu button.
 - An unknown `/api/...` address now answers 404 (JSON) instead of the web page.
 - The site's address is now **https://pysqa.com** (#385). The old `pysqa-web.onrender.com` keeps working, without a redirect, and shows a notice
   on how to take along what is saved in the browser, which is bound to the address.

@@ -1,7 +1,7 @@
 /**
- * The event log window and its button (issue #82). The button sits in the header (tablet/desktop) and in the phone top bar, with a badge that
- * counts the errors and warnings since the log was last opened; the window is rendered once in Layout, so a notice can open it too
- * (useEventLog.setOpen). Pure helpers: utils/eventLog.ts.
+ * The event log window (issue #82). It opens from the menu of the header and of the phone (components/AppMenu.tsx), whose buttons carry a
+ * badge that counts the errors and warnings since the log was last opened; the window is rendered once in Layout, so a notice can
+ * open it too (useEventLog.setOpen). Pure helpers: utils/eventLog.ts.
  */
 import { useMemo, useState } from 'react'
 import { Copy, Download, ScrollText, Trash2, X } from 'lucide-react'
@@ -10,7 +10,7 @@ import { useT } from '../i18n'
 import { useDialog } from '../hooks/useDialog'
 import { useEventLog } from '../store/useEventLog'
 import { toast } from '../store/useToast'
-import { filterEvents, formatLog, stamp, unseen, LOG_CAP, type LogFilter, type LogLevel } from '../utils/eventLog'
+import { filterEvents, formatLog, stamp, LOG_CAP, type LogFilter, type LogLevel } from '../utils/eventLog'
 
 const LEVEL_STYLE: Record<LogLevel, string> = {
   error: 'text-red-300 border-red-400/40 bg-red-500/10',
@@ -24,23 +24,6 @@ const FILTERS: LogFilter[] = ['all', 'error', 'warn', 'calc', 'info']
 export function useLevelLabels(): Record<LogLevel, string> {
   const t = useT()
   return { error: t('log.lv.error'), warn: t('log.lv.warn'), calc: t('log.lv.calc'), info: t('log.lv.info') }
-}
-
-export function EventLogButton({ size = 'w-8 h-8' }: { size?: string }) {
-  const t = useT()
-  const n = useEventLog((s) => unseen(s.events, s.seenAt))
-  const open = useEventLog((s) => s.open)
-  const label = n ? t('log.buttonN', { n }) : t('log.button')
-  return (
-    <button type="button" onClick={() => useEventLog.getState().setOpen(!open)} title={label} aria-label={label} aria-haspopup="dialog"
-      aria-expanded={open} data-testid="log-button" className={clsx('relative icon-btn icon-btn-ghost', size, open && 'text-teal bg-panel')}>
-      <ScrollText size={16} aria-hidden="true" />
-      {n > 0 && (
-        <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-amber-400 text-[11px] leading-4 font-semibold text-dark text-center"
-          data-testid="log-badge">{n > 99 ? '99+' : n}</span>
-      )}
-    </button>
-  )
 }
 
 function EventLogDialog() {

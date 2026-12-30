@@ -128,14 +128,14 @@ for the tab (`store/useNotices.ts`, sessionStorage; back when the signature chan
 them back. **A new notice uses `<Notice>`, not an amber box** (`test_event_log.js` checks the Batch page). Not converted: action panels
 (`FitNotice`, `FitPlan`), `StatusBanner`, form validation. The event log is `store/useEventLog.ts` (localStorage `pysqa.log`, 500 events;
 pure part `utils/eventLog.ts`): `errorText` logs every server error, `useToast.add` every toast, `fetchMetric` every calculation (value and
-time), `useBatchRun` the Batch summary, `http.ts` the cold start, and `window` error/unhandledrejection. Window and header button:
-`components/EventLog.tsx` (rendered once in `Layout`; `useEventLog.setOpen` opens it from a notice). A bug report attaches it while its box is
+time), `useBatchRun` the Batch summary, `http.ts` the cold start, and `window` error/unhandledrejection. Window:
+`components/EventLog.tsx` (opened from the menu, whose button carries the unseen badge; rendered once in `Layout`; `useEventLog.setOpen` opens it from a notice). A bug report attaches it while its box is
 checked (`log` in `routers/feedback.py`, max 20 000). Texts `notice.*`, `log.*` in `locales/*/eventlog.ts`.
 
 ## Tutorial cards (#112)
 
 The first visit to each tool page opens a short animated deck (`components/TourCards.tsx`, opened by `TourHost` in `Layout` once no modal
-dialog or blocking task is on screen; the graduation cap `TourButton` in both headers opens it again). Steps are data in `utils/tours.ts`
+dialog or blocking task is on screen; *Tutorial of this page* in the menu opens it again). Steps are data in `utils/tours.ts`
 (pure; `dev-tests/test_tours.js`: every tool page has 3-6 cards, PT/EN texts, title ≤ 40 and text ≤ 200 characters); memory in
 `store/useTours.ts` (localStorage `pysqa.tours`: seen ids, `off`), Settings turn them off or reset them. Texts `tour.*`, `set.tours*`
 in `locales/*/tours.ts`. **A new tool page gets a tour there.** Playwright checks of a page must set `pysqa.tours` to `{"off":true}` first or
@@ -185,7 +185,7 @@ Everything depends on `store/useAccount.ts` `status`: `GET /api/auth/providers` 
 answer turns it `on` (`parseProviders`); anything else (disabled, 503, 404, not JSON, no network) is `off`: **no account UI, no message, no
 log entry**, `/account` redirects. New account UI must check `status`. Pure part `utils/account.ts` (`dev-tests/test_account.js`, which holds
 the error codes and limits to `backend/accounts/contract.py`); `api/accountApi.ts` (`SignedOutError` on 401); `components/account/`
-(`SignInDialog` + `BrandPanel`, `AccountMenu`, `AccountHost` = dialogs and the `?login_error` notice, `ProviderButton`: brand colours, logos
+(`SignInDialog` + `BrandPanel`, `AccountHost` = dialogs and the `?login_error` notice, `ProviderButton`: brand colours, logos
 never faded or altered); `pages/Account/`. The hero background of the home page is shared in `components/HeroArt.tsx`.
 **Round trip**: signing in reloads the page. `api/resume.ts` writes the stores to IndexedDB `pysqa-resume` before leaving and puts them back
 before the first render (`main.tsx` → `prepareAccount`). **A new store with the person's work goes into `Snapshot` there**; component state
@@ -201,7 +201,10 @@ rewrite it when the login ships.
 
 ## Home page and header (#65)
 
-`/` is `pages/Home/HomePage.tsx` (lazy; `Start` in `App.tsx` sends the first page of a visit to Post-Processing when Settings say so). Cards, steps and quantities are data in `pages/Home/content.ts`; `Art.tsx` draws SVG placeholders until real screenshots (`image` field, `public/home/`). `ValidationShowcase.tsx` (#166) is the validation infographic: counts by area (`AREAS` maps validation groups: **a new validation group goes in an area there**), the DIN 45692 chart and the ISO 532-1 Annex B card, read lazily from `validation.json`. `components/AppHeader.tsx` (tablet/desktop; phones keep their top bar) reads `components/pageInfo.ts` (one entry per page: label, `hdr.desc.*`, documentation link): **a new page goes there and in the side menu**. Settings live in `store/usePrefs.ts` (`html[data-motion=reduce]` stops decorative animation, rules in `index.css`). Texts in `locales/*/home.ts`. `dev-tests/test_home.js` checks routes, doc anchors, reference sounds and keys.
+`/` is `pages/Home/HomePage.tsx` (lazy; `Start` in `App.tsx` sends the first page of a visit to Post-Processing when Settings say so). Cards, steps and quantities are data in `pages/Home/content.ts`; `Art.tsx` draws SVG placeholders until real screenshots (`image` field, `public/home/`). `ValidationShowcase.tsx` (#166) is the validation infographic: counts by area (`AREAS` maps validation groups: **a new validation group goes in an area there**), the DIN 45692 chart and the ISO 532-1 Annex B card, read lazily from `validation.json`. `components/AppHeader.tsx` (tablet/desktop; phones keep their top bar) reads `components/pageInfo.ts` (one entry per page: label, `hdr.desc.*`, documentation link): **a new page goes there and in the side menu**. Settings live in `store/usePrefs.ts` (`html[data-motion=reduce]` stops decorative animation, rules in `index.css`).
+**One menu** (#391): the header keeps where you are, the session chips, the page documentation, PT/EN (lg and up) and `components/AppMenu.tsx`
+(`HeaderMenu`: gear, or the avatar when signed in, with *Sign in* beside it; `PhoneMenu` = the same entries): My account,
+`SettingsPanel.tsx`, shortcuts, tutorial, event log, sign out. A new global action is an entry there, not a header button. Texts in `locales/*/home.ts`. `dev-tests/test_home.js` checks routes, doc anchors, reference sounds and keys.
 
 ## Order and RPM analysis (#45, stage 1)
 

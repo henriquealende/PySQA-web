@@ -9,7 +9,7 @@ const OPTIONS: { v: ThemePref; key: string; Icon: typeof Sun }[] = [
   { v: 'dark', key: 'set.themeDark', Icon: Moon },
 ]
 
-/** Light / dark theme (#56): in Settings and in the phone menu, never in the header. */
+/** Light / dark theme (#56): in Settings and in the phone menu, never in the header bar. */
 export default function ThemeSwitch({ className }: { className?: string }) {
   const t = useT()
   const theme = usePrefs((s) => s.theme)

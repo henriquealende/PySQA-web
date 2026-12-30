@@ -3,7 +3,7 @@ import { useDialog } from '../hooks/useDialog'
 import { useT } from '../i18n'
 import { SHORTCUT_GROUPS } from '../utils/shortcuts'
 
-/** The list of keyboard shortcuts of Post-Processing (opened with ? or the keyboard button); Esc closes it. */
+/** The list of keyboard shortcuts of Post-Processing (opened with ? or from the menu); Esc closes it. */
 export default function ShortcutsHelp({ onClose }: { onClose: () => void }) {
   const t = useT()
   const ref = useDialog(onClose)

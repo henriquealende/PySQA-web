@@ -63,6 +63,11 @@ check('Home, End, Esc; other keys ignored', T.stepAfter('Home', 2, 3) === 0 && T
 // wired: the host in Layout, the button in both headers, the settings
 const layout = read('components/Layout.tsx'), header = read('components/AppHeader.tsx')
 check('TourHost rendered once in Layout', (layout.match(/<TourHost \/>/g) || []).length === 1)
-check('help button on the header and the phone bar', header.includes('<TourButton />') && layout.includes('<TourButton size='))
-check('Settings can turn the cards off and show them again', header.includes("t('set.tours')") && header.includes('resetSeen'))
+// #391: the tutorial is an entry of the one menu, the same list on the header and on the phone
+const menu = read('components/AppMenu.tsx'), settings = read('components/SettingsPanel.tsx')
+check('the menu opens the tour of the page', menu.includes('data-testid="tour-open"') && menu.includes('.start(tour.id)'))
+check('header and phone both show that menu', header.includes('<HeaderMenu ') && layout.includes('<PhoneMenu ') && (menu.match(/<Entries /g) || []).length === 2)
+check('no function lost: settings, shortcuts, event log', menu.includes('<SettingsPanel') && menu.includes('<ShortcutsHelp') && menu.includes('.setOpen(true)'))
+check('the unseen errors stay on both menu buttons', menu.includes('<EventBadge n={n} className="absolute') && layout.includes('<EventBadge n={unseenEvents}'))
+check('Settings can turn the cards off and show them again', settings.includes("t('set.tours')") && settings.includes('resetSeen'))
 done()

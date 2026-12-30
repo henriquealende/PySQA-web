@@ -12,12 +12,11 @@ import { useBusy } from '../store/useBusy'
 import LanguageSwitch from './LanguageSwitch'
 import ThemeSwitch from './ThemeSwitch'
 import AppHeader from './AppHeader'
-import { EventLogButton, EventLogHost } from './EventLog'
+import { EventLogHost } from './EventLog'
 import TourHost from './TourHost'
 import TrailPanel from './TrailPanel'
 import TouchTips from './TouchTips'
-import { TourButton } from './TourButton'
-import { PhoneAccount } from './account/AccountMenu'
+import { EventBadge, PhoneMenu, useUnseenEvents } from './AppMenu'
 import AccountHost, { LoginErrorNotice } from './account/AccountHost'
 import { pageFor } from './pageInfo'
 import { useT } from '../i18n'
@@ -87,6 +86,9 @@ function SideItem({ to, label, Icon, daqState, wide }: { to: string; label: stri
 export default function Layout() {
   const t = useT()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [menuSettings, setMenuSettings] = useState(false)
+  const unseenEvents = useUnseenEvents()
+  useEffect(() => { if (!menuOpen) setMenuSettings(false) }, [menuOpen])
   const [wide, setWide] = useState(initialWide)
   const saveWide = (w: boolean) => { try { localStorage.setItem(NAV_KEY, w ? '1' : '0') } catch { /* storage blocked */ } setWide(w) }
   const toggleWide = () => saveWide(!wide)
@@ -174,30 +176,33 @@ export default function Layout() {
           </button>
           {pageKey && <span className="text-sm text-muted truncate min-w-0 pl-3 border-l border-border" aria-current="page">{t(pageKey)}</span>}
           <div className="flex-1" />
-          <TourButton size="w-10 h-10" />
-          <EventLogButton size="w-10 h-10" />
           <button title={t('nav.menu')}
-            className="p-2 mr-3 rounded text-muted hover:text-fg hover:bg-panel transition-colors"
+            className="relative p-2 mr-3 rounded text-muted hover:text-fg hover:bg-panel transition-colors"
             onClick={() => setMenuOpen(!menuOpen)}
-            aria-label={t('nav.menu')}
+            aria-label={unseenEvents ? `${t('nav.menu')} · ${t('log.buttonN', { n: unseenEvents })}` : t('nav.menu')}
             aria-expanded={menuOpen}
           >
             {menuOpen ? <X size={20} /> : <Menu size={20} />}
+            {!menuOpen && <EventBadge n={unseenEvents} className="absolute -top-0.5 -right-0.5" />}
           </button>
         </header>
 
         {menuOpen && (
-          <div className="sm:hidden bg-surface border-b border-border px-3 py-3 flex flex-col gap-1.5 shrink-0 z-40" onClick={() => setMenuOpen(false)}>
-            {NAV.map(({ to, label, Icon }) => (
-              <SideItem key={to} to={to} label={label} Icon={Icon} wide daqState={to === '/data-acquisition' ? daqState : undefined} />
-            ))}
-            <SideItem to="/roadmap" label="nav.roadmap" Icon={Milestone} wide />
-            <SideItem to="/docs" label="nav.docs" Icon={BookOpen} wide />
-            <PhoneAccount />
-            <div onClick={(e) => e.stopPropagation()} className="self-start mt-2 flex flex-wrap gap-2">
-              <LanguageSwitch />
-              <ThemeSwitch />
-            </div>
+          <div className="sm:hidden bg-surface border-b border-border px-3 py-3 flex flex-col gap-1.5 shrink-0 z-40 max-h-[calc(100dvh-3.5rem)] overflow-y-auto [&>*]:shrink-0" onClick={() => setMenuOpen(false)}>
+            {!menuSettings && (
+              <>
+                {NAV.map(({ to, label, Icon }) => (
+                  <SideItem key={to} to={to} label={label} Icon={Icon} wide daqState={to === '/data-acquisition' ? daqState : undefined} />
+                ))}
+                <SideItem to="/roadmap" label="nav.roadmap" Icon={Milestone} wide />
+                <SideItem to="/docs" label="nav.docs" Icon={BookOpen} wide />
+                <div onClick={(e) => e.stopPropagation()} className="self-start mt-2 flex flex-wrap gap-2">
+                  <LanguageSwitch />
+                  <ThemeSwitch />
+                </div>
+              </>
+            )}
+            <PhoneMenu settings={menuSettings} setSettings={setMenuSettings} close={() => setMenuOpen(false)} />
           </div>
         )}
 
