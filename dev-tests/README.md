@@ -51,11 +51,18 @@ limits), and a database that is down, comes back and goes away again (through a 
 **fails under GitHub Actions** without it (`ci.yml` runs a Postgres service). Locally: `docker run -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgres:17`.
 
 `test_accounts_api` (#380; `TestClient`, plus one uvicorn on a free port): the accounts backend. Always: the routes of the
-contract; the policy version equal to the frontend's (`utils/privacy.ts`); no sign-in provider in the server whatever the
-environment says; same-origin rule; return address; accounts off and database down (503, analyses untouched); unknown `/api` is a
+contract; the policy version equal to the frontend's (`utils/privacy.ts`); no sign-in provider in a server without keys and
+no way to turn a simulated one on; same-origin rule; return address; accounts off and database down (503, analyses untouched); unknown `/api` is a
 JSON 404. With `PYSQA_TEST_DATABASE_URL` (same rules as above; **fails under GitHub Actions** without it): sign-in with the
 simulated provider (`fake_provider.py`), wrong state and nonce, flow cookie, rotation, expiry, sign-out, `/api/me`, consent,
 export, deletion with cascade, isolation between accounts, rate limit, and a server log without token, code or personal data.
+
+`test_google_signin` (#380; no network): the Google provider against `fake_google.py` (token and key endpoints on 127.0.0.1,
+RSA keys made by the test). The authorization address; every refusal of the ID token (signature, audience, `azp`, issuer, expiry,
+`alg`, unknown `kid`, missing claims) with the accepted case beside it; key rotation and the one-reading-a-minute limit; errors,
+timeouts and redirects of the token endpoint; e-mail kept only when verified; registration from the environment; sign-in offered
+only on the canonical host and this machine, tools open elsewhere and while Google does not answer; cookie names; nothing secret or
+personal printed. With `PYSQA_TEST_DATABASE_URL`, one sign-in into a real database.
 
 `test_accounts_gating` (#382; `TestClient`): the tools that need a free account. Every site sound and measurement record is
 recognised (also from an earlier download), altered files are not; signed out: the gated routes refuse own data (401
