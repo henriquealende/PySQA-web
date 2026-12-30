@@ -10,8 +10,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Added
-- **Privacy policy** (PT and EN) in Documentation > Privacy, linked from the footer (#379). Draft under review: the data controller and the
-  contact are still to be decided.
+- **Privacy policy** (PT and EN) in Documentation > Privacy, linked from the footer (#379), with the data controller and the contact
+  contato@pysqa.com.
+
+### Changed
+- The Inter font is served by the site itself: opening it no longer asks anything of Google Fonts. Same files, same look.
 
 ### Fixed
 - The texts of the event log and of the System Analysis records now say what happens: the log box of a bug report starts checked, and the

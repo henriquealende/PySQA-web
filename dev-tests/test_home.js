@@ -54,6 +54,12 @@ check('privacy: draft while controller or contact is empty', V.PRIVACY_IS_DRAFT 
 const sectionIds = (f) => [...read('pages/Docs/' + f).matchAll(/<Section id="([a-z0-9-]+)"/g)].map((m) => m[1]).join()
 check('privacy: PT and EN have the same sections', sectionIds('PrivacyDoc.tsx') === sectionIds('PrivacyDocEn.tsx'))
 
+// The font is served by the site: nothing asks Google Fonts, and every file fonts.css names exists
+const fontsCss = read('fonts.css')
+check('font: no Google Fonts request', !/fonts\.(googleapis|gstatic)/.test(fontsCss + fs.readFileSync(path.join(src, '..', 'index.html'), 'utf8') + read('index.css')))
+const woff = [...fontsCss.matchAll(/url\('\.\/([^']+)'\)/g)].map((m) => m[1])
+check('font: the files of fonts.css exist', woff.length > 0 && woff.every((f) => fs.existsSync(path.join(src, f))))
+
 // pageFor
 check('pageFor: / is the home page', P.pageFor('/').path === '/')
 check('pageFor: a docs sub-page is Documentation', P.pageFor('/docs/validacao').path === '/docs')

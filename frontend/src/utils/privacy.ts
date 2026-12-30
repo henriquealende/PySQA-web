@@ -7,9 +7,9 @@
 export const PRIVACY_VERSION = '2026-12-30'
 export const PRIVACY_PATH = '/docs/privacidade'
 
-/** TO BE DECIDED: who answers for the personal data (the data controller). */
-export const PRIVACY_CONTROLLER: string = ''
-/** TO BE DECIDED: the e-mail address for requests about personal data. */
-export const PRIVACY_EMAIL: string = ''
+/** Who answers for the personal data (the data controller). */
+export const PRIVACY_CONTROLLER: string = 'Henrique Alende da Silveira'
+/** The address for requests about personal data. */
+export const PRIVACY_EMAIL: string = 'contato@pysqa.com'
 
 export const PRIVACY_IS_DRAFT = !PRIVACY_CONTROLLER || !PRIVACY_EMAIL

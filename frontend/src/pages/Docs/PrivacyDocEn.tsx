@@ -92,8 +92,8 @@ export default function PrivacyDocEn() {
           <li>the event log, while its box is checked. It starts checked; you can look at the contents and uncheck it.</li>
         </UL>
         <P>
-          The report is kept in a file on the server's temporary disk and may be forwarded to whoever maintains PySQA by e-mail or a messaging service. No
-          deletion period has been set yet for those forwarded copies.
+          The report is kept in a file on the server's temporary disk and may be forwarded to whoever maintains PySQA by e-mail or a messaging service. PySQA
+          does not delete those forwarded copies automatically, and no deletion period has been set yet.
         </P>
       </Section>
 
@@ -108,7 +108,6 @@ export default function PrivacyDocEn() {
       <Section id="terceiros" title="Other services involved">
         <UL>
           <li><strong>Render</strong> (hosting): the site and the calculations run on its servers, in the USA.</li>
-          <li><strong>Google Fonts:</strong> when the site opens, the browser downloads its font from Google, which receives your IP address and browser details.</li>
           <li><strong>GitHub:</strong> the Roadmap page asks GitHub directly from your browser.</li>
           <li><strong>YouTube:</strong> the video in Audio Preparation is only loaded if you click to watch it.</li>
           <li><strong>Links to other sites</strong> (some say you came from PySQA): after the click, each site's own policy applies.</li>

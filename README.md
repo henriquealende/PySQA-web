@@ -403,7 +403,7 @@ packages, and none is under a license that conflicts with the AGPL:
   and not shipped). Of the three that state none, `xtend` and `stack-trace` carry an MIT text and `@mapbox/jsonlint-lines-primitives`
   ships no license text (it is MIT upstream); all three come only through the full `plotly.js` tree (with `mapbox-gl`, BSD-3-Clause),
   which is installed as an optional dependency of `react-plotly.js` but is not part of the bundle.
-- **Font.** Inter (SIL OFL 1.1), loaded from Google Fonts. The PDF report embeds DejaVu Sans (Bitstream Vera licence, DejaVu
+- **Font.** Inter (SIL OFL 1.1), served by the site itself (`frontend/src/assets/fonts/`, licence `LICENSE_INTER`). The PDF report embeds DejaVu Sans (Bitstream Vera licence, DejaVu
   changes in the public domain), cut down to the characters it uses; the licence is `frontend/src/assets/fonts/LICENSE_DEJAVU`.
 - **Data.** The headphone library is built from the SBAF measurements (CC BY 4.0); the attribution is in
   `backend/data/headphones/sbaf/NOTICE.txt`.

@@ -94,7 +94,7 @@ export default function PrivacyDoc() {
         </UL>
         <P>
           O relato fica em um arquivo no disco temporário do servidor e pode ser encaminhado a quem mantém o PySQA por e-mail ou por um serviço de mensagens.
-          Para essas cópias encaminhadas ainda não há um prazo de exclusão definido.
+          O PySQA não apaga automaticamente essas cópias encaminhadas, e ainda não há um prazo definido para isso.
         </P>
       </Section>
 
@@ -109,7 +109,6 @@ export default function PrivacyDoc() {
       <Section id="terceiros" title="Outros serviços envolvidos">
         <UL>
           <li><strong>Render</strong> (hospedagem): o site e os cálculos rodam nos servidores dele, nos EUA.</li>
-          <li><strong>Google Fonts:</strong> ao abrir o site, o navegador baixa a fonte do Google, que recebe o seu endereço IP e dados do navegador.</li>
           <li><strong>GitHub:</strong> a página Roadmap consulta o GitHub direto do seu navegador.</li>
           <li><strong>YouTube:</strong> o vídeo da Preparação de áudios só é carregado se você clicar para assistir.</li>
           <li>

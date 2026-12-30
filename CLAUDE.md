@@ -56,6 +56,8 @@ Deployed on Render as one FastAPI service that also serves the built frontend. `
 - **Charts that hide lines** (#344): `peak_freqs` of a reduced spectrum = the line of each maximum (draw and read with it, not `freqs`); the
   spectrogram draws `utils/poolRows.ts` (loudest line per pixel row). `Plot.tsx` gives each figure a new `datarevision` (#343: without it Plotly
   redraws markers over a placeholder axis range).
+- **Font.** Inter is served by the site (`src/fonts.css`, files in `assets/fonts/`, OFL licence there): no Google Fonts or other font CDN
+  (the privacy policy says so; `test_home.js` checks it).
 - **Font sizes.** The root font is 13px (`index.css`), so Tailwind's rem sizes shrink: `text-xs` is fixed at 11px in `tailwind.config.js` (it was 9.75px). Use nothing below 11px for text (10px only for the equalizer band labels, 28px columns); Plotly fonts in the app ≥ 10. Report charts are drawn at the report's column width (`CHART_WIDTH` 720 in `api/report.ts`) so their fonts are not scaled down.
 - **Shared UI pieces** (`components/ui/`, #84): `Card` (rounded-xl, border, `bg-surface`, title and a right slot; every chart area uses it), `Chip` (status pill: neutral/ok/fail/warn/accent), `InfoTip` (the "i" button; popover in a portal so a scrolling panel never clips it). Section labels use the `.eyebrow` class (`index.css`). `EmptyState` (the "Start here" card of an empty page: title, three steps, actions, note, drop; `components/ImportCallout.tsx` wraps it with a file picker). Rule: an explanation longer than about one line goes in an `InfoTip`, not as fixed text; a new panel uses `Card`; a page with nothing loaded uses `EmptyState`. **Waiting (#103):** an action the user must wait for (upload, processing, project, report, export...) calls `useBusyWhile(busy, t('busy.*'))` (`store/useBusy.ts`), which dims and blurs the page with the working cube (`components/BusyOverlay.tsx`, once in `Layout`, after 250 ms, a modal dialog so shortcuts stay off); a calculation in a panel (metric, chart) shows `BusyPanel` / the cube in `MetricProgress` and registers with `{ blocking: false }` (page stays usable, Cancel works; the header cube works for any task). Texts `busy.*` in `locales/*/busy.ts`. Texts `ui.*`, `plot.card.*` in `locales/*/ui.ts`.
 - **Light and dark theme** (#56): every Tailwind colour is a token, `rgb(var(--c-x) / <alpha-value>)` in `tailwind.config.js`, with the dark
@@ -151,7 +153,7 @@ all-passes per ear (#361). A synthetic room is sent as `environment.synth` (`env
 ## Privacy policy (#379)
 
 Documentation > Privacidade (`/docs/privacidade`, `pages/Docs/PrivacyDoc.tsx` + `PrivacyDocEn.tsx`, linked from the footer). `utils/privacy.ts`:
-`PRIVACY_VERSION` (accepted and recorded by the accounts), controller and contact (empty = the page shows a draft). **A change in what is stored,
+`PRIVACY_VERSION` (accepted and recorded by the accounts), controller and contact (an empty one makes the page show itself as a draft). **A change in what is stored,
 sent or shared** (server, browser, third party, accounts) **goes into both texts and raises the version.** The accounts section says "not yet";
 rewrite it when the login ships.
 
