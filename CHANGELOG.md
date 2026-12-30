@@ -9,6 +9,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 
 ## [Unreleased]
 
+### Added
+- **Groundwork for optional user accounts** (#378): a Postgres database set by `DATABASE_URL`, with numbered SQL migrations applied
+  once at start-up, and the API contract the next steps follow. There is no sign-in yet and nothing changes in the app. Without
+  `DATABASE_URL` (local installs) the accounts are off; with the database down the analyses work as usual. `/api/health` also reports
+  `accounts`. New dependencies: `psycopg` and `psycopg-pool`.
+
 ## [0.7.0] - 2026-12-27
 
 **Highlights:** order and RPM analysis with Vold-Kalman; MDOF modal analysis; batch processing flow with limits and a verdict per part;

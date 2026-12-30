@@ -353,6 +353,23 @@ export const PHASES: Phase[] = [
     ],
   },
   {
+    id: 'accounts', status: 'next', milestone: 9,
+    title: l('Contas de usuário', 'User accounts'),
+    summary: l('Épico #377: login opcional com Google ou Microsoft. As análises continuam abertas a todos e o áudio não é guardado na conta.',
+      'Epic #377: optional sign-in with Google or Microsoft. The analyses stay open to everyone and audio is not kept in the account.'),
+    items: [
+      it('acc-db', 'infra', 'Banco de dados e migrações', 'Database and migrations', 378),
+      it('acc-privacy', 'docs', 'Política de privacidade', 'Privacy policy', 379),
+      it('acc-login-api', 'infra', 'Login com Google e Microsoft (servidor)', 'Sign-in with Google and Microsoft (server)', 380),
+      it('acc-login-ui', 'infra', 'Tela de login e página da conta', 'Sign-in screen and account page', 381),
+      it('acc-tools-api', 'infra', 'Ferramentas avançadas com conta (servidor)', 'Advanced tools with an account (server)', 382),
+      it('acc-tools-ui', 'infra', 'Aviso nas ferramentas com conta e textos do site', 'Notice on the tools that need an account, and site texts', 383),
+      it('acc-saved', 'batch', 'Modelos, fluxos e preferências salvos na conta', 'Models, flows and preferences saved in the account', 384),
+      it('acc-domain', 'infra', 'Domínio próprio para o site', 'Own domain for the site', 385),
+      it('acc-usage', 'infra', 'Estatísticas de uso (mais tarde)', 'Usage statistics (later)', 386),
+    ],
+  },
+  {
     id: 'ipm', status: 'planned', milestone: 3,
     title: l('IPM · Alinhamento com a tese', 'IPM · Alignment with the thesis'),
     summary: l('Depende do código original, dos áudios e das respostas do autor.', 'Depends on the original code, the audio files and the author\'s answers.'),
