@@ -30,6 +30,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   site is unchanged.
 - **Privacy policy** (PT and EN) in Documentation > Privacy, linked from the footer (#379), with the data controller and the contact
   contato@pysqa.com.
+- **Privacy policy for the optional account** (version 2026-12-31, #379): sign-in with Google, what the account keeps and for how long, the
+  two sign-in cookies, and how to download or delete the data.
 - **Groundwork for optional user accounts** (#378): a Postgres database set by `DATABASE_URL`, with numbered SQL migrations applied
   once at start-up, and the API contract the next steps follow. There is no sign-in yet and nothing changes in the app. Without
   `DATABASE_URL` (local installs) the accounts are off; with the database down the analyses work as usual. `/api/health` also reports

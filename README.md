@@ -8,7 +8,7 @@
 
 ### ▶ Open it: **[pysqa.com](https://pysqa.com)**
 
-No installation and no sign-up. The server sleeps when idle, so the first page may take a moment.
+No installation, and no sign-up for the analyses (a few advanced tools ask for a free account to compute on your own files). The server sleeps when idle, so the first page may take a moment.
 
 ![PySQA Web home page](docs/img/home.png)
 
