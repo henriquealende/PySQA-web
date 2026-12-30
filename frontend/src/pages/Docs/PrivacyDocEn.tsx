@@ -141,7 +141,8 @@ export default function PrivacyDocEn() {
             for access to Gmail, the calendar or files.
           </li>
           <li><strong>Profile:</strong> language and, if you want to give them, company, sector and use.</li>
-          <li><strong>To take to another computer:</strong> the Batch models, processing flows and preferences you save in the account.</li>
+          <li><strong>To take to another computer:</strong> the Batch models, processing flows and preferences you save in the account. A flow
+            takes along the file names you wrote in it, such as that of the reference part.</li>
           <li>
             <strong>To keep you signed in and record your acceptance:</strong> a code derived from the session cookie, the version of this policy you accepted
             and the dates.

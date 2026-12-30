@@ -144,7 +144,8 @@ export default function PrivacyDoc() {
             acesso ao Gmail, à agenda ou a arquivos.
           </li>
           <li><strong>Perfil:</strong> idioma e, se você quiser informar, empresa, setor e uso.</li>
-          <li><strong>Para levar a outro computador:</strong> os modelos do Lote, fluxos de processamento e preferências que você salvar na conta.</li>
+          <li><strong>Para levar a outro computador:</strong> os modelos do Lote, fluxos de processamento e preferências que você salvar na conta. Um fluxo
+            leva junto os nomes de arquivos que você escreveu nele, como o da peça de referência.</li>
           <li>
             <strong>Para manter a entrada e registrar o aceite:</strong> um código derivado do cookie de sessão, a versão desta política que você aceitou e as
             datas.
