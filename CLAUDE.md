@@ -72,6 +72,20 @@ Deployed on Render as one FastAPI service that also serves the built frontend. `
   `test_chart_theme.js` checks the table and the light file palette. Check a screen in both themes.
 - Colours: teal `#50b89e` time domain / primary, orange `#ed693b` frequency domain, amber `#ffa94d` envelope. These are the dark-theme values; the light theme deepens them (`#267461`, `#c4511f`, `#a8650f`). `tailwind.config.js` lists every `amber` shade in use as a token (DEFAULT is the envelope colour); a shade not listed falls back to Tailwind's own and ignores the theme (`test_theme.js` fails).
 
+## Accounts database (#377, #378)
+
+Optional sign-in; **no analysis may ever depend on it** (no `DATABASE_URL` = off, as in a local install; database down = analyses
+work, `/api/health` ok and quick, startup never waits). `backend/accounts/`: `db.py` (psycopg 3 + a pool of 4; `start()` connects and
+migrates in a background thread that retries; `available()`; `connection()` = one transaction with a statement timeout, raising
+`DatabaseUnavailable` at once while not ready; psycopg is imported only with `DATABASE_URL`), `migrate.py` + `migrations/NNNN_name.sql`
+(plain SQL, no ORM, no BEGIN/COMMIT; advisory transaction lock; **never edit a released file, add the next number**), `contract.py`
+(the pydantic models, error codes and the documented paths of `/api/auth/*`, `/api/me`, `/api/me/items`: #380-#384 implement it; change
+it there first). Tables: `users`, `identities` (key provider + subject; **never find or merge accounts by e-mail**), `auth_sessions`
+(SHA-256 of the token only), `consents`, `saved_items`; deleting a user cascades. **Never store audio, results, passwords or IP
+addresses**, and never log `DATABASE_URL`. `/api/health` → `accounts {configured, state}` (last known, no query). Steps for the host:
+`docs/DEPLOYMENT.md`. `dev-tests/test_accounts_db.py` needs `PYSQA_TEST_DATABASE_URL` for the migration and reconnection checks
+(skipped locally without it, required in CI, which runs a Postgres service).
+
 ## Listening test (Phase 3C)
 
 Page `/listening-test` (`pages/Jury/`, side menu below Audio Preparation, Documentation page `listening-test`). **Nothing goes to the server**: tests (with the stimuli, base64) and answers live in IndexedDB (`storage.ts`, database `pysqa-jury`); the test file is `.pysqa-teste` (JSON, `JURY_FORMAT_VERSION`); XLSX is written in the browser by `utils/xlsxLite.ts` (stored ZIP), CSV by `csvFromColumns`. Pure parts: `model.ts` (seeded trial order, validation, ear level = fs_db_spl + RMS dBFS + 3.01) and `juryStats.ts` (Bradley–Terry by MM, bootstrap CI over listeners with ≥ 3, Kendall ζ/u on first presentations, W with ties, Student CI cut at the ends of the scale; #331: `agreementP` = p of u, exact by convolution or chi-square, Friedman from W, `side` = binomial test of the first sound), tested by `dev-tests/test_jury.js` against scipy. Decisions are in issue #25 (lab only, flag ζ < 0.5 without excluding, level shown but not required). A test with answers is locked (copy to edit). **Batch > Jury and regression** (#27): `pages/Batch/jury.ts` (pure: scores from a test or a CSV, ln π by default for paired, name matching) puts a `jury` column in `useBatchTable` (store `batchJury`, this session only); `useJuryRegression` + `utils/regression.ts` (OLS with p, CI, VIF, PRESS/Q², checked against statsmodels in `test_stats.js`, reference script `dev-tests/ref_regression.py`) feed `JuryPanel.tsx` and the XLSX sheet; *Save as a model* writes a `BatchModel` whose `stats` keep each metric's statistic (`modelInput` in `utils/batchModels.ts`).

@@ -15,3 +15,5 @@ soundfile==0.14.0
 sottek-hearing-model==0.1.13   # ECMA-418-2 tonality, roughness and loudness (Sottek Hearing Model); also pulls tqdm
 bottleneck==1.6.1              # required by sottek-hearing-model
 h5py==3.16.0                   # reads SOFA (HRTF) files in the Auralization page
+psycopg[binary]==3.3.11        # optional user accounts (DATABASE_URL, #378): Postgres driver with its libpq
+psycopg-pool==3.3.4            # small connection pool of the accounts

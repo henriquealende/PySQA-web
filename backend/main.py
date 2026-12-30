@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from accounts import db as accounts_db
 from routers import audio, processing, export, frf, feedback, auralization, limits_info, reference_sounds, example_sounds, example_frf, flow
 from services.audio_service import ChannelError, SectionError
 from services.session_store import InvalidIdError, audio_ram_mb, load_all_sessions, start_janitor
@@ -24,7 +25,9 @@ from utils.lang import msg, set_lang
 async def lifespan(app: FastAPI):
     load_all_sessions()
     start_janitor()
+    accounts_db.start()    # optional (DATABASE_URL); connects and migrates in the background, never delays the start
     yield
+    accounts_db.stop()
 
 # The API docs live under /api so that /docs (and /redoc) reach the SPA: /docs/:page is the app's Documentation (#90).
 app = FastAPI(title="PySQA Web API", version=__version__, lifespan=lifespan,
@@ -134,7 +137,8 @@ def health():
         except ImportError as e:
             status[dep] = f"MISSING: {e}"
     return {"status": "ok", "version": __version__, "dependencies": status, "libraries": provenance.library_versions(),
-            "limits": limits.describe(audio_ram_mb())}
+            "limits": limits.describe(audio_ram_mb()),
+            "accounts": accounts_db.status()}    # last known state: the health check never waits for the database
 
 
 @app.get("/api/version")
