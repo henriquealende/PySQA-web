@@ -985,6 +985,7 @@ export default function PostProcessingDoc() {
 
       {/* ── 9 ── */}
       <Section id="lote" title="Análise em lote e incômodo">
+        <AccountNote />
         <AccountItemsNote />
         <P>
           <K>Lote</K> calcula várias métricas em vários arquivos e junta tudo numa tabela. É uma página própria (item <K>Lote</K> do menu, ou o botão <K>Lote</K>
@@ -1066,7 +1067,6 @@ export default function PostProcessingDoc() {
           </Callout>
         </Section>
         <Section id="l-fluxo" title="Fluxo de processamento" level={3}>
-          <AccountNote />
           <P>
             A aba <K>Fluxo de processamento</K> da página Lote aplica a mesma <strong>cadeia de blocos</strong> a todos os arquivos marcados e compara os resultados
             como <strong>curvas</strong>, não só como números. Os blocos de processamento são <K>Recorte</K>, <K>Ganho</K>, <K>Ponderação</K> (A ou C exata da

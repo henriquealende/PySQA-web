@@ -10,6 +10,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **Batch and the free account** (#403): where accounts exist, *Compute* on the Batch page with your own files asks for a free account
+  before the first calculation, and goes on after signing in. The page, the columns, results opened from a project and the example
+  sounds stay open, and so do the same metrics in Post-Processing. Installations without accounts are unchanged.
 - **Batch models, processing flows and preferences in the account** (#384): where accounts exist and you are signed in, *Account* in the
   processing flow and in the model editor saves to the account and opens what was saved; *My account* lists, renames and deletes them and
   holds theme, language and start page. The first time an account is used in a browser with something to take, it is offered. The browser

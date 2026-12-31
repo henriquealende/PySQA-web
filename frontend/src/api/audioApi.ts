@@ -231,7 +231,7 @@ export function fetchMetric(
   metricKey: MetricKey,
   fieldType: FieldType = 'free',
   section?: Section | null,
-  opts?: { signal?: AbortSignal; job?: string; precision?: TonalityPrecision },
+  opts?: { signal?: AbortSignal; job?: string; precision?: TonalityPrecision; batch?: boolean },
 ): Promise<MetricResult> {
   // only Tonality ECMA-418-2 has a fast mode; the others ignore it, so it must not split their cached results
   const precision = metricKey === 'tonality_ecma' && opts?.precision === 'fast' ? 'fast' : 'exact'
@@ -245,6 +245,7 @@ export function fetchMetric(
         metric_key: metricKey, field_type: fieldType, precision, ...(channel ? { channel } : {}), ...(binaural ? { binaural } : {}),
         ...(section ? { t0: section[0], t1: section[1] } : {}),
         ...(opts?.job ? { job: opts.job } : {}),
+        ...(opts?.batch ? { batch: true } : {}),        // the server asks the Batch for an account on own files (#403)
       }, s)
       logMetric(audioId, metricKey, section, res.data, (performance.now() - t0) / 1000)
       return res
@@ -271,6 +272,17 @@ export function cachedMetricResults(sessionId: string): { audioId: string; detai
 /** A metric result read from a project: the next fetchMetric with the same options gets it without asking the server. */
 export function seedMetricResult(sessionId: string, audioId: string, detail: string, result: MetricResult, size: number): void {
   seedCache(audioId, cacheKey(sessionId, audioId, 'metric', detail), result, size)
+}
+
+/** Before a Batch run (#403): the server refuses (`AccountRequiredError`) when these files need a free account. A result
+ *  already in this tab's cache would otherwise never reach it. Any other trouble is left to the calculations to report. */
+export async function checkBatchAccess(sessionId: string, audioIds: string[]): Promise<void> {
+  const res = await apiFetch(sessionId, `${BASE}/${sessionId}/batch/access`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ audio_ids: audioIds }),
+  })
+  if (res.status === 401 || res.status === 404) await checkResponse(res)
 }
 
 /** What the server is doing and how long its calculations usually take (null if it cannot be reached). */
