@@ -66,8 +66,20 @@ for (const f of ['api/http.ts', 'api/frfApi.ts', 'api/recovery.ts']) check(`gate
 check('gate: the flow stops at the first refusal', read('pages/Batch/flow/useFlowRun.ts').includes('e instanceof AccountRequiredError) throw e'))
 for (const lang of ['pt', 'en']) {
   const texts = read(`i18n/locales/${lang}/gate.ts`)
-  for (const tool of ['flow', 'modal', 'vk']) check(`gate: ${lang} texts of ${tool}`, texts.includes(`'gate.reason.${tool}'`) && texts.includes(`'gate.example.${tool}'`))
+  for (const tool of ['batch', 'flow', 'modal', 'vk']) check(`gate: ${lang} texts of ${tool}`, texts.includes(`'gate.reason.${tool}'`) && texts.includes(`'gate.example.${tool}'`))
 }
+// the Batch page (#403): one question before the first calculation, on the person's own files
+const run = read('pages/Batch/useBatchRun.ts')
+const at = (s) => run.indexOf(s)
+check('batch: asks before calculating or replacing the table', at('await checkBatchAccess(') > 0 && at('await checkBatchAccess(') < at('setBatchResult(null)')
+  && at('setBatchResult(null)') < at('await fetchMetric('))
+check('batch: its calculations say they come from the Batch', run.includes('precision, batch: true })') && read('api/audioApi.ts').includes('{ batch: true }'))
+check('batch: a refusal on the way stops the run and asks', run.includes('e instanceof AccountRequiredError) throw e') && run.includes("askForAccount('batch'"))
+check('batch: nothing is asked where the site has no accounts', run.includes("status !== 'off'"))
+check('batch: the run goes on after signing in', /pending\?\.tool === 'batch'/.test(read('pages/Batch/BatchPage.tsx')))
+check('batch: only the Batch sends the parameter', !['components/plot/MetricView.tsx', 'api/exportData.ts', 'api/report.ts'].some((f) => read(f).includes('batch: true')))
+check('batch: the example leads to the sound bank', G.EXAMPLES_OF.batch === '/docs/exemplos#banco')
+for (const f of ['PostProcessingDoc.tsx', 'PostProcessingDocEn.tsx']) check(`batch: ${f} says it needs an account`, /<Section id="lote"[^>]*>\s*<AccountNote \/>/.test(read(`pages/Docs/${f}`)))
 check('gate: the documentation line shows only where accounts exist', /status\) !== 'on'\) return null/.test(read('components/account/AccountNote.tsx')))
 
 // ── the listening test (#404): it runs in the browser, so the screen asks and nothing else does ──

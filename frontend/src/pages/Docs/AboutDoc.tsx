@@ -93,7 +93,7 @@ function AboutPt() {
 
       <Section id="hoje" title="O PySQA hoje">
         <P>
-          Agora o PySQA chega ao navegador. A ideia é torná-lo acessível a quem precisa dele, {accounts ? 'sem instalação, com as análises sem cadastro e as ferramentas avançadas com uma conta gratuita,' : 'sem instalação e sem cadastro,'} em seis ferramentas:
+          Agora o PySQA chega ao navegador. A ideia é torná-lo acessível a quem precisa dele, {accounts ? 'sem instalação, com as análises sem cadastro (o Lote e as ferramentas avançadas, com os seus arquivos, pedem uma conta gratuita),' : 'sem instalação e sem cadastro,'} em seis ferramentas:
         </P>
         <UL>
           <li><Link to="/data-acquisition" className="text-teal underline"><strong>Aquisição de dados</strong></Link>: grava pelo microfone (até 8 canais), calibra em dB SPL, dispara por nível e mostra nível e espectrograma ao vivo.</li>
@@ -221,7 +221,7 @@ function AboutEn() {
 
       <Section id="hoje" title="PySQA today">
         <P>
-          Now PySQA comes to the browser. The idea is to make it accessible to the people who need it, {accounts ? 'with no installation, analyses without signing up and advanced tools with a free account,' : 'with no installation and no sign-up,'} in six tools:
+          Now PySQA comes to the browser. The idea is to make it accessible to the people who need it, {accounts ? 'with no installation and analyses without signing up (Batch and the advanced tools ask for a free account to compute on your own files),' : 'with no installation and no sign-up,'} in six tools:
         </P>
         <UL>
           <li><Link to="/data-acquisition" className="text-teal underline"><strong>Data Acquisition</strong></Link>: records from the microphone (up to 8 channels), calibrates in dB SPL, triggers on level and shows level and spectrogram live.</li>

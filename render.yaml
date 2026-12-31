@@ -37,4 +37,8 @@ services:
       - key: PYSQA_FEEDBACK_TOKEN       # secret for GET /api/feedback (header X-Feedback-Token)
         sync: false
       # Optional (issue #40): PYSQA_CORS_ORIGINS lists other sites allowed to call the API (none needed: the site is served by this
-      # service); PYSQA_TRUSTED_PROXY_HOPS (default 1) is how many proxies append to X-Forwarded-For before the app.
+      # service).
+      # How many addresses Render appends to X-Forwarded-For, the visitor's being the first of them: 2, measured on the live site on
+      # 2026-12-31 (docs/DEPLOYMENT.md, "Checking the proxy in production"). It is what the sign-in and bug-report limits read.
+      - key: PYSQA_TRUSTED_PROXY_HOPS
+        value: "2"

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { Download, FileBarChart, Loader2, Scissors } from 'lucide-react'
 import { useStore } from '../../store/useStore'
@@ -33,6 +33,7 @@ import { AUDIO_EXT_RE } from '../../utils/audioFormats'
 import ReportModal from '../../components/ReportModal'
 import { buildBatchReport } from '../../api/report'
 import { useBatchFlow } from '../../store/useBatchFlow'
+import { useGate } from '../../store/useGate'
 import clsx from 'clsx'
 
 const FlowPanel = lazy(() => import('./flow/FlowPanel'))
@@ -81,7 +82,7 @@ export default function BatchPage() {
   const [reportOpen, setReportOpen] = useState(false)
   const plan = useMemo(() => buildPlan(limitsTable, selectedFiles, metricList, sectionOf, precision), [limitsTable, selectedFiles, metricList.join('|'), sections, precision])   // eslint-disable-line react-hooks/exhaustive-deps
   const est = useMemo(() => batchEstimate(limitsTable, plan, metricList, precision, shorten), [limitsTable, plan, metricList.join('|'), precision, shorten])   // eslint-disable-line react-hooks/exhaustive-deps
-  const compute = async () => {
+  const compute = async (shorten: boolean) => {
     const fresh = await loadLimits(true)                  // the memory free on the server moves: decide with its latest answer
     const p = buildPlan(fresh, selectedFiles, metricList, sectionOf, precision)
     const byId = Object.fromEntries(p.map(x => [x.file.audio_id, x]))
@@ -90,8 +91,16 @@ export default function BatchPage() {
       if (shorten && x?.bad.length) { const s = shortenedSection(x); if (s !== undefined) return s }
       return sectionOf(f)
     }
-    await run.run({ files: selectedFiles, metrics: metricList, sectionOf: section, keyLabel: table.keyLabel })
+    await run.run({ files: selectedFiles, metrics: metricList, sectionOf: section, keyLabel: table.keyLabel, shorten })
   }
+  // back from signing in: the run goes on (#403), with the choice about long files it was asked with
+  const resume = useGate(s => (s.pending?.tool === 'batch' ? s.pending : null))
+  useEffect(() => {
+    if (!resume || !selectedFiles.length) return
+    useGate.setState({ pending: null })
+    setShorten(!!resume.shorten)
+    void compute(!!resume.shorten)
+  }, [resume, selectedFiles.length])   // eslint-disable-line react-hooks/exhaustive-deps
 
   // Order of the rows: by a column (click on its name), and the rank of each file in it
   const rows = table.rows
@@ -153,7 +162,7 @@ export default function BatchPage() {
           {t('batch.estimate', { s: Math.round(est.s) })}{est.known ? '' : '+'}
         </span>
       )}
-      <button onClick={compute} disabled={run.busy || !selected.length || !selectedFiles.length} className="btn btn-primary">
+      <button onClick={() => void compute(shorten)} disabled={run.busy || !selected.length || !selectedFiles.length} className="btn btn-primary">
         {run.busy ? <><Loader2 size={12} className="animate-spin" /> {t('pp.batch.computing')}</> : t('pp.batch.compute')}
       </button>
       {hasRows && (

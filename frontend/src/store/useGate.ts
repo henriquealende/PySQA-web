@@ -6,7 +6,7 @@ import { create } from 'zustand'
 import type { GatedTool } from '../utils/accountGate'
 import type { ModalPole } from '../api/frfApi'
 
-export interface Resume { tool: GatedTool; do: 'run' | 'fit' | 'uff' | 'chart' | 'extract' | 'remove' | 'split' | 'redo' | 'new' | 'edit' | 'copy'; picked?: ModalPole[]; testId?: string }
+export interface Resume { tool: GatedTool; do: 'run' | 'fit' | 'uff' | 'chart' | 'extract' | 'remove' | 'split' | 'redo' | 'new' | 'edit' | 'copy'; picked?: ModalPole[]; shorten?: boolean; testId?: string }
 
 interface GateState {
   ask: { tool: GatedTool; resume?: Resume } | null

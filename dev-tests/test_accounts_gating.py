@@ -128,13 +128,24 @@ class Page:
     def flow(self, aid):
         return self.c.post("/api/flow/run", json={"session_id": self.sid, "audio_id": aid, "steps": [], "analysis": {"type": "spectrum", "params": {}}})
 
+    # the Batch page (#403)
+    def access(self, *aids):
+        return self.c.post(f"/api/audio/{self.sid}/batch/access", json={"audio_ids": list(aids)})
+
+    def metric(self, aid, **extra):
+        return self.c.post(f"/api/audio/{self.sid}/{aid}/metrics", json={"metric_key": "level_laf", **extra})
+
+    def batch_route(self, *aids):
+        return self.c.post(f"/api/audio/{self.sid}/batch", json={"audio_ids": list(aids), "metric_keys": ["level_laf"]})
+
     def render(self, aid, blocks=None):
         return self.c.post("/api/auralization/render", json={"session_id": self.sid, "audio_id": aid, "blocks": blocks or {}})
 
     def gated(self, aid):
         """Every gated route on one audio file: name -> response."""
         return {"flow": self.flow(aid), "orders/vk": self.vk(aid), "order-filter": self.order_filter(aid),
-                "order-split": self.order_split(aid)}
+                "order-split": self.order_split(aid), "batch/access": self.access(aid), "batch metric": self.metric(aid, batch=True),
+                "batch": self.batch_route(aid)}
 
     # System Analysis
     def load(self, fid, name, raw):
@@ -288,6 +299,29 @@ with client() as c:
     all_open("signed out, example level-matched to another example", page, page.adjust(ex, ex2).json()["audio_id"])
     all_refused("signed out, example level-matched to an own file", page, page.adjust(ex, own).json()["audio_id"])
     all_refused("signed out, own file level-matched to an example", page, page.adjust(own, ex).json()["audio_id"])
+
+    # ── the Batch page (#403) ──
+    r = page.access(ex, ex2)
+    check("Batch of two examples: allowed", r.status_code == 200 and r.json() == {"allowed": True}, show(r))
+    for label, ids in (("an example and an own file", (ex, own)), ("the own file first", (own, ex))):
+        r = page.access(*ids)
+        check(f"Batch with {label}: asks for an account", refused(r), show(r))
+        check(f"... also on /batch, before any heavy work", refused(page.batch_route(*ids)))
+    r = page.access(ex, "nosuchfile")
+    check("Batch access of a file the server lost: 404, so the browser puts it back", r.status_code == 404, show(r))
+    before = page.metric(own)
+    check("Post-Processing: the same metric of an own file stays open", before.status_code == 200, show(before))
+    keys = set(store.get_entry(page.sid, own)._cache)
+    n = len(SLOTS)
+    r = page.metric(own, batch=True)
+    check("... a result already in the cache does not skip the Batch gate", refused(r) and len(SLOTS) == n, show(r))
+    a, b = page.metric(ex), page.metric(ex, batch=True)
+    check("the Batch gets the same result as Post-Processing", b.status_code == 200 and a.json() == b.json(), show(b))
+    cached = len(store.get_entry(page.sid, ex)._cache)
+    page.metric(ex, batch=True)
+    check("... and the parameter is not part of the cache key",
+          cached == len(store.get_entry(page.sid, ex)._cache) == len(store.get_entry(page.sid, own)._cache)
+          and set(store.get_entry(page.sid, own)._cache) == keys and len(keys) > 0, (cached, keys))
 
     r = page.render(ex)
     check("Audio Preparation of an example", r.status_code == 200, show(r))

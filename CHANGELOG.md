@@ -14,6 +14,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   (also a `.pysqa-teste` file you received), answering, the results and the exports never do, and tests made before still open. A ready
   **example test** (four of the site's synthetic sounds, paired comparison) opens from the page without an account. Tests, sounds and
   answers still stay only in the browser. Without accounts (local install) the page is as before.
+- **Batch and the free account** (#403): where accounts exist, *Compute* on the Batch page with your own files asks for a free account
+  before the first calculation, and goes on after signing in. The page, the columns, results opened from a project and the example
+  sounds stay open, and so do the same metrics in Post-Processing. Installations without accounts are unchanged.
 - **Batch models, processing flows and preferences in the account** (#384): where accounts exist and you are signed in, *Account* in the
   processing flow and in the model editor saves to the account and opens what was saved; *My account* lists, renames and deletes them and
   holds theme, language and start page. The first time an account is used in a browser with something to take, it is offered. The browser
@@ -59,6 +62,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 - The Inter font is served by the site itself: opening it no longer asks anything of Google Fonts. Same files, same look.
 
 ### Fixed
+- The limits on sign-in attempts and bug reports per address now work on the live site: `PYSQA_TRUSTED_PROXY_HOPS` is 2 in `render.yaml`
+  (with 1 they read an address of the host's own proxy, which varies). How to check it is in `docs/DEPLOYMENT.md`.
+- Batch processing flow: the cache of the processed signal now tells apart two recordings with the same id (another session, or a file
+  replaced by one of the same length), instead of possibly calculating with the other's signal (#395).
 - The texts of the event log and of the System Analysis records now say what happens: the log box of a bug report starts checked, and the
   records may be discarded after about 30 minutes without use.
 
