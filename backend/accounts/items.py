@@ -1,7 +1,7 @@
-"""The saved items of an account (#384): Batch models, processing flows and preferences (accounts/contract.py).
+"""The saved items of an account (#384): Batch models, processing flows, preferences and sensors (accounts/contract.py).
 
 The server treats a payload as data: it limits its size and depth and refuses what the database or the JSON answer could
-not give back; the browser validates the content with its own parsers. Every statement filters by the user id of the
+not give back; the browser validates the content with its own parsers (the sensor library is also checked here). Every statement filters by the user id of the
 session. Every function takes a connection of `accounts.db` (one transaction).
 """
 from __future__ import annotations
@@ -11,6 +11,7 @@ import math
 from datetime import timezone
 from uuid import UUID
 
+from . import sensors
 from .contract import MAX_ITEMS, MAX_PAYLOAD_BYTES, PREFERENCES_NAME, Item, ItemSummary
 from .users import clean_text
 from .web import AccountError
@@ -30,8 +31,8 @@ def clean_name(kind: str | None, name: str) -> str:
     name = clean_text(name).replace("\n", " ").replace("\t", " ")
     if not name:
         raise BadItem("name is empty")
-    if kind == "preferences" and name != PREFERENCES_NAME:
-        raise BadItem(f'the preferences are one item, named "{PREFERENCES_NAME}"')
+    if kind in ("preferences", "sensors") and name != PREFERENCES_NAME:
+        raise BadItem(f'the {kind} are one item, named "{PREFERENCES_NAME}"')
     return name
 
 
@@ -57,6 +58,14 @@ def payload_text(payload: dict) -> str:
         raise BadItem("payload has an invalid character") from None
     if size > MAX_PAYLOAD_BYTES:
         raise AccountError("item_too_large")
+    return text
+
+
+def check_payload(kind: str, payload: dict) -> str:
+    """`payload_text` and, for a kind the server knows the fields of, its content."""
+    text = payload_text(payload)
+    if kind == "sensors" and (why := sensors.problem(payload)):
+        raise BadItem(why)
     return text
 
 
@@ -95,7 +104,7 @@ def read(conn, user_id: UUID, item_id: UUID) -> Item:
 
 
 def create(conn, user_id: UUID, kind: str, name: str, payload: dict) -> Item:
-    name, text = clean_name(kind, name), payload_text(payload)
+    name, text = clean_name(kind, name), check_payload(kind, payload)
     # the user's row is locked until the transaction ends: two creations cannot both pass the limit
     conn.execute("SELECT 1 FROM users WHERE id = %s FOR UPDATE", (user_id,))
     if conn.execute("SELECT 1 FROM saved_items WHERE user_id = %s AND kind = %s AND name = %s",
@@ -121,7 +130,7 @@ def update(conn, user_id: UUID, item_id: UUID, revision: int, name: str | None, 
         values.append(clean_name(row[0], name))
     if payload is not None:
         columns.append("payload = %s::jsonb")
-        values.append(payload_text(payload))
+        values.append(check_payload(row[0], payload))
     if not columns:
         return read(conn, user_id, item_id)
     got = _write(conn, f"UPDATE saved_items SET {', '.join(columns)}, revision = revision + 1, updated_at = now()"

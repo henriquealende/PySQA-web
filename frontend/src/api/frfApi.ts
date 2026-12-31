@@ -1,4 +1,5 @@
 import { errorText, serverError } from './errors'
+import { usableCalibration, type ChannelCalibration } from '../utils/sensors'
 
 const BASE = '/api/frf'
 
@@ -34,6 +35,8 @@ export interface FrfParams {
   unwrap: boolean
   impact: { trigger_pct: number; pretrigger_pct: number; force_ms: number; exp_end_pct: number }
   modes: { enabled: boolean; prominence_db: number; min_sep_hz: number | null; max_modes: number; method: ModeMethod }
+  /** By channel id: the sensor behind a record in volts (#401). */
+  calibration: Record<string, ChannelCalibration>
 }
 
 export interface FrfCurve {
@@ -100,8 +103,10 @@ export async function removeFrfFile(sessionId: string, fileId: string): Promise<
 }
 
 function frfBody(excitations: string[], responses: string[], p: FrfParams, modal?: ModalRequest) {
+  const { calibration, ...rest } = p
+  const used = usableCalibration(calibration, excitations, responses, p.response_type)
   return JSON.stringify({
-    excitations, responses, ...p,
+    excitations, responses, ...rest, ...(Object.keys(used).length ? { calibration: used } : {}),
     modes: p.modes.enabled ? { ...p.modes, min_sep_hz: p.modes.min_sep_hz ?? undefined } : null,
     ...(modal ? { modal: { max_order: modal.maxOrder, auto: modal.auto ?? true, poles: modal.poles.map((q) => ({ lambda_re: q.lambda_re, lambda_im: q.lambda_im, ...(q.participation ? { participation: q.participation } : {}) })) } } : {}),
   })

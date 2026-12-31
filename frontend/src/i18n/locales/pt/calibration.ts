@@ -23,7 +23,7 @@ export default {
   'cal.wizard.manualLabel': 'Sensibilidade da folha de dados do microfone (mV/Pa)',
   'cal.wizard.manualPlaceholder': 'ex.: 50',
   'cal.wizard.manualUse': 'Usar esta sensibilidade',
-  'cal.wizard.manualNote': 'Isto supõe que a gravação tem 1 V no fundo de escala, a mesma suposição do Pós-processamento.',
+  'cal.wizard.manualNote': 'O fundo de escala usual é 1 V, o mesmo padrão do Pós-processamento.',
   'cal.wizard.step1': '1. Encaixe o calibrador no microfone e ligue-o',
   'cal.wizard.level': 'Nível',
   'cal.wizard.levelAria': 'Nível do calibrador em dB SPL',

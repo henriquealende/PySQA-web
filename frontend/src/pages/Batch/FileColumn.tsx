@@ -5,6 +5,7 @@ import type { AudioFile, Section } from '../../types'
 import { AUDIO_EXT_RE } from '../../utils/audioFormats'
 import { channelName } from '../../utils/channels'
 import { metricChannel } from '../../utils/channelState'
+import SensorApply from './SensorApply'
 
 /** The files of the session, with a tick for the ones the batch uses, the calibration mark and the section chosen in Post-Processing. */
 export default function FileColumn({ files, checked, onToggle, onToggleAll, calibrations, sections }: {
@@ -45,6 +46,7 @@ export default function FileColumn({ files, checked, onToggle, onToggleAll, cali
           </button>
         ))}
       </div>
+      <SensorApply ids={files.filter(f => checked.has(f.audio_id)).map(f => f.audio_id)} />
       <div className="px-3 py-2 border-t border-border shrink-0">
         <span className="text-[11px] text-muted">{t('pp.batch.selectedCount', { n: count, total: files.length })}</span>
       </div>

@@ -6,6 +6,7 @@
  */
 import { useEffect, useState } from 'react'
 import { apiFetch } from './http'
+import { withSensors } from './sensorMeta'
 
 export interface VersionInfo { app: string; version: string; libraries: Record<string, string>; standards?: Record<string, string> }
 
@@ -49,7 +50,7 @@ export async function fetchMetadata(sessionId: string, audioIds: string[], meta:
   const res = await apiFetch(sessionId, '/api/export/metadata', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ session_id: sessionId, audio_ids: audioIds, ...meta }),
+    body: JSON.stringify({ session_id: sessionId, audio_ids: audioIds, ...withSensors(audioIds, meta) }),
   })
   if (!res.ok) return { rows: [], lines: [] }
   return res.json()

@@ -71,7 +71,7 @@ export default function PrivacyDocEn() {
           </li>
           <li><strong>Recordings</strong> of Data Acquisition and <strong>listening tests</strong> (tests, sounds and answers): kept until you delete them.</li>
           <li>
-            <strong>Preferences and work in progress:</strong> language, theme, microphone calibrations (with the device name), flows and chains, author,
+            <strong>Preferences and work in progress:</strong> language, theme, microphone calibrations (with the device name), the copy of the sensors used in files and recordings (with the serial number, which also goes into the exports, reports and projects you make), flows and chains, author,
             organisation and logo of reports, progress of the learning paths and the event log (up to 500 lines, which may name files).
           </li>
           <li>
@@ -143,6 +143,7 @@ export default function PrivacyDocEn() {
           <li><strong>Profile:</strong> language and, if you want to give them, company, sector and use.</li>
           <li><strong>To take to another computer:</strong> the Batch models, processing flows and preferences you save in the account. A flow
             takes along the file names you wrote in it, such as that of the reference part.</li>
+          <li><strong>Sensors you register:</strong> name, maker, model, serial number, sensitivity, calibration date and validity. You can delete them, one by one or with the account; they are part of the JSON file of <strong>My account</strong>.</li>
           <li>
             <strong>To keep you signed in and record your acceptance:</strong> a code derived from the session cookie, the version of this policy you accepted
             and the dates.

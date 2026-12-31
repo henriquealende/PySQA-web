@@ -331,6 +331,7 @@ npm run dev
 | Analyse only a section of a file (drag on the waveform or type the limits) | Done |
 | Loudness adjustment (one gain from the louder channel, applied to all channels) | Done |
 | Microphone calibration (mV/Pa and full-scale voltage): typed, applied to all files (and files added later), or measured from a calibrator recording (94 / 114 dB SPL, band-pass, steadiest stretch) | Done |
+| Sensor library in the free account (microphones, accelerometers, hammers; calibration validity, CSV), picked when calibrating; a copy goes to metadata, report and project; channel calibration of records in volts in System Analysis | Done |
 | Calibration badge on every file of the list (cal X mV/Pa / uncal) | Done |
 | Result card on the metric view: large value, standard, secondary values, calibration, field, section, copy as TSV, table with differences when comparing; folded by default on phones | Done |
 | Comparison of up to 8 files (A + 7): overlay in all views, delta mode (Δ vs A), listening with keys A, B, 1-8, one column per file in XLSX/CSV, saved in the analysis configuration | Done |

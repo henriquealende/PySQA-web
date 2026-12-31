@@ -2,12 +2,19 @@ import { useEffect, useRef, useState } from 'react'
 import { X, Mic, CheckCircle, AlertTriangle, Loader2 } from 'lucide-react'
 import { measureTone } from '../../api/toneMeasure'
 import type { ToneMeasurement } from '../../api/toneMeasure'
-import { deviceKeys as keysOf, paFromSensitivity, saveCalibration, sensitivityFromPa } from '../../api/micCalibration'
+import { deviceKeys as keysOf, saveCalibration, sensitivityFromPa } from '../../api/micCalibration'
 import type { MicCalibration } from '../../api/micCalibration'
 import { RECORDER_WORKLET_URL } from './worklet'
 import { useDialog } from '../../hooks/useDialog'
 import { useT } from '../../i18n'
 import { channelKeys } from '../../utils/multichannel'
+import SensorPicker from '../../components/sensors/SensorPicker'
+import { ExpiryNotice } from '../../components/sensors/SensorNote'
+import { useSignedIn } from '../../components/account/AccountItemsButton'
+import { useItemAction } from '../../components/account/useItemAction'
+import { useSensors } from '../../store/useSensors'
+import { toast } from '../../store/useToast'
+import { todayText, useOfChoice, type Sensor } from '../../utils/sensors'
 
 const P0 = 20e-6
 const MEASURE_S = 5
@@ -52,6 +59,13 @@ export default function CalibrationWizard({ deviceId, deviceKeys, deviceLabel, s
   const [result, setResult] = useState<Result | null>(null)
   const [error, setError] = useState('')
   const [manual, setManual] = useState('')
+  const [manualFs, setManualFs] = useState('1')
+  // #401: a sensor of the account fills the typed fields, and may take what a calibrator measures
+  const [chosenId, setChosenId] = useState('')
+  const signedIn = useSignedIn()
+  const found = useSensors((s) => s.sensors.find((x) => x.id === chosenId))
+  const chosen = signedIn ? found ?? null : null
+  const update = useItemAction()
 
   // Read by the audio callbacks, which were created before the latest render
   const params = useRef({ level, freq })
@@ -178,7 +192,28 @@ export default function CalibrationWizard({ deviceId, deviceKeys, deviceLabel, s
   }
 
   const manualValue = parseFloat(manual)
-  const manualOk = Number.isFinite(manualValue) && manualValue > 0
+  const manualFsValue = parseFloat(manualFs)
+  const manualOk = Number.isFinite(manualValue) && manualValue > 0 && Number.isFinite(manualFsValue) && manualFsValue > 0
+  const choose = (s: Sensor | null) => {
+    setChosenId(s?.id ?? '')
+    if (s) { setManual(String(s.sensitivity)); setManualFs(String(s.fsVoltage)) }
+  }
+  const saveManual = () => {
+    const use = useOfChoice(chosen, manualValue, manualFsValue)[0]
+    save((manualFsValue * 1000) / manualValue, 'manual', use ? { sensor: use.sensor } : {})
+  }
+  // what the calibrator measured, in the terms of the sensor (its own full-scale voltage)
+  const measured = result && chosen ? (chosen.fsVoltage * 1000) / result.calibrationPa : null
+  const saveAndUpdate = () => {
+    if (!result || !chosen || measured == null) return
+    const next: Sensor = { ...chosen, sensitivity: measured, calibratedOn: todayText() }
+    void update.run(async () => {
+      await useSensors.getState().change((list) => list.map((x) => (x.id === next.id ? next : x)))
+      toast.success(t('sens.updated', { name: next.name }))
+      const use = useOfChoice(next, next.sensitivity, next.fsVoltage)[0]
+      save(result.calibrationPa, 'calibrator', { levelDb: level, freqHz: result.m.freqHz, sensor: use?.sensor })
+    })
+  }
   const blocked = !!result?.warnings.some((w) => w.blocking)
   const busy = phase === 'starting' || phase === 'measuring' || phase === 'analysing'
   const dialogRef = useDialog(() => { if (!busy) onClose() })
@@ -220,6 +255,9 @@ export default function CalibrationWizard({ deviceId, deviceKeys, deviceLabel, s
             ))}
           </div>
 
+          <SensorPicker quantities={['pressure']} value={chosenId} onChoose={choose} signInHint testId="wizard-sensor-select" />
+          {chosen && <ExpiryNotice sensor={chosen} />}
+
           {tab === 'manual' && (
             <div className="flex flex-col gap-2">
               <label className="text-muted" htmlFor="cal-manual">{t('cal.wizard.manualLabel')}</label>
@@ -227,11 +265,14 @@ export default function CalibrationWizard({ deviceId, deviceKeys, deviceLabel, s
                 <input id="cal-manual" type="number" min={0} step="any" value={manual} placeholder={t('cal.wizard.manualPlaceholder')}
                   onChange={(e) => setManual(e.target.value)} className={`${input} w-32`} />
                 <button disabled={!manualOk}
-                  onClick={() => save(paFromSensitivity(manualValue), 'manual', {})}
+                  onClick={saveManual} data-testid="cal-manual-use"
                   className="btn btn-primary btn-sm">
                   {t('cal.wizard.manualUse')}
                 </button>
               </div>
+              <label className="text-muted flex items-center gap-2">{t('pp.cal.fs')}
+                <input type="number" min={0} step="any" value={manualFs} onChange={(e) => setManualFs(e.target.value)} className={`${input} w-20`} data-testid="cal-manual-fs" />
+              </label>
               <p className="text-muted/80">{t('cal.wizard.manualNote')}</p>
             </div>
           )}
@@ -317,6 +358,11 @@ export default function CalibrationWizard({ deviceId, deviceKeys, deviceLabel, s
                   className="btn btn-primary self-start">
                   {t('cal.wizard.save')}
                 </button>
+                {chosen && measured != null && (
+                  <button disabled={blocked || update.busy} onClick={saveAndUpdate} className="btn btn-secondary self-start !whitespace-normal text-left" data-testid="wizard-sensor-update">
+                    {t('sens.saveAndUpdate', { name: chosen.name, v: Number(measured.toPrecision(4)) })}
+                  </button>
+                )}
               </div>
             )}
           </>)}

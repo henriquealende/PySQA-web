@@ -8,6 +8,8 @@
  * It holds as long as the input gain of the device stays the same: changing the microphone volume in the
  * system after calibrating invalidates it.
  */
+import type { SensorSnapshot } from '../utils/sensors'
+
 export interface MicCalibration {
   calibrationPa: number          // Pa at full scale
   sensitivityMvPa: number        // 1000 / calibrationPa (for a 1 V full scale)
@@ -16,6 +18,7 @@ export interface MicCalibration {
   freqHz?: number                // and the frequency it was measured at
   at: string                     // ISO date
   deviceLabel: string
+  sensor?: SensorSnapshot        // copy of the sensor of the account whose values these are (#401)
 }
 
 const KEY = 'pysqa-mic-calibration-v1'

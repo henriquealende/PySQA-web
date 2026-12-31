@@ -248,6 +248,49 @@ except Exception as exc:
     check("UFF reader", False, repr(exc)[:300])
 
 
+# ── channel calibration from a sensor (#401) ──
+set_lang("en")
+xv = np.random.default_rng(7).standard_normal(1 << 15)
+exc, (resp,) = put("cal", xv, [simulate(xv)])
+BASE_REQ = dict(excitation=exc, responses=[resp], response_type="acceleration", show_as="acceleration", fmin=20, fmax=450)
+plain = frf.analyse("cal", dict(BASE_REQ))
+CAL = {exc: {"sensitivity": 2.25, "unit": "mV/N", "fs_voltage": 1.0}, resp: {"sensitivity": 10.2, "unit": "mV/(m/s2)", "fs_voltage": 5.0}}
+scaled = frf.analyse("cal", dict(BASE_REQ, calibration=CAL))
+ratio = (5.0 * 1000 / 10.2) / (1000 / 2.25)
+check("calibration scales the FRF by the two sensitivities and full-scale voltages",
+      np.allclose(curve(scaled)[1], curve(plain)[1] * ratio, rtol=1e-4), ratio)    # the answer is rounded
+check("an empty calibration changes no bit", frf.analyse("cal", dict(BASE_REQ, calibration={})) == plain)
+check("the stored records are not changed by a calibration", frf.analyse("cal", dict(BASE_REQ)) == plain)
+
+
+def refused(cal, **more):
+    try:
+        frf.analyse("cal", dict(BASE_REQ, calibration=cal, **more))
+    except frf.FrfError as exc_:
+        return str(exc_)
+    return ""
+
+
+check("an accelerometer cannot calibrate the force", refused({exc: CAL[resp]}) != "")
+check("a microphone cannot calibrate an acceleration", refused({resp: {"sensitivity": 50, "unit": "mV/Pa"}}) != "")
+check("no sensor unit for a velocity response", refused({resp: CAL[resp]}, response_type="velocity", show_as="velocity") != "")
+check("a response not said may be a microphone", refused({resp: {"sensitivity": 50, "unit": "mV/Pa"}}, response_type="none", show_as="none") == "")
+check("zero, negative, not finite and an unknown unit are refused",
+      all(refused({exc: {"sensitivity": s, "unit": u, "fs_voltage": v}}) for s, u, v in
+          ((0, "mV/N", 1), (-1, "mV/N", 1), (float("nan"), "mV/N", 1), (1, "mV/g", 1), (1, "mV/N", 0))))
+ch_ = frf.get_channel("cal", exc)
+ch_.unit = "N"
+check("a record already in physical units is not scaled again", refused({exc: CAL[exc]}) != "")
+ch_.unit = ""
+name_ = ch_.name
+for n_ in ("Força (N)", "run · Acel. 1 (m/s²)", "a [kN]", "b (m/s^2) ", "c (g)", "d [mm]", "e (kPa)", "f ( lbf )"):
+    ch_.name = n_
+    check(f"a name that carries a physical unit is not calibrated: {n_!r}", "physical units" in refused({exc: CAL[exc]}))
+for n_ in ("Ponto (1)", "Acel (V)", "Acel [volts]", "run (2) · ch1", "Newton N", "(N) antes do nome"):
+    ch_.name = n_
+    check(f"still calibratable: {n_!r}", refused({exc: CAL[exc]}) == "")
+ch_.name = name_
+
 # ── the same refusal in Portuguese and in English ──
 def _refusal():
     try:

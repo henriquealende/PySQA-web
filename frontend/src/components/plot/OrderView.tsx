@@ -201,6 +201,7 @@ function VoldKalman({ params, sessionId, audioId, section, calKey }: { params: O
       // the new file keeps the calibration of the one it was made from (the server copies it too)
       const cal = calibrations[audioId]
       if (cal != null) setCalibration(f.audio_id, cal, fsVoltages[audioId] ?? 1)
+      useStore.getState().copySensorUses(audioId, f.audio_id)
       selectFile(f.audio_id)
       toast.success(t('ord.vk.created', { name: f.name }))
     } catch (e: any) {

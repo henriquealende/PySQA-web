@@ -49,12 +49,13 @@ Saved items (#384); an item of another user is `item_not_found`, never 403
                                                                  one: ask, do not overwrite), 409 item_exists, 413
     DELETE /api/me/items/{id}                     -> 204         404
     MAX_ITEMS is checked with the user's row locked (SELECT ... FOR UPDATE), so two requests cannot both pass it.
-    `preferences` is one item, named "default". The browser validates a payload with its own parsers (parseFlow, the
+    `preferences` and `sensors` (#401, the sensor library) are one item each, named "default". The sensors are checked by
+    the server (accounts/sensors.py, 422); otherwise the browser validates a payload with its own parsers (parseFlow, the
     batch models'); the server treats it as data and only limits its size (MAX_PAYLOAD_BYTES as compact JSON; a request
     body over twice that is refused with `item_too_large` before it is read to the end) and its depth. A body that is not
     JSON, a name that is empty, or a payload the database could not give back (NaN, NUL, too deep) is a 422.
     A kind is kept in the format of `frontend/src/utils/accountItems.ts`: `pysqa-batch-model`, `pysqa-batch-flow` (the
-    file of *Save flow*) and `pysqa-preferences` (theme, language, start page).
+    file of *Save flow*), `pysqa-preferences` (theme, language, start page) and `pysqa-sensors` (`utils/sensors.ts`).
 
 Tools that need a free account (#382; the list and the check are accounts/gating.py)
     POST /api/flow/run; POST /api/frf/{session}/modal, /modal/fit and /export/uff with `modal.poles` (mode shapes);
@@ -91,7 +92,7 @@ MAX_PAYLOAD_BYTES = 256 * 1024      # UTF-8 bytes of the payload as compact JSON
 
 Provider = Literal["google", "microsoft"]
 Language = Literal["pt", "en"]
-ItemKind = Literal["batch_model", "batch_flow", "preferences"]
+ItemKind = Literal["batch_model", "batch_flow", "preferences", "sensors"]
 
 
 # ── errors ────────────────────────────────────────────────────────────────

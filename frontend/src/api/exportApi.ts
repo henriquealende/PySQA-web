@@ -1,5 +1,6 @@
 import { apiFetch, errorText } from './http'
 import type { ExportMeta } from './provenance'
+import { withSensors } from './sensorMeta'
 
 const BASE = '/api/export'
 
@@ -25,7 +26,7 @@ export async function exportXlsx(
   const res = await apiFetch(sessionId, `${BASE}/xlsx`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ session_id: sessionId, audio_ids: audioIds, plot_data: plotData, ...(meta ? { meta } : {}) }),   // meta: adds the Metadata sheet
+    body: JSON.stringify({ session_id: sessionId, audio_ids: audioIds, plot_data: plotData, ...(meta ? { meta: withSensors(audioIds, meta) } : {}) }),   // meta: adds the Metadata sheet
   })
   if (!res.ok) throw new Error(await errorText(res))
   downloadBlob(await res.blob(), fileName)

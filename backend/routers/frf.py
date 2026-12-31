@@ -47,6 +47,13 @@ class ModalParams(BaseModel):
     auto: bool = True               # band and order from the peaks of the indicator (#252)
 
 
+class ChannelCalibration(BaseModel):
+    """The sensor behind a time record in volts (or a WAV's full scale): value = sample x fs_voltage x 1000 / sensitivity."""
+    sensitivity: float              # mV per unit
+    unit: str                       # mV/Pa | mV/(m/s2) | mV/N
+    fs_voltage: float = 1.0         # volts that a sample of 1.0 stands for
+
+
 class ComputeRequest(BaseModel):
     excitation: Optional[str] = None
     excitations: List[str] = []     # several inputs (multi-reference H1); takes the place of `excitation`
@@ -65,6 +72,7 @@ class ComputeRequest(BaseModel):
     impact: ImpactParams = ImpactParams()
     modes: Optional[ModeParams] = None
     modal: ModalParams = ModalParams()
+    calibration: Dict[str, ChannelCalibration] = Field(default_factory=dict, max_length=256)    # by channel id (#401)
 
 
 @router.post("/{session_id}/load")

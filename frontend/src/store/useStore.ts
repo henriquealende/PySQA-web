@@ -2,7 +2,8 @@ import { TAB_START, openMetrics, openProcess, openViews, showMetric, showView, t
 import { create } from 'zustand'
 import { AudioFile, ViewMode, MetricKey, FieldType, TonalityPrecision, Section, SpectrogramParams, OrderParams, SpectrumParams, EnvelopeParams, BatchLimit, BatchModel, BatchResult } from '../types'
 import type { LoudnessMethod, BatchStat } from '../types'
-import { forgetSession, recordChannels } from '../api/recovery'
+import { forgetSession, recordChannels, recordSensors } from '../api/recovery'
+import { currentUses, type SensorSnapshot, type SensorUse } from '../utils/sensors'
 import { clearViewCache } from '../api/viewCache'
 import { isAnalysis } from '../utils/fileRoles'
 import { MAX_COMPARED_FILES } from '../utils/compare'
@@ -57,7 +58,8 @@ interface AppState extends TabState {
   envelopeParams: EnvelopeParams
   calibrations: Record<string, number | null>  // audio_id → sensitivity_mv_pa
   fsVoltages: Record<string, number>            // audio_id → full-scale voltage of its calibration (absent: 1 V)
-  calibrateNew: { sensitivityMvPa: number; fsVoltage: number } | null   // applied to the files uploaded from now on (this session only)
+  calibrateNew: { sensitivityMvPa: number; fsVoltage: number; sensor?: SensorSnapshot } | null   // applied to the files uploaded from now on (this session only)
+  sensorUses: Record<string, SensorUse[]>       // audio_id → copies of the sensors its calibration came from (#401)
   sections: Record<string, Section | undefined> // audio_id → the part of the file every analysis looks at
   channelSel: Record<string, ChannelSel>        // audio_id → the channel the metrics use and the channels the charts show (absent: channel 0, first two)
   resultCardOpen: boolean | null                  // the user's choice for the result card (null: not chosen, so open on a desktop and folded on a phone)
@@ -107,6 +109,8 @@ interface AppState extends TabState {
   setSpectrumParams: (p: Partial<SpectrumParams>) => void
   setEnvelopeParams: (p: Partial<EnvelopeParams>) => void
   setCalibration: (audioId: string, mVPa: number | null, fsVoltage?: number) => void
+  setSensorUses: (audioId: string, uses: SensorUse[]) => void
+  copySensorUses: (fromId: string, toId: string) => void      // a processed file takes its parent's calibration and sensors
   setCalibrateNew: (c: { sensitivityMvPa: number; fsVoltage: number } | null) => void
   setSection: (audioId: string, section: Section | null) => void
   setChannelSel: (audioId: string, sel: ChannelSel | null) => void
@@ -125,7 +129,7 @@ interface AppState extends TabState {
   setLoading: (v: boolean, msg?: string) => void
   setAudioPlayback: (isPlaying: boolean, duration: number) => void
   clearSession: () => void
-  hydrate: (files: AudioFile[], calibrations: Record<string, number | null>, fsVoltages?: Record<string, number>, roles?: Record<string, AudioFile['role']>, channelSel?: Record<string, ChannelSel>) => void
+  hydrate: (files: AudioFile[], calibrations: Record<string, number | null>, fsVoltages?: Record<string, number>, roles?: Record<string, AudioFile['role']>, channelSel?: Record<string, ChannelSel>, sensorUses?: Record<string, SensorUse[]>) => void
   setRestore: (r: { done: number; total: number } | null) => void
   setServerWaking: (v: boolean) => void
   setDaqState: (s: 'idle' | 'monitoring' | 'recording') => void
@@ -162,6 +166,7 @@ export const useStore = create<AppState>((set, get) => ({
   calibrations: {},
   fsVoltages: {},
   calibrateNew: null,
+  sensorUses: {},
   sections: {},
   channelSel: {},
   resultCardOpen: null,
@@ -229,10 +234,28 @@ export const useStore = create<AppState>((set, get) => ({
   setOrderSplit: (key, parts) => set((s) => ({ orderSplits: { ...s.orderSplits, [key]: parts } })),
   setSpectrumParams: (p) => set((s) => ({ spectrumParams: { ...s.spectrumParams, ...p } })),
   setEnvelopeParams: (p) => set((s) => ({ envelopeParams: { ...s.envelopeParams, ...p } })),
-  setCalibration: (audioId, mVPa, fsVoltage = 1) => set((s) => ({
-    calibrations: { ...s.calibrations, [audioId]: mVPa },
-    fsVoltages: { ...s.fsVoltages, [audioId]: mVPa == null ? 1 : fsVoltage },
-  })),
+  setCalibration: (audioId, mVPa, fsVoltage = 1) => {
+    set((s) => ({
+      calibrations: { ...s.calibrations, [audioId]: mVPa },
+      fsVoltages: { ...s.fsVoltages, [audioId]: mVPa == null ? 1 : fsVoltage },
+    }))
+    // a sensor whose value was not used is not kept with the file (#401)
+    const had = get().sensorUses[audioId]
+    if (had && currentUses(had, mVPa, fsVoltage).length !== had.length) get().setSensorUses(audioId, currentUses(had, mVPa, fsVoltage))
+  },
+  setSensorUses: (audioId, uses) => {
+    set((s) => {
+      const sensorUses = { ...s.sensorUses }
+      if (uses.length) sensorUses[audioId] = uses
+      else delete sensorUses[audioId]
+      return { sensorUses }
+    })
+    void recordSensors(get().sessionId, audioId, uses)        // this browser's copy keeps them through a reload
+  },
+  copySensorUses: (fromId, toId) => {
+    const uses = currentUses(get().sensorUses[fromId], get().calibrations[toId], get().fsVoltages[toId] ?? 1)
+    if (uses.length) get().setSensorUses(toId, uses)
+  },
   setCalibrateNew: (calibrateNew) => set({ calibrateNew }),
   setSection: (audioId, section) => set((s) => {
     const prev = s.sections[audioId]
@@ -275,10 +298,10 @@ export const useStore = create<AppState>((set, get) => ({
   clearSession: () => {
     void forgetSession(get().sessionId)     // also drop this browser's copy, or it would be restored again
     clearViewCache()
-    set({ files: [], selectedId: null, compareIds: [], calibrations: {}, fsVoltages: {}, calibrateNew: null, sections: {}, channelSel: {} })
+    set({ files: [], selectedId: null, compareIds: [], calibrations: {}, fsVoltages: {}, calibrateNew: null, sensorUses: {}, sections: {}, channelSel: {} })
   },
   // After a reload: the files the server (or this browser's copy) still has, with their calibrations
-  hydrate: (incoming, calibrations, fsVoltages = {}, roles = {}, channelSel = {}) => set((s) => {
+  hydrate: (incoming, calibrations, fsVoltages = {}, roles = {}, channelSel = {}, sensorUses = {}) => set((s) => {
     const ids = new Set(incoming.map((f) => f.audio_id))
     const files = [...incoming.map((f) => (roles[f.audio_id] ? { ...f, role: roles[f.audio_id] } : f)), ...s.files.filter((f) => !ids.has(f.audio_id))]
     return {
@@ -287,6 +310,7 @@ export const useStore = create<AppState>((set, get) => ({
       calibrations: { ...calibrations, ...s.calibrations },
       fsVoltages: { ...fsVoltages, ...s.fsVoltages },
       channelSel: { ...channelSel, ...s.channelSel },
+      sensorUses: { ...sensorUses, ...s.sensorUses },
     }
   }),
   setRestore: (restore) => set({ restore }),

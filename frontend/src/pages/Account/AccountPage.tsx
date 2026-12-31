@@ -7,6 +7,7 @@ import { HeroGlow, HeroWaves } from '../../components/HeroArt'
 import Notice from '../../components/Notice'
 import SavedList from '../../components/account/SavedList'
 import PreferencesCard from '../../components/account/PreferencesCard'
+import SensorsManager from '../../components/sensors/SensorsManager'
 import Modal from '../../components/account/Modal'
 import { useSignOut } from '../../components/account/useSignOut'
 import { useAccount } from '../../store/useAccount'
@@ -154,6 +155,10 @@ export default function AccountPage() {
               <SavedList kind={kind} />
             </div>
           ))}
+        </Card>
+        <Card title={t('sens.title')} bodyClassName="px-3 pb-3 flex flex-col gap-2" testId="sensors-card">
+          <p className="text-[11px] text-muted">{t('sens.accountText')}</p>
+          <SensorsManager />
         </Card>
         <PreferencesCard />
         <Card title={t('acc.identity.title')} bodyClassName="px-3 pb-3 flex flex-col gap-1.5">

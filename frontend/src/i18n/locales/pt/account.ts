@@ -73,7 +73,7 @@ export default {
   'acc.delete.lost1': 'o perfil (nome, empresa, setor e uso);',
   'acc.delete.lost2': 'a ligação com Google ou Microsoft e as sessões abertas, em todos os aparelhos;',
   'acc.delete.lost3': 'o registro do aceite da política;',
-  'acc.delete.lost4': 'o que você tiver salvado na conta.',
+  'acc.delete.lost4': 'o que você tiver salvado na conta, inclusive os sensores.',
   'acc.delete.stays': 'Não muda: os arquivos, projetos e ajustes que estão neste navegador, nem a sua conta no Google ou na Microsoft.',
   'acc.delete.exportFirst': 'Exportar meus dados antes',
   'acc.delete.type': 'Para confirmar, digite {word}',

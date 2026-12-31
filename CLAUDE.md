@@ -314,6 +314,16 @@ resampled on A's time axis and specific curves on the Bark axis (no delta for st
 
 *Export > Report* (Post-Processing) and *Report* (Batch) make one self-contained HTML file in the browser, or a PDF file (#101: `utils/reportPdf.ts` lays the same `ReportDoc` out with jsPDF + jspdf-autotable, MIT, A4, real text, tables continued with their header, "Page x / y"; font DejaVu Sans cut to Latin/Greek/symbols in `assets/fonts/` with its licence; loaded lazily, `test_report_pdf.js`); *Print* is still the browser's print dialog of a hidden iframe. `utils/report.ts` is pure (HTML with inline CSS, `lightFigure` redraws a Plotly figure for white paper, `isSafeImage` lets only PNG/JPEG/GIF/WebP data URLs in: no SVG, no links), tested by `dev-tests/test_report.js`; `api/report.ts` collects the data (`buildExport`, `fetchMetric`, `fetchMetadata`; Batch: `batchTable`/`batchMeta` of `exportBatch.ts`, the same values as the XLSX) and captures the charts under `[data-report-root]`; `components/ReportModal.tsx` is the dialog (author, organisation, logo kept in localStorage `pysqa.report`). Texts `rep.*` in `locales/*/report.ts`.
 
+## Sensor library (#401)
+
+One saved item per account (kind `sensors`, name `default`, migration 0002; `accounts/sensors.py` validates what is stored), read and written by
+`store/useSensors.ts`; pure part `utils/sensors.ts` (`dev-tests/test_sensors.js` compares the server limits). **A sensor only fills the fields**:
+the calculation takes the number as if typed. A calibrated file keeps a copy (`sensorUses`; `currentUses` drops it when the calibration differs;
+calibrations change through `setCalibration`, and processing copies with `copySensorUses`), saved in the recovery record, the project
+(`files[].sensors`) and, through `withSensors` (`api/sensorMeta.ts`), the export metadata and report. System Analysis: `params.calibration` per
+channel, applied by `frf_service._calibrated` (time records without unit or in V only, and
+never a channel whose name ends in a physical unit, "Força (N)": `nameHasPhysicalUnit` = `_name_has_physical_unit`, same list). UI: `components/sensors/`.
+
 ## Project file (#53)
 
 *Save project* / *Open project* (`components/ProjectMenu.tsx`, in *Analysis setup* and on the empty Post-Processing screen). A `.pysqa` is a stored ZIP: `project.json` + `audio/<id>.<ext>` (optional). `project.json` = the set-up of `buildConfig`, the files as recovery records (uploads; processed files as their endpoint + body, remade from the parent), calibration/section/channels, `selected`/`compare` by id, the metric results of the view cache (`cachedMetricResults`, key `detail` of `fetchMetric`) and `batchResult`/`batchJury`. **File ids are kept**, so results and Batch rows stay attached. Opening (`api/project.ts`) deletes the session's other files, writes the records into IndexedDB (`importRecords`), uploads with `restoreRecords(..., blobOf)`, `syncFiles()`, `applyConfig(cfg, {calibrate: false})` (`api/applyConfig.ts`, shared with the `.json`), then seeds the cache (`seedMetricResult`). Everything read is checked in `utils/project.ts` (`parseProject`: safe ids, derived paths only `/api/processing|auralization/...`, result keys, parents first, archive paths), tested by `dev-tests/test_project.js`. `PROJECT_FORMAT` goes up when the format changes; a newer file is refused.

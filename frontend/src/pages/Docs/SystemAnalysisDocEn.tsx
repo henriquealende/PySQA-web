@@ -104,6 +104,9 @@ export default function SystemAnalysisDocEn() {
           the shaker test already computed, as measurement software exports them; it opens straight in the Modal (MDOF) view. The path
           {' '}<Link to="/docs/trilhas#trilha-frf" className="text-teal underline">First FRF and modes</Link> walks through the page step by step with them.
         </Callout>
+        <P>
+          <strong>Records in volts.</strong> If the records are in volts (or are WAV, with a full scale in volts), open <K>Channel calibration</K> and give the sensitivity of each sensor: force in mV/N at the input; at the output, acceleration in mV/(m/s²) or mV/g, or pressure in mV/Pa when the response quantity is not declared. Each sample is multiplied by full scale × 1000 / sensitivity before the calculation, and the sensor can come from the <Link to="/docs/pos-processamento#cal-sensores" className="text-teal underline">list saved in the account</Link>. Records already in physical units are not calibrated again: neither those that declare the unit (UFF), nor channels whose name ends in a unit in parentheses or brackets, such as <K>Força (N)</K> or <K>Acel. 1 (m/s²)</K>.
+        </P>
         <Callout kind="info" title="Records and the server">
           The records are kept in the server's memory during the session (they may be discarded after about 30 minutes without use), and the browser keeps the original files. If the server restarts, PySQA re-uploads them
           by itself and redoes the calculation. All records of an analysis must have the same sample rate.
@@ -420,7 +423,7 @@ export default function SystemAnalysisDocEn() {
           <li><strong>Resolution versus averages.</strong> The block must be longer than the decay time of the response, and the record must contain many blocks. See Figure 1.</li>
           <li><strong>Leakage.</strong> If the response does not die out within the block, use an exponential window (impact) or more overlap and a Hann window (continuous).</li>
           <li><strong>Clean hits.</strong> Avoid double hits; check the force window. A hard hit excites more high frequencies, a soft one fewer.</li>
-          <li><strong>Sensors.</strong> PySQA does not apply the sensors' sensitivity: use signals already in engineering units (N, m/s²) or remember that the FRF is in the units of the file.</li>
+          <li><strong>Sensors.</strong> A sensitivity is applied only if you give it under <K>Channel calibration</K>; without one, the FRF is in the units of the file.</li>
           <li><strong>Close modes.</strong> If two peaks merge, the half-power method fails; trust the fit, increase the resolution or use the Modal (MDOF) view, preferably with two references.</li>
           <li><strong>Resolution and damping.</strong> A mode's half-power band is 2·ζ·f<sub>n</sub> wide. With fewer than 4 spectral lines in it (2 with the exponential window of an impact test), leakage widens the peak, the damping comes out high whatever the method and the mode shape loses precision; PySQA warns on the mode and gives the Δf and block needed. A neighbouring mode overlapping the peak is also flagged in peak picking: use the Modal (MDOF) view.</li>
           <li><strong>MDOF analysis.</strong> Up to 64 responses, 8 references and order 80; above 4,000 spectral lines the diagram uses evenly spaced lines (the shape fit uses all of them).</li>

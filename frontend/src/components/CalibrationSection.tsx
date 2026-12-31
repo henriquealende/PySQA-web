@@ -13,6 +13,12 @@ import { AUDIO_ACCEPT, AUDIO_EXT_RE, AUDIO_EXTENSIONS, partitionByExtension } fr
 import { reportRejectedFiles } from '../api/errors'
 import { useBusyWhile } from '../store/useBusy'
 import { messageOf } from '../api/errors'
+import SensorPicker from './sensors/SensorPicker'
+import SensorNote, { ExpiryNotice } from './sensors/SensorNote'
+import { useSensors } from '../store/useSensors'
+import { useSignedIn } from './account/AccountItemsButton'
+import { useItemAction } from './account/useItemAction'
+import { currentUses, todayText, useOfChoice, type Sensor, type SensorSnapshot } from '../utils/sensors'
 
 const inputCls = 'w-full min-w-0 bg-panel border border-field rounded px-2 py-0.5 text-xs text-fg placeholder:text-muted/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal'
 const num = (s: string) => { const v = parseFloat(s.replace(',', '.')); return Number.isFinite(v) ? v : NaN }
@@ -26,7 +32,7 @@ const sens3 = (v: number) => String(Number(v.toPrecision(4)))
 export default function CalibrationSection({ onUpload }: { onUpload: (files: File[], opts?: { role?: 'calibrator' }) => Promise<AudioFile[]> }) {
   const t = useT()
   const locale = currentLocale()
-  const { sessionId, files: allFiles, selectedId, calibrations, fsVoltages, calibrateNew, setCalibration, setCalibrateNew, removeFile } = useStore()
+  const { sessionId, files: allFiles, selectedId, calibrations, fsVoltages, calibrateNew, setCalibration, setCalibrateNew, removeFile, sensorUses } = useStore()
   const files = useMemo(() => analysisFiles(allFiles), [allFiles])               // "all files" means the analysis files
   const calibrators = useMemo(() => calibratorFiles(allFiles), [allFiles])        // recordings of a calibrator, listed apart
   const [sens, setSens] = useState('')
@@ -41,8 +47,13 @@ export default function CalibrationSection({ onUpload }: { onUpload: (files: Fil
   const [freq, setFreq] = useState('1000')
   const [meas, setMeas] = useState<CalibratorMeasurement | null>(null)
   const [measErr, setMeasErr] = useState('')
-  const [lastOne, setLastOne] = useState<{ s: number; v: number } | null>(null)   // #146: values of the last "This file only"
+  const [lastOne, setLastOne] = useState<{ s: number; v: number; sensor: SensorSnapshot | null } | null>(null)   // #146: values of the last "This file only"
   const fileInput = useRef<HTMLInputElement>(null)
+  // #401: the sensor chosen in the list. It only fills the fields; the file keeps a copy of it when the values applied are its own
+  const [chosenId, setChosenId] = useState('')
+  const signedIn = useSignedIn()
+  const chosen = useSensors((st) => st.sensors.find((x) => x.id === chosenId)) ?? null
+  const update = useItemAction()
 
   if (!selectedId) return null
   const current = calibrations[selectedId] ?? null
@@ -59,18 +70,41 @@ export default function CalibrationSection({ onUpload }: { onUpload: (files: Fil
   }
 
   /** Give the calibration to `ids`; `all` also remembers it for the files that come later when that option is on. */
-  const apply = async (ids: string[], s: number, v: number, all: boolean) => {
+  const apply = async (ids: string[], s: number, v: number, all: boolean, sensor: SensorSnapshot | null = signedIn ? chosen : null) => {
     setBusy(true); setError('')
     try {
-      const failed = await applyCalibration(sessionId, ids, s, v)
-      if (calibrateNew && all) setCalibrateNew({ sensitivityMvPa: s, fsVoltage: v })
+      const failed = await applyCalibration(sessionId, ids, s, v, sensor)
+      if (calibrateNew && all) setCalibrateNew(later(s, v, sensor))
       if (failed.length) toast.error(t('pp.cal.someFailed', { n: failed.length }))
       else toast.success(all && ids.length > 1 ? t('pp.cal.appliedAll', { n: ids.length }) : t('pp.page.calApplied'))
     } finally { setBusy(false) }
   }
 
-  const setOne = async () => { const x = validInput(); if (x) { await apply([selectedId], x.s, x.v, false); setSens(''); setLastOne(x) } }
+  const setOne = async () => { const x = validInput(); if (x) { await apply([selectedId], x.s, x.v, false); setSens(''); setLastOne({ ...x, sensor: signedIn ? chosen : null }) } }
   const setAll = async () => { const x = validInput(); if (x) { await apply(files.map(f => f.audio_id), x.s, x.v, true); setSens(''); setLastOne(null) } }
+  /** The values for the files added later, with the sensor when they are its own. */
+  const later = (s: number, v: number, sensor: SensorSnapshot | null) => {
+    const use = useOfChoice(sensor, s, v)[0]
+    return { sensitivityMvPa: s, fsVoltage: v, ...(use ? { sensor: use.sensor } : {}) }
+  }
+  const uses = currentUses(sensorUses[selectedId], current, currentFs)
+
+  const choose = (sensor: Sensor | null) => {
+    setChosenId(sensor?.id ?? '')
+    if (!sensor) return
+    setSens(String(sensor.sensitivity)); setFsv(String(sensor.fsVoltage)); setError(''); setMeas(null)
+  }
+  /** After a measurement with a calibrator: the chosen sensor takes the new sensitivity and today's date, when asked. */
+  const updateSensor = () => {
+    if (!chosen || !meas) return
+    const next: Sensor = { ...chosen, sensitivity: meas.sensitivity_mv_pa, fsVoltage: meas.fs_voltage, calibratedOn: todayText() }
+    void update.run(async () => {
+      await useSensors.getState().change((list) => list.map((x) => (x.id === next.id ? next : x)))
+      setSens(String(next.sensitivity)); setFsv(String(next.fsVoltage))
+      toast.success(t('sens.updated', { name: next.name }))
+    })
+  }
+
   // #146: after "This file only", the files still without a calibration can take the same values in one click
   const others = uncalibratedOthers(files.map(f => f.audio_id), selectedId, calibrations)
   const several = files.length > 1
@@ -83,8 +117,9 @@ export default function CalibrationSection({ onUpload }: { onUpload: (files: Fil
   // "also to the files added later" needs numbers to apply: the ones typed, or else the selected file's own
   const laterValues = () => {
     const s = num(sens), v = num(fsv)
-    if (s > 0 && v > 0) return { sensitivityMvPa: s, fsVoltage: v }
-    return current != null ? { sensitivityMvPa: current, fsVoltage: currentFs } : null
+    if (s > 0 && v > 0) return later(s, v, signedIn ? chosen : null)
+    const kept = uses.find((u) => u.channel == null)
+    return current != null ? { sensitivityMvPa: current, fsVoltage: currentFs, ...(kept ? { sensor: kept.sensor } : {}) } : null
   }
   const toggleLater = (on: boolean) => {
     if (!on) { setCalibrateNew(null); return }
@@ -131,6 +166,13 @@ export default function CalibrationSection({ onUpload }: { onUpload: (files: Fil
       ) : (
         <p className="text-[11px] text-amber-300" data-testid="cal-current">{t('pp.cal.none')}</p>
       )}
+      {uses.map((u) => <SensorNote key={u.channel ?? -1} sensor={u.sensor} channel={u.channel} />)}
+
+      <SensorPicker quantities={['pressure']} value={chosenId} onChoose={choose} signInHint />
+      {signedIn && chosen && !uses.some((u) => u.sensor.name === chosen.name) && <ExpiryNotice sensor={chosen} />}
+      {signedIn && chosen && sens !== '' && !useOfChoice(chosen, num(sens), num(fsv)).length && (
+        <p className="text-[11px] text-amber-300" data-testid="sensor-differs">{t('sens.differs')}</p>
+      )}
 
       <div className="grid grid-cols-2 gap-1.5">
         <label className="text-[11px] text-muted space-y-0.5">
@@ -156,7 +198,7 @@ export default function CalibrationSection({ onUpload }: { onUpload: (files: Fil
       {lastOne && others.length > 0 && (
         <p className="text-[11px] text-amber-300 flex flex-wrap items-center gap-x-1.5" data-testid="cal-others">
           <span>{t(others.length === 1 ? 'pp.cal.othersOne' : 'pp.cal.othersMany', { n: others.length })}</span>
-          <button type="button" disabled={busy} onClick={() => void apply(others, lastOne.s, lastOne.v, false).then(() => setLastOne(null))}
+          <button type="button" disabled={busy} onClick={() => void apply(others, lastOne.s, lastOne.v, false, lastOne.sensor).then(() => setLastOne(null))}
             className="underline hover:text-fg">{t('pp.cal.othersApply')}</button>
         </p>
       )}
@@ -245,6 +287,10 @@ export default function CalibrationSection({ onUpload }: { onUpload: (files: Fil
                 })}
               </p>
               {meas.warnings.map((w, i) => <p key={i} className="text-[11px] leading-snug text-amber-300">{w}</p>)}
+              {signedIn && chosen && chosen.unit === 'mV/Pa' && (chosen.sensitivity !== meas.sensitivity_mv_pa || chosen.calibratedOn !== todayText()) && (
+                <button type="button" onClick={updateSensor} disabled={update.busy} data-testid="sensor-update"
+                  className="btn btn-secondary btn-sm w-full !px-2 !whitespace-normal">{t('sens.update', { name: chosen.name })}</button>
+              )}
               <div className="flex flex-col gap-1.5">
                 <button onClick={() => void apply([selectedId], meas.sensitivity_mv_pa, meas.fs_voltage, false)} disabled={busy}
                   className="btn btn-primary btn-sm w-full !px-2" data-testid="cal-apply-one" title={selName}>{t('pp.cal.applyOne')}</button>

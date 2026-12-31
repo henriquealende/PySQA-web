@@ -213,6 +213,7 @@ export default function DataAcquisitionDoc() {
         </Figure>
         <P>
           <strong>Sensibilidade conhecida:</strong> se você sabe a sensibilidade do microfone (da ficha técnica), digite-a na aba correspondente do assistente.
+          Com uma conta gratuita, ela também pode vir da <Link to="/docs/pos-processamento#cal-sensores" className="text-teal underline">lista de sensores salva</Link>, e a medição com o calibrador pode atualizar o sensor escolhido.
         </P>
         <UL>
           <li>A calibração fica guardada <strong>no seu navegador</strong>, para aquele microfone. Ela vale enquanto o ganho de entrada não mudar.</li>
