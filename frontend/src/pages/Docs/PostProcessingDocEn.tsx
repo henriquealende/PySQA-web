@@ -179,6 +179,20 @@ export default function PostProcessingDocEn() {
             The Data Acquisition page has a wizard that measures the calibrator live, in the browser; here the measurement is done on the server, on a file already loaded.
           </P>
         </Section>
+        <Section id="cal-sensores" title="Sensors saved in the account" level={3}>
+          <P>
+            With a free account you register your microphones, accelerometers and hammers once (name, maker, model, serial number, sensitivity, full scale, calibration date and validity in months) and pick them from a list in the calibration of Post-Processing, Batch, Data Acquisition and System Analysis. The button next to the list opens the register, which is also in <K>My account</K>. Without an account, typing works as before.
+          </P>
+          <UL>
+            <li><strong>Same calculation.</strong> Choosing a sensor only fills the fields: the result is bit for bit the same as typing the number.</li>
+            <li><strong>Units.</strong> Microphone in mV/Pa, accelerometer in mV/(m/s²) (mV/g is accepted and converted with g = 9.80665 m/s²), hammer in mV/N. A pressure channel lists microphones only.</li>
+            <li><strong>A copy in the file.</strong> The calibrated file keeps a copy of the sensor. Editing or deleting the sensor later does not change it; typing another sensitivity drops the copy. Name, serial number and calibration date go to the export metadata, the report and the project file, which opens without an account.</li>
+            <li><strong>Validity.</strong> A calibration that expired, or expires within 30 days, raises a notice. Nothing is blocked.</li>
+            <li><strong>After the calibrator.</strong> With a sensor chosen, the measurement offers to update its sensitivity and date. The value measured live in Data Acquisition includes the browser's and the interface's gain at that moment.</li>
+            <li><strong>CSV.</strong> The list can be exported and imported as CSV.</li>
+          </UL>
+          <P>The set-up file (<code>.json</code>) keeps the calibration but not the sensor; the project (<code>.pysqa</code>) keeps both.</P>
+        </Section>
         <P>
           In dBFS, every view uses the same reference: 0 dBFS is a maximum-amplitude sine. So a tone reads the same number in the
           <strong> spectrum</strong>, the <strong>1/3-octave bands</strong>, the spectrogram and the order map (the RMS value re full scale plus

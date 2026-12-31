@@ -14,6 +14,7 @@
  * dev-tests/test_project.js; the browser part is api/project.ts.
  */
 import { crc32 } from './xlsxLite'
+import { currentUses, parseUses, type SensorUse } from './sensors'
 import { parseConfig, ConfigError, CONFIG_APP, type AnalysisConfig } from './analysisConfig'
 import { parseFlow, parseFlowResult, type BatchFlow, type FlowResult } from './batchFlow'
 import type { BatchResult, EnvelopeParams, SpectrogramParams, SpectrumParams } from '../types'
@@ -35,6 +36,7 @@ export interface ProjectFile {
   path?: string                          // derived: the endpoint that makes it
   body?: Record<string, unknown>         // derived: the request, without session_id and new_audio_id
   calibration: { sensitivityMvPa: number; fsVoltage: number } | null
+  sensors?: SensorUse[]                  // copies of the sensors of that calibration (#401); absent in older files
   channels?: { metric: number; view: number[] } | null
   role?: 'calibrator'
   deleted?: boolean                      // removed from the list but the base of another file
@@ -164,7 +166,9 @@ function cleanFile(f: unknown, known: Set<string>): ProjectFile | null {
     ? { sensitivityMvPa: f.calibration.sensitivityMvPa as number, fsVoltage: f.calibration.fsVoltage as number } : null
   const ch = isObj(f.channels) && Number.isInteger(f.channels.metric) && f.channels.metric >= 0 && Array.isArray(f.channels.view)
     ? { metric: f.channels.metric as number, view: (f.channels.view as unknown[]).filter((x): x is number => Number.isInteger(x) && (x as number) >= 0).slice(0, 2) } : null
+  const sensors = currentUses(parseUses(f.sensors), cal?.sensitivityMvPa, cal?.fsVoltage)
   const out: ProjectFile = {
+    ...(sensors.length ? { sensors } : {}),
     audioId: f.audioId, name: f.name, kind: f.kind, seq: Number.isFinite(f.seq) ? f.seq : 0, parents, calibration: cal,
     ...(ch && ch.view.length ? { channels: ch } : {}),
     ...(f.role === 'calibrator' ? { role: 'calibrator' as const } : {}),

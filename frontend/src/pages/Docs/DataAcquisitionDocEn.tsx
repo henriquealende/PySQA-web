@@ -213,6 +213,7 @@ export default function DataAcquisitionDocEn() {
         </Figure>
         <P>
           <strong>Known sensitivity:</strong> if you know the microphone’s sensitivity (from the data sheet), type it in the corresponding tab of the wizard.
+          With a free account it can also come from the <Link to="/docs/pos-processamento#cal-sensores" className="text-teal underline">saved sensor list</Link>, and the calibrator measurement can update the chosen sensor.
         </P>
         <UL>
           <li>The calibration is kept <strong>in your browser</strong>, for that microphone. It holds as long as the input gain does not change.</li>

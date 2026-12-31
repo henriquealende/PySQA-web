@@ -367,6 +367,10 @@ export const PHASES: Phase[] = [
       it('acc-saved', 'batch', 'Modelos, fluxos e preferências salvos na conta', 'Models, flows and preferences saved in the account', 384),
       it('acc-domain', 'infra', 'Domínio próprio para o site', 'Own domain for the site', 385),
       it('acc-usage', 'infra', 'Estatísticas de uso (mais tarde)', 'Usage statistics (later)', 386),
+      it('acc-sensors', 'pp', 'Sensores salvos na conta, para escolher na calibração', 'Sensors saved in the account, to pick when calibrating', 401),
+      it('acc-targets', 'batch', 'Metas por produto na conta: limites e máscaras do Lote', 'Targets per product in the account: Batch limits and masks', 402),
+      it('acc-batch', 'batch', 'Lote inteiro com conta gratuita (exemplos continuam abertos)', 'Whole Batch with a free account (examples stay open)', 403),
+      it('acc-jury', 'docs', 'Teste de júri: criar um teste com conta gratuita', 'Listening test: creating a test with a free account', 404),
     ],
   },
   {

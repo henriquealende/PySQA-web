@@ -28,6 +28,7 @@ from fastapi.testclient import TestClient   # noqa: E402
 
 import main                                          # noqa: E402
 from accounts import contract, db, items, providers  # noqa: E402
+from accounts import sensors as sensor_rules      # noqa: E402
 from accounts.policy import PRIVACY_VERSION          # noqa: E402
 from fake_provider import FakeProvider               # noqa: E402
 from routers import auth                             # noqa: E402
@@ -84,6 +85,31 @@ with client() as c:
     check("another origin, or none, is refused first", got == [(403, "bad_origin")] * 4, got)
     r = c.post("/api/me/items", content=b"x" * (items.MAX_BODY_BYTES + 1), headers=SAME)
     check("a body over the limit is refused by its declared length", r.status_code == 413 and code_of(r) == "item_too_large", r.text)
+
+# ── the sensor library (#401): the one kind whose content the server checks ──
+SENSOR = {"id": "s1234", "name": "Mic A", "kind": "microphone", "maker": "M", "model": "X", "serial": "0042", "sensitivity": 47.9,
+          "unit": "mV/Pa", "fsVoltage": 1, "calibratedOn": "2026-02-28", "validityMonths": 12}
+
+
+def library(*changes):
+    return {"format": "pysqa-sensors", "version": 1, "sensors": [{**SENSOR, "id": f"s{1000 + k}", **c} for k, c in enumerate(changes)]}
+
+
+check("sensors: a good list", sensor_rules.problem(library({}, {"kind": "hammer", "unit": "mV/N", "calibratedOn": "", "validityMonths": None}))
+      is None and sensor_rules.problem({"format": "pysqa-sensors", "version": 1, "sensors": []}) is None)
+BAD = {
+    "empty name": {"name": " "}, "long name": {"name": "x" * 81}, "control character": {"serial": "a\nb"},
+    "unknown kind": {"kind": "laser"}, "kind not hashable": {"kind": []}, "unit of another kind": {"unit": "mV/N"},
+    "unknown unit": {"unit": "mV/g"}, "zero": {"sensitivity": 0}, "negative": {"sensitivity": -1}, "text number": {"sensitivity": "50"},
+    "boolean number": {"sensitivity": True}, "huge": {"sensitivity": 1e9}, "full scale": {"fsVoltage": 0},
+    "no such day": {"calibratedOn": "2026-02-29"}, "date with time": {"calibratedOn": "2026-02-01T00:00:00Z"},
+    "validity zero": {"validityMonths": 0}, "validity fraction": {"validityMonths": 1.5}, "extra field": {"audio": "x"},
+}
+passed = [k for k, v in BAD.items() if sensor_rules.problem(library(v)) is None]
+check("sensors: every bad field is refused", not passed, passed)
+check("sensors: repeated id, another format, too many",
+      all(sensor_rules.problem(p) for p in ({**library(), "sensors": [SENSOR, SENSOR]}, {**library({}), "format": "x"},
+                                           {**library({}), "more": 1}, library(*[{}] * 201))))
 
 # a body without a declared length is given up as soon as it passes the limit, not read to the end
 import asyncio                                        # noqa: E402
@@ -290,6 +316,27 @@ def item_checks(anonymous, sql):
     r = ana.patch(f"/api/me/items/{second['id']}", json={"revision": 1, "payload": flow(5)}, headers=SAME)
     check("... and changing an item still works", r.status_code == 200, r.text[:200])
     check("another user is not affected by the limit", rui.post("/api/me/items", json=body("r2"), headers=SAME).status_code == 201)
+
+    # ── sensors (#401) ──
+    r = rui.post("/api/me/items", json=body("default", library({}), "sensors"), headers=SAME)
+    lib = r.json()
+    check("sensors: created (migration 0002 lets the database keep the kind)", r.status_code == 201 and lib["payload"] == library({}), r.text)
+    got = [(x.status_code, code_of(x)) for x in (
+        rui.post("/api/me/items", json=body("mine", library(), "sensors"), headers=SAME),
+        rui.patch(f"/api/me/items/{lib['id']}", json={"revision": 1, "payload": library({"sensitivity": -1})}, headers=SAME),
+        rui.patch(f"/api/me/items/{lib['id']}", json={"revision": 1, "name": "other"}, headers=SAME))]
+    check("sensors: one item named default; a bad value is 422 on change too", [s for s, _ in got] == [422, 422, 422], got)
+    check("sensors: nothing of the refused changes was kept", rui.get(f"/api/me/items/{lib['id']}").json() == lib)
+    mine = rui.get("/api/me/export").json()["items"]
+    check("sensors are in the data export, serial number included",
+          [i["payload"]["sensors"][0]["serial"] for i in mine if i["kind"] == "sensors"] == ["0042"], mine)
+    spare = person("eva")
+    spare.post("/api/me/items", json=body("default", library({}), "sensors"), headers=SAME)
+    before = count("kind = 'sensors'")
+    check("sensors go with the account", spare.delete("/api/me", headers=SAME).status_code == 204
+          and (before, count("kind = 'sensors'")) == (2, 1))
+    check("... and another person's stay", rui.get(f"/api/me/items/{lib['id']}").status_code == 200)
+    rui.delete(f"/api/me/items/{lib['id']}", headers=SAME)
 
     # ── export and deletion of the account ──
     data = rui.get("/api/me/export").json()

@@ -3,6 +3,8 @@
  * leaving the page, reloading or closing the tab does not lose them. They are never sent
  * anywhere unless the user presses "send to Post-Processing".
  */
+import type { SensorSnapshot } from '../utils/sensors'
+
 const DB_NAME = 'pysqa-recordings'
 const DB_VERSION = 1
 
@@ -18,6 +20,7 @@ export interface StoredTake {
   mode: string
   calibrationPa?: number | null   // Pa at full scale, when the microphone was calibrated
   channels?: number               // channels of the file (absent: 1)
+  sensors?: { channel: number; sensor: SensorSnapshot }[]   // the microphones of the account used, per channel (#401)
 }
 
 let dbPromise: Promise<IDBDatabase | null> | null = null

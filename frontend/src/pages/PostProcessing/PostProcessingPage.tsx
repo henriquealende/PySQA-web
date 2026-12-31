@@ -114,7 +114,7 @@ export default function PostProcessingPage() {
       toast.success(opts?.role === 'calibrator' ? t('pp.cal.uploadedCal') : t(uploaded.length > 1 ? 'pp.page.uploadedMany' : 'pp.page.uploadedOne', { n: uploaded.length }))
       // "Apply to files added later" is on: the new files get the same calibration (a calibrator recording is not one of them)
       const later = useStore.getState().calibrateNew
-      if (later && !opts?.role) await applyCalibration(sessionId, uploaded.map(u => u.audio_id), later.sensitivityMvPa, later.fsVoltage)
+      if (later && !opts?.role) await applyCalibration(sessionId, uploaded.map(u => u.audio_id), later.sensitivityMvPa, later.fsVoltage, later.sensor ?? null)
       return uploaded
     } catch (e: any) {
       setUploadError(messageOf(e))

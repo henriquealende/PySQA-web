@@ -22,6 +22,7 @@ import threading
 import time
 from collections import OrderedDict
 from contextlib import contextmanager
+import dataclasses
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
@@ -943,6 +944,36 @@ def _file_key(c: "Channel") -> str:
     return c.id.rsplit("_", 1)[0]
 
 
+# mV per unit -> (unit of the record once divided by it, what a channel of that unit measures)
+_SENSOR_UNITS = {"mV/Pa": ("Pa", "pressure"), "mV/(m/s2)": ("m/s²", "acceleration"), "mV/N": ("N", "force")}
+
+
+def _calibrated(c: Channel, cals: Dict[str, Any], role: str, response_type: str) -> Channel:
+    """The channel in physical units when the request gives the sensor behind it (#401); the channel itself otherwise.
+
+    Only a time record with no unit, or in volts: a record already in physical units is not scaled twice. The unit must fit
+    the channel: a force for an input; for a response, what "The response is" says (not said: acceleration or pressure).
+    """
+    cal = cals.get(c.id)
+    if not cal:
+        return c
+    if c.kind != "time" or c.unit.strip() not in ("", "V"):
+        raise FrfError(msg(f"'{c.name}' já está em unidades físicas ({c.unit or 'FRF'}): tire a calibração deste canal.",
+                           f"'{c.name}' is already in physical units ({c.unit or 'FRF'}): remove the calibration of this channel."))
+    sens, fsv, unit = float(cal["sensitivity"]), float(cal.get("fs_voltage", 1.0)), str(cal["unit"])
+    if not (unit in _SENSOR_UNITS and np.isfinite(sens) and 1e-4 <= sens <= 1e5 and np.isfinite(fsv) and 1e-3 <= fsv <= 1e3):
+        raise FrfError(msg(f"'{c.name}': calibração inválida. Confira a sensibilidade (de 0,0001 a 100 000) e o fundo de escala (de 0,001 a 1000 V).",
+                           f"'{c.name}': invalid calibration. Check the sensitivity (0.0001 to 100 000) and the full-scale voltage (0.001 to 1000 V)."))
+    label, quantity = _SENSOR_UNITS[unit]
+    fits = ("force",) if role == "input" else {"acceleration": ("acceleration",), "none": ("acceleration", "pressure")}.get(response_type, ())
+    if quantity not in fits:
+        raise FrfError(msg(f"'{c.name}': a calibração em {unit} não serve para este canal. A entrada é uma força (mV/N); a saída segue "
+                           "'A resposta é'. Troque o sensor ou a grandeza da resposta.",
+                           f"'{c.name}': a calibration in {unit} does not fit this channel. The input is a force (mV/N); the output follows "
+                           "'The response is'. Change the sensor or the response quantity."))
+    return dataclasses.replace(c, data=c.data * (fsv * 1000.0 / sens), unit=label)
+
+
 def _curves(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
     """Every FRF of the request on one frequency grid (before the band and the quantity are applied): the curves, their
     coherence, and for each curve its response (row) and reference (column) for the modal matrix."""
@@ -950,6 +981,11 @@ def _curves(session_id: str, p: Dict[str, Any]) -> Dict[str, Any]:
     exc_ids = [e for e in (p.get("excitations") or []) if e] or ([p["excitation"]] if p.get("excitation") else [])
     resp_chs = [get_channel(session_id, cid) for cid in p["responses"]]
     excs = [get_channel(session_id, e) for e in exc_ids]
+    cals = p.get("calibration") or {}
+    if cals:
+        kind = str(p.get("response_type", "none"))
+        excs = [_calibrated(c, cals, "input", kind) for c in excs]
+        resp_chs = [c if c.id in exc_ids else _calibrated(c, cals, "output", kind) for c in resp_chs]
     if not resp_chs:
         raise FrfError(msg("Escolha ao menos um canal de resposta.", "Choose at least one response channel."))
 

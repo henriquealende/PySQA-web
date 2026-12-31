@@ -89,6 +89,7 @@ export default function OrderParts({ data, params, sessionId, audioId, section, 
       const sel = channelSel[audioId]
       for (const f of made) {
         if (cal != null) setCalibration(f.audio_id, cal, fsVoltages[audioId] ?? 1)
+        useStore.getState().copySensorUses(audioId, f.audio_id)
         if (sel) setChannelSel(f.audio_id, sel)
       }
       setOrderSplit(key, made.map((f) => ({ order: f.order, audio_id: f.audio_id })))

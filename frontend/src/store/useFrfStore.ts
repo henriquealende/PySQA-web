@@ -11,6 +11,7 @@ import {
   modalFit, modalStabilization, modalUff, ModalFit, ModalPole, ModalStab,
 } from '../api/frfApi'
 import { togglePole } from '../utils/modal'
+import type { ChannelCalibration, SensorSnapshot } from '../utils/sensors'
 
 export const DEFAULT_PARAMS: FrfParams = {
   estimator: 'H1',
@@ -26,6 +27,7 @@ export const DEFAULT_PARAMS: FrfParams = {
   unwrap: false,
   impact: { trigger_pct: 20, pretrigger_pct: 5, force_ms: 8, exp_end_pct: 1 },
   modes: { enabled: true, prominence_db: 6, min_sep_hz: null, max_modes: 12, method: 'both' },
+  calibration: {},
 }
 
 interface LoadedFile { id: string; name: string; file: File }
@@ -42,6 +44,8 @@ interface FrfState {
   params: FrfParams
   csvFs: string
   result: FrfResult | null
+  /** By channel id: copy of the sensor of the account that filled its calibration (#401). */
+  channelSensors: Record<string, SensorSnapshot>
   busy: boolean
   loading: boolean
   error: string
@@ -58,6 +62,8 @@ interface FrfState {
   toggleResponse: (id: string) => void
   setParams: (p: Partial<FrfParams>) => void
   setImpact: (p: Partial<FrfParams['impact']>) => void
+  /** The calibration of one channel, and the sensor it came from; null removes both. */
+  setChannelCalibration: (id: string, cal: ChannelCalibration | null, sensor?: SensorSnapshot | null) => void
   setModes: (p: Partial<FrfParams['modes']>) => void
   setCsvFs: (v: string) => void
   compute: () => Promise<void>
@@ -91,7 +97,7 @@ async function withReload<R>(run: () => Promise<R>): Promise<R> {
 
 export const useFrfStore = create<FrfState>((set, get) => ({
   files: [], channels: [], excitations: [], responses: [], params: DEFAULT_PARAMS,
-  csvFs: '', result: null, busy: false, loading: false, error: '', modal: MODAL0, view: 'bode',
+  csvFs: '', result: null, channelSensors: {}, busy: false, loading: false, error: '', modal: MODAL0, view: 'bode',
 
   setView: (view) => set({ view }),
   select: (excitations, responses) => set({ excitations, responses: responses.filter((r) => !excitations.includes(r)) }),
@@ -138,6 +144,8 @@ export const useFrfStore = create<FrfState>((set, get) => ({
         excitations: s.excitations.filter((e) => !gone(e)),
         responses: s.responses.filter((r) => !gone(r)),
         result: null,
+        params: { ...s.params, calibration: Object.fromEntries(Object.entries(s.params.calibration).filter(([k]) => !gone(k))) },
+        channelSensors: Object.fromEntries(Object.entries(s.channelSensors).filter(([k]) => !gone(k))),
         modal: { ...s.modal, stab: null, fit: null, picked: [] },
       }
     })
@@ -151,6 +159,14 @@ export const useFrfStore = create<FrfState>((set, get) => ({
     excitations: s.excitations.filter((e) => e !== id),
   })),
   setParams: (p) => set((s) => ({ params: { ...s.params, ...p } })),
+  setChannelCalibration: (id, cal, sensor) => set((s) => {
+    const calibration = { ...s.params.calibration }, channelSensors = { ...s.channelSensors }
+    if (cal) calibration[id] = cal
+    else delete calibration[id]
+    if (cal && sensor) channelSensors[id] = sensor
+    else if (!cal || sensor === null) delete channelSensors[id]
+    return { params: { ...s.params, calibration }, channelSensors }
+  }),
   setImpact: (p) => set((s) => ({ params: { ...s.params, impact: { ...s.params.impact, ...p } } })),
   setModes: (p) => set((s) => ({ params: { ...s.params, modes: { ...s.params.modes, ...p } } })),
   setCsvFs: (v) => set({ csvFs: v }),

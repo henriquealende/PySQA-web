@@ -104,6 +104,9 @@ export default function SystemAnalysisDocEn() {
           the shaker test already computed, as measurement software exports them; it opens straight in the Modal (MDOF) view. The path
           {' '}<Link to="/docs/trilhas#trilha-frf" className="text-teal underline">First FRF and modes</Link> walks through the page step by step with them.
         </Callout>
+        <P>
+          <strong>Records in volts.</strong> If the records are in volts (or are WAV, with a full scale in volts), open <K>Channel calibration</K> and give the sensitivity of each sensor: force in mV/N at the input; at the output, acceleration in mV/(m/s²) or mV/g, or pressure in mV/Pa when the response quantity is not declared. Each sample is multiplied by full scale × 1000 / sensitivity before the calculation, and the sensor can come from the <Link to="/docs/pos-processamento#cal-sensores" className="text-teal underline">list saved in the account</Link>. Records already in physical units are not calibrated again.
+        </P>
         <Callout kind="info" title="Records and the server">
           The records are kept in the server's memory during the session (they may be discarded after about 30 minutes without use), and the browser keeps the original files. If the server restarts, PySQA re-uploads them
           by itself and redoes the calculation. All records of an analysis must have the same sample rate.

@@ -23,7 +23,7 @@ export default {
   'cal.wizard.manualLabel': "Sensitivity from the microphone's data sheet (mV/Pa)",
   'cal.wizard.manualPlaceholder': 'e.g. 50',
   'cal.wizard.manualUse': 'Use this sensitivity',
-  'cal.wizard.manualNote': 'This assumes the recording is 1 V at full scale, the same assumption Post-Processing makes.',
+  'cal.wizard.manualNote': 'The usual full scale is 1 V, the same default as Post-Processing.',
   'cal.wizard.step1': '1. Fit the calibrator on the microphone and switch it on',
   'cal.wizard.level': 'Level',
   'cal.wizard.levelAria': 'Calibrator level in dB SPL',

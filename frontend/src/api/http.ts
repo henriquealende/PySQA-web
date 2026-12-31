@@ -9,6 +9,7 @@
  *   means the instance is restarting (or waking up, on a plan that sleeps): the status
  *   banner says so.
  */
+import { currentUses, parseUses, type SensorUse } from '../utils/sensors'
 import type { AudioFile } from '../types'
 import { useStore } from '../store/useStore'
 import { useGate } from '../store/useGate'
@@ -178,7 +179,10 @@ export async function syncFiles(): Promise<void> {
   const fsVoltages: Record<string, number> = {}
   const roles: Record<string, AudioFile['role']> = {}
   const channelSel: Record<string, { metric: number; view: number[] }> = {}
+  const sensorUses: Record<string, SensorUse[]> = {}
   live.forEach((r) => {
+    const uses = parseUses(r.sensors)
+    if (uses.length) sensorUses[r.audioId] = uses
     if (r.channels) channelSel[r.audioId] = r.channels
     if (r.calibration) { calibrations[r.audioId] = r.calibration.sensitivityMvPa; fsVoltages[r.audioId] = r.calibration.fsVoltage }
     if (r.role) roles[r.audioId] = r.role
@@ -187,7 +191,9 @@ export async function syncFiles(): Promise<void> {
   shown.forEach((f) => {
     if (f.sensitivity_mv_pa) { calibrations[f.audio_id] = f.sensitivity_mv_pa; fsVoltages[f.audio_id] = f.fs_voltage ?? 1 }
   })
-  useStore.getState().hydrate(shown, calibrations, fsVoltages, roles, channelSel)
+  // the server's calibration wins here too: a sensor of another value is not shown
+  for (const [id, uses] of Object.entries(sensorUses)) sensorUses[id] = currentUses(uses, calibrations[id], fsVoltages[id] ?? 1)
+  useStore.getState().hydrate(shown, calibrations, fsVoltages, roles, channelSel, sensorUses)
 }
 
 /** Bring the file list back after a page reload (or after the server lost it). Runs once. */

@@ -179,6 +179,20 @@ export default function PostProcessingDoc() {
             A página Aquisição de dados tem um assistente que mede o calibrador ao vivo, no navegador; aqui a medida é feita no servidor, sobre um arquivo já carregado.
           </P>
         </Section>
+        <Section id="cal-sensores" title="Sensores salvos na conta" level={3}>
+          <P>
+            Com uma conta gratuita, você cadastra uma vez os seus microfones, acelerômetros e martelos (nome, fabricante, modelo, número de série, sensibilidade, fundo de escala, data da calibração e validade em meses) e os escolhe numa lista na calibração do Pós-processamento, no Lote, na Aquisição de dados e na Análise de sistemas. O botão ao lado da lista abre o cadastro, que também está em <K>Minha conta</K>. Sem conta, digitar continua como sempre.
+          </P>
+          <UL>
+            <li><strong>Mesmo cálculo.</strong> Escolher um sensor só preenche os campos: o resultado é idêntico, bit a bit, ao de digitar o mesmo número.</li>
+            <li><strong>Unidades.</strong> Microfone em mV/Pa, acelerômetro em mV/(m/s²) (mV/g é aceito e convertido com g = 9,80665 m/s²), martelo em mV/N. Um canal de pressão só lista microfones.</li>
+            <li><strong>Cópia no arquivo.</strong> O arquivo calibrado guarda uma cópia do sensor. Editar ou excluir o sensor depois não o muda; digitar outra sensibilidade descarta a cópia. Nome, número de série e data da calibração saem nos metadados das exportações, no relatório e no arquivo de projeto, que abre sem conta.</li>
+            <li><strong>Validade.</strong> Calibração vencida, ou que vence em até 30 dias, gera um aviso. Nada é bloqueado.</li>
+            <li><strong>Depois do calibrador.</strong> Com um sensor escolhido, a medição oferece atualizar a sensibilidade e a data dele. O valor medido ao vivo na Aquisição de dados inclui o ganho do navegador e da interface naquele momento.</li>
+            <li><strong>CSV.</strong> A lista pode ser exportada e importada em CSV.</li>
+          </UL>
+          <P>O arquivo de configuração (<code>.json</code>) guarda a calibração, mas não o sensor; o projeto (<code>.pysqa</code>) guarda os dois.</P>
+        </Section>
         <P>
           Em dBFS, todas as vistas usam a mesma referência: 0 dBFS é um tom senoidal de amplitude máxima. Assim um tom lê o mesmo número no
           <strong> espectro</strong>, nas <strong>bandas de 1/3 de oitava</strong>, no espectrograma e no mapa de ordens (o valor eficaz em relação

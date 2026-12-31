@@ -80,6 +80,8 @@ export function redo(sessionId: string): Promise<void> {
         await apiClearCalibration(sessionId, f.audioId)
         useStore.getState().setCalibration(f.audioId, null)
       }
+      const sensors = useStore.getState().sensorUses[f.audioId]      // kept while the file was undone (#401)
+      if (sensors) useStore.getState().setSensorUses(f.audioId, sensors)
       if (snap?.channels) { useStore.getState().setChannelSel(f.audioId, snap.channels); await recovery.recordChannels(sessionId, f.audioId, snap.channels) }
     }
     if (entry.selectedAfter && exists(entry.selectedAfter)) useStore.getState().selectFile(entry.selectedAfter)

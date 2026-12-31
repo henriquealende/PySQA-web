@@ -8,6 +8,7 @@
  * Everything lives in this browser's IndexedDB and is never sent anywhere else.
  * Copies of sessions untouched for a week are deleted.
  */
+import { currentUses, type SensorUse } from '../utils/sensors'
 import type { AudioFile } from '../types'
 import { toast } from '../store/useToast'
 import { t } from '../i18n'
@@ -32,6 +33,7 @@ export interface RecoveryRecord {
   body?: Record<string, unknown>      // derived: the request, without session_id and new_audio_id
   parents: string[]                   // audio ids this file was made from
   calibration: Calibration | null
+  sensors?: SensorUse[]               // copies of the sensors the calibration came from (#401)
   deleted?: boolean                   // removed by the user but still needed to rebuild a descendant
   channels?: { metric: number; view: number[] } | null   // the channel choice of the file (see utils/channels.ts), so a reload keeps it
   role?: 'calibrator'                 // a recording of an acoustic calibrator (not an analysis file); kept so a restore does not turn it into one
@@ -154,6 +156,7 @@ export async function recordDerived(
       id: keyOf(sessionId, result.audio_id), sessionId, audioId: result.audio_id,
       seq: nextSeq(), updatedAt: Date.now(), name: result.name,
       kind: 'derived', path, body, parents, calibration: parent?.calibration ?? null,
+      ...(parent?.sensors ? { sensors: parent.sensors } : {}),
     }
     const t = db.transaction('records', 'readwrite')
     t.objectStore('records').put(rec)
@@ -169,9 +172,23 @@ export async function recordCalibration(sessionId: string, audioId: string, cali
     const rec = await reqP(db.transaction('records', 'readonly').objectStore('records').get(id)) as RecoveryRecord | undefined
     if (!rec) return
     const t = db.transaction('records', 'readwrite')
-    t.objectStore('records').put({ ...rec, calibration, updatedAt: Date.now() })
+    const sensors = currentUses(rec.sensors, calibration?.sensitivityMvPa, calibration?.fsVoltage)
+    t.objectStore('records').put({ ...rec, calibration, sensors: sensors.length ? sensors : undefined, updatedAt: Date.now() })
     await done(t)
   } catch (e) { console.warn('[recovery] calibration not saved:', e) }
+}
+
+export async function recordSensors(sessionId: string, audioId: string, sensors: SensorUse[]): Promise<void> {
+  const db = await openDb()
+  if (!db) return
+  try {
+    const id = keyOf(sessionId, audioId)
+    // one transaction, so a calibration written at the same time is not lost
+    const t = db.transaction('records', 'readwrite')
+    const rec = await reqP(t.objectStore('records').get(id)) as RecoveryRecord | undefined
+    if (rec) t.objectStore('records').put({ ...rec, sensors: sensors.length ? sensors : undefined, updatedAt: Date.now() })
+    await done(t)
+  } catch (e) { console.warn('[recovery] sensor not saved:', e) }
 }
 
 export async function recordChannels(sessionId: string, audioId: string, channels: { metric: number; view: number[] } | null): Promise<void> {

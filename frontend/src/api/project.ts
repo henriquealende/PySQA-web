@@ -11,6 +11,7 @@ import {
   PROJECT_FORMAT, PROJECT_JSON, PROJECT_KIND, ProjectError, audioEntryName, matchOriginals, missingOriginals, parseProject,
   projectFileName, unzipStored, zipParts, type ProjectFile, type ProjectJson,
 } from '../utils/project'
+import { currentUses } from '../utils/sensors'
 import { cachedMetricResults, seedMetricResult } from './audioApi'
 import { downloadBlob } from './exportApi'
 import { getVersionInfo } from './provenance'
@@ -46,7 +47,7 @@ export async function saveProject(opts: SaveOptions): Promise<SaveSummary> {
   const files: ProjectFile[] = records.map((r) => ({
     audioId: r.audioId, name: r.name, kind: r.kind, seq: r.seq, parents: r.parents,
     ...(r.kind === 'derived' ? { path: r.path, body: r.body } : {}),
-    calibration: r.calibration, ...(r.channels ? { channels: r.channels } : {}), ...(r.role ? { role: r.role } : {}), ...(r.deleted ? { deleted: true } : {}),
+    calibration: r.calibration, ...(r.sensors ? { sensors: r.sensors } : {}), ...(r.channels ? { channels: r.channels } : {}), ...(r.role ? { role: r.role } : {}), ...(r.deleted ? { deleted: true } : {}),
   }))
   s.files.forEach((f, i) => {
     if (!byId.has(f.audio_id)) files.push({ audioId: f.audio_id, name: f.name, kind: 'upload', seq: Number.MAX_SAFE_INTEGER - s.files.length + i, parents: [], calibration: null, ...(f.role ? { role: f.role } : {}) })
@@ -57,6 +58,8 @@ export async function saveProject(opts: SaveOptions): Promise<SaveSummary> {
     if (s.files.some((x) => x.audio_id === f.audioId)) {
       f.calibration = cal != null ? { sensitivityMvPa: cal, fsVoltage: s.fsVoltages[f.audioId] ?? 1 } : null
       if (s.channelSel[f.audioId]) f.channels = s.channelSel[f.audioId]
+      const uses = currentUses(s.sensorUses[f.audioId], cal, s.fsVoltages[f.audioId] ?? 1)
+      if (uses.length) f.sensors = uses
     }
   }
 
@@ -130,11 +133,11 @@ export async function openProject(read: { project: ProjectJson; entries: Map<str
   await Promise.all(before.filter((f) => !keep.has(f.audio_id)).map((f) => fetch(`/api/audio/${sid}/${f.audio_id}`, { method: 'DELETE' }).catch(() => null)))
   await recovery.forgetSession(sid)
   clearViewCache()
-  useStore.setState({ files: [], selectedId: null, compareIds: [], calibrations: {}, fsVoltages: {}, calibrateNew: null, sections: {}, channelSel: {}, batchResult: null, batchJury: null })
+  useStore.setState({ files: [], selectedId: null, compareIds: [], calibrations: {}, fsVoltages: {}, calibrateNew: null, sensorUses: {}, sections: {}, channelSel: {}, batchResult: null, batchJury: null })
   const recs = p.files.map((f) => ({
     audioId: f.audioId, name: f.name, kind: f.kind, seq: f.seq, parents: f.parents,
     ...(f.kind === 'derived' ? { path: f.path, body: f.body } : {}),
-    calibration: f.calibration, ...(f.channels ? { channels: f.channels } : {}), ...(f.role ? { role: f.role } : {}), ...(f.deleted ? { deleted: true } : {}),
+    calibration: f.calibration, ...(f.sensors ? { sensors: f.sensors } : {}), ...(f.channels ? { channels: f.channels } : {}), ...(f.role ? { role: f.role } : {}), ...(f.deleted ? { deleted: true } : {}),
   }))
   await recovery.importRecords(sid, recs, blobs)
 
@@ -166,6 +169,7 @@ export async function openProject(read: { project: ProjectJson; entries: Map<str
     if (!s2.files.some((x) => x.audio_id === f.audioId)) continue
     s2.setCalibration(f.audioId, f.calibration?.sensitivityMvPa ?? null, f.calibration?.fsVoltage ?? 1)
     if (f.channels) s2.setChannelSel(f.audioId, f.channels)
+    s2.setSensorUses(f.audioId, f.sensors ?? [])
   }
   await applyConfigOf(p)
 

@@ -29,6 +29,7 @@ import { useNavigate } from 'react-router'
 import { t as tr, useT, useLang } from '../../i18n'
 import BugReportButton from '../../components/BugReportButton'
 import { provenanceLines } from '../../api/provenance'
+import { sensorWords } from '../../api/sensorMeta'
 import { handoffCalibration } from '../../utils/handoff'
 import { canAskMic, contextOptions, isAppleMobile, micErrorKey } from '../../utils/micAccess'
 import { logEvent } from '../../store/useEventLog'
@@ -37,6 +38,7 @@ import { usePrefs, useTheme } from '../../store/usePrefs'
 import { themeColor } from '../../utils/chartTheme'
 import { averageTakes, bakeCalibration, channelKeys, encodeWav, joinChunks, MAX_REC_CHANNELS, uncalibratedChannels, workletChannels } from '../../utils/multichannel'
 import type { ChannelMode } from '../../utils/multichannel'
+import { sensorLine, sensorOfMic, useOfChoice, type SensorSnapshot, type SensorUse } from '../../utils/sensors'
 import { LiveSpectrogram, StaticSpectrogram } from './Spectrogram'
 /** canvas colours are written for the dark theme; read at every draw so a theme switch shows on the next frame (#56) */
 const cc = (c: string) => themeColor(c, usePrefs.getState().resolved)
@@ -48,6 +50,7 @@ interface Recording  {
   id: string; name: string; blob: Blob; durationSec: number; url: string
   bitDepth: number; sr: number; device: string; capturedAt: string; mode: string
   calibrationPa?: number | null      // Pa at full scale, when the microphone was calibrated
+  sensors?: { channel: number; sensor: SensorSnapshot }[]   // the microphones of the account behind it (#401)
   channels?: number                  // channels of the file (absent: 1)
 }
 type CaptureMode = 'immediate' | 'triggered'
@@ -1239,7 +1242,13 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
     const devLabel = devices.find(d=>d.deviceId===selectedDevRef.current)?.label ?? selectedDevRef.current
     const unc = uncalibratedChannels(n, channelCals(n))
     if (unc.length) logEvent('info', `recording: channel(s) ${unc.map((k) => k + 1).join(', ')} not calibrated, kept on the digital scale`)
+    const sensors = Array.from({ length: n }, (_, k) => {
+      const c = k === 0 ? calRef.current : chanCalsRef.current[k]
+      const sensor = sensorOfMic(c?.calibrationPa, c?.sensor)
+      return sensor ? [{ channel: k, sensor }] : []
+    }).flat()
     const rec: Recording = {
+      ...(sensors.length ? { sensors } : {}),
       id: crypto.randomUUID(), name, blob: wavBlob, durationSec: durSec, url,
       bitDepth, sr, device: devLabel, capturedAt: new Date().toISOString(),
       mode: opts.mode ?? captureModeRef.current, calibrationPa: baked.calibrationPa, channels: n,
@@ -1263,7 +1272,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
     saveTake({
       id: rec.id, name: rec.name, blob: rec.blob, durationSec: rec.durationSec, bitDepth: rec.bitDepth,
       sr: rec.sr, device: rec.device, capturedAt: rec.capturedAt, mode: rec.mode, calibrationPa: rec.calibrationPa ?? null,
-      channels: rec.channels ?? 1,
+      channels: rec.channels ?? 1, ...(rec.sensors ? { sensors: rec.sensors } : {}),
     }).then(ok => {
       if (!ok) toast.info(tr('rec.toast.keepFail'))
     })
@@ -1419,6 +1428,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
         `# ${tr('rec.csv.sampleRate')}: ${sr} Hz`,
         `# ${tr('rec.csv.bitDepth')}: ${rec.bitDepth}`,
         `# ${tr('rec.csv.duration')}: ${rec.durationSec} s`,
+        ...(rec.sensors ?? []).map((u) => `# ${nCh > 1 ? tr('rec.live.channelN', { n: u.channel + 1 }) + ' · ' : ''}${sensorLine(u.sensor, sensorWords())}`),
         `# ${tr('rec.csv.samples')}: ${pcm.length}`,
         rec.calibrationPa
           ? `# ${tr('rec.csv.calibration')}: ${tr('rec.csv.calYes', { pa: rec.calibrationPa.toPrecision(6), sens: sensitivityFromPa(rec.calibrationPa).toFixed(3) })}`
@@ -1466,6 +1476,13 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
         try {
           await apiSetCalibration(sessionId, uploaded[0].audio_id, hand.sensitivityMvPa, hand.fsVoltage)
           setFileCalibration(uploaded[0].audio_id, hand.sensitivityMvPa, hand.fsVoltage)     // the voltage goes to the store too, not only to the server
+          // the sensors behind it (#401): the take's own, or the one of the calibration for files added later
+          const later = useStore.getState().calibrateNew
+          const many = (rec.channels ?? 1) > 1
+          const uses: SensorUse[] = rec.calibrationPa
+            ? (rec.sensors ?? []).map((u) => ({ sensor: u.sensor, file: { ...hand }, ...(many ? { channel: u.channel } : {}) }))
+            : useOfChoice(later?.sensor ?? null, hand.sensitivityMvPa, hand.fsVoltage)
+          if (uses.length) useStore.getState().setSensorUses(uploaded[0].audio_id, uses)
           note = tr('rec.toast.calibNote', { sens: hand.sensitivityMvPa.toFixed(1) })
         } catch (e: any) { toast.error(tr('rec.toast.calibFail', { msg: messageOf(e) })) }
       }
@@ -2043,6 +2060,7 @@ export default function RecordingPage({ active = true }: { active?: boolean }) {
                   <span className="text-muted">
                     {c.source === 'calibrator' ? t('rec.cal.calibrator', { level: c.levelDb ?? '?', freq: c.freqHz ? Math.round(c.freqHz) : '?' }) : t('rec.cal.typed')}
                     {' · '}{new Date(c.at).toLocaleDateString()}
+                    {sensorOfMic(c.calibrationPa, c.sensor) ? ` · ${c.sensor!.name}` : ''}
                   </span>
                 </span>
                 <button onClick={()=>setWizardCh(k)} disabled={calLocked}

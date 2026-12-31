@@ -71,7 +71,7 @@ export default function PrivacyDoc() {
           </li>
           <li><strong>Gravações</strong> da Aquisição de dados e <strong>testes de júri</strong> (testes, sons e respostas): ficam até você apagar.</li>
           <li>
-            <strong>Preferências e trabalho em andamento:</strong> idioma, tema, calibrações do microfone (com o nome do aparelho), fluxos e cadeias, autor,
+            <strong>Preferências e trabalho em andamento:</strong> idioma, tema, calibrações do microfone (com o nome do aparelho), a cópia dos sensores usados em arquivos e gravações (com o número de série, que também vai nas exportações, relatórios e projetos que você gera), fluxos e cadeias, autor,
             organização e logotipo dos relatórios, progresso das trilhas e o registro de eventos (até 500 linhas, que podem citar nomes de arquivos).
           </li>
           <li>
@@ -146,6 +146,7 @@ export default function PrivacyDoc() {
           <li><strong>Perfil:</strong> idioma e, se você quiser informar, empresa, setor e uso.</li>
           <li><strong>Para levar a outro computador:</strong> os modelos do Lote, fluxos de processamento e preferências que você salvar na conta. Um fluxo
             leva junto os nomes de arquivos que você escreveu nele, como o da peça de referência.</li>
+          <li><strong>Sensores que você cadastrar:</strong> nome, fabricante, modelo, número de série, sensibilidade, data e validade da calibração. Você pode excluí-los, um a um ou com a conta; eles vão junto no arquivo JSON de <strong>Minha conta</strong>.</li>
           <li>
             <strong>Para manter a entrada e registrar o aceite:</strong> um código derivado do cookie de sessão, a versão desta política que você aceitou e as
             datas.

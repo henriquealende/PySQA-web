@@ -104,6 +104,9 @@ export default function SystemAnalysisDoc() {
           com shaker já calculadas, como um software de medição as exporta, que abre direto na vista Modal (MDOF). A trilha
           {' '}<Link to="/docs/trilhas#trilha-frf" className="text-teal underline">Primeira FRF e modos</Link> percorre a página passo a passo com eles.
         </Callout>
+        <P>
+          <strong>Registros em volts.</strong> Se os registros estão em volts (ou são WAV, com um fundo de escala em volts), abra <K>Calibração dos canais</K> e informe a sensibilidade de cada sensor: força em mV/N na entrada; na saída, aceleração em mV/(m/s²) ou mV/g, ou pressão em mV/Pa quando a grandeza da resposta não está declarada. Cada amostra é multiplicada por fundo de escala × 1000 / sensibilidade antes do cálculo, e o sensor pode vir da <Link to="/docs/pos-processamento#cal-sensores" className="text-teal underline">lista salva na conta</Link>. Registros que já estão em unidades físicas não são calibrados de novo.
+        </P>
         <Callout kind="info" title="Os registros e o servidor">
           Os registros ficam guardados na memória do servidor durante a sessão (podem ser descartados depois de cerca de 30 minutos sem uso), e o navegador guarda os arquivos originais. Se o servidor reiniciar, o PySQA reenvia
           sozinho e refaz o cálculo. Todos os registros de uma análise precisam ter a mesma taxa de amostragem.

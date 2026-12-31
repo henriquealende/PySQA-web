@@ -262,6 +262,7 @@ export default function ProcessPanel({ tool, file, others }: { tool: ProcTool; f
       addFiles([r]); selectFile(r.audio_id)
       // the server copies the calibration of the file it was made from into the new one
       if (calibrations[id] != null) setCalibration(r.audio_id, calibrations[id], fsVoltages[id] ?? 1)
+      useStore.getState().copySensorUses(id, r.audio_id)
       toast.success(t('pp.proc.applied'))
     } catch (e) { setError(messageOf(e)) } finally { setBusy(false) }
   }

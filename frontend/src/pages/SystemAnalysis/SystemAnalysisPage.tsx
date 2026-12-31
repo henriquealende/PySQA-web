@@ -2,6 +2,9 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Upload, Loader2, Download, X, Waves, Activity, CircleDot, LineChart, Layers, FlaskConical, GraduationCap } from 'lucide-react'
 import { Link } from 'react-router'
 import clsx from 'clsx'
+import ChannelCalibration from './ChannelCalibration'
+import { sensorWords } from '../../api/sensorMeta'
+import { channelSensorOf, sensorLine, unitText, usableCalibration } from '../../utils/sensors'
 import { useFrfStore, type FrfPageView } from '../../store/useFrfStore'
 import { toast } from '../../store/useToast'
 import type { FrfResult, RespType } from '../../api/frfApi'
@@ -100,6 +103,15 @@ async function frfHeader(r: FrfResult, s: ReturnType<typeof useFrfStore.getState
     [t('sa.page.meta.excitation'), excCh.map((c) => c.name).join('; ')],
     [t('sa.page.meta.channels'), used.map((c) => `${c.name}${c.fs ? ` (${c.fs} Hz)` : ''}`).join('; ')],
   ]
+  // the calibration of the channels, and the sensor of the account behind it (#401)
+  const sent = usableCalibration(p.calibration, s.excitations, s.responses, p.response_type)
+  for (const c of used) {
+    const cal = sent[c.id]
+    if (!cal) continue
+    const sensor = channelSensorOf(cal, s.channelSensors[c.id])
+    extra.push([t('sens.meta.channel', { name: c.name }), sensor ? sensorLine(sensor, sensorWords())
+      : `${cal.sensitivity} ${unitText(cal.unit)}; ${t('pp.cal.fs')} ${cal.fs_voltage}`])
+  }
   if (r.modes && r.modes.length) extra.push([t('sa.page.meta.modes'), `${p.modes.method}, prominence ${p.modes.prominence_db} dB`])
   const lines = await provenanceLines(extra, { app: t('sa.page.meta.app'), date: t('sa.page.meta.date'), libs: t('sa.page.meta.libs') })
   return lines.join('\n') + '\n'
@@ -228,6 +240,8 @@ export default function SystemAnalysisPage() {
             ))}
           </Group>
         )}
+
+        {timeCh.length > 0 && <ChannelCalibration />}
 
         {frfCh.length > 0 && (
           <Group title={t('sa.page.measuredFrfs')}>
