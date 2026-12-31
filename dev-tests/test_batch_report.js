@@ -55,6 +55,13 @@ check('limits: one row per limited column', lb.rows.length === 2)
 check('limits: N ≤ 12 → 5 pass, 1 fail (s4)', lb.rows[0][2] === 5 && lb.rows[0][3] === 1 && lb.rows[0][5] === 's4.wav')
 check('limits: missing value counted', lb.rows[1][4] === 1 && lb.rows[1][5] === 's3.wav')
 check('limits: total line', lb.note.includes('"fail":2'))
+check('limits: every file judged: no "not judged" column', lb.head.length === 6 && !lb.head.includes('tg.notJudged'))
+const uncal = rows.map((_, i) => (i === 1 ? { loudness_zwk: 'uncal' } : {}))     // the second file has no calibration (#409)
+const lbu = B.limitBlocks(rows, cols, { loudness_zwk: lim }, ['loudness_zwk'], 'pt-BR', tr, undefined, uncal)[1]
+check('limits: a value not judged has its own column and is neither pass nor missing', lbu.head[4] === 'tg.notJudged' && lbu.head[5] === 'pp.batch.incomplete'
+  && lbu.rows[0][2] === 4 && lbu.rows[0][3] === 1 && lbu.rows[0][4] === 1 && lbu.rows[0][5] === 0 && lbu.note.includes('"all":4'), JSON.stringify(lbu.rows))
+const figu = B.barFigure(rows, cols[0], lim, rows, uncal)
+check('bars: a value not judged is grey, not teal nor red', figu.data[0].marker.color[1] !== figu.data[0].marker.color[0] && figu.data[0].marker.pattern.shape[1] === '')
 check('limits: none set → nothing', B.limitBlocks(rows, cols, {}, [], 'pt-BR', tr).length === 0)
 
 const fb = B.formulaBlocks(cols, ['zwk', 'sil'], [{ id: 'ab12cd', name: 'Meu modelo', unit: 'u', intercept: 1, weights: { loudness_zwk: 2 }, on: true }], (k) => ({ loudness_zwk: 'N' })[k] ?? k, (s) => s, 'pt-BR', tr)

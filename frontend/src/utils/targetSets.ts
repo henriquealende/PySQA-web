@@ -6,16 +6,19 @@
  * comes from the existing functions (`judgeRow`, `evalLimit`, `evalValueLimit`). What a set adds is what a typed number does
  * not say: the statistic and the unit it was written in, and every limit it has. So a limit whose column is not in the table,
  * was not computed, or is on another scale is never compared and never counted as passed.
+ * The guard of uncalibrated values (`guardRow`) is the same for typed limits and for a set (#409).
  * Applying copies the values: editing or deleting the saved set changes nothing on screen, in an export or in a project.
  * Everything read back (file, account, project) is checked here; the server has the same rules (`backend/accounts/targets.py`).
  */
 import { ANNOYANCE_MODELS, ANNOYANCE_UNIT, BATCH_METRICS } from '../pages/Batch/config'
-import { hasLimit } from './batchLimits'
+import { isJuryKey } from '../pages/Batch/jury'
+import { aboveFullScale, hasLimit, LEVEL_INDEPENDENT_METRICS, type Verdict } from './batchLimits'
+import { isModelKey, modelKey, modelNeeds } from './batchModels'
 import {
-  batchTarget, blockDef, isBatchBlock, MAX_BRANCH_BLOCKS, MAX_FLOW_BRANCHES, newBlock, newBlockId, parseBound, parseFlow, parseMaskPoints,
-  type BatchFlow, type FlowBlock, type FlowParams,
+  batchTarget, blockDef, isBatchBlock, isFlowColumn, MAX_BRANCH_BLOCKS, MAX_FLOW_BRANCHES, newBlock, newBlockId, parseBound, parseFlow,
+  parseMaskPoints, type BatchFlow, type FlowBlock, type FlowParams, type FlowResult,
 } from './batchFlow'
-import { BATCH_STATS, type BatchLimit, type BatchRow, type BatchStat } from '../types'
+import { BATCH_STATS, type BatchLimit, type BatchModel, type BatchRow, type BatchStat } from '../types'
 
 export const TARGETS_FORMAT = 'pysqa-targets'
 export const TARGETS_VERSION = 1
@@ -164,36 +167,87 @@ export function setModified(s: TargetSet, limits: Record<string, BatchLimit>, st
 
 // ── The guard in front of the table's verdict ────────────────────────────────
 
-/** Why a value is not compared with the set's limit of its column. */
+/** Why a value is not compared with the limit of its column. */
 export type Blocked = 'column' | 'unit' | 'uncal' | 'stat'
 
 /** The unit of a row's value in a column: the level meters of an uncalibrated file are in dBFS (#345). */
 export const valueUnit = (row: BatchRow, key: string, unitOf: (k: string) => string): string => (isLevel(key) ? (row.dbfs ? 'dBFS' : 'dB') : unitOf(key))
 
+/** What the guard reads besides the row: the table it is in. */
+export interface GuardTable {
+  set: TargetSet | null                        // the applied target set, if any
+  limits: Record<string, BatchLimit>           // the limits of the table, typed or copied from the set
+  columns: Set<string>
+  rows: BatchRow[]                             // every row of the table: a typed limit is on the scale of its column
+  statOf: (k: string) => BatchStat
+  unitOf: (k: string) => string
+  models?: BatchModel[]                        // the person's own models (their columns)
+  flow?: FlowResult | null                     // the run behind the flow columns: each value has its own calibration
+}
+
+const dependsOnLevel = (metric: string): boolean => !LEVEL_INDEPENDENT_METRICS.includes(metric)
+/** Units of values that are not a level or a psychoacoustic magnitude: frequencies, speeds and ratios. */
+const UNSCALED_UNITS = ['Hz', 'rpm', '%']
+
+/** The answer of the flow behind a flow column for one file, with the value's entry; null for the columns of the limit blocks. */
+function flowValue(flow: FlowResult | null | undefined, row: BatchRow, key: string) {
+  const [, jobId, ...rest] = key.split(':')
+  const cell = flow?.cells[jobId]?.[row.audio_id]
+  if (!cell?.ok) return null
+  const scalar = cell.answer.scalars.find(s => s.key === rest.join(':'))
+  return scalar ? { jobId, answer: cell.answer, scalar } : null
+}
+
+/** Is this value on an arbitrary scale: from an uncalibrated file, and different when the recording gain is different? */
+export function needsCalibration(row: BatchRow, key: string, g: Pick<GuardTable, 'models' | 'flow'>): boolean {
+  if (isJuryKey(key)) return false                          // scores given by listeners
+  if (isFlowColumn(key)) {                                  // the flow carries its own calibration flag
+    const v = flowValue(g.flow, row, key)
+    if (!v || v.answer.calibrated !== false || UNSCALED_UNITS.includes(v.scalar.unit)) return false
+    const block = g.flow!.flow.branches.flatMap(br => br.blocks).find(b => b.id === v.jobId)
+    return !(block?.type === 'metric' && !dependsOnLevel(String(block.params.key)))
+  }
+  if (!row.uncalibrated) return false
+  if (isModelKey(key)) {
+    const model = g.models?.find(m => modelKey(m.id) === key)
+    return !model || modelNeeds(model).some(dependsOnLevel)
+  }
+  return dependsOnLevel(key)                                // the annoyance models are not in the list
+}
+
+/** 'dBFS' when every value of the column is in dBFS (a limit typed there is then in dBFS), else ''. Only levels can be. */
+export function dbfsColumn(key: string, g: Pick<GuardTable, 'rows' | 'flow'>): 'dBFS' | '' {
+  if (!isLevel(key) && !isFlowColumn(key)) return ''
+  const units = g.rows.filter(r => r[key] != null).map(r => (isLevel(key) ? (r.dbfs ? 'dBFS' : 'dB') : flowValue(g.flow, r, key)?.scalar.unit ?? ''))
+  return units.length && units.every(u => u.startsWith('dBFS')) ? 'dBFS' : ''
+}
+
 /**
- * The row the set's verdict is made from: the row itself, without the values that cannot be compared with the set's limits
- * (`judge` then says "missing", never "pass"). Typed limits (no set) are not touched.
- * As in the flow's limits, an absolute target does not judge an uncalibrated file (one written in dBFS does).
+ * The row the table's verdict is made from: the row itself, without the values that may not be compared with their limits
+ * (`cellVerdict` then says "not judged", never "pass"). One rule for typed limits and for a set (#409): an absolute limit does
+ * not judge an uncalibrated value, unless the limit is in dBFS (a set says it; a typed one takes the scale of its column).
+ * A bound above full scale on a dBFS column was meant in dB SPL: it is absolute too.
+ * A set also says the unit and the statistic of each of its limits, and every limit it has.
  */
-export function guardRow(row: BatchRow, set: TargetSet | null, columns: Set<string>, statOf: (k: string) => BatchStat,
-  unitOf: (k: string) => string): { row: BatchRow; blocked: Record<string, Blocked> } {
+export function guardRow(row: BatchRow, g: GuardTable): { row: BatchRow; blocked: Record<string, Blocked> } {
   const blocked: Record<string, Blocked> = {}
-  if (!set) return { row, blocked }
-  for (const t of set.limits) {
-    const k = t.metric
-    if (!columns.has(k)) blocked[k] = 'column'
+  const targets = new Map((g.set?.limits ?? []).map(t => [t.metric, t]))
+  const keys = new Set([...targets.keys(), ...[...g.columns].filter(k => hasLimit(g.limits[k]))])
+  for (const k of keys) {
+    const t = targets.get(k)
+    if (!g.columns.has(k)) blocked[k] = 'column'
     else if (row[k] == null) continue
-    else if (valueUnit(row, k, unitOf) !== t.unit) blocked[k] = 'unit'
-    else if (row.uncalibrated && t.unit !== 'dBFS') blocked[k] = 'uncal'
+    else if (needsCalibration(row, k, g) && ((t ? t.unit : dbfsColumn(k, g)) !== 'dBFS' || aboveFullScale(g.limits[k]))) blocked[k] = 'uncal'
+    else if (t && valueUnit(row, k, g.unitOf) !== t.unit) blocked[k] = 'unit'
     // a column shows the global value when a metric has no time series: that is not the N5 the target was written for
-    else if (t.stat !== 'global' && statOf(k) === t.stat && row.raw?.[k] && row.raw[k]![t.stat] == null) blocked[k] = 'stat'
+    else if (t && t.stat !== 'global' && g.statOf(k) === t.stat && row.raw?.[k] && row.raw[k]![t.stat] == null) blocked[k] = 'stat'
   }
   const out: BatchRow = { ...row }
   for (const k of Object.keys(blocked)) out[k] = null
   return { row: out, blocked }
 }
 
-export type SetVerdict = 'pass' | 'fail' | 'missing' | 'none'
+export type SetVerdict = Verdict
 /** The set's limits in the flow for one file: every one must have been checked and passed. `limits` = the flow's limit results. */
 export function flowPart(set: TargetSet, limits: { block: FlowBlock; problem?: string; files: { audio_id: string; pass: boolean | null; reason?: string }[] }[],
   audioId: string): SetVerdict {
@@ -209,11 +263,12 @@ export function flowPart(set: TargetSet, limits: { block: FlowBlock; problem?: s
     if (got.some(f => f.pass === false)) return 'fail'
     if (got.some(f => f.pass !== true && f.reason !== 'scope')) open = true
   }
-  return open || !applied ? 'missing' : 'pass'
+  return open || !applied ? 'unjudged' : 'pass'
 }
 /** The table's limits and the flow's limits of a set, together. */
 export function bothParts(table: SetVerdict, flow: SetVerdict): SetVerdict {
   if (table === 'fail' || flow === 'fail') return 'fail'
+  if (table === 'unjudged' || flow === 'unjudged') return 'unjudged'
   if (table === 'missing' || flow === 'missing') return 'missing'
   return table === 'pass' || flow === 'pass' ? 'pass' : 'none'
 }
