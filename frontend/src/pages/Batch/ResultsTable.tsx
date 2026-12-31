@@ -5,7 +5,9 @@ import { BATCH_STATS, type BatchRow, type BatchStat } from '../../types'
 import NumberInput from '../../components/NumberInput'
 import { useT } from '../../i18n'
 import { passText } from './flow/labels'
-import { judge, type Verdict } from '../../utils/batchLimits'
+import { hasLimit, judge, type Verdict } from '../../utils/batchLimits'
+import type { Blocked, SetVerdict, TargetSet } from '../../utils/targetSets'
+import { unitText } from './targets/words'
 import { isModelKey } from '../../utils/batchModels'
 import { ANNOYANCE_DOMAIN, isAnnoyanceColumn, isMetricColumn } from './config'
 import { isJuryKey } from './jury'
@@ -20,8 +22,11 @@ const cellNumber = (v: number): string => (Math.abs(v) >= 1000 ? v.toFixed(0) : 
 export interface SortState { key: string; dir: 'asc' | 'desc' }
 
 /** The results: one row per file, one column per metric / annoyance model / own model, with limits, statistic choice, sorting and rank. */
-export default function ResultsTable({ rows, columns, failedKeys, verdicts, sort, onSort, ranks, statOf }: {
+export default function ResultsTable({ rows, columns, failedKeys, verdicts, sort, onSort, ranks, statOf, judged, targets, flowVerdict }: {
   rows: BatchRow[]; columns: Column[]; failedKeys: string[]; verdicts: Verdict[]
+  judged: (r: BatchRow) => { row: BatchRow; blocked: Record<string, Blocked> }     // what each value may be compared with (#402)
+  targets: TargetSet | null
+  flowVerdict: (r: BatchRow) => SetVerdict
   sort: SortState | null; onSort: (key: string) => void
   ranks: (number | null)[] | null                       // rank of each row in the sorted column (null: not sorted by a value column)
   statOf: (k: string) => BatchStat
@@ -30,6 +35,8 @@ export default function ResultsTable({ rows, columns, failedKeys, verdicts, sort
   const { batchLimits: limits, setBatchLimit, setBatchStat } = useStore()
   const limited = columns.filter(c => limits[c.key] && (limits[c.key].min != null || limits[c.key].max != null))
   const showRank = !!ranks
+  const judging = limited.length > 0 || !!targets
+  const targetOf = (k: string) => targets?.limits.find(l => l.metric === k)
   const verdictText = (v: Verdict) => v === 'pass' ? t('pp.batch.pass') : v === 'fail' ? t('pp.batch.fail') : v === 'missing' ? t('pp.batch.incomplete') : ''
   const verdictMark = (v: Verdict) => v === 'pass' ? '✓' : v === 'fail' ? '✗' : ''
   const sortIcon = (key: string) => sort?.key === key ? (sort.dir === 'desc' ? <ArrowDown size={11} /> : <ArrowUp size={11} />) : <ArrowUpDown size={11} className="opacity-40" />
@@ -40,12 +47,12 @@ export default function ResultsTable({ rows, columns, failedKeys, verdicts, sort
 
   return (
     <div className="overflow-auto rounded-xl border border-border bg-surface max-h-[70vh] shrink-0" data-testid="batch-table">
-      <table className="text-[12px] border-collapse" style={{ tableLayout: 'fixed', width: '100%', minWidth: `${rankW + 180 + columns.reduce((s, c) => s + colW(c.key) + 10, 0) + (limited.length ? 110 : 0)}px` }}>
+      <table className="text-[12px] border-collapse" style={{ tableLayout: 'fixed', width: '100%', minWidth: `${rankW + 180 + columns.reduce((s, c) => s + colW(c.key) + 10, 0) + (judging ? 110 : 0)}px` }}>
         <colgroup>
           {showRank && <col style={{ width: `${rankW}px` }} />}
           <col style={{ width: '180px' }} />
           {columns.map(c => <col key={c.key} style={{ width: `${colW(c.key)}px` }} />)}
-          {limited.length > 0 && <col style={{ width: '110px' }} />}
+          {judging && <col style={{ width: '110px' }} />}
         </colgroup>
         <thead className="text-[11px]">
           <tr className="bg-panel sticky top-0 z-10">
@@ -83,11 +90,13 @@ export default function ResultsTable({ rows, columns, failedKeys, verdicts, sort
                 </span>
               </th>
             ))}
-            {limited.length > 0 && <th className="text-left px-3 py-2.5 text-muted font-semibold border-b border-l border-border align-top whitespace-nowrap">{t('pp.batch.colResult')}</th>}
+            {judging && <th title={targets ? t('tg.resultOfSet') : undefined} className="text-left px-3 py-2.5 text-muted font-semibold border-b border-l border-border align-top whitespace-nowrap">{t('pp.batch.colResult')}</th>}
           </tr>
         </thead>
         <tbody>
-          {rows.map((row, i) => (
+          {rows.map((row, i) => {
+            const g = judged(row)
+            return (
             <tr key={row.audio_id} className={clsx(i % 2 === 0 ? 'bg-surface' : 'bg-dark', 'hover:bg-teal/5 transition-colors')}>
               {showRank && <td className="px-2 py-2 text-right text-muted tabular-nums border-b border-border/50">{ranks![i] ?? '—'}</td>}
               <td className="px-3 py-2 text-fg border-b border-border/50" title={row.name} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -97,27 +106,31 @@ export default function ResultsTable({ rows, columns, failedKeys, verdicts, sort
                 {row.section && <span className="block text-[11px] text-teal/80">{t('pp.batch.section', { a: row.section[0], b: row.section[1] })}</span>}
               </td>
               {columns.map(c => {
-                const v = judge(row[c.key], limits[c.key])
+                const why = hasLimit(limits[c.key]) ? g.blocked[c.key] : undefined
+                const v = judge(g.row[c.key], limits[c.key])
+                const whyText = why ? t('tg.blocked.' + why, { unit: unitText(c.key, targetOf(c.key)?.unit ?? ''), stat: t('pp.batch.stat.' + (targetOf(c.key)?.stat ?? 'global')) }) : undefined
                 return (
-                  <td key={c.key} className={clsx(
+                  <td key={c.key} title={whyText} data-blocked={why} className={clsx(
                     'px-3 py-2 text-right font-mono tabular-nums border-b border-l border-border/50',
                     v === 'fail' ? 'bg-red-500/15 text-red-300' : v === 'pass' ? 'bg-teal/10' : '',
                     v !== 'fail' && (isJuryKey(c.key) ? 'text-orange' : isAnnoyanceColumn(c.key) || isModelKey(c.key) ? 'text-amber-400' : 'text-teal')
                   )}>
                     {v === 'pass' && <span className="mr-1 text-teal" aria-label={t('pp.batch.pass')}>✓</span>}
                     {v === 'fail' && <span className="mr-1" aria-label={t('pp.batch.fail')}>✗</span>}
+                    {why && row[c.key] != null && <span className="mr-1 text-amber-400" aria-label={whyText}>?</span>}
                     {row[c.key] != null ? (/^flow:.+:pass$/.test(c.key) ? passText(t, Number(row[c.key])) : cellNumber(Number(row[c.key]))) : <span className="text-muted/70">—</span>}
                   </td>
                 )
               })}
-              {limited.length > 0 && (
-                <td className={clsx('px-3 py-2 border-b border-l border-border/50 font-semibold whitespace-nowrap',
+              {judging && (
+                <td title={targets?.flow.length ? t('tg.flowPart', { v: verdictText(flowVerdict(row)) || '—' }) : undefined} className={clsx('px-3 py-2 border-b border-l border-border/50 font-semibold whitespace-nowrap',
                   verdicts[i] === 'pass' ? 'text-teal' : verdicts[i] === 'fail' ? 'text-red-300' : 'text-muted')}>
                   {verdictMark(verdicts[i])} {verdictText(verdicts[i]) || '—'}
                 </td>
               )}
             </tr>
-          ))}
+            )
+          })}
         </tbody>
       </table>
     </div>

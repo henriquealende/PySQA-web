@@ -2,6 +2,7 @@ import type { BatchLimit, BatchModel, EnvelopeParams, FieldType, MetricKey, Sect
 import { BATCH_STATS } from '../types'
 import { MAX_COMPARED_FILES } from './compare'
 import type { BatchStat, LoudnessMethod } from '../types'
+import { readTargetSet, targetsPayload, type TargetSet } from './targetSets'
 
 /**
  * The analysis set-up written to a .json file so it can be repeated later: view, metric, field type, spectrogram and envelope
@@ -49,6 +50,8 @@ export interface AnalysisConfig {
     limits: Record<string, BatchLimit>
     models: BatchModel[]
     statistics: Record<string, BatchStat>
+    /** The applied target set (#402), as `targetsPayload` writes it; absent without one. */
+    targets?: Record<string, unknown>
   }
   files: FileSetup[]
   compare: CompareSetup
@@ -85,6 +88,7 @@ export function buildConfig(s: {
   spectrogramParams: SpectrogramParams; spectrumParams: SpectrumParams; envelopeParams: EnvelopeParams
   batchMetrics: MetricKey[]; batchAnnoyance: string[]; batchLimits: Record<string, BatchLimit>; batchModels: BatchModel[]
   loudnessMethod: LoudnessMethod; batchStats: Record<string, BatchStat>
+  batchTargets?: TargetSet | null
   files: { audio_id: string; name: string; role?: 'calibrator' }[]
   calibrations: Record<string, number | null>; fsVoltages?: Record<string, number>; sections: Record<string, Section | undefined>
   channelSel?: Record<string, { metric: number; view: number[] }>
@@ -100,7 +104,8 @@ export function buildConfig(s: {
       octaveWeighting: s.octaveWeighting, spectrogram: s.spectrogramParams, spectrum: s.spectrumParams, envelope: s.envelopeParams,
       loudnessMethod: s.loudnessMethod,
     },
-    batch: { metrics: s.batchMetrics, annoyance: s.batchAnnoyance, limits: s.batchLimits, models: s.batchModels, statistics: s.batchStats },
+    batch: { metrics: s.batchMetrics, annoyance: s.batchAnnoyance, limits: s.batchLimits, models: s.batchModels, statistics: s.batchStats,
+      ...(s.batchTargets ? { targets: targetsPayload(s.batchTargets) } : {}) },
     files: s.files.filter(f => f.role !== 'calibrator').map(f => ({      // a calibrator recording is not an analysis file
       name: f.name,
       calibration_mv_pa: s.calibrations[f.audio_id] ?? null,
@@ -202,6 +207,8 @@ export function parseConfig(text: string, current: { spectrogram: SpectrogramPar
     }
   }
 
+  const targets = readTargetSet(b.targets)      // checked like a file of targets; an unreadable one is left out
+
   const files: FileSetup[] = []
   if (Array.isArray(raw.files)) {
     for (const f of raw.files) {
@@ -248,6 +255,7 @@ export function parseConfig(text: string, current: { spectrogram: SpectrogramPar
       limits,
       models,
       statistics,
+      ...(targets ? { targets: targetsPayload(targets) } : {}),
     },
     files,
     compare: { reference, others, delta: cmp.delta === true },

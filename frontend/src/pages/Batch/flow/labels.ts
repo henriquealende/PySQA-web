@@ -2,7 +2,8 @@ import { BATCH_METRICS } from '../config'
 import { FILE_COLORS, FILE_DASH, letterOf } from '../../../utils/compare'
 import { serverLabel } from '../../../i18n/serverLabels'
 import { blockDef, flowCharts, flowColumns, parseBound, parseMaskPoints, type FlowBlock, type FlowChart, type FlowColumn, type FlowResult } from '../../../utils/batchFlow'
-import { limitColumns, VERDICT_COLUMN, xUnit, type BatchFlag, type FlowBatch, type LimitResult, type StatSet } from '../../../utils/flowBatch'
+import { blockModified } from '../../../utils/targetSets'
+import { limitColumns, SET_PENDING, VERDICT_COLUMN, xUnit, type BatchFlag, type FlowBatch, type LimitResult, type StatSet } from '../../../utils/flowBatch'
 
 type T = (key: string, vars?: Record<string, string | number>) => string
 
@@ -179,6 +180,11 @@ export function limitDefinition(t: T, res: FlowResult, l: LimitResult): string {
   if ((p.limit_mode === 'mask' || p.limit_mode === 'value') && p.need_cal !== false) parts.push(t('flow.lim.needCalNote'))
   if (p.limit_mode === 'mask' && p.outside_fail) parts.push(t('flow.f.outside_fail'))
   parts.push(t(p.on_warning === 'fail' ? 'flow.lim.warnFail' : 'flow.lim.warnNone'))
+  if (p.set_id) {
+    // #402: the target set the block came from, its saved date and whether it was changed since
+    const date = p.set_saved ? ` (${t('tg.savedOn', { date: new Date(String(p.set_saved)).toLocaleDateString() })})` : ''
+    parts.push(`${t('tg.fromSet', { name: String(p.set_name) })}${date}${blockModified(l.block) ? ` — ${t('tg.modified')}` : ''}${p.unit ? ` · ${p.unit}` : ''}`)
+  }
   return parts.join(' · ')
 }
 
@@ -196,7 +202,7 @@ export function refNote(t: T, l: LimitResult): string {
 export function verdictWhy(t: T, res: FlowResult, batch: FlowBatch, audioId: string): string {
   const v = batch.verdicts[audioId]
   if (!v) return ''
-  const name = (id: string) => { const l = batch.limits.find(x => x.block.id === id); return l ? limitName(t, res, l, batch.limits) : id }
+  const name = (id: string) => { if (id === SET_PENDING) return t('flow.verdictSetPending'); const l = batch.limits.find(x => x.block.id === id); return l ? limitName(t, res, l, batch.limits) : id }
   if (v.failed.length) return t('flow.verdictFailed', { limits: v.failed.map(name).join('; ') })
   if (v.open.length) {
     // #216: say which warning left the file open, not only "a configuration warning"

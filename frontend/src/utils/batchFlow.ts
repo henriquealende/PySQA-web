@@ -88,7 +88,7 @@ export const FLOW_BLOCKS: FlowBlockDef[] = [
   { type: 'limit', group: 'batch', analysis: false, batch: true, icon: '⊤',
     defaults: { on_curve: '', limit_mode: 'mask', mask: '', golden: '', ref_group: '', apply_group: '', fail_points: 1, smooth_pts: 1, ref_stat: 'median', ref_reject: true, min_ref: 5, tol_kind: 'fixed', k_sigma: 3, tol_min: 0.5,
       tol_up: 3, two_sided: false, tol_down: 3, x_min: 0, x_max: 0, min_cover: 95,
-      on_value: '', v_ref: 'abs', v_up: '', v_lo: '', need_cal: true, outside_fail: false, on_warning: 'open' },
+      on_value: '', v_ref: 'abs', v_up: '', v_lo: '', need_cal: true, outside_fail: false, on_warning: 'open', unit: '', x_unit: '', set_id: '', set_name: '', set_saved: '', set_index: 0, set_count: 0, set_hash: '' },
     fields: [{ key: 'limit_mode', kind: 'select', options: ['mask', 'mean', 'golden', 'value'] }, { key: 'on_curve', kind: 'curve' }, { key: 'on_value', kind: 'value' },
       { key: 'v_ref', kind: 'select', options: ['abs', 'median', 'golden'] },
       { key: 'mask', kind: 'mask' }, { key: 'golden', kind: 'text' }, { key: 'ref_group', kind: 'text' }, { key: 'apply_group', kind: 'text' },
@@ -103,7 +103,11 @@ export const FLOW_BLOCKS: FlowBlockDef[] = [
       { key: 'smooth_pts', kind: 'number', min: 1, max: 51, step: 2, advanced: true }, { key: 'fail_points', kind: 'number', min: 1, max: 50, step: 1, advanced: true },
       { key: 'min_cover', kind: 'number', min: 0, max: 100, step: 5, unit: '%', advanced: true },
       { key: 'need_cal', kind: 'bool', advanced: true }, { key: 'outside_fail', kind: 'bool', advanced: true },
-      { key: 'on_warning', kind: 'select', options: ['open', 'fail'], advanced: true }] },
+      { key: 'on_warning', kind: 'select', options: ['open', 'fail'], advanced: true },
+      // the units a limit was written in and the target set it came from (#402); absent in a block typed by hand
+      { key: 'unit', kind: 'text', advanced: true }, { key: 'x_unit', kind: 'text' }, { key: 'set_id', kind: 'text' }, { key: 'set_name', kind: 'text' },
+      { key: 'set_saved', kind: 'text' }, { key: 'set_index', kind: 'number', min: 0, max: 63 }, { key: 'set_count', kind: 'number', min: 0, max: 64 },
+      { key: 'set_hash', kind: 'text' }] },
 ]
 
 export const blockDef = (type: string): FlowBlockDef | undefined => FLOW_BLOCKS.find(b => b.type === type)
@@ -353,6 +357,8 @@ export function fieldShown(block: FlowBlock, key: string): boolean {
   if (block.type === 'orders' && ['ref_order', 'rpm_min', 'rpm_max'].includes(key)) return p.rpm_source === 'sound'
   if (block.type === 'orders' && key === 'ppr') return p.rpm_source !== 'sound'
   if (block.type === 'limit') {
+    if (key === 'unit') return !!p.unit                  // the unit a target set wrote the limit in
+    if (key === 'x_unit' || key.startsWith('set_')) return false
     const mode = p.limit_mode
     const vref = p.v_ref
     const curve = mode === 'mean' || mode === 'golden'

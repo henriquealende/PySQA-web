@@ -1243,6 +1243,33 @@ export default function PostProcessingDocEn() {
           </P>
         </Section>
 
+        <Section id="l-metas" title="Target sets per product" level={3}>
+          <P>
+            If you keep comparing the same product, keep its targets as a <K>target set</K>: name, description and, for each limit, the metric, the statistic
+            (global, N5, N10 or maximum), the minimum and/or maximum and the unit it was written in. The set also takes the limit blocks of the processing flow that
+            are <strong>absolute</strong> (curve masks, with axis and unit, and a minimum/maximum of a single value). Limits relative to the batch or to the golden
+            part, and limits on own-model, jury or flow columns, stay out, and PySQA says which when you save.
+          </P>
+          <P>
+            The <K>Targets</K> button, above the table and the flow, opens the sets. <K>Save what is on screen</K> makes a set you can <K>Download file</K>
+            (<code>.pysqa-metas</code>, to hand to a colleague) or, with a free account, <K>Save to the account</K>. <K>Open a file…</K> needs no account; the file is
+            read and checked in the browser, and a set saved by a newer version of PySQA is refused with that explanation. The sets of the account are also on
+            <K>My account</K>, where you can rename, delete, download and import them; they are part of your data export and are deleted with the account.
+          </P>
+          <P>
+            Before applying, PySQA shows what changes: typed limits that are replaced or removed, columns whose statistic changes and targets with no column.
+            Applying only fills the same fields and blocks you would type; the result is computed the same way. The values are <strong>copied</strong>: changing or
+            deleting the set later alters nothing on screen, in an exported file or in a project. The name of the set and the date it was saved appear on the table,
+            in the XLSX, in the report and in the project file; if a limit is edited by hand, it says <K>changed by hand</K>.
+          </P>
+          <Callout kind="warn" title="A set never passes a file by omission">
+            A file is not shown as passed while a limit of the set is not checked: a metric with no column (use <K>Add columns</K> and compute), an analysis the flow
+            does not have (<K>Add to the flow</K>), a missing value, a statistic the metric does not have, an uncalibrated file or another scale. A limit in dB SPL is
+            never compared with values in dBFS. Limits you only type, without applying a set, behave as before: the table compares the number shown, also that of an
+            uncalibrated file.
+          </Callout>
+        </Section>
+
         <Section id="l-modelos" title="Own models (weighted index)" level={3}>
           <P>
             Besides SIL and ZWK, you can build your own index under <K>Own models</K> &gt; <K>New model</K>. The model is <strong>linear</strong>: the result is a

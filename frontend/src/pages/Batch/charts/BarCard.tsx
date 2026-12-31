@@ -6,12 +6,16 @@ import Chip from '../../../components/ui/Chip'
 import InfoTip from '../../../components/ui/InfoTip'
 import { useStore } from '../../../store/useStore'
 import { judge } from '../../../utils/batchLimits'
+import { guardRow } from '../../../utils/targetSets'
+import { defaultBatchStat } from '../../../types'
 import { ColumnSelect, ChartProps, C_FAIL, C_MISS, axisTitle, fileName, usableColumns, valueOf } from './shared'
 
 /** One bar per file for the chosen column; with a limit set, bars that pass are teal and bars that fail are red with a hatch (not only a colour). */
 export default function BarCard({ rows, columns }: ChartProps) {
   const t = useT()
   const limits = useStore(s => s.batchLimits)
+  const targets = useStore(s => s.batchTargets)
+  const stats = useStore(s => s.batchStats)
   const usable = usableColumns(rows, columns)
   const [key, setKey] = useState(usable[0]?.key ?? '')
   useEffect(() => { if (!usable.some(c => c.key === key)) setKey(usable[0]?.key ?? '') }, [usable.map(c => c.key).join('|')])   // eslint-disable-line react-hooks/exhaustive-deps
@@ -20,7 +24,9 @@ export default function BarCard({ rows, columns }: ChartProps) {
 
   const lim = limits[col.key]
   const hasLim = !!lim && (lim.min != null || lim.max != null)
-  const verdicts = rows.map(r => judge(valueOf(r, col.key), lim))
+  // with a target set, a value that cannot be compared with its limit is not coloured pass or fail (#402)
+  const have = new Set(columns.map(c => c.key))
+  const verdicts = rows.map(r => judge(valueOf(guardRow(r, targets, have, k => stats[k] ?? defaultBatchStat(k), k => columns.find(c => c.key === k)?.unit ?? '').row, col.key), lim))
   const base = col.kind === 'metric' ? C_TEAL : col.kind === 'jury' ? '#ed693b' : C_AMBER
   const colours = verdicts.map(v => (v === 'fail' ? C_FAIL : v === 'missing' ? C_MISS : base))
   const names = rows.map(fileName)

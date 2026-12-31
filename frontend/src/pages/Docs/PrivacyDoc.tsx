@@ -144,8 +144,9 @@ export default function PrivacyDoc() {
             acesso ao Gmail, à agenda ou a arquivos.
           </li>
           <li><strong>Perfil:</strong> idioma e, se você quiser informar, empresa, setor e uso.</li>
-          <li><strong>Para levar a outro computador:</strong> os modelos do Lote, fluxos de processamento e preferências que você salvar na conta. Um fluxo
-            leva junto os nomes de arquivos que você escreveu nele, como o da peça de referência.</li>
+          <li><strong>Para levar a outro computador:</strong> os modelos do Lote, fluxos de processamento, conjuntos de metas e preferências que você salvar
+            na conta. Um conjunto de metas leva o nome e a descrição que você der a ele e os limites. Um fluxo ou um conjunto de metas leva junto os nomes
+            que você escreveu nele, como o da peça de referência ou o de um grupo de arquivos.</li>
           <li><strong>Sensores que você cadastrar:</strong> nome, fabricante, modelo, número de série, sensibilidade, data e validade da calibração. Você pode excluí-los, um a um ou com a conta; eles vão junto no arquivo JSON de <strong>Minha conta</strong>.</li>
           <li>
             <strong>Para manter a entrada e registrar o aceite:</strong> um código derivado do cookie de sessão, a versão desta política que você aceitou e as

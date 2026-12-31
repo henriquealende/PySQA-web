@@ -13,7 +13,7 @@ const head = { id: ID, kind: 'batch_flow', name: 'L1', revision: 2, updated_at: 
 const reorder = (v) => Array.isArray(v) ? v.map(reorder) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().reverse().map((k) => [k, reorder(v[k])])) : v
 
 check('limits of the contract', contract.includes(`MAX_NAME = ${I.MAX_ITEM_NAME}\n`) && contract.includes(`PREFERENCES_NAME = "${I.PREFERENCES_NAME}"`))
-check('kinds of the contract', contract.includes('ItemKind = Literal["batch_model", "batch_flow", "preferences", "sensors"]'))
+check('kinds of the contract', contract.includes('ItemKind = Literal["batch_model", "batch_flow", "preferences", "sensors", "targets"]'))
 
 // ── the server's answers ──
 check('list: read', same(I.parseItemList({ items: [head], max_items: 200 }), [head]))

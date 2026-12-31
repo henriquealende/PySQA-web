@@ -1,3 +1,4 @@
+import { readTargetSet } from '../utils/targetSets'
 import { useStore } from '../store/useStore'
 import { setCalibration as apiSetCalibration } from './audioApi'
 import { normalizeSel } from '../utils/channels'
@@ -21,6 +22,7 @@ export async function applyConfig(cfg: AnalysisConfig, opts: { calibrate?: boole
   s.setBatchMetrics(cfg.batch.metrics)
   s.setBatchAnnoyance(cfg.batch.annoyance)
   s.setBatchLimits(cfg.batch.limits)
+  s.setBatchTargets(readTargetSet(cfg.batch.targets))
   s.setBatchModels(cfg.batch.models)
   s.setViewMode(cfg.view.viewMode)
   s.setMetricKey(cfg.view.metricKey)

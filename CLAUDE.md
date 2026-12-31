@@ -366,6 +366,17 @@ never a channel whose name ends in a physical unit, "Força (N)": `nameHasPhysic
   `ZWK = N·[1 + √(wS² + wFR²)]`, the Zwicker–Fastl psychoacoustic annoyance with `wS = (S−1.75)·0.25·log10(N+10)` for S > 1.75 and
   `wFR = 2.18/N^0.4 · (0.4·F + 0.6·R)` with F = the **global value of `fluctuation_ecma`** (90th percentile, ECMA-418-2 clause 9; it needs ≥ 1 s of audio and is slower, so for a shorter file or section the ZWK cell stays empty and the panel says why); it uses N5 of the loudness (from the N(t) curve), whatever statistic the loudness column shows. Each Batch column can show the global value, N5, N10 or the maximum (default: global; N5 for `loudness_zwk`; ISO 532-1 recommends N5 for time-varying sounds). **SIL always uses the global values** (`row.raw.<metric>.global`: stationary N, S, R, IPM), whatever the columns show (confirmed by the author: the thesis regression was fitted on stationary loudness N, sharpness DIN, roughness D&W global and IPM); the result header of `loudness_zwk` shows stationary N, N5 and Nmax, with the method (stationary / time-varying N5, default time-varying) in the store and the saved configuration. User-defined weighted models (`ModelEditor.tsx`, `utils/batchModels.ts`) also become columns.
 
+## Target sets (#402)
+
+A product's limits, kept as **one saved item per set** (kind `targets`: names unique per kind, per-set revisions, long masks fit
+in 256 KB) or a `.pysqa-metas` file (format `pysqa-targets`). Pure part `utils/targetSets.ts` (`dev-tests/test_target_sets.js`),
+checked again on the server (`accounts/targets.py`, migration `0003_target_sets.sql`); UI in `pages/Batch/targets/`. A set is
+only a source of limits: applying fills `batchLimits` / `batchStats` and `limit` blocks of the flow; verdicts come from
+`judgeRow` / `evalLimit`. Fail safe for an applied set only: `guardRow` blanks what cannot be compared (no column, uncalibrated
+file, other scale, missing statistic) and every limit of the set counts (`fileVerdicts(..., pending)`); typed limits are not
+changed. Sets hold absolute limits only. The applied set is a copy (store `batchTargets`, set-up and project file; flow blocks
+carry `set_*`, `unit`, `x_unit` params); a hand edit shows as modified (`setModified`, `blockModified`).
+
 ## Batch processing flow (#174)
 
 Batch > *Processing flow* (`pages/Batch/flow/`, store `store/useBatchFlow.ts` with the flow in localStorage `pysqa.batchFlow`, texts `flow.*` in

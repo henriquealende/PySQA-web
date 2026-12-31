@@ -141,8 +141,9 @@ export default function PrivacyDocEn() {
             for access to Gmail, the calendar or files.
           </li>
           <li><strong>Profile:</strong> language and, if you want to give them, company, sector and use.</li>
-          <li><strong>To take to another computer:</strong> the Batch models, processing flows and preferences you save in the account. A flow
-            takes along the file names you wrote in it, such as that of the reference part.</li>
+          <li><strong>To take to another computer:</strong> the Batch models, processing flows, target sets and preferences you save in the account. A target
+            set takes the name and description you give it, and the limits. A flow or a target set takes along the names you wrote in it, such as that of
+            the reference part or of a group of files.</li>
           <li><strong>Sensors you register:</strong> name, maker, model, serial number, sensitivity, calibration date and validity. You can delete them, one by one or with the account; they are part of the JSON file of <strong>My account</strong>.</li>
           <li>
             <strong>To keep you signed in and record your acceptance:</strong> a code derived from the session cookie, the version of this policy you accepted

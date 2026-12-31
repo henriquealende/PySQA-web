@@ -8,6 +8,7 @@ import Notice from '../../components/Notice'
 import SavedList from '../../components/account/SavedList'
 import PreferencesCard from '../../components/account/PreferencesCard'
 import SensorsManager from '../../components/sensors/SensorsManager'
+import SavedTargets from '../Batch/targets/SavedTargets'
 import Modal from '../../components/account/Modal'
 import { useSignOut } from '../../components/account/useSignOut'
 import { useAccount } from '../../store/useAccount'
@@ -149,6 +150,7 @@ export default function AccountPage() {
         <Profile me={me} />
         <Card title={t('acc.saved.title')} bodyClassName="px-3 pb-3 flex flex-col gap-2" testId="saved-card">
           <p className="text-[11px] text-muted">{t('acc.saved.text')}</p>
+          <SavedTargets />
           {(['batch_flow', 'batch_model'] as const).map((kind) => (
             <div key={kind} className="flex flex-col gap-1">
               <h4 className="eyebrow">{t(kind === 'batch_flow' ? 'acc.saved.flows' : 'acc.saved.models')}</h4>

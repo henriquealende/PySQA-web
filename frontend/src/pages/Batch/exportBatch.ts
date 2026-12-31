@@ -11,6 +11,8 @@ import { juryUnit } from './useBatchTable'
 import type { JuryRegression } from './useJuryRegression'
 import { isRegression } from '../../utils/regression'
 import type { ExportMeta } from '../../api/provenance'
+import type { Blocked, TargetSet } from '../../utils/targetSets'
+import { columnName, setTitle } from './targets/words'
 
 const num = (r: BatchRow, k: string): number | null => (typeof r[k] === 'number' && Number.isFinite(r[k]) ? r[k] : null)
 
@@ -46,6 +48,35 @@ export function correlationSheet(rows: BatchRow[], columns: Column[]): Record<st
   return { sheet_name: t('batch.xlsx.sheet'), columns: columnsOut, notes }
 }
 
+/** The applied target set as the exports say it: the set, what of it was not checked, and each row as the verdict saw it. */
+export interface ExportTargets {
+  set: TargetSet
+  modified: boolean
+  missing: string[]                                  // table limits with no calculated column
+  missingFlow: number                                // flow limits of the set not in the flow
+  judged: { row: BatchRow; blocked: Record<string, Blocked> }[]
+}
+
+/** The lines that name the set and say what of it was not checked: the Excel sheet and the report share them. */
+export function targetLines(c: ExportContext): [string, string][] {
+  const g = c.targets
+  if (!g) return []
+  const out: [string, string][] = [[t('tg.setWord'), setTitle(t, g.set, g.modified, c.locale)]]
+  if (g.set.description) out.push([t('tg.setDescription'), g.set.description])
+  return out
+}
+export function targetNotes(c: ExportContext): string[] {
+  const g = c.targets
+  if (!g) return []
+  const out: string[] = []
+  if (g.missing.length) out.push(t('tg.leftColumns', { list: g.missing.map(k => columnName(t, k)).join(', ') }))
+  if (g.missingFlow) out.push(t('tg.leftFlow', { n: g.missingFlow }))
+  if (g.judged.some(j => Object.entries(j.blocked).some(([k, why]) => why !== 'column' && j.row[k] == null && hasLimit(c.limits[k])))) out.push(t('tg.blockedNote'))
+  return out
+}
+/** The rows the marks of the limits are read from: without what a target set cannot compare. */
+export const judgedRows = (c: ExportContext): BatchRow[] => c.targets?.judged.map(j => j.row) ?? c.rows
+
 export interface ExportContext {
   sessionId: string
   rows: BatchRow[]
@@ -64,6 +95,7 @@ export interface ExportContext {
   reg?: JuryRegression
   sort?: { key: string; dir: 'asc' | 'desc' } | null   // the order of the table (the report ranks by it)
   skipped?: BatchSkip[]                              // what was not calculated, and why (the report lists it)
+  targets?: ExportTargets | null                     // the applied target set (#402)
 }
 
 /** The jury regression as a sheet: the coefficients with their statistics and the fit summary (issue #27). */
@@ -94,15 +126,17 @@ export function batchTable(c: ExportContext): { columns: Record<string, any[]>; 
   if (rows.some(r => r.channel)) cols[t('pp.batch.colChannel')] = rows.map(r => r.channel ?? '')
   cols[t('pp.batch.colCalibration')] = rows.map(r => r.uncalibrated ? t('pp.batch.notCalibrated') : `${Number(Number(r.calSens).toPrecision(4))} mV/Pa`)
   columns.forEach(col => { cols[c.colHeader(col.key)] = rows.map(r => r[col.key] ?? '') })
-  const notes: string[] = []
+  const notes: string[] = targetLines(c).map(([k, v]) => `${k}: ${v}`)
+  notes.push(...targetNotes(c))
+  const judged = judgedRows(c)
   if (rows.some(r => r.uncalibrated)) notes.push(t('pp.batch.uncalibratedNote'))
   const domainText = modelsWithDomain(c.annoyance).map(k => t('pp.batch.domain.' + k)).join('; ')
   if (domainText) notes.push(`${t('pp.batch.domainTitle')} ${domainText}${t('pp.batch.domainNote')}`)
   let marksOut: Record<string, ('pass' | 'fail' | null)[]> | null = null
-  if (limited.length) {
+  if (limited.length || c.targets) {
     // Cells that pass or fail are coloured in the workbook; the Result column says it in words as well
     const marks: Record<string, ('pass' | 'fail' | null)[]> = {}
-    limited.forEach(k => { marks[c.colHeader(k)] = rows.map(r => { const v = judge(r[k], limits[k]); return v === 'pass' || v === 'fail' ? v : null }) })
+    limited.forEach(k => { marks[c.colHeader(k)] = judged.map(r => { const v = judge(r[k], limits[k]); return v === 'pass' || v === 'fail' ? v : null }) })
     const text = (v: Verdict) => v === 'pass' ? t('pp.batch.pass') : v === 'fail' ? t('pp.batch.fail') : v === 'missing' ? t('pp.batch.incomplete') : ''
     const mark = (v: Verdict) => v === 'pass' ? '✓' : v === 'fail' ? '✗' : ''
     const resultHeader = t('pp.batch.colResult')
@@ -110,10 +144,8 @@ export function batchTable(c: ExportContext): { columns: Record<string, any[]>; 
     marks[resultHeader] = verdicts.map(v => v === 'pass' || v === 'fail' ? v : null)
     marksOut = marks
     const nPass = verdicts.filter(v => v === 'pass').length, nFail = verdicts.filter(v => v === 'fail').length, nMissing = verdicts.filter(v => v === 'missing').length
-    notes.push(
-      t('pp.batch.limitsNote', { list: limited.filter(k => hasLimit(limits[k])).map(k => `${c.keyLabel(k)} ${describeLimit(limits[k], c.locale)}`).join('; ') }),
-      t('pp.batch.limitsSummary', { pass: nPass, fail: nFail, missing: nMissing }),
-    )
+    if (limited.length) notes.push(t('pp.batch.limitsNote', { list: limited.filter(k => hasLimit(limits[k])).map(k => `${c.keyLabel(k)} ${describeLimit(limits[k], c.locale)}`).join('; ') }))
+    notes.push(t('pp.batch.limitsSummary', { pass: nPass, fail: nFail, missing: nMissing }))
   }
   return { columns: cols, marks: marksOut, notes, domainText }
 }
@@ -131,6 +163,7 @@ export function batchMeta(c: ExportContext, hasCorrelation: boolean): ExportMeta
   if (useStore.getState().binaural && metricKeys.some(k => BINAURAL_METRICS.includes(k))) extra.push([t('pp.meta.binaural'), t('pp.meta.binauralBatch')])
   if (metricKeys.includes('tonality_ecma')) extra.push([t('pp.meta.precision'), t(c.precision === 'fast' ? 'pp.meta.fast' : 'pp.meta.exact')])
   if (c.annoyance.length) extra.push([t('pp.meta.batchModels'), t('pp.meta.silGlobal')])
+  extra.push(...targetLines(c))
   if (domainText) extra.push([t('pp.batch.domainTitle').replace(/[:.]$/, ''), `${domainText}${t('pp.batch.domainNote')}`])
   const withSection = rows.filter(r => r.section)
   if (withSection.length) extra.push([t('pp.meta.section'), withSection.map(r => `${r.name}: ${t('pp.meta.sectionValue', { a: r.section![0], b: r.section![1] })}`).join('; ')])

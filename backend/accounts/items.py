@@ -1,7 +1,7 @@
-"""The saved items of an account (#384): Batch models, processing flows, preferences and sensors (accounts/contract.py).
+"""The saved items of an account (#384): Batch models, processing flows, preferences, sensors and target sets (accounts/contract.py).
 
 The server treats a payload as data: it limits its size and depth and refuses what the database or the JSON answer could
-not give back; the browser validates the content with its own parsers (the sensor library is also checked here). Every statement filters by the user id of the
+not give back; the browser validates the content with its own parsers (sensors and target sets are also checked here). Every statement filters by the user id of the
 session. Every function takes a connection of `accounts.db` (one transaction).
 """
 from __future__ import annotations
@@ -11,7 +11,7 @@ import math
 from datetime import timezone
 from uuid import UUID
 
-from . import sensors
+from . import sensors, targets
 from .contract import MAX_ITEMS, MAX_PAYLOAD_BYTES, PREFERENCES_NAME, Item, ItemSummary
 from .users import clean_text
 from .web import AccountError
@@ -64,7 +64,8 @@ def payload_text(payload: dict) -> str:
 def check_payload(kind: str, payload: dict) -> str:
     """`payload_text` and, for a kind the server knows the fields of, its content."""
     text = payload_text(payload)
-    if kind == "sensors" and (why := sensors.problem(payload)):
+    checker = {"sensors": sensors.problem, "targets": targets.problem}.get(kind)
+    if checker and (why := checker(payload)):
         raise BadItem(why)
     return text
 

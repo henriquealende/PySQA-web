@@ -8,10 +8,11 @@ import { useAccount } from '../../store/useAccount'
 import { MAX_ITEM_NAME, MAX_MODEL_NAME, type ItemKind, type ItemSummary } from '../../utils/accountItems'
 import { useLocale, useT } from '../../i18n'
 import { useItemAction } from './useItemAction'
+import { MAX_SET_NAME } from '../../utils/targetSets'
 
 export const itemField = 'w-full min-w-0 bg-panel border border-field rounded px-2 py-1.5 text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal focus:border-teal'
 
-export default function SavedList({ kind, onOpen, reload = 0 }: { kind: ItemKind; onOpen?: (item: ItemSummary) => void; reload?: number }) {
+export default function SavedList({ kind, onOpen, openLabel, reload = 0 }: { kind: ItemKind; onOpen?: (item: ItemSummary) => void; openLabel?: string; reload?: number }) {
   const t = useT()
   const locale = useLocale()
   const { busy, run } = useItemAction()
@@ -53,7 +54,7 @@ export default function SavedList({ kind, onOpen, reload = 0 }: { kind: ItemKind
         <li key={item.id} className="py-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
           {edit?.id === item.id ? (
             <form onSubmit={rename(item)} className="flex flex-1 flex-wrap items-center gap-2">
-              <input autoFocus value={edit.name} maxLength={kind === 'batch_model' ? MAX_MODEL_NAME : MAX_ITEM_NAME} aria-label={t('acc.items.newName')}
+              <input autoFocus value={edit.name} maxLength={kind === 'batch_model' ? MAX_MODEL_NAME : kind === 'targets' ? MAX_SET_NAME : MAX_ITEM_NAME} aria-label={t('acc.items.newName')}
                 onChange={(e) => setEdit({ id: item.id, name: e.target.value })} className={`${itemField} flex-1 basis-40`} />
               <button type="submit" disabled={busy || !edit.name.trim()} className="btn btn-primary btn-sm">{t('acc.items.saveName')}</button>
               <button type="button" onClick={() => setEdit(null)} className="btn btn-ghost btn-sm">{t('acc.items.cancel')}</button>
@@ -71,7 +72,7 @@ export default function SavedList({ kind, onOpen, reload = 0 }: { kind: ItemKind
                 <span className="block text-xs text-fg break-words">{item.name}</span>
                 {item.updated_at && <span className="block text-[11px] text-muted">{new Date(item.updated_at).toLocaleDateString(locale)}</span>}
               </span>
-              {onOpen && <button type="button" onClick={() => onOpen(item)} disabled={busy} className="btn btn-secondary btn-sm" data-testid="saved-open">{t('acc.items.open')}</button>}
+              {onOpen && <button type="button" onClick={() => onOpen(item)} disabled={busy} className="btn btn-secondary btn-sm" data-testid="saved-open">{openLabel ?? t('acc.items.open')}</button>}
               <button type="button" onClick={() => { setEdit({ id: item.id, name: item.name }); setRemoving(null) }} title={t('acc.items.rename')}
                 aria-label={`${t('acc.items.rename')}: ${item.name}`} className="icon-btn icon-btn-ghost w-8 h-8" data-testid="saved-rename"><Pencil size={14} /></button>
               <button type="button" onClick={() => { setRemoving(item.id); setEdit(null) }} title={t('acc.items.delete')}

@@ -12,7 +12,7 @@ import { t, useLang } from '../i18n'
 import { analysisFiles } from '../utils/fileRoles'
 import { usePrefs } from '../store/usePrefs'
 import { fileLegend, groupNumberedRows, isSafeImage, lightFigure, renderReportHtml, reportFileName, type Cell, type ReportBlock, type ReportDoc } from '../utils/report'
-import { batchMeta, batchTable, correlationSheet, type ExportContext } from '../pages/Batch/exportBatch'
+import { batchMeta, batchTable, correlationSheet, judgedRows, targetLines, targetNotes, type ExportContext } from '../pages/Batch/exportBatch'
 import { isRegression } from '../utils/regression'
 import { juryUnit } from '../pages/Batch/useBatchTable'
 import { barFigure, correlationBlocks, formulaBlocks, limitBlocks, rankingBlocks, reportColumns, skippedBlocks } from '../pages/Batch/batchReport'
@@ -232,7 +232,8 @@ export async function buildBatchReport(c: ExportContext, root: Element | null, o
     },
   ]
   const tr = (k: string, v?: Record<string, string | number>) => t(k, v)
-  blocks.push(...limitBlocks(c.rows, c.columns, c.limits, c.limited, c.locale, tr))
+  if (c.targets) blocks.push({ kind: 'kv', rows: [...targetLines(c), ...targetNotes(c).map((n): [string, string] => ['', n])] })
+  blocks.push(...limitBlocks(judgedRows(c), c.columns, c.limits, c.limited, c.locale, tr, c.targets ? c.verdicts : undefined))
   blocks.push(...rankingBlocks(c.rows, c.columns, c.sort, tr))
 
   if (opts.charts) {
@@ -240,7 +241,7 @@ export async function buildBatchReport(c: ExportContext, root: Element | null, o
     const Plotly = (await import('plotly.js-cartesian-dist-min')).default as any
     const bars: ReportBlock[] = []
     for (const col of reportColumns(c.rows, c.columns)) {
-      const fig = barFigure(c.rows, col, c.limits[col.key])
+      const fig = barFigure(c.rows, col, c.limits[col.key], judgedRows(c))
       try {
         const src: string = await Plotly.toImage({ data: fig.data, layout: { ...fig.layout, width: CHART_WIDTH, height: fig.height } }, { format: 'png', width: CHART_WIDTH, height: fig.height, scale: 2 })
         bars.push({ kind: 'image', src, alt: col.label, width: CHART_WIDTH, height: fig.height })
