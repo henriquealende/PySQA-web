@@ -4,7 +4,7 @@
  * A change in what is stored, sent or shared goes into both texts, and `PRIVACY_VERSION` goes up: it is the version a person accepts
  * (the accounts record it with the date). The page shows itself as a draft while the controller or the contact is empty.
  */
-export const PRIVACY_VERSION = '2026-12-31'
+export const PRIVACY_VERSION = '2026-12-31.2'
 export const PRIVACY_PATH = '/docs/privacidade'
 
 /** Who answers for the personal data (the data controller). */

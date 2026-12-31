@@ -8,6 +8,8 @@ export default {
   'sens.signIn': 'Sign in to use saved sensors',
   'sens.add': 'New sensor',
   'sens.edit': 'Edit',
+  'sens.editTitle': 'Edit sensor',
+  'sens.form.monthsHint': 'e.g. 12',
   'sens.save': 'Save sensor',
   'sens.saved': 'Sensor saved in your account.',
   'sens.none': 'No sensors yet. Add one or import a CSV list.',

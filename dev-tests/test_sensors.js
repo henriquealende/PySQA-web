@@ -47,6 +47,13 @@ check('only what fits its role now is sent', Object.keys(S.usableCalibration(cal
   && Object.keys(S.usableCalibration(undefined, ['f'], ['a'], 'none')).length === 0)
 check('a channel in physical units is not offered', S.canCalibrate({ kind: 'time', unit: '' }) && S.canCalibrate({ kind: 'time', unit: 'V' }) && !S.canCalibrate({ kind: 'time', unit: 'N' }) && !S.canCalibrate({ kind: 'frf', unit: '' }))
 
+for (const n of ['Força (N)', 'run · Acel. 1 (m/s²)', 'a [kN]', 'b (m/s^2) ', 'c (g)', 'd [mm]', 'e (kPa)', 'f ( lbf )', 'v (m/s)', 'p (Pa)'])
+  check(`not offered: ${n}`, S.nameHasPhysicalUnit(n) && !S.canCalibrate({ kind: 'time', unit: '', name: n }))
+for (const n of ['Ponto (1)', 'Acel (V)', 'Acel [volts]', 'run (2) · ch1', 'Newton N', '(N) antes do nome', 'x (N]', 'hit (in)', 'plain'])
+  check(`still offered: ${n}`, !S.nameHasPhysicalUnit(n) && S.canCalibrate({ kind: 'time', unit: '', name: n }))
+const py = fs.readFileSync(path.join(__dirname, '..', 'backend', 'services', 'frf_service.py'), 'utf8').match(/_PHYSICAL_UNITS = frozenset\(\(([\s\S]*?)\)\)/)[1]
+check('the server refuses the same units', JSON.stringify([...py.matchAll(/"([^"]+)"/g)].map((m) => m[1])) === JSON.stringify(S.PHYSICAL_UNITS))
+
 // ── the copy a file keeps ──
 const uses = S.useOfChoice(mic, 47.9, 1)
 check('choosing keeps a copy, without the id of the list', uses.length === 1 && uses[0].sensor.serial === '0042' && !('id' in uses[0].sensor))

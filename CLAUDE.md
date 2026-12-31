@@ -317,20 +317,12 @@ resampled on A's time axis and specific curves on the Bark axis (no delta for st
 ## Sensor library (#401)
 
 One saved item per account (kind `sensors`, name `default`, migration 0002; `accounts/sensors.py` validates what is stored), read and written by
-`store/useSensors.ts`; pure part `utils/sensors.ts` (`dev-tests/test_sensors.js`; the server limits are compared there). **A sensor only fills the
-fields**: the calculation takes the number as if typed. A calibrated file keeps a copy (`sensorUses`; `currentUses` drops it when the calibration
-differs; `calibration` changes must go through `setCalibration`, and processing copies with `copySensorUses`), saved in the recovery record, the
-project (`files[].sensors`) and, through `api/sensorMeta.ts` `withSensors`, the export metadata and report. System Analysis: `params.calibration`
-per channel, scaled in `frf_service._calibrated` (time records without unit or in V only). UI: `components/sensors/`.
-
-## Sensor library (#401)
-
-One saved item per account (kind `sensors`, name `default`, migration 0002; `accounts/sensors.py` validates what is stored), read and written by
 `store/useSensors.ts`; pure part `utils/sensors.ts` (`dev-tests/test_sensors.js` compares the server limits). **A sensor only fills the fields**:
 the calculation takes the number as if typed. A calibrated file keeps a copy (`sensorUses`; `currentUses` drops it when the calibration differs;
 calibrations change through `setCalibration`, and processing copies with `copySensorUses`), saved in the recovery record, the project
 (`files[].sensors`) and, through `withSensors` (`api/sensorMeta.ts`), the export metadata and report. System Analysis: `params.calibration` per
-channel, applied by `frf_service._calibrated` (time records without unit or in V only). UI: `components/sensors/`.
+channel, applied by `frf_service._calibrated` (time records without unit or in V only, and
+never a channel whose name ends in a physical unit, "Força (N)": `nameHasPhysicalUnit` = `_name_has_physical_unit`, same list). UI: `components/sensors/`.
 
 ## Project file (#53)
 

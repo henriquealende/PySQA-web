@@ -15,6 +15,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
   managed there or in *My account*, with CSV import and export. A calibrated file keeps a copy, written in export metadata, report and
   project file; a notice warns of an expired or expiring calibration. Typing works as before, without an account. New migration
   `0002_sensor_items.sql`.
+- **Privacy policy version 2026-12-31.2** (#401): the account may keep the sensors a person registers, serial numbers included, so people who
+  have an account are asked to read and accept it again.
 - **Channel calibration in System Analysis** (#401): records in volts (or WAV) can be divided by each sensor's sensitivity (mV/N,
   mV/(m/s²), mV/g, mV/Pa). Without it the calculation is the same as before.
 - **Listening test with a free account** (#404): where accounts exist, creating, editing or copying a test asks for one; running a test

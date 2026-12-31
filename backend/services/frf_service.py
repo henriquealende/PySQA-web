@@ -948,6 +948,19 @@ def _file_key(c: "Channel") -> str:
 _SENSOR_UNITS = {"mV/Pa": ("Pa", "pressure"), "mV/(m/s2)": ("m/s²", "acceleration"), "mV/N": ("N", "force")}
 
 
+# Units a channel name may carry ("Força (N)") that say the record is already physical (same list as utils/sensors.ts)
+_PHYSICAL_UNITS = frozenset((
+    "N", "mN", "kN", "MN", "lbf", "kgf", "g", "mg", "gn", "m/s²", "m/s2", "m/s^2", "mm/s²", "mm/s2", "ft/s²", "ft/s2", "in/s²", "in/s2",
+    "m/s", "mm/s", "in/s", "m", "mm", "cm", "µm", "um", "Pa", "mPa", "µPa", "uPa", "hPa", "kPa", "MPa",
+))
+_NAME_UNIT = re.compile(r"(?:\(([^()\[\]]*)\)|\[([^()\[\]]*)\])\s*$")
+
+
+def _name_has_physical_unit(name: str) -> bool:
+    m = _NAME_UNIT.search(name)
+    return bool(m) and (m.group(1) if m.group(1) is not None else m.group(2)).strip() in _PHYSICAL_UNITS
+
+
 def _calibrated(c: Channel, cals: Dict[str, Any], role: str, response_type: str) -> Channel:
     """The channel in physical units when the request gives the sensor behind it (#401); the channel itself otherwise.
 
@@ -960,6 +973,11 @@ def _calibrated(c: Channel, cals: Dict[str, Any], role: str, response_type: str)
     if c.kind != "time" or c.unit.strip() not in ("", "V"):
         raise FrfError(msg(f"'{c.name}' já está em unidades físicas ({c.unit or 'FRF'}): tire a calibração deste canal.",
                            f"'{c.name}' is already in physical units ({c.unit or 'FRF'}): remove the calibration of this channel."))
+    if _name_has_physical_unit(c.name):
+        raise FrfError(msg(f"'{c.name}': o nome diz que o registro já está em unidades físicas. Tire a calibração deste canal; "
+                           "se ele está em volts, tire a unidade do nome da coluna e carregue de novo.",
+                           f"'{c.name}': the name says the record is already in physical units. Remove the calibration of this channel; "
+                           "if it is in volts, take the unit out of the column name and load it again."))
     sens, fsv, unit = float(cal["sensitivity"]), float(cal.get("fs_voltage", 1.0)), str(cal["unit"])
     if not (unit in _SENSOR_UNITS and np.isfinite(sens) and 1e-4 <= sens <= 1e5 and np.isfinite(fsv) and 1e-3 <= fsv <= 1e3):
         raise FrfError(msg(f"'{c.name}': calibração inválida. Confira a sensibilidade (de 0,0001 a 100 000) e o fundo de escala (de 0,001 a 1000 V).",

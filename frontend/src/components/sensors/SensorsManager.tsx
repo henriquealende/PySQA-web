@@ -25,7 +25,7 @@ interface Draft {
   id: string; name: string; kind: SensorKind; maker: string; model: string; serial: string
   sensitivity: string; unit: InputUnit; fs: string; date: string; months: string
 }
-const blank = (): Draft => ({ id: '', name: '', kind: 'microphone', maker: '', model: '', serial: '', sensitivity: '', unit: 'mV/Pa', fs: '1', date: '', months: '12' })
+const blank = (): Draft => ({ id: '', name: '', kind: 'microphone', maker: '', model: '', serial: '', sensitivity: '', unit: 'mV/Pa', fs: '1', date: '', months: '' })
 const draftOf = (s: Sensor): Draft => ({
   id: s.id, name: s.name, kind: s.kind, maker: s.maker, model: s.model, serial: s.serial, sensitivity: String(s.sensitivity),
   unit: s.unit, fs: String(s.fsVoltage), date: s.calibratedOn, months: s.validityMonths ? String(s.validityMonths) : '',
@@ -110,7 +110,7 @@ function Form({ start, before, onDone }: { start: Draft; before: Sensor | null; 
       </label>
       <label className={label}>
         <span>{t('sens.form.months')}</span>
-        <input inputMode="numeric" value={d.months} onChange={(e) => set({ months: e.target.value })} className={itemField} data-testid="sensor-months" />
+        <input inputMode="numeric" placeholder={t('sens.form.monthsHint')} value={d.months} onChange={(e) => set({ months: e.target.value })} className={itemField} data-testid="sensor-months" />
       </label>
       {error && <p className="col-span-2 text-[11px] text-red-400" role="alert">{error}</p>}
       <div className="col-span-2 flex flex-wrap justify-end gap-2">
@@ -121,7 +121,7 @@ function Form({ start, before, onDone }: { start: Draft; before: Sensor | null; 
   )
 }
 
-export default function SensorsManager() {
+export default function SensorsManager({ onForm }: { onForm?: (form: 'new' | 'edit' | null) => void }) {
   const t = useT()
   const locale = useLocale()
   const { sensors, status, error, load } = useSensors()
@@ -130,6 +130,8 @@ export default function SensorsManager() {
   const [removing, setRemoving] = useState<string | null>(null)
   const file = useRef<HTMLInputElement>(null)
   useEffect(() => { void load() }, [load])
+  const form = edit === 'new' ? 'new' : edit ? 'edit' : null
+  useEffect(() => { onForm?.(form) }, [form, onForm])
 
   if (status === 'error') {
     return (

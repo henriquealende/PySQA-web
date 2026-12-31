@@ -282,6 +282,14 @@ ch_ = frf.get_channel("cal", exc)
 ch_.unit = "N"
 check("a record already in physical units is not scaled again", refused({exc: CAL[exc]}) != "")
 ch_.unit = ""
+name_ = ch_.name
+for n_ in ("Força (N)", "run · Acel. 1 (m/s²)", "a [kN]", "b (m/s^2) ", "c (g)", "d [mm]", "e (kPa)", "f ( lbf )"):
+    ch_.name = n_
+    check(f"a name that carries a physical unit is not calibrated: {n_!r}", "physical units" in refused({exc: CAL[exc]}))
+for n_ in ("Ponto (1)", "Acel (V)", "Acel [volts]", "run (2) · ch1", "Newton N", "(N) antes do nome"):
+    ch_.name = n_
+    check(f"still calibratable: {n_!r}", refused({exc: CAL[exc]}) == "")
+ch_.name = name_
 
 # ── the same refusal in Portuguese and in English ──
 def _refusal():

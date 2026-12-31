@@ -49,7 +49,7 @@ for (const m of layout.matchAll(/\{ to: '([^']+)',/g)) check(`side menu ${m[1]} 
 const V = loadTs('utils/privacy.ts')
 check('privacy: the policy path is a documentation page', docOk(V.PRIVACY_PATH))
 check('privacy: the footer links to the policy', /to=\{PRIVACY_PATH\}/.test(read('components/SiteFooter.tsx')))
-check('privacy: version is a date', /^\d{4}-\d{2}-\d{2}$/.test(V.PRIVACY_VERSION))
+check('privacy: version is a date, numbered from 2 when there is a second one that day', /^\d{4}-\d{2}-\d{2}(\.([2-9]|[1-9]\d+))?$/.test(V.PRIVACY_VERSION))
 check('privacy: draft while controller or contact is empty', V.PRIVACY_IS_DRAFT === (!V.PRIVACY_CONTROLLER || !V.PRIVACY_EMAIL))
 const sectionIds = (f) => [...read('pages/Docs/' + f).matchAll(/<Section id="([a-z0-9-]+)"/g)].map((m) => m[1]).join()
 check('privacy: PT and EN have the same sections', sectionIds('PrivacyDoc.tsx') === sectionIds('PrivacyDocEn.tsx'))

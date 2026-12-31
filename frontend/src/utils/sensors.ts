@@ -169,8 +169,19 @@ export function usableCalibration(
   responses.filter((id) => !excitations.includes(id)).forEach((id) => add(id, 'output'))
   return out
 }
-/** A channel in volts (or a WAV's full scale): one already in physical units is not scaled again. */
-export const canCalibrate = (c: { kind: string; unit: string }): boolean => c.kind === 'time' && ['', 'V'].includes(c.unit.trim())
+/** Units a channel name may carry ("Força (N)") that say the record is already physical. The server has the same list. */
+export const PHYSICAL_UNITS = [
+  'N', 'mN', 'kN', 'MN', 'lbf', 'kgf', 'g', 'mg', 'gn', 'm/s²', 'm/s2', 'm/s^2', 'mm/s²', 'mm/s2', 'ft/s²', 'ft/s2', 'in/s²', 'in/s2',
+  'm/s', 'mm/s', 'in/s', 'm', 'mm', 'cm', 'µm', 'um', 'Pa', 'mPa', 'µPa', 'uPa', 'hPa', 'kPa', 'MPa',
+]
+/** The name ends with a physical unit in parentheses or brackets. "Ponto (1)" and "Acel (V)" do not. */
+export function nameHasPhysicalUnit(name: string): boolean {
+  const m = /(?:\(([^()[\]]*)\)|\[([^()[\]]*)\])\s*$/.exec(name)
+  return !!m && PHYSICAL_UNITS.includes((m[1] ?? m[2]).trim())
+}
+/** A channel in volts (or a WAV's full scale): one already in physical units, by its unit or its name, is not scaled again. */
+export const canCalibrate = (c: { kind: string; unit: string; name?: string }): boolean =>
+  c.kind === 'time' && ['', 'V'].includes(c.unit.trim()) && !nameHasPhysicalUnit(c.name ?? '')
 /** The sensor of a channel, while the channel's calibration is still the sensor's own. */
 export const channelSensorOf = (cal: ChannelCalibration | undefined, sensor: SensorSnapshot | undefined): SensorSnapshot | null =>
   cal && sensor && cal.sensitivity === sensor.sensitivity && cal.unit === sensor.unit && cal.fs_voltage === sensor.fsVoltage ? sensor : null
