@@ -296,7 +296,7 @@ export default function BatchPage() {
               {(table.limited.length > 0 || table.targets) && <>
                 <Chip tone="ok" testId="sum-pass">✓ {t(nPass === 1 ? 'batch.sum.passOne' : 'batch.sum.passMany', { n: nPass })}</Chip>
                 <Chip tone={nFail ? 'fail' : 'neutral'} testId="sum-fail">✗ {t(nFail === 1 ? 'batch.sum.failOne' : 'batch.sum.failMany', { n: nFail })}</Chip>
-                {nMissing > 0 && <Chip tone="warn">{t('batch.sum.missing', { n: nMissing })}</Chip>}
+                {nMissing > 0 && <Chip tone="warn">{t(!table.targets ? 'batch.sum.missing' : nMissing === 1 ? 'tg.notJudgedOne' : 'tg.notJudgedMany', { n: nMissing })}</Chip>}
                 <button onClick={() => { removeSet(); table.limited.forEach(k => setBatchLimit(k, { min: null, max: null })) }} className="underline hover:text-fg">{t('pp.batch.limitsClear')}</button>
               </>}
               {(() => { const n = rows!.filter(r => r.uncalibrated).length; return n > 0 && (

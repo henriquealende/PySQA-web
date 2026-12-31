@@ -1268,7 +1268,7 @@ export default function PostProcessingDoc() {
             tabela, no XLSX, no relatório e no arquivo de projeto; se um limite for alterado à mão, aparece <K>modificado à mão</K>.
           </P>
           <Callout kind="warn" title="Um conjunto nunca aprova por omissão">
-            Um arquivo não aparece como aprovado enquanto algum limite do conjunto não for conferido: métrica sem coluna (use <K>Adicionar colunas</K> e calcule), análise
+            Um arquivo aparece como <strong>Não avaliado</strong>, nunca como aprovado, enquanto algum limite do conjunto não for conferido e nenhum reprovar: métrica sem coluna (use <K>Adicionar colunas</K> e calcule), análise
             que o fluxo não tem (<K>Adicionar ao fluxo</K>), valor ausente, estatística que a métrica não tem, arquivo não calibrado ou outra escala. Um limite em dB SPL
             nunca é comparado com valores em dBFS. Os limites que você só digita, sem aplicar um conjunto, continuam como antes: a tabela compara o número mostrado,
             inclusive o de um arquivo não calibrado.

@@ -137,7 +137,7 @@ export function batchTable(c: ExportContext): { columns: Record<string, any[]>; 
     // Cells that pass or fail are coloured in the workbook; the Result column says it in words as well
     const marks: Record<string, ('pass' | 'fail' | null)[]> = {}
     limited.forEach(k => { marks[c.colHeader(k)] = judged.map(r => { const v = judge(r[k], limits[k]); return v === 'pass' || v === 'fail' ? v : null }) })
-    const text = (v: Verdict) => v === 'pass' ? t('pp.batch.pass') : v === 'fail' ? t('pp.batch.fail') : v === 'missing' ? t('pp.batch.incomplete') : ''
+    const text = (v: Verdict) => v === 'pass' ? t('pp.batch.pass') : v === 'fail' ? t('pp.batch.fail') : v === 'missing' ? t(c.targets ? 'tg.notJudged' : 'pp.batch.incomplete') : ''
     const mark = (v: Verdict) => v === 'pass' ? '✓' : v === 'fail' ? '✗' : ''
     const resultHeader = t('pp.batch.colResult')
     cols[resultHeader] = verdicts.map(v => [mark(v), text(v)].filter(Boolean).join(' '))
@@ -145,7 +145,7 @@ export function batchTable(c: ExportContext): { columns: Record<string, any[]>; 
     marksOut = marks
     const nPass = verdicts.filter(v => v === 'pass').length, nFail = verdicts.filter(v => v === 'fail').length, nMissing = verdicts.filter(v => v === 'missing').length
     if (limited.length) notes.push(t('pp.batch.limitsNote', { list: limited.filter(k => hasLimit(limits[k])).map(k => `${c.keyLabel(k)} ${describeLimit(limits[k], c.locale)}`).join('; ') }))
-    notes.push(t('pp.batch.limitsSummary', { pass: nPass, fail: nFail, missing: nMissing }))
+    notes.push(t(c.targets ? 'tg.limitsSummary' : 'pp.batch.limitsSummary', { pass: nPass, fail: nFail, missing: nMissing }))
   }
   return { columns: cols, marks: marksOut, notes, domainText }
 }

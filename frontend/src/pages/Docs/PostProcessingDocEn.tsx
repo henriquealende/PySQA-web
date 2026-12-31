@@ -1263,7 +1263,7 @@ export default function PostProcessingDocEn() {
             in the XLSX, in the report and in the project file; if a limit is edited by hand, it says <K>changed by hand</K>.
           </P>
           <Callout kind="warn" title="A set never passes a file by omission">
-            A file is not shown as passed while a limit of the set is not checked: a metric with no column (use <K>Add columns</K> and compute), an analysis the flow
+            A file reads <strong>Not judged</strong>, never passed, while a limit of the set is not checked and none fails: a metric with no column (use <K>Add columns</K> and compute), an analysis the flow
             does not have (<K>Add to the flow</K>), a missing value, a statistic the metric does not have, an uncalibrated file or another scale. A limit in dB SPL is
             never compared with values in dBFS. Limits you only type, without applying a set, behave as before: the table compares the number shown, also that of an
             uncalibrated file.

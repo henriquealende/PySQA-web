@@ -53,6 +53,8 @@ export default {
   'tg.blocked.unit': 'Not compared: the target is in {unit} and the value is in another unit.',
   'tg.blocked.uncal': 'Not compared: the file is not calibrated.',
   'tg.blocked.stat': 'Not compared: this metric has no {stat} statistic, which the target asks for.',
+  'tg.notJudged': 'Not judged', 'tg.notJudgedOne': '{n} not judged', 'tg.notJudgedMany': '{n} not judged',
+  'tg.limitsSummary': 'Pass: {pass} · Fail: {fail} · Not judged: {missing}',
   'tg.flowPart': 'Flow limits: {v}',
   'tg.setWord': 'Target set',
   'tg.setDescription': 'Description of the set',

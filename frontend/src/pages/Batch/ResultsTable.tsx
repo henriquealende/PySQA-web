@@ -37,7 +37,7 @@ export default function ResultsTable({ rows, columns, failedKeys, verdicts, sort
   const showRank = !!ranks
   const judging = limited.length > 0 || !!targets
   const targetOf = (k: string) => targets?.limits.find(l => l.metric === k)
-  const verdictText = (v: Verdict) => v === 'pass' ? t('pp.batch.pass') : v === 'fail' ? t('pp.batch.fail') : v === 'missing' ? t('pp.batch.incomplete') : ''
+  const verdictText = (v: Verdict) => v === 'pass' ? t('pp.batch.pass') : v === 'fail' ? t('pp.batch.fail') : v === 'missing' ? t(targets ? 'tg.notJudged' : 'pp.batch.incomplete') : ''
   const verdictMark = (v: Verdict) => v === 'pass' ? '✓' : v === 'fail' ? '✗' : ''
   const sortIcon = (key: string) => sort?.key === key ? (sort.dir === 'desc' ? <ArrowDown size={11} /> : <ArrowUp size={11} />) : <ArrowUpDown size={11} className="opacity-40" />
   const sortLabel = (key: string, label: string) => sort?.key === key

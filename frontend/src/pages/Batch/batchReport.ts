@@ -115,7 +115,7 @@ export function limitBlocks(rows: BatchRow[], columns: Column[], limits: Record<
   return [
     { kind: 'heading', text: tr('rep.b.limits') },
     {
-      kind: 'table', head: [tr('rep.b.column'), tr('rep.b.limit'), tr('pp.batch.pass'), tr('pp.batch.fail'), tr('pp.batch.incomplete'), tr('rep.b.failing')],
+      kind: 'table', head: [tr('rep.b.column'), tr('rep.b.limit'), tr('pp.batch.pass'), tr('pp.batch.fail'), tr(verdicts ? 'tg.notJudged' : 'pp.batch.incomplete'), tr('rep.b.failing')],
       rows: body, numeric: [false, false, true, true, true, false],
       marks: [null, null, body.map(() => 'pass'), body.map((r) => (Number(r[3]) > 0 ? 'fail' : null)), null, null],
       note: tr('rep.b.limitsTotal', { all: passAll, n: rows.length, fail: failing.length }),

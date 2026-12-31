@@ -53,6 +53,8 @@ export default {
   'tg.blocked.unit': 'Não comparado: a meta está em {unit} e o valor está em outra unidade.',
   'tg.blocked.uncal': 'Não comparado: o arquivo não está calibrado.',
   'tg.blocked.stat': 'Não comparado: esta métrica não tem a estatística {stat} da meta.',
+  'tg.notJudged': 'Não avaliado', 'tg.notJudgedOne': '{n} não avaliado', 'tg.notJudgedMany': '{n} não avaliados',
+  'tg.limitsSummary': 'Aprovados: {pass} · Reprovados: {fail} · Não avaliados: {missing}',
   'tg.flowPart': 'Limites do fluxo: {v}',
   'tg.setWord': 'Conjunto de metas',
   'tg.setDescription': 'Descrição do conjunto',
