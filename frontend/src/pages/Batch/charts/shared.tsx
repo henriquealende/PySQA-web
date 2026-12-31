@@ -8,6 +8,7 @@ export const C_MISS = '#64748b'      // grey: no value or no limit to judge by
 export interface ChartProps {
   rows: BatchRow[]                   // in the order of the table
   columns: Column[]
+  judged: (r: BatchRow) => { row: BatchRow; blocked: Record<string, string> }   // what may be compared with a limit (#409)
 }
 
 /** The name of a file as the charts show it. */

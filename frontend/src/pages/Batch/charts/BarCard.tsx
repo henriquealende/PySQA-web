@@ -5,17 +5,13 @@ import { useT } from '../../../i18n'
 import Chip from '../../../components/ui/Chip'
 import InfoTip from '../../../components/ui/InfoTip'
 import { useStore } from '../../../store/useStore'
-import { judge } from '../../../utils/batchLimits'
-import { guardRow } from '../../../utils/targetSets'
-import { defaultBatchStat } from '../../../types'
+import { cellVerdict } from '../../../utils/batchLimits'
 import { ColumnSelect, ChartProps, C_FAIL, C_MISS, axisTitle, fileName, usableColumns, valueOf } from './shared'
 
 /** One bar per file for the chosen column; with a limit set, bars that pass are teal and bars that fail are red with a hatch (not only a colour). */
-export default function BarCard({ rows, columns }: ChartProps) {
+export default function BarCard({ rows, columns, judged }: ChartProps) {
   const t = useT()
   const limits = useStore(s => s.batchLimits)
-  const targets = useStore(s => s.batchTargets)
-  const stats = useStore(s => s.batchStats)
   const usable = usableColumns(rows, columns)
   const [key, setKey] = useState(usable[0]?.key ?? '')
   useEffect(() => { if (!usable.some(c => c.key === key)) setKey(usable[0]?.key ?? '') }, [usable.map(c => c.key).join('|')])   // eslint-disable-line react-hooks/exhaustive-deps
@@ -24,11 +20,10 @@ export default function BarCard({ rows, columns }: ChartProps) {
 
   const lim = limits[col.key]
   const hasLim = !!lim && (lim.min != null || lim.max != null)
-  // with a target set, a value that cannot be compared with its limit is not coloured pass or fail (#402)
-  const have = new Set(columns.map(c => c.key))
-  const verdicts = rows.map(r => judge(valueOf(guardRow(r, targets, have, k => stats[k] ?? defaultBatchStat(k), k => columns.find(c => c.key === k)?.unit ?? '').row, col.key), lim))
+  // a value that may not be compared with the limit is not coloured pass or fail (#402, #409)
+  const verdicts = rows.map(r => { const g = judged(r); return cellVerdict(valueOf(g.row, col.key), lim, g.blocked[col.key]) })
   const base = col.kind === 'metric' ? C_TEAL : col.kind === 'jury' ? '#ed693b' : C_AMBER
-  const colours = verdicts.map(v => (v === 'fail' ? C_FAIL : v === 'missing' ? C_MISS : base))
+  const colours = verdicts.map(v => (v === 'fail' ? C_FAIL : v === 'missing' || v === 'unjudged' ? C_MISS : base))
   const names = rows.map(fileName)
   const many = rows.length > 8
   const shapes: any[] = []
@@ -37,6 +32,7 @@ export default function BarCard({ rows, columns }: ChartProps) {
   }
   const nFail = verdicts.filter(v => v === 'fail').length
   const nPass = verdicts.filter(v => v === 'pass').length
+  const nUnjudged = verdicts.filter(v => v === 'unjudged').length
 
   return (
     <div className="flex flex-col gap-2">
@@ -46,6 +42,7 @@ export default function BarCard({ rows, columns }: ChartProps) {
           <span className="flex items-center gap-1.5" data-testid="bar-legend">
             <Chip tone="ok">{t(nPass === 1 ? 'batch.bar.passOne' : 'batch.bar.pass', { n: nPass })}</Chip>
             <Chip tone={nFail ? 'fail' : 'neutral'}>{t(nFail === 1 ? 'batch.bar.failOne' : 'batch.bar.fail', { n: nFail })}</Chip>
+            {nUnjudged > 0 && <Chip tone="warn" testId="bar-unjudged">{t(nUnjudged === 1 ? 'tg.notJudgedOne' : 'tg.notJudgedMany', { n: nUnjudged })}</Chip>}
             <InfoTip label={t('batch.chart.metric')}>{t('batch.bar.limitLegend', { pass: nPass, fail: nFail })}</InfoTip>
           </span>
         )}
@@ -54,7 +51,7 @@ export default function BarCard({ rows, columns }: ChartProps) {
         <Plot
           data={[{ x: names, y: rows.map(r => valueOf(r, col.key)), type: 'bar', name: col.label,
             marker: { color: colours, pattern: { shape: verdicts.map(v => (v === 'fail' ? '/' : '')) as any, fgcolor: '#0f1923', size: 6, solidity: 0.35 } as any },
-            customdata: verdicts.map(v => (v === 'pass' ? t('pp.batch.pass') : v === 'fail' ? t('pp.batch.fail') : '')) as any,
+            customdata: verdicts.map(v => (v === 'pass' ? t('pp.batch.pass') : v === 'fail' ? t('pp.batch.fail') : v === 'unjudged' ? t('tg.notJudged') : '')) as any,
             hovertemplate: `<b>%{x}</b><br>${col.label}: %{y:.4g}${col.unit ? ' ' + col.unit : ''}${hasLim ? '<br>%{customdata}' : ''}<extra></extra>` }]}
           layout={{ ...BASE_LAYOUT, hovermode: 'closest', showlegend: false, shapes, bargap: 0.3,
             margin: { l: 62, r: 16, t: 16, b: many ? 96 : 56 },

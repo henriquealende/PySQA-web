@@ -54,7 +54,6 @@ export interface ExportTargets {
   modified: boolean
   missing: string[]                                  // table limits with no calculated column
   missingFlow: number                                // flow limits of the set not in the flow
-  judged: { row: BatchRow; blocked: Record<string, Blocked> }[]
 }
 
 /** The lines that name the set and say what of it was not checked: the Excel sheet and the report share them. */
@@ -71,11 +70,16 @@ export function targetNotes(c: ExportContext): string[] {
   const out: string[] = []
   if (g.missing.length) out.push(t('tg.leftColumns', { list: g.missing.map(k => columnName(t, k)).join(', ') }))
   if (g.missingFlow) out.push(t('tg.leftFlow', { n: g.missingFlow }))
-  if (g.judged.some(j => Object.entries(j.blocked).some(([k, why]) => why !== 'column' && j.row[k] == null && hasLimit(c.limits[k])))) out.push(t('tg.blockedNote'))
+  if (blockedOf(c).some(b => Object.entries(b).some(([k, why]) => (why === 'unit' || why === 'stat') && hasLimit(c.limits[k])))) out.push(t('tg.blockedNote'))
   return out
 }
-/** The rows the marks of the limits are read from: without what a target set cannot compare. */
-export const judgedRows = (c: ExportContext): BatchRow[] => c.targets?.judged.map(j => j.row) ?? c.rows
+/** The rows the marks of the limits are read from: without what may not be compared (no calibration, another scale...). */
+export const judgedRows = (c: ExportContext): BatchRow[] => c.judged?.map(j => j.row) ?? c.rows
+/** Why, per row and column. */
+export const blockedOf = (c: ExportContext): Record<string, Blocked>[] => c.judged?.map(j => j.blocked) ?? c.rows.map(() => ({}))
+/** Does a limit of the row go unjudged because the file has no calibration? */
+export const uncalUnjudged = (c: ExportContext, i: number): boolean =>
+  Object.entries(blockedOf(c)[i] ?? {}).some(([k, why]) => why === 'uncal' && hasLimit(c.limits[k]))
 
 export interface ExportContext {
   sessionId: string
@@ -96,6 +100,7 @@ export interface ExportContext {
   sort?: { key: string; dir: 'asc' | 'desc' } | null   // the order of the table (the report ranks by it)
   skipped?: BatchSkip[]                              // what was not calculated, and why (the report lists it)
   targets?: ExportTargets | null                     // the applied target set (#402)
+  judged?: { row: BatchRow; blocked: Record<string, Blocked> }[]   // each row as the verdict saw it (#409), in the order of `rows`
 }
 
 /** The jury regression as a sheet: the coefficients with their statistics and the fit summary (issue #27). */
@@ -137,15 +142,21 @@ export function batchTable(c: ExportContext): { columns: Record<string, any[]>; 
     // Cells that pass or fail are coloured in the workbook; the Result column says it in words as well
     const marks: Record<string, ('pass' | 'fail' | null)[]> = {}
     limited.forEach(k => { marks[c.colHeader(k)] = judged.map(r => { const v = judge(r[k], limits[k]); return v === 'pass' || v === 'fail' ? v : null }) })
-    const text = (v: Verdict) => v === 'pass' ? t('pp.batch.pass') : v === 'fail' ? t('pp.batch.fail') : v === 'missing' ? t(c.targets ? 'tg.notJudged' : 'pp.batch.incomplete') : ''
+    const text = (v: Verdict, i: number) => v === 'pass' ? t('pp.batch.pass') : v === 'fail' ? t('pp.batch.fail') : v === 'missing' ? t('pp.batch.incomplete')
+      : v === 'unjudged' ? t('tg.notJudged') + (uncalUnjudged(c, i) ? ` (${t('tg.why.uncal')})` : '') : ''
     const mark = (v: Verdict) => v === 'pass' ? '✓' : v === 'fail' ? '✗' : ''
     const resultHeader = t('pp.batch.colResult')
-    cols[resultHeader] = verdicts.map(v => [mark(v), text(v)].filter(Boolean).join(' '))
+    cols[resultHeader] = verdicts.map((v, i) => [mark(v), text(v, i)].filter(Boolean).join(' '))
     marks[resultHeader] = verdicts.map(v => v === 'pass' || v === 'fail' ? v : null)
     marksOut = marks
     const nPass = verdicts.filter(v => v === 'pass').length, nFail = verdicts.filter(v => v === 'fail').length, nMissing = verdicts.filter(v => v === 'missing').length
-    if (limited.length) notes.push(t('pp.batch.limitsNote', { list: limited.filter(k => hasLimit(limits[k])).map(k => `${c.keyLabel(k)} ${describeLimit(limits[k], c.locale)}`).join('; ') }))
-    notes.push(t(c.targets ? 'tg.limitsSummary' : 'pp.batch.limitsSummary', { pass: nPass, fail: nFail, missing: nMissing }))
+    // a limit on a column in dBFS says so: the same number means another thing in dB SPL
+    const dbfs = (k: string) => (c.columns.find(x => x.key === k)?.unit.startsWith('dBFS') ? ' dBFS' : '')
+    if (limited.length) notes.push(t('pp.batch.limitsNote', { list: limited.filter(k => hasLimit(limits[k])).map(k => `${c.keyLabel(k)} ${describeLimit(limits[k], c.locale)}${dbfs(k)}`).join('; ') }))
+    const nUnjudged = verdicts.filter(v => v === 'unjudged').length
+    notes.push(t('pp.batch.limitsSummary', { pass: nPass, fail: nFail, missing: nMissing }) + (nUnjudged ? ` · ${t('tg.summaryNotJudged', { n: nUnjudged })}` : ''))
+    const uncal = rows.filter((_, i) => uncalUnjudged(c, i)).map(r => r.name)
+    if (uncal.length) notes.push(t('tg.uncalNote', { list: uncal.join(', ') }))
   }
   return { columns: cols, marks: marksOut, notes, domainText }
 }

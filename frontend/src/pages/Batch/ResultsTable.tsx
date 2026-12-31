@@ -5,7 +5,7 @@ import { BATCH_STATS, type BatchRow, type BatchStat } from '../../types'
 import NumberInput from '../../components/NumberInput'
 import { useT } from '../../i18n'
 import { passText } from './flow/labels'
-import { hasLimit, judge, type Verdict } from '../../utils/batchLimits'
+import { cellVerdict, hasLimit, type Verdict } from '../../utils/batchLimits'
 import type { Blocked, SetVerdict, TargetSet } from '../../utils/targetSets'
 import { unitText } from './targets/words'
 import { isModelKey } from '../../utils/batchModels'
@@ -22,10 +22,11 @@ const cellNumber = (v: number): string => (Math.abs(v) >= 1000 ? v.toFixed(0) : 
 export interface SortState { key: string; dir: 'asc' | 'desc' }
 
 /** The results: one row per file, one column per metric / annoyance model / own model, with limits, statistic choice, sorting and rank. */
-export default function ResultsTable({ rows, columns, failedKeys, verdicts, sort, onSort, ranks, statOf, judged, targets, flowVerdict }: {
+export default function ResultsTable({ rows, columns, failedKeys, verdicts, sort, onSort, ranks, statOf, judged, targets, flowVerdict, inDbfs }: {
   rows: BatchRow[]; columns: Column[]; failedKeys: string[]; verdicts: Verdict[]
   judged: (r: BatchRow) => { row: BatchRow; blocked: Record<string, Blocked> }     // what each value may be compared with (#402)
   targets: TargetSet | null
+  inDbfs: (k: string) => boolean                        // a limit typed under this column is read in dBFS
   flowVerdict: (r: BatchRow) => SetVerdict
   sort: SortState | null; onSort: (key: string) => void
   ranks: (number | null)[] | null                       // rank of each row in the sorted column (null: not sorted by a value column)
@@ -37,7 +38,7 @@ export default function ResultsTable({ rows, columns, failedKeys, verdicts, sort
   const showRank = !!ranks
   const judging = limited.length > 0 || !!targets
   const targetOf = (k: string) => targets?.limits.find(l => l.metric === k)
-  const verdictText = (v: Verdict) => v === 'pass' ? t('pp.batch.pass') : v === 'fail' ? t('pp.batch.fail') : v === 'missing' ? t(targets ? 'tg.notJudged' : 'pp.batch.incomplete') : ''
+  const verdictText = (v: Verdict) => v === 'pass' ? t('pp.batch.pass') : v === 'fail' ? t('pp.batch.fail') : v === 'unjudged' ? t('tg.notJudged') : v === 'missing' ? t('pp.batch.incomplete') : ''
   const verdictMark = (v: Verdict) => v === 'pass' ? '✓' : v === 'fail' ? '✗' : ''
   const sortIcon = (key: string) => sort?.key === key ? (sort.dir === 'desc' ? <ArrowDown size={11} /> : <ArrowUp size={11} />) : <ArrowUpDown size={11} className="opacity-40" />
   const sortLabel = (key: string, label: string) => sort?.key === key
@@ -88,6 +89,7 @@ export default function ResultsTable({ rows, columns, failedKeys, verdicts, sort
                   <NumberInput value={limits[c.key]?.max ?? null} onChange={v => setBatchLimit(c.key, { max: v })}
                     placeholder={t('pp.batch.limitMax')} title={t('pp.batch.limitMaxTitle')} />
                 </span>
+                {inDbfs(c.key) && <span className="block mt-1 font-normal text-[11px] text-amber-400" data-testid="limit-dbfs">{t('batch.limit.dbfs')}</span>}
               </th>
             ))}
             {judging && <th title={targets ? t('tg.resultOfSet') : undefined} className="text-left px-3 py-2.5 text-muted font-semibold border-b border-l border-border align-top whitespace-nowrap">{t('pp.batch.colResult')}</th>}
@@ -107,7 +109,7 @@ export default function ResultsTable({ rows, columns, failedKeys, verdicts, sort
               </td>
               {columns.map(c => {
                 const why = hasLimit(limits[c.key]) ? g.blocked[c.key] : undefined
-                const v = judge(g.row[c.key], limits[c.key])
+                const v = cellVerdict(g.row[c.key], limits[c.key], why)
                 const whyText = why ? t('tg.blocked.' + why, { unit: unitText(c.key, targetOf(c.key)?.unit ?? ''), stat: t('pp.batch.stat.' + (targetOf(c.key)?.stat ?? 'global')) }) : undefined
                 return (
                   <td key={c.key} title={whyText} data-blocked={why} className={clsx(
@@ -126,6 +128,9 @@ export default function ResultsTable({ rows, columns, failedKeys, verdicts, sort
                 <td title={targets?.flow.length ? t('tg.flowPart', { v: verdictText(flowVerdict(row)) || '—' }) : undefined} className={clsx('px-3 py-2 border-b border-l border-border/50 font-semibold whitespace-nowrap',
                   verdicts[i] === 'pass' ? 'text-teal' : verdicts[i] === 'fail' ? 'text-red-300' : 'text-muted')}>
                   {verdictMark(verdicts[i])} {verdictText(verdicts[i]) || '—'}
+                  {verdicts[i] === 'unjudged' && Object.entries(g.blocked).some(([k, why]) => why === 'uncal' && hasLimit(limits[k])) && (
+                    <span className="block font-normal text-[11px] text-amber-400" data-testid="why-uncal">{t('tg.why.uncal')}</span>
+                  )}
                 </td>
               )}
             </tr>

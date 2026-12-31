@@ -8,7 +8,7 @@ import { useBatchFlow } from '../../store/useBatchFlow'
 import { isFlowColumn } from '../../utils/batchFlow'
 import { flowBatch } from '../../utils/flowBatch'
 import { runSignature } from '../../utils/batchFlow'
-import { bothParts, flowPart, guardRow, missingColumns, missingFlow, setModified, type Blocked, type SetVerdict } from '../../utils/targetSets'
+import { bothParts, dbfsColumn, flowPart, guardRow, missingColumns, missingFlow, setModified, type Blocked, type SetVerdict } from '../../utils/targetSets'
 import { tableColumns } from './flow/labels'
 import { JURY_KEY, isJuryKey, juryValue, type BatchJury } from './jury'
 import { ANNOYANCE_MODELS, ANNOYANCE_UNIT, BATCH_METRICS, computeDi, computeMore, computeSIL, computeZWK, isAnnoyanceColumn, isMetricColumn, pickStat } from './config'
@@ -87,11 +87,11 @@ export function useBatchTable() {
     return BATCH_METRICS.find(m => m.key === k)?.label ?? k
   }
   // The level of an uncalibrated file is in dBFS (#345)
-  const levelUnit = () => {
-    const list = rows ?? [], n = list.filter(r => r.dbfs).length
+  const levelUnit = (k: string) => {
+    const list = (rows ?? []).filter(r => r[k] != null), n = list.filter(r => r.dbfs).length
     return !n ? 'dB' : n === list.length ? 'dBFS' : 'dB, * dBFS'
   }
-  const unitOf = (k: string) => k === 'level_laf' || k === 'level_las' ? levelUnit() : isFlowColumn(k) ? (flowCol(k)?.unit ?? '') : isJuryKey(k) ? juryUnit(jury) : isModelKey(k) ? (models.find(m => modelKey(m.id) === k)?.unit ?? '') : isAnnoyanceColumn(k) ? ANNOYANCE_UNIT : (BATCH_METRICS.find(m => m.key === k)?.unit ?? '')
+  const unitOf = (k: string) => k === 'level_laf' || k === 'level_las' ? levelUnit(k) : isFlowColumn(k) ? (flowCol(k)?.unit ?? '') : isJuryKey(k) ? juryUnit(jury) : isModelKey(k) ? (models.find(m => modelKey(m.id) === k)?.unit ?? '') : isAnnoyanceColumn(k) ? ANNOYANCE_UNIT : (BATCH_METRICS.find(m => m.key === k)?.unit ?? '')
   // The statistic is part of the name of the column when it is not the global value ("Loudness ZWK · N5")
   const statTag = (k: string) => (isMetricColumn(k) && statOf(k) !== 'global' && rows?.some(r => r.raw?.[k]?.[statOf(k)] != null) ? ` · ${t('pp.batch.stat.' + statOf(k))}` : '')
   const colHeader = (k: string) => {
@@ -114,16 +114,19 @@ export function useBatchTable() {
 
   const limited = displayKeys.filter(k => hasLimit(limits[k]))
 
-  // #402: with a target set, what cannot be compared with its limits is taken out before the same verdict, and every limit of
-  // the set counts, also the ones with no column or only in the flow. Typed limits without a set are judged as before.
+  // #409 / #402: what may not be compared with its limit is taken out before the verdict, the same for typed limits and for a
+  // target set; with a set, every limit of it counts, also the ones with no column or only in the flow.
   const have = useMemo(() => new Set(displayKeys), [displayKeys])
-  const judged = (r: BatchRow): { row: BatchRow; blocked: Record<string, Blocked> } => guardRow(r, targets, have, statOf, unitOf)
+  const guard = { set: targets, limits, columns: have, rows: rows ?? [], statOf, unitOf, models, flow: flowResult }
+  const judged = (r: BatchRow): { row: BatchRow; blocked: Record<string, Blocked> } => guardRow(r, guard)
+  const inDbfs = (k: string) => dbfsColumn(k, guard) === 'dBFS'
   const setFlowLimits = useMemo(() => (targets?.flow.length && flowResult && runSignature(flowResult.flow) === runSignature(edFlow)
     ? flowBatch(flowResult, edFlow, groupEdits).limits : []), [targets, flowResult, edFlow, groupEdits])
   const flowVerdict = (r: BatchRow): SetVerdict => (targets ? flowPart(targets, setFlowLimits, r.audio_id) : 'none')
   const verdictsOf = (list: BatchRow[]): Verdict[] => list.map(r => {
-    if (!targets) return judgeRow(r, displayKeys, limits)
-    const table = judgeRow(judged(r).row, [...new Set([...displayKeys, ...targets.limits.map(l => l.metric)])], limits)
+    const g = judged(r)
+    if (!targets) return judgeRow(g.row, displayKeys, limits, g.blocked)
+    const table = judgeRow(g.row, [...new Set([...displayKeys, ...targets.limits.map(l => l.metric)])], limits, g.blocked)
     return bothParts(table, flowVerdict(r))
   })
   const targetsState = targets ? {
@@ -132,5 +135,5 @@ export function useBatchTable() {
     modified: setModified(targets, limits, statOf, edFlow),
   } : null
 
-  return { rows, keys, displayKeys, columns, jury, keyLabel, colHeader, statOf, statTag, unitOf, limited, verdictsOf, limits, models, annoyance, targets, targetsState, judged, flowVerdict }
+  return { rows, keys, displayKeys, columns, jury, keyLabel, colHeader, statOf, statTag, unitOf, limited, verdictsOf, limits, models, annoyance, targets, targetsState, judged, flowVerdict, inDbfs }
 }

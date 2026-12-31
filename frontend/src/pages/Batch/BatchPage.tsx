@@ -7,6 +7,7 @@ import { useT, currentLocale } from '../../i18n'
 import { analysisFiles } from '../../utils/fileRoles'
 import { calibrationMix } from '../../utils/calibrationMix'
 import { modelNeeds } from '../../utils/batchModels'
+import { hasLimit } from '../../utils/batchLimits'
 import { rankColumn } from '../../utils/stats'
 import { loadLimits, useLimits } from '../../api/limitsApi'
 import ChannelNotice from '../../components/ChannelNotice'
@@ -125,6 +126,10 @@ export default function BatchPage() {
   const failedKeys = rows ? table.keys.filter(k => rows.every(r => r[k] == null)) : []
   const unexplainedFailures = failedKeys.filter(k => !skipped.some(s => s.metric === k))
   const nPass = verdicts.filter(v => v === 'pass').length, nFail = verdicts.filter(v => v === 'fail').length, nMissing = verdicts.filter(v => v === 'missing').length
+  const nUnjudged = verdicts.filter(v => v === 'unjudged').length
+  // files with a value that was not compared because they have no calibration (#409): the notice says how to calibrate
+  const uncalBlocked = table.limited.length || table.targets
+    ? sortedRows.filter(r => Object.entries(table.judged(r).blocked).some(([k, why]) => why === 'uncal' && hasLimit(table.limits[k]))) : []
   const calibrationChanged = !!rows?.some(r => (calibrations[r.audio_id] ?? null) !== (r.calSens ?? null))
   const hasRows = !!rows && rows.length > 0 && !run.busy
 
@@ -132,9 +137,9 @@ export default function BatchPage() {
     sessionId, rows: sortedRows, columns: table.columns, keys: table.keys, verdicts, limits: table.limits, limited: table.limited,
     fieldType, precision, annoyance, statOf: table.statOf, keyLabel: table.keyLabel, colHeader: table.colHeader, locale, reg,
     sort, skipped,
+    judged: sortedRows.map(r => table.judged(r)),
     targets: table.targets && table.targetsState ? {
       set: table.targets, modified: table.targetsState.modified, missing: table.targetsState.missing, missingFlow: table.targetsState.missingFlow.length,
-      judged: sortedRows.map(r => table.judged(r)),
     } : null,
   })
   const doExport = async () => {
@@ -290,13 +295,21 @@ export default function BatchPage() {
             <Notice id="batch.calChanged">{t('batch.calChanged')}</Notice>
           )}
 
+          {hasRows && uncalBlocked.length > 0 && (
+            <Notice id="batch.notJudged" signature={uncalBlocked.map(r => r.audio_id).join(',')} testId="batch-not-judged">
+              {t(uncalBlocked.length === 1 ? 'batch.notJudged.one' : 'batch.notJudged.many', { n: uncalBlocked.length })}
+              {' '}<Link to="/post-processing" className="underline text-muted hover:text-fg">{t('batch.calMixFix')}</Link>
+            </Notice>
+          )}
+
           {hasRows && (
             <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted" data-testid="batch-summary">
               <Chip>{t(rows!.length === 1 ? 'batch.sum.filesOne' : 'batch.sum.filesMany', { n: rows!.length })}</Chip>
               {(table.limited.length > 0 || table.targets) && <>
                 <Chip tone="ok" testId="sum-pass">✓ {t(nPass === 1 ? 'batch.sum.passOne' : 'batch.sum.passMany', { n: nPass })}</Chip>
                 <Chip tone={nFail ? 'fail' : 'neutral'} testId="sum-fail">✗ {t(nFail === 1 ? 'batch.sum.failOne' : 'batch.sum.failMany', { n: nFail })}</Chip>
-                {nMissing > 0 && <Chip tone="warn">{t(!table.targets ? 'batch.sum.missing' : nMissing === 1 ? 'tg.notJudgedOne' : 'tg.notJudgedMany', { n: nMissing })}</Chip>}
+                {nUnjudged > 0 && <Chip tone="warn" testId="sum-unjudged">{t(nUnjudged === 1 ? 'tg.notJudgedOne' : 'tg.notJudgedMany', { n: nUnjudged })}</Chip>}
+                {nMissing > 0 && <Chip tone="warn" testId="sum-missing">{t('batch.sum.missing', { n: nMissing })}</Chip>}
                 <button onClick={() => { removeSet(); table.limited.forEach(k => setBatchLimit(k, { min: null, max: null })) }} className="underline hover:text-fg">{t('pp.batch.limitsClear')}</button>
               </>}
               {(() => { const n = rows!.filter(r => r.uncalibrated).length; return n > 0 && (
@@ -315,13 +328,13 @@ export default function BatchPage() {
           {hasRows && (
             <ResultsTable rows={sortedRows} columns={table.columns} failedKeys={failedKeys} verdicts={verdicts}
               sort={sort} onSort={onSort} ranks={ranks} statOf={table.statOf}
-              judged={table.judged} targets={table.targets} flowVerdict={table.flowVerdict} />
+              judged={table.judged} targets={table.targets} flowVerdict={table.flowVerdict} inDbfs={table.inDbfs} />
           )}
 
           <div className="contents" data-report-root="batch">
           {hasRows && table.columns.length > 0 && (
             <Suspense fallback={<p className="text-xs text-teal animate-pulse text-center py-6">{t('pp.page.loadingCharts')}</p>}>
-              <BatchCharts rows={sortedRows} columns={table.columns} />
+              <BatchCharts rows={sortedRows} columns={table.columns} judged={table.judged} />
             </Suspense>
           )}
 

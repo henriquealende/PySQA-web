@@ -1237,11 +1237,27 @@ export default function PostProcessingDoc() {
             a que reprova ganha ✗ e fundo vermelho. Os símbolos existem para que a leitura não dependa só da cor.
           </P>
           <P>
-            Uma coluna <K>Resultado</K> resume cada arquivo: <strong>Aprovado</strong> se todos os limites passam, <strong>Reprovado</strong> se algum falha e
-            <strong> Sem valor</strong> se há limite mas o cálculo não devolveu número (nesse caso o arquivo não é dado como aprovado). Acima da tabela aparece a contagem
-            de aprovados, reprovados e sem valor, e <K>Limpar limites</K> apaga todos. O valor comparado é o mostrado na tabela, o global de cada métrica
-            (e do trecho, se houve seleção); o PySQA não define limites por conta própria, eles vêm da sua norma, do seu requisito ou do seu estudo.
+            Uma coluna <K>Resultado</K> resume cada arquivo: <strong>Aprovado</strong> se todos os limites passam, <strong>Reprovado</strong> se algum falha,
+            <strong> Não avaliado</strong> se há um valor que não pode ser comparado com o limite (veja abaixo) e <strong>Sem valor</strong> se há limite mas o cálculo
+            não devolveu número. Nos dois últimos casos o arquivo não é dado como aprovado. Acima da tabela aparece a contagem, e <K>Limpar limites</K> apaga todos.
+            O valor comparado é o mostrado na tabela (e do trecho, se houve seleção); o PySQA não define limites por conta própria, eles vêm da sua norma, do seu
+            requisito ou do seu estudo.
           </P>
+          <Callout kind="warn" title="Arquivo sem calibração não é julgado por um limite absoluto">
+            Sem calibração o valor está numa escala arbitrária: o arquivo aparece como <strong>Não avaliado</strong>, nunca como aprovado nem reprovado. Para
+            julgá-lo, calibre no Pós-processamento (mV/Pa ou gravação do calibrador) e calcule de novo. Vale para o limite digitado e para o de um conjunto de metas,
+            na tabela, na contagem, no gráfico de barras, no XLSX e no relatório.
+            <ul>
+              <li><strong>Níveis (LAeq):</strong> se <em>todos</em> os arquivos da tabela estão sem calibração, a coluna está em dBFS e o limite digitado nela é lido em dBFS
+                (a tabela escreve <K>limite em dBFS</K>). Confira o número: um limite pensado em dB SPL passaria qualquer arquivo. Num lote misto a coluna é em dB SPL e
+                os arquivos sem calibração não são avaliados.</li>
+              <li><strong>Não dependem do nível</strong>, e por isso são julgadas também sem calibração: audibilidade tonal (ISO/TS 20065), profundidade de modulação e IPM
+                (o mesmo sinal com outro ganho dá o mesmo valor, conferido nos testes do PySQA). Um modelo próprio que só usa essas métricas também, assim como a nota do júri.
+                TNR e PR não entram: só acham um tom acima do limiar de audição.</li>
+              <li><strong>Todas as outras</strong> (loudness, agudeza, flutuação rápida, flutuação lenta, tonalidade, TNR, PR, modelos de incômodo) precisam de calibração.
+                Numa coluna do fluxo, vale a calibração com que o fluxo calculou aquele arquivo; frequências, rpm e porcentagens são sempre julgadas.</li>
+            </ul>
+          </Callout>
           <P>
             No XLSX, as células que passam ou reprovam saem coloridas, a coluna <K>Resultado</K> acompanha e duas linhas abaixo da tabela registram os limites usados e a contagem.
             Os limites também entram na configuração salva (veja a próxima seção).
@@ -1269,9 +1285,9 @@ export default function PostProcessingDoc() {
           </P>
           <Callout kind="warn" title="Um conjunto nunca aprova por omissão">
             Um arquivo aparece como <strong>Não avaliado</strong>, nunca como aprovado, enquanto algum limite do conjunto não for conferido e nenhum reprovar: métrica sem coluna (use <K>Adicionar colunas</K> e calcule), análise
-            que o fluxo não tem (<K>Adicionar ao fluxo</K>), valor ausente, estatística que a métrica não tem, arquivo não calibrado ou outra escala. Um limite em dB SPL
-            nunca é comparado com valores em dBFS. Os limites que você só digita, sem aplicar um conjunto, continuam como antes: a tabela compara o número mostrado,
-            inclusive o de um arquivo não calibrado.
+            que o fluxo não tem (<K>Adicionar ao fluxo</K>), estatística que a métrica não tem, arquivo sem calibração ou outra escala. Um valor que o cálculo não
+            devolveu aparece como <strong>Sem valor</strong>. Um limite em dB SPL nunca é comparado com valores em dBFS. A regra de calibração é a mesma dos limites
+            digitados (seção <K>Limites de aprovação</K>); um conjunto com limite em dBFS julga arquivos sem calibração.
           </Callout>
         </Section>
 

@@ -1232,11 +1232,27 @@ export default function PostProcessingDocEn() {
             one that fails gets ✗ and a red background. The symbols are there so that reading does not depend on colour alone.
           </P>
           <P>
-            A <K>Result</K> column sums up each file: <strong>Pass</strong> if every limit holds, <strong>Fail</strong> if any is broken and
-            <strong> No value</strong> if there is a limit but the calculation returned no number (the file is then not counted as a pass). Above the table you see the count
-            of passes, fails and no-values, and <K>Clear limits</K> removes them all. The value compared is the one shown in the table, the global value of each metric
-            (and of the section, if one was selected); PySQA sets no limits of its own, they come from your standard, your requirement or your study.
+            A <K>Result</K> column sums up each file: <strong>Pass</strong> if every limit holds, <strong>Fail</strong> if any is broken,
+            <strong> Not judged</strong> if there is a value that may not be compared with its limit (see below) and <strong>No value</strong> if there is a limit but the
+            calculation returned no number. In the last two cases the file is not counted as a pass. Above the table you see the count, and <K>Clear limits</K> removes
+            them all. The value compared is the one shown in the table (and of the section, if one was selected); PySQA sets no limits of its own, they come from your
+            standard, your requirement or your study.
           </P>
+          <Callout kind="warn" title="An absolute limit does not judge an uncalibrated file">
+            Without calibration the value is on an arbitrary scale: the file reads <strong>Not judged</strong>, neither passed nor failed. To judge it, calibrate it in
+            Post-Processing (mV/Pa or a calibrator recording) and compute again. This holds for a typed limit and for one of a target set, on the table, the count, the
+            bar chart, the XLSX and the report.
+            <ul>
+              <li><strong>Levels (LAeq):</strong> if <em>every</em> file of the table is uncalibrated, the column is in dBFS and a limit typed there is read in dBFS
+                (the table says <K>limit in dBFS</K>). Check the number: a limit meant in dB SPL would pass any file. In a mixed batch the column is in dB SPL and the
+                uncalibrated files are not judged.</li>
+              <li><strong>Level-independent</strong>, so judged without calibration too: tonal audibility (ISO/TS 20065), modulation depth and IPM (the same signal at
+                another gain gives the same value, checked by PySQA's tests). So are an own model that only uses these, and the jury score. TNR and PR are not: they only
+                find a tone above the threshold of hearing.</li>
+              <li><strong>All the others</strong> (loudness, sharpness, roughness, fluctuation strength, tonality, TNR, PR, annoyance models) need calibration. In a flow
+                column the calibration the flow computed that file with counts; frequencies, rpm and percentages are always judged.</li>
+            </ul>
+          </Callout>
           <P>
             In the XLSX the cells that pass or fail are coloured, the <K>Result</K> column follows, and two lines under the table record the limits used and the count.
             The limits are also part of the saved setup (see the next section).
@@ -1264,9 +1280,9 @@ export default function PostProcessingDocEn() {
           </P>
           <Callout kind="warn" title="A set never passes a file by omission">
             A file reads <strong>Not judged</strong>, never passed, while a limit of the set is not checked and none fails: a metric with no column (use <K>Add columns</K> and compute), an analysis the flow
-            does not have (<K>Add to the flow</K>), a missing value, a statistic the metric does not have, an uncalibrated file or another scale. A limit in dB SPL is
-            never compared with values in dBFS. Limits you only type, without applying a set, behave as before: the table compares the number shown, also that of an
-            uncalibrated file.
+            does not have (<K>Add to the flow</K>), a statistic the metric does not have, an uncalibrated file or another scale. A value the calculation did not return
+            reads <strong>No value</strong>. A limit in dB SPL is never compared with values in dBFS. The calibration rule is the same as for typed limits (section
+            <K> Pass/fail limits</K>); a set with a limit in dBFS judges uncalibrated files.
           </Callout>
         </Section>
 
