@@ -1,5 +1,6 @@
 import { Bibliography, Callout, Cite, Eq, Figure, K, P, Section, Table, UL } from './ui'
 import { BradleyTerryDemo, HeadphoneCheckDemo, SessionDemo, TriadDemo } from './juryDemos'
+import AccountNote from '../../components/account/AccountNote'
 
 export default function JuryDocEn() {
   return (
@@ -15,6 +16,7 @@ export default function JuryDocEn() {
           The test, the sounds and the answers are not sent to the server. They are kept in this browser, on this computer, until you export them. That is why
           the test runs in the lab, on one computer, and not over the internet.
         </Callout>
+        <AccountNote body="gate.doc.jury" />
       </header>
 
       <Section id="visao-geral" title="Overview">

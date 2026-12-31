@@ -10,6 +10,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **Listening test with a free account** (#404): where accounts exist, creating, editing or copying a test asks for one; running a test
+  (also a `.pysqa-teste` file you received), answering, the results and the exports never do, and tests made before still open. A ready
+  **example test** (four of the site's synthetic sounds, paired comparison) opens from the page without an account. Tests, sounds and
+  answers still stay only in the browser. Without accounts (local install) the page is as before.
 - **Batch models, processing flows and preferences in the account** (#384): where accounts exist and you are signed in, *Account* in the
   processing flow and in the model editor saves to the account and opens what was saved; *My account* lists, renames and deletes them and
   holds theme, language and start page. The first time an account is used in a browser with something to take, it is offered. The browser

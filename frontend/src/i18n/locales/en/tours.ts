@@ -74,6 +74,7 @@ export default {
   'tour.jury.intro.body': 'Builds and runs listening tests with listeners, on this computer. Tests and answers stay in this browser; nothing goes to the server.',
   'tour.jury.build.title': 'Build',
   'tour.jury.build.body': 'In the Build tab, choose the sounds, the method (paired comparison, annoyance scale or semantic differential), the question and the session.',
+  'tour.jury.build.body.account': 'In the Build tab, choose the sounds, method, question and session. Creating and editing need a free account; running, seeing results and the example test do not.',
   'tour.jury.apply.title': 'Run',
   'tour.jury.apply.body': 'In the Run tab, type the listener’s code and press Start: the test opens full screen, in an order drawn for each person.',
   'tour.jury.results.title': 'Analyse',

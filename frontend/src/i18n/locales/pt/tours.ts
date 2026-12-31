@@ -74,6 +74,7 @@ export default {
   'tour.jury.intro.body': 'Monta e aplica testes de escuta com avaliadores, neste computador. Os testes e as respostas ficam neste navegador; nada vai para o servidor.',
   'tour.jury.build.title': 'Monte',
   'tour.jury.build.body': 'Na aba Montar, escolha os sons, o método (comparação pareada, escala de incômodo ou diferencial semântico), a pergunta e a sessão.',
+  'tour.jury.build.body.account': 'Na aba Montar, escolha os sons, o método, a pergunta e a sessão. Criar e editar pedem uma conta gratuita; aplicar, ver os resultados e usar o teste de exemplo, não.',
   'tour.jury.apply.title': 'Aplique',
   'tour.jury.apply.body': 'Na aba Aplicar, digite o código do avaliador e aperte Iniciar: o teste abre em tela cheia, com a ordem sorteada para cada pessoa.',
   'tour.jury.results.title': 'Analise',

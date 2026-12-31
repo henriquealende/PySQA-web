@@ -1,5 +1,6 @@
 import { Bibliography, Callout, Cite, Eq, Figure, K, P, Section, Table, UL } from './ui'
 import { BradleyTerryDemo, HeadphoneCheckDemo, SessionDemo, TriadDemo } from './juryDemos'
+import AccountNote from '../../components/account/AccountNote'
 
 export default function JuryDoc() {
   return (
@@ -14,6 +15,7 @@ export default function JuryDoc() {
           O teste, os sons e as respostas não vão para o servidor. Ficam guardados neste navegador, neste computador, até você exportá-los. Por isso o teste é
           aplicado no laboratório, num computador só, e não pela internet.
         </Callout>
+        <AccountNote body="gate.doc.jury" />
       </header>
 
       <Section id="visao-geral" title="Visão geral">

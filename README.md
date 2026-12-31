@@ -194,7 +194,7 @@ The work is a chain of six steps, shown as cards at the top:
 
 ### Listening test
 
-Runs a **listening test** with the stimuli you prepared, one listener at a time, on the lab computer. Everything stays in the browser: the test, the sounds and the answers are never sent to the server.
+Runs a **listening test** with the stimuli you prepared, one listener at a time, on the lab computer. Everything stays in the browser: the test, the sounds and the answers are never sent to the server. Where the site has accounts, creating, editing or copying a test asks for a free account; running a test (also a `.pysqa-teste` file you received), answering it, the results, the exports and a ready example test (four synthetic sounds of the site) need none.
 
 1. **Build**: pick the stimuli (from Post-Processing or the computer; they play as they are, with their level at the ear when the playback is calibrated), the method (paired comparison, 0–10 annoyance scale per ISO/TS 15666, or semantic differential), the question, the order (drawn per listener), practice trials, breaks, the consent form and the optional questions (age band, known hearing problems). Save it as a `.pysqa-teste` file to run the same test on another computer.
 2. **Run**: full screen, without the app's menu: consent, reference sound (as loud as the loudest sound), headphone check (Woods et al., 2017), every sound once before starting (optional), practice, trials (the answer opens only after the sounds played to the end; response times are recorded), breaks and "Thank you". Answers are saved after every trial; an interrupted test can be resumed.
