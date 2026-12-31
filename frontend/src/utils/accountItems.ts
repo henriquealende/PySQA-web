@@ -9,7 +9,7 @@ import { defaultFlow, parseFlow, serializeFlow, type BatchFlow } from './batchFl
 import { modelNeeds } from './batchModels'
 import type { BatchModel } from '../types'
 
-export type ItemKind = 'batch_model' | 'batch_flow' | 'preferences' | 'sensors'
+export type ItemKind = 'batch_model' | 'batch_flow' | 'preferences' | 'sensors' | 'targets'
 export interface ItemSummary { id: string; kind: ItemKind; name: string; revision: number; updated_at: string }
 export interface Item extends ItemSummary { payload: Record<string, unknown> }
 
@@ -27,7 +27,7 @@ const isObj = (v: unknown): v is Record<string, any> => !!v && typeof v === 'obj
 // ── the server's answers ──
 export function parseSummary(v: unknown): ItemSummary | null {
   if (!isObj(v) || typeof v.id !== 'string' || !/^[0-9a-fA-F-]{36}$/.test(v.id) || typeof v.name !== 'string') return null
-  if (!['batch_model', 'batch_flow', 'preferences', 'sensors'].includes(v.kind) || !Number.isInteger(v.revision)) return null
+  if (!['batch_model', 'batch_flow', 'preferences', 'sensors', 'targets'].includes(v.kind) || !Number.isInteger(v.revision)) return null
   return { id: v.id, kind: v.kind as ItemKind, name: v.name.slice(0, MAX_ITEM_NAME), revision: v.revision, updated_at: typeof v.updated_at === 'string' ? v.updated_at : '' }
 }
 export function parseItemList(body: unknown): ItemSummary[] | null {

@@ -1248,6 +1248,33 @@ export default function PostProcessingDoc() {
           </P>
         </Section>
 
+        <Section id="l-metas" title="Conjuntos de metas por produto" level={3}>
+          <P>
+            Quem compara sempre o mesmo produto pode guardar as metas dele como um <K>conjunto de metas</K>: nome, descrição e, para cada limite, a métrica, a
+            estatística (global, N5, N10 ou máximo), o mínimo e/ou o máximo e a unidade em que foi escrito. O conjunto também leva os blocos de limite do fluxo de
+            processamento que são <strong>absolutos</strong> (máscaras de curva, com eixo e unidade, e mínimo/máximo de um valor único). Limites relativos ao lote ou
+            à peça golden e limites em colunas de modelo próprio, do júri ou do fluxo ficam fora, e o PySQA diz quais ao salvar.
+          </P>
+          <P>
+            O botão <K>Metas</K>, acima da tabela e do fluxo, abre os conjuntos. <K>Salvar o que está na tela</K> cria um conjunto e permite <K>Baixar arquivo</K>
+            (<code>.pysqa-metas</code>, para passar a um colega) ou, com uma conta gratuita, <K>Salvar na conta</K>. <K>Abrir arquivo…</K> funciona sem conta; o arquivo
+            é lido e conferido no navegador, e um conjunto salvo por uma versão mais nova do PySQA é recusado com essa explicação. Os conjuntos da conta também aparecem
+            em <K>Minha conta</K>, onde dá para renomear, apagar, baixar e importar; eles entram na exportação dos seus dados e são apagados com a conta.
+          </P>
+          <P>
+            Antes de aplicar, o PySQA mostra o que vai mudar: limites digitados que serão substituídos ou apagados, colunas cuja estatística muda e metas sem coluna.
+            Aplicar apenas preenche os mesmos campos e blocos que você digitaria; o resultado é calculado do mesmo jeito. Os valores são <strong>copiados</strong>: mudar
+            ou apagar o conjunto depois não altera o que já está na tela, no arquivo exportado ou no projeto. O nome do conjunto e a data em que foi salvo aparecem na
+            tabela, no XLSX, no relatório e no arquivo de projeto; se um limite for alterado à mão, aparece <K>modificado à mão</K>.
+          </P>
+          <Callout kind="warn" title="Um conjunto nunca aprova por omissão">
+            Um arquivo aparece como <strong>Não avaliado</strong>, nunca como aprovado, enquanto algum limite do conjunto não for conferido e nenhum reprovar: métrica sem coluna (use <K>Adicionar colunas</K> e calcule), análise
+            que o fluxo não tem (<K>Adicionar ao fluxo</K>), valor ausente, estatística que a métrica não tem, arquivo não calibrado ou outra escala. Um limite em dB SPL
+            nunca é comparado com valores em dBFS. Os limites que você só digita, sem aplicar um conjunto, continuam como antes: a tabela compara o número mostrado,
+            inclusive o de um arquivo não calibrado.
+          </Callout>
+        </Section>
+
         <Section id="l-modelos" title="Modelos próprios (índice com pesos)" level={3}>
           <P>
             Além do SIL e do ZWK, você pode montar o seu índice em <K>Modelos próprios</K> &gt; <K>Novo modelo</K>. O modelo é <strong>linear</strong>: o resultado é uma

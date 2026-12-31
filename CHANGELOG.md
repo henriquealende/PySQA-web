@@ -10,6 +10,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **Target sets per product** (#402): the Batch limits (statistic and unit of each one) and the absolute limit blocks of the flow
+  (curve masks, bounds on a value) kept as a set, saved in the free account or as a `.pysqa-metas` file, applied with a preview of
+  what changes. The set and its saved date are shown on the table, XLSX, report and project file. A file is never shown as passed
+  while a limit of the set is not checked (no column, no value, other statistic, uncalibrated file or another scale); limits typed
+  without a set behave as before. New migration `0003_target_sets.sql`.
+- **Privacy policy version 2026-12-31.3** (#402): the account may keep target sets, so people who have an account are asked to read
+  and accept it again.
 - **Sensor library in the free account** (#401): microphones, accelerometers and hammers (name, maker, model, serial number, sensitivity,
   full scale, calibration date and validity), picked in the calibration of Post-Processing, Batch, Data Acquisition and System Analysis and
   managed there or in *My account*, with CSV import and export. A calibrated file keeps a copy, written in export metadata, report and

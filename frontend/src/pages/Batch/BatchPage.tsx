@@ -26,6 +26,8 @@ import { useBatchRun } from './useBatchRun'
 import { useBatchTable } from './useBatchTable'
 import { exportBatchXlsx } from './exportBatch'
 import FitPlan from './FitPlanPanel'
+import TargetsBar from './targets/TargetsBar'
+import { removeSet } from './targets/applySet'
 import JuryPanel from './JuryPanel'
 import { useJuryRegression } from './useJuryRegression'
 import { batchEstimate, buildPlan, shortenedSection } from './fitPlan'
@@ -130,6 +132,10 @@ export default function BatchPage() {
     sessionId, rows: sortedRows, columns: table.columns, keys: table.keys, verdicts, limits: table.limits, limited: table.limited,
     fieldType, precision, annoyance, statOf: table.statOf, keyLabel: table.keyLabel, colHeader: table.colHeader, locale, reg,
     sort, skipped,
+    targets: table.targets && table.targetsState ? {
+      set: table.targets, modified: table.targetsState.modified, missing: table.targetsState.missing, missingFlow: table.targetsState.missingFlow.length,
+      judged: sortedRows.map(r => table.judged(r)),
+    } : null,
   })
   const doExport = async () => {
     if (!rows || !hasRows) return
@@ -202,6 +208,8 @@ export default function BatchPage() {
           {selectedFiles.some(f => f.channels > 1) && <ChannelNotice batch />}
 
           {view === 'table' && <Controls busy={run.busy} actions={actions} />}
+
+          <TargetsBar table={table} />
 
           {(() => {
             // #146: warn before running when the chosen files mix calibrated and uncalibrated ones
@@ -285,11 +293,11 @@ export default function BatchPage() {
           {hasRows && (
             <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted" data-testid="batch-summary">
               <Chip>{t(rows!.length === 1 ? 'batch.sum.filesOne' : 'batch.sum.filesMany', { n: rows!.length })}</Chip>
-              {table.limited.length > 0 && <>
+              {(table.limited.length > 0 || table.targets) && <>
                 <Chip tone="ok" testId="sum-pass">✓ {t(nPass === 1 ? 'batch.sum.passOne' : 'batch.sum.passMany', { n: nPass })}</Chip>
                 <Chip tone={nFail ? 'fail' : 'neutral'} testId="sum-fail">✗ {t(nFail === 1 ? 'batch.sum.failOne' : 'batch.sum.failMany', { n: nFail })}</Chip>
-                {nMissing > 0 && <Chip tone="warn">{t('batch.sum.missing', { n: nMissing })}</Chip>}
-                <button onClick={() => table.limited.forEach(k => setBatchLimit(k, { min: null, max: null }))} className="underline hover:text-fg">{t('pp.batch.limitsClear')}</button>
+                {nMissing > 0 && <Chip tone="warn">{t(!table.targets ? 'batch.sum.missing' : nMissing === 1 ? 'tg.notJudgedOne' : 'tg.notJudgedMany', { n: nMissing })}</Chip>}
+                <button onClick={() => { removeSet(); table.limited.forEach(k => setBatchLimit(k, { min: null, max: null })) }} className="underline hover:text-fg">{t('pp.batch.limitsClear')}</button>
               </>}
               {(() => { const n = rows!.filter(r => r.uncalibrated).length; return n > 0 && (
                 <span className="inline-flex items-center gap-1.5">
@@ -306,7 +314,8 @@ export default function BatchPage() {
 
           {hasRows && (
             <ResultsTable rows={sortedRows} columns={table.columns} failedKeys={failedKeys} verdicts={verdicts}
-              sort={sort} onSort={onSort} ranks={ranks} statOf={table.statOf} />
+              sort={sort} onSort={onSort} ranks={ranks} statOf={table.statOf}
+              judged={table.judged} targets={table.targets} flowVerdict={table.flowVerdict} />
           )}
 
           <div className="contents" data-report-root="batch">

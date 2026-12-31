@@ -113,3 +113,4 @@ jobs:
           node ../dev-tests/test_account.js
           node ../dev-tests/test_account_items.js
           node ../dev-tests/test_sensors.js
+          node ../dev-tests/test_target_sets.js

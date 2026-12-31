@@ -4,4 +4,4 @@ It is the constant of the frontend (`PRIVACY_VERSION` in `frontend/src/utils/pri
 repeated here so the server does not read frontend sources at run time. `dev-tests/test_accounts_api.py` fails when the two
 differ: raise both together.
 """
-PRIVACY_VERSION = "2026-12-31.2"
+PRIVACY_VERSION = "2026-12-31.3"

@@ -200,7 +200,7 @@ export function deltaToCurve(chart: FlowChart, ref: { x: number[]; y: (number | 
 /** Why a file has no pass/fail (or failed without exceeding): another scale than the reference, no checked point, no reference left
  *  (the mean without the file itself), a configuration warning of its analysis (#198), not calibrated for an absolute limit,
  *  no answer for the analysis, points outside the mask with "outside = fail". */
-export type LimitReason = 'scale' | 'none' | 'ref' | 'warn' | 'uncal' | 'nofile' | 'outside' | 'golden' | 'cover' | 'scope'
+export type LimitReason = 'scale' | 'unit' | 'none' | 'ref' | 'warn' | 'uncal' | 'nofile' | 'outside' | 'golden' | 'cover' | 'scope'
 /** `margin` and `x_worst` are given only when the comparison decided (#215): a file not evaluated has none in the table, the sheet
  *  or the report (`raw_margin` keeps what the comparison gave, for the tip). The golden unit is the reference, not a checked file. */
 export interface LimitFile { audio_id: string; pass: boolean | null; margin: number | null; x_worst: number | null; n: number; reason?: LimitReason
@@ -313,7 +313,7 @@ export function findGolden(files: { audio_id: string; name: string }[], text: st
 /** The fail-safe rules every limit applies after the comparison (#198): a file whose analysis warned about its configuration is
  *  never "passed" (not evaluated, or failed with on_warning = fail); an absolute limit on an uncalibrated file is not evaluated. */
 function settle(f: LimitFile, p: FlowBlock['params'], s: { calibrated: boolean; unit: string }, warned: Set<string>, absolute: boolean): LimitFile {
-  if (f.reason === 'scale' || f.reason === 'nofile') return f
+  if (f.reason === 'scale' || f.reason === 'unit' || f.reason === 'nofile') return f
   // #215: a file the limit could not decide on shows no margin nor worst point (a filter "margin < 0" would count it as failed)
   const blank = (g: LimitFile): LimitFile => ({ ...g, margin: null, x_worst: null, raw_margin: f.margin })
   if (absolute && p.need_cal !== false && !s.calibrated && !CAL_FREE.test(s.unit.trim())) return blank({ ...f, pass: null, reason: 'uncal' })
@@ -450,10 +450,13 @@ export function evalLimit(block: FlowBlock, chart: FlowChart | null, jobId: stri
   const inScope = (id: string) => scope.has(id) && (!res.goldens || !!String(p.apply_group ?? '').trim() || !!goldenOfGroup(res.goldens, groups, id))
   const smoothN = Math.max(1, Math.round(Number(p.smooth_pts) || 1)), runK = Math.max(1, Math.round(Number(p.fail_points) || 1))
   const energy = /^dB/.test(String(chart.unit ?? '').trim())
+  // #402: a limit that says its units is compared only with a curve in those units (a target in dB SPL never with dBFS or dB(A))
+  const wantUnit = String(p.unit ?? ''), wantX = String(p.x_unit ?? '')
   for (const s of chart.series) {
     let f: LimitFile
     if (!inScope(s.audio_id)) { res.files.push({ audio_id: s.audio_id, pass: null, margin: null, x_worst: null, n: 0, reason: 'scope' }); continue }
-    if (scale && !sameScale(s, scale)) f = { audio_id: s.audio_id, pass: null, margin: null, x_worst: null, n: 0, reason: 'scale' }
+    if ((wantUnit && s.unit !== wantUnit) || (wantX && xUnit(chart.x_label) !== wantX)) f = { audio_id: s.audio_id, pass: null, margin: null, x_worst: null, n: 0, reason: 'unit' }
+    else if (scale && !sameScale(s, scale)) f = { audio_id: s.audio_id, pass: null, margin: null, x_worst: null, n: 0, reason: 'scale' }
     else {
       const line = lineFor(s)
       if (!line) f = { audio_id: s.audio_id, pass: null, margin: null, x_worst: null, n: 0, reason: 'ref' }
@@ -553,6 +556,7 @@ export function evalValueLimit(block: FlowBlock, res: FlowResult, jobId: string,
     if (!x.ok) { out.files.push({ audio_id: x.id, pass: null, margin: null, x_worst: null, n: 0, reason: 'nofile' }); continue }
     if (x.v == null) { out.files.push({ audio_id: x.id, pass: null, margin: null, x_worst: null, n: 0, reason: 'none', value: null }); continue }
     if (rel === 'golden' && (out.goldens ?? [out.ref]).includes(x.id)) { out.files.push({ audio_id: x.id, pass: null, margin: null, x_worst: null, n: 0, reason: 'golden', value: x.v }); continue }
+    if (p.unit && x.unit !== p.unit) { out.files.push({ audio_id: x.id, pass: null, margin: null, x_worst: null, n: 0, reason: 'unit', value: x.v }); continue }
     if (calRef != null && x.cal !== calRef) { out.files.push({ audio_id: x.id, pass: null, margin: null, x_worst: null, n: 0, reason: 'scale', value: x.v }); continue }
     const b = baseFor(x.id)
     if (b == null) { out.files.push({ audio_id: x.id, pass: null, margin: null, x_worst: null, n: 0, reason: 'ref', value: x.v }); continue }
@@ -597,7 +601,8 @@ export function batchFlags(res: FlowResult, jobId: string, groups: Record<string
 /** The verdict of a file over every limit of the flow: failed when one limit failed (`failed` lists them), passed only when every
  *  limit was checked and passed; otherwise not evaluated (`open` lists the limits that could not decide). */
 export interface FileVerdict { audio_id: string; pass: boolean | null; failed: string[]; open: string[] }
-export function fileVerdicts(limits: LimitResult[], files: { audio_id: string }[]): Record<string, FileVerdict> {
+export const SET_PENDING = 'set-pending'
+export function fileVerdicts(limits: LimitResult[], files: { audio_id: string }[], pending = false): Record<string, FileVerdict> {
   const out: Record<string, FileVerdict> = {}
   if (!limits.length) return out
   for (const f of files) {
@@ -610,6 +615,7 @@ export function fileVerdicts(limits: LimitResult[], files: { audio_id: string }[
       if (lf?.pass === false) v.failed.push(l.block.id)
       else if (lf?.pass !== true) v.open.push(l.block.id)
     }
+    if (pending) v.open.push(SET_PENDING)                  // #402: a limit of the applied target set was not checked
     v.pass = v.failed.length ? false : v.open.length || !applied ? null : true
     out[f.audio_id] = v
   }
@@ -661,7 +667,12 @@ export function flowBatch(res: FlowResult, flow: BatchFlow, edits: Record<string
         : evalLimit(block, limitChart(charts, jobId, String(block.params.on_curve ?? '')), jobId, groups, res.files, warned))
     }
   }
-  out.verdicts = fileVerdicts(out.limits, res.files)
+  // #402: a set applied to the flow has `set_count` limits; while one is not in the flow or not in this run, no file passes
+  const checked: Record<string, Set<number>> = {}
+  for (const l of out.limits) if (l.block.params.set_id) (checked[String(l.block.params.set_id)] ??= new Set()).add(Number(l.block.params.set_index))
+  const pending = flow.branches.some(br => br.blocks.some(b => b.type === 'limit' && !!b.params.set_id
+    && (checked[String(b.params.set_id)]?.size ?? 0) < Number(b.params.set_count)))
+  out.verdicts = fileVerdicts(out.limits, res.files, pending)
   return out
 }
 

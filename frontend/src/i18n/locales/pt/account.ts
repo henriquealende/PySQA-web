@@ -119,7 +119,7 @@ export default {
   'acc.items.unreadable': 'Este item não pôde ser lido. Recarregue a página para atualizar o PySQA.',
   'acc.items.tooManyModels': 'Já há {n} modelos neste navegador. Exclua um para abrir outro.',
   'acc.saved.title': 'Salvos na conta',
-  'acc.saved.text': 'Para salvar ou abrir, use o botão Conta no Lote.',
+  'acc.saved.text': 'Para salvar ou abrir, use no Lote o botão Conta (modelos e fluxos) ou Metas (conjuntos de metas).',
   'acc.saved.flows': 'Fluxos de processamento',
   'acc.saved.models': 'Modelos do Lote',
   'acc.prefs.title': 'Preferências',

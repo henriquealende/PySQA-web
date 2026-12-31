@@ -24,8 +24,8 @@ export const reportColumns = (rows: BatchRow[], columns: Column[]) => columns.fi
 const TEAL = '#3f9c84', AMBER = '#e08a2c', ORANGE = '#d9582a', FAIL = '#d64545', MISS = '#9aa7b2', TEXT = '#1d2733', GRID = '#dde3e8'
 
 /** One bar per file for a column, drawn for white paper; with a limit, the bars that fail are red and hatched and the limits are dashed lines. */
-export function barFigure(rows: BatchRow[], col: Column, lim: BatchLimit | undefined): { data: Obj[]; layout: Obj; height: number } {
-  const verdicts = rows.map((r) => judge(value(r, col.key), lim))
+export function barFigure(rows: BatchRow[], col: Column, lim: BatchLimit | undefined, judged: BatchRow[] = rows): { data: Obj[]; layout: Obj; height: number } {
+  const verdicts = judged.map((r) => judge(value(r, col.key), lim))
   const base = col.kind === 'metric' ? TEAL : col.kind === 'jury' ? ORANGE : AMBER
   const many = rows.length > 8
   const shapes: Obj[] = []
@@ -100,7 +100,8 @@ export function rankingBlocks(rows: BatchRow[], columns: Column[], sort: { key: 
 }
 
 /** Per column with a limit: the limit, how many files pass and fail, and which fail; then the files that fail any limit. */
-export function limitBlocks(rows: BatchRow[], columns: Column[], limits: Record<string, BatchLimit>, limited: string[], locale: string, tr: Tr): ReportBlock[] {
+export function limitBlocks(rows: BatchRow[], columns: Column[], limits: Record<string, BatchLimit>, limited: string[], locale: string, tr: Tr,
+  verdicts?: string[]): ReportBlock[] {                 // `verdicts`: against a target set, which also counts what has no column
   const cols = limited.map((k) => columns.find((c) => c.key === k)).filter((c): c is Column => !!c && hasLimit(limits[c.key]))
   if (!cols.length) return []
   const body = cols.map((c) => {
@@ -109,11 +110,12 @@ export function limitBlocks(rows: BatchRow[], columns: Column[], limits: Record<
     return [title(c), describeLimit(limits[c.key], locale), v.filter((x) => x === 'pass').length, v.filter((x) => x === 'fail').length, v.filter((x) => x === 'missing').length, fails.join(', ') || '–'] as Cell[]
   })
   const failing = rows.filter((r) => cols.some((c) => judge(value(r, c.key), limits[c.key]) === 'fail'))
-  const passAll = rows.filter((r) => cols.every((c) => judge(value(r, c.key), limits[c.key]) === 'pass')).length
+  const passAll = verdicts ? verdicts.filter((v) => v === 'pass').length
+    : rows.filter((r) => cols.every((c) => judge(value(r, c.key), limits[c.key]) === 'pass')).length
   return [
     { kind: 'heading', text: tr('rep.b.limits') },
     {
-      kind: 'table', head: [tr('rep.b.column'), tr('rep.b.limit'), tr('pp.batch.pass'), tr('pp.batch.fail'), tr('pp.batch.incomplete'), tr('rep.b.failing')],
+      kind: 'table', head: [tr('rep.b.column'), tr('rep.b.limit'), tr('pp.batch.pass'), tr('pp.batch.fail'), tr(verdicts ? 'tg.notJudged' : 'pp.batch.incomplete'), tr('rep.b.failing')],
       rows: body, numeric: [false, false, true, true, true, false],
       marks: [null, null, body.map(() => 'pass'), body.map((r) => (Number(r[3]) > 0 ? 'fail' : null)), null, null],
       note: tr('rep.b.limitsTotal', { all: passAll, n: rows.length, fail: failing.length }),

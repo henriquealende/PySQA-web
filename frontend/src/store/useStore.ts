@@ -1,5 +1,6 @@
 import { TAB_START, openMetrics, openProcess, openViews, showMetric, showView, type TabState } from '../utils/ppTabs'
 import { create } from 'zustand'
+import type { TargetSet } from '../utils/targetSets'
 import { AudioFile, ViewMode, MetricKey, FieldType, TonalityPrecision, Section, SpectrogramParams, OrderParams, SpectrumParams, EnvelopeParams, BatchLimit, BatchModel, BatchResult } from '../types'
 import type { LoudnessMethod, BatchStat } from '../types'
 import { forgetSession, recordChannels, recordSensors } from '../api/recovery'
@@ -68,6 +69,8 @@ interface AppState extends TabState {
   batchStats: Record<string, BatchStat>           // statistic shown by a batch column (absent: defaultBatchStat)
   batchAnnoyance: string[]                        // annoyance models ticked in the batch
   batchLimits: Record<string, BatchLimit>         // pass/fail limit per batch column
+  batchTargets: TargetSet | null                  // the target set applied to the limits (#402): a copy, the saved one may change
+  setBatchTargets: (s: TargetSet | null) => void
   batchModels: BatchModel[]                       // user-defined indices (weights on the metrics)
   batchResult: BatchResult | null                 // the last batch run: kept while the user visits other pages
   batchChecked: string[] | null                   // files ticked on the Batch page (null: all of them)
@@ -174,6 +177,7 @@ export const useStore = create<AppState>((set, get) => ({
   batchMetrics: ['loudness_zwk', 'sharpness_din'],
   batchAnnoyance: [],
   batchLimits: {},
+  batchTargets: null,
   batchModels: [],
   batchResult: null,
   batchChecked: null,
@@ -280,6 +284,7 @@ export const useStore = create<AppState>((set, get) => ({
   setBatchMetrics: (batchMetrics) => set({ batchMetrics }),
   setBatchAnnoyance: (batchAnnoyance) => set({ batchAnnoyance }),
   setBatchLimits: (batchLimits) => set({ batchLimits }),
+  setBatchTargets: (batchTargets) => set({ batchTargets }),
   setBatchModels: (batchModels) => set({ batchModels }),
   setBatchResult: (batchResult) => set({ batchResult }),
   setBatchChecked: (batchChecked) => set({ batchChecked }),

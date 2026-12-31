@@ -2,6 +2,8 @@ import Card from '../../../components/ui/Card'
 import Chip from '../../../components/ui/Chip'
 import InfoTip from '../../../components/ui/InfoTip'
 import { useT } from '../../../i18n'
+import { useStore } from '../../../store/useStore'
+import { setId } from '../../../utils/targetSets'
 import { flowCharts, type FlowResult } from '../../../utils/batchFlow'
 import { xUnit, type FlowBatch } from '../../../utils/flowBatch'
 import { fileStyle, limitDefinition, limitName, refNote, refText, valueRule, verdictWhy } from './labels'
@@ -12,6 +14,7 @@ const num = (v: number) => (Math.abs(v) >= 100 ? v.toFixed(0) : String(Number(v.
  *  that fails, by how much and where; the files no limit could decide say why (#198). */
 export default function FlowLimits({ result, batch }: { result: FlowResult; batch: FlowBatch }) {
   const t = useT()
+  const targets = useStore(s => s.batchTargets)
   if (!batch.limits.length) return null
   const charts = flowCharts(result)
   const index = Object.fromEntries(result.files.map((f, i) => [f.audio_id, i]))
@@ -31,6 +34,9 @@ export default function FlowLimits({ result, batch }: { result: FlowResult; batc
           </div>
           {[...vFail, ...vNone].map(x => <p key={x.audio_id} className="text-fg-soft"><span className={x.pass === false ? 'text-red-400' : 'text-amber-400'}>{x.pass === false ? '✗' : '?'}</span> {nameOf(x.audio_id)}: {verdictWhy(t, result, batch, x.audio_id)}</p>)}
         </div>
+        {targets && targets.limits.length > 0 && batch.limits.some(l => l.block.params.set_id === setId(targets)) && (
+          <p className="text-amber-400" data-testid="flow-set-table">{t('tg.tableToo', { name: targets.name })}</p>
+        )}
         {batch.limits.map(l => {
           const chart = charts.find(c => c.id === l.chartId)
           const unitOf = (u: string) => (/^dB/.test(u) ? 'dB' : u)
@@ -75,7 +81,7 @@ export default function FlowLimits({ result, batch }: { result: FlowResult; batc
                 </ul>
               )}
               {none.length > 0 && !l.problem && (
-                <p className="text-muted" data-testid="flow-limit-open">{none.map(f => `${nameOf(f.audio_id)}: ${t('flow.lim.reason.' + (f.reason ?? 'none'), { n: f.cover ?? 0, m: Number(l.block.params.min_cover ?? 95) })}${
+                <p className="text-muted" data-testid="flow-limit-open">{none.map(f => `${nameOf(f.audio_id)}: ${t('flow.lim.reason.' + (f.reason ?? 'none'), { n: f.cover ?? 0, m: Number(l.block.params.min_cover ?? 95), u: String(l.block.params.unit ?? '') })}${
                   f.raw_margin != null ? ` (${t('flow.lim.rawMargin', { v: num(f.raw_margin), unit })})` : ''}`).join(' · ')}</p>
               )}
               {uncovered.length > 0 && !l.block.params.outside_fail && (

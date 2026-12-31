@@ -7,6 +7,8 @@ import { computeModel, isModelKey, modelKey } from '../../utils/batchModels'
 import { useBatchFlow } from '../../store/useBatchFlow'
 import { isFlowColumn } from '../../utils/batchFlow'
 import { flowBatch } from '../../utils/flowBatch'
+import { runSignature } from '../../utils/batchFlow'
+import { bothParts, flowPart, guardRow, missingColumns, missingFlow, setModified, type Blocked, type SetVerdict } from '../../utils/targetSets'
 import { tableColumns } from './flow/labels'
 import { JURY_KEY, isJuryKey, juryValue, type BatchJury } from './jury'
 import { ANNOYANCE_MODELS, ANNOYANCE_UNIT, BATCH_METRICS, computeDi, computeMore, computeSIL, computeZWK, isAnnoyanceColumn, isMetricColumn, pickStat } from './config'
@@ -25,7 +27,7 @@ export const juryUnit = (j: BatchJury | null): string =>
  */
 export function useBatchTable() {
   const t = useT()
-  const { batchResult, batchStats, batchAnnoyance: annoyance, batchModels: models, batchLimits: limits, files, batchJury: jury, calibrations } = useStore()
+  const { batchResult, batchStats, batchAnnoyance: annoyance, batchModels: models, batchLimits: limits, batchTargets: targets, files, batchJury: jury, calibrations } = useStore()
   // The single values of the processing flow (#175) as columns, when the flow ran and "Values in the table" is on
   const flowResult = useBatchFlow(s => s.result)
   const flowToTable = useBatchFlow(s => s.toTable)
@@ -111,7 +113,24 @@ export function useBatchTable() {
   }))
 
   const limited = displayKeys.filter(k => hasLimit(limits[k]))
-  const verdictsOf = (list: BatchRow[]): Verdict[] => list.map(r => judgeRow(r, displayKeys, limits))
 
-  return { rows, keys, displayKeys, columns, jury, keyLabel, colHeader, statOf, statTag, unitOf, limited, verdictsOf, limits, models, annoyance }
+  // #402: with a target set, what cannot be compared with its limits is taken out before the same verdict, and every limit of
+  // the set counts, also the ones with no column or only in the flow. Typed limits without a set are judged as before.
+  const have = useMemo(() => new Set(displayKeys), [displayKeys])
+  const judged = (r: BatchRow): { row: BatchRow; blocked: Record<string, Blocked> } => guardRow(r, targets, have, statOf, unitOf)
+  const setFlowLimits = useMemo(() => (targets?.flow.length && flowResult && runSignature(flowResult.flow) === runSignature(edFlow)
+    ? flowBatch(flowResult, edFlow, groupEdits).limits : []), [targets, flowResult, edFlow, groupEdits])
+  const flowVerdict = (r: BatchRow): SetVerdict => (targets ? flowPart(targets, setFlowLimits, r.audio_id) : 'none')
+  const verdictsOf = (list: BatchRow[]): Verdict[] => list.map(r => {
+    if (!targets) return judgeRow(r, displayKeys, limits)
+    const table = judgeRow(judged(r).row, [...new Set([...displayKeys, ...targets.limits.map(l => l.metric)])], limits)
+    return bothParts(table, flowVerdict(r))
+  })
+  const targetsState = targets ? {
+    missing: missingColumns(targets, displayKeys).map(l => l.metric),
+    missingFlow: missingFlow(targets, edFlow),
+    modified: setModified(targets, limits, statOf, edFlow),
+  } : null
+
+  return { rows, keys, displayKeys, columns, jury, keyLabel, colHeader, statOf, statTag, unitOf, limited, verdictsOf, limits, models, annoyance, targets, targetsState, judged, flowVerdict }
 }

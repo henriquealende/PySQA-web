@@ -29,6 +29,7 @@ from fastapi.testclient import TestClient   # noqa: E402
 import main                                          # noqa: E402
 from accounts import contract, db, items, providers  # noqa: E402
 from accounts import sensors as sensor_rules      # noqa: E402
+from accounts import targets as target_rules      # noqa: E402
 from accounts.policy import PRIVACY_VERSION          # noqa: E402
 from fake_provider import FakeProvider               # noqa: E402
 from routers import auth                             # noqa: E402
@@ -69,6 +70,42 @@ def sized(n):
     """A payload whose compact JSON has exactly n bytes."""
     return {"x": "a" * (n - len('{"x":""}'))}
 
+
+# ── target sets (#402): checked by the server too ──
+MASK = {"analysis": {"type": "octave", "params": {"weighting": "A"}},
+        "limit": {"limit_mode": "mask", "mask": "1000; 60\n2000; 58\t40", "unit": "dB(A)", "x_unit": "Hz", "need_cal": True, "x_min": 0}}
+
+
+def target(**changes):
+    return {"format": "pysqa-targets", "version": 1, "name": "Ventilador V1", "description": "d", "savedAt": "2026-12-31T12:00:00.000Z",
+            "limits": [{"metric": "loudness_zwk", "stat": "n5", "min": None, "max": 4.5, "unit": "sone"}], "flow": [MASK], **changes}
+
+
+def lim(**c):
+    return target(limits=[{**target()["limits"][0], **c}])
+
+
+def mask(**c):
+    return target(flow=[{**MASK, "limit": {**MASK["limit"], **c}}])
+
+
+check("targets: a good set", target_rules.problem(target()) is None and target_rules.problem(target(limits=[])) is None
+      and target_rules.problem(target(flow=[], savedAt="", description="")) is None)
+BAD_SETS = {
+    "another format": target(format="x"), "a newer version": target(version=2), "an extra field": {**target(), "x": 1},
+    "no name": target(name="  "), "long name": target(name="a" * 81), "control character": target(name="a\u202e"),
+    "long description": target(description="d" * 501), "bad date": target(savedAt="yesterday"), "nothing": target(limits=[], flow=[]),
+    "too many": target(limits=[{**target()["limits"][0], "metric": f"m{i}x"} for i in range(61)]),
+    "repeated metric": target(limits=target()["limits"] * 2), "bad metric": lim(metric="__proto__"), "bad stat": lim(stat="n99"),
+    "no bound": lim(max=None), "text bound": lim(max="4"), "infinite": lim(max=float("inf")), "boolean": lim(max=True),
+    "long unit": lim(unit="u" * 21), "extra limit field": lim(x=1), "unknown setting": mask(golden="file.wav"),
+    "relative to the batch": mask(limit_mode="mean"), "relative value": mask(limit_mode="value", v_ref="median"),
+    "no unit": mask(unit=""), "long mask": mask(mask="1;2\n" * 6000), "NUL in mask": mask(mask="1;2\x00"),
+    "nested setting": mask(on_curve={"a": 1}), "bad analysis": target(flow=[{**MASK, "analysis": {"type": "octave"}}]),
+    "too many flow": target(flow=[MASK] * 13),
+}
+passed = [k for k, p in BAD_SETS.items() if target_rules.problem(p) is None]
+check("targets: every bad field is refused", not passed, passed)
 
 # ── without a database ───────────────────────────────────────────────────
 providers.register(FakeProvider())
@@ -337,6 +374,30 @@ def item_checks(anonymous, sql):
           and (before, count("kind = 'sensors'")) == (2, 1))
     check("... and another person's stay", rui.get(f"/api/me/items/{lib['id']}").status_code == 200)
     rui.delete(f"/api/me/items/{lib['id']}", headers=SAME)
+
+    # ── target sets (#402) ──
+    r = rui.post("/api/me/items", json=body("Ventilador V1", target(), "targets"), headers=SAME)
+    made = r.json()
+    check("targets: created (migration 0003 lets the database keep the kind)", r.status_code == 201 and made["payload"] == target(), r.text)
+    two = rui.post("/api/me/items", json=body("Ventilador V2", target(name="Ventilador V2"), "targets"), headers=SAME)
+    check("targets: one item per set", two.status_code == 201, two.text)
+    got = [rui.post("/api/me/items", json=body("bad", lim(stat="n99"), "targets"), headers=SAME).status_code,
+           rui.patch(f"/api/me/items/{made['id']}", json={"revision": 1, "payload": mask(unit="")}, headers=SAME).status_code]
+    check("targets: a bad set is 422 on creation and on change", got == [422, 422], got)
+    check("targets: nothing of the refused changes was kept", rui.get(f"/api/me/items/{made['id']}").json() == made)
+    listed = [i["name"] for i in rui.get("/api/me/items?kind=targets").json()["items"]]
+    check("targets: listed by kind", listed == ["Ventilador V1", "Ventilador V2"], listed)
+    other = person("bia")
+    check("targets: another person cannot read them", other.get(f"/api/me/items/{made['id']}").status_code == 404)
+    mine = rui.get("/api/me/export").json()["items"]
+    check("target sets are in the data export, limits included",
+          [i["payload"]["limits"][0]["max"] for i in mine if i["kind"] == "targets"] == [4.5, 4.5], mine)
+    other.post("/api/me/items", json=body("x", target(name="x"), "targets"), headers=SAME)
+    before = count("kind = 'targets'")
+    check("target sets go with the account", other.delete("/api/me", headers=SAME).status_code == 204
+          and (before, count("kind = 'targets'")) == (3, 2))
+    for x in (made, two.json()):
+        rui.delete(f"/api/me/items/{x['id']}", headers=SAME)
 
     # ── export and deletion of the account ──
     data = rui.get("/api/me/export").json()

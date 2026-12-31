@@ -119,7 +119,7 @@ export default {
   'acc.items.unreadable': 'This item could not be read. Reload the page to update PySQA.',
   'acc.items.tooManyModels': 'This browser already has {n} models. Delete one to open another.',
   'acc.saved.title': 'Saved in the account',
-  'acc.saved.text': 'To save or open, use the Account button in Batch.',
+  'acc.saved.text': 'To save or open, use the Account button (models and flows) or Targets (target sets) in Batch.',
   'acc.saved.flows': 'Processing flows',
   'acc.saved.models': 'Batch models',
   'acc.prefs.title': 'Preferences',
