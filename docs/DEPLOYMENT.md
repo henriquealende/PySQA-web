@@ -153,14 +153,23 @@ Nothing here shows anything private. From any computer:
 1. The `Host` header arrives as typed: `curl -s -o /dev/null -w '%{http_code}\n' -X POST -H 'Origin: https://pysqa.com'
    https://pysqa.com/api/auth/logout` answers `204`. A `403` means the proxy changes `Host`, and no account change would work.
    `curl -s https://pysqa.com/api/auth/providers` says `"enabled":true` (same conclusion, once the keys are set).
-2. Forged addresses are ignored by the limit (30 attempts in 10 minutes):
-   `for i in $(seq 31); do curl -s -o /dev/null -w '%{redirect_url}\n' -H "X-Forwarded-For: 10.0.0.$i"
-   'https://pysqa.com/api/auth/google/login?policy_version=check'; done` ends in `policy_required` thirty times and then
-   `rate_limited`. If it never says `rate_limited`, `PYSQA_TRUSTED_PROXY_HOPS` is too high (the limit reads what the client wrote).
+2. The limit (30 attempts in 10 minutes) counts the visitor's address and ignores forged ones. The attempts must share **one
+   connection**: some networks send each new connection from another address, and then nothing is ever limited. This makes 33
+   attempts, each with another forged address:
+
+   ```bash
+   for i in $(seq 33); do [ $i -gt 1 ] && echo next; printf 'url = "https://pysqa.com/api/auth/google/login?policy_version=check"\noutput = "/dev/null"\nsilent\nheader = "X-Forwarded-For: 10.0.0.%s"\nwrite-out = "%%{redirect_url}\\n"\n' $i; done | curl -K - | uniq -c
+   ```
+
+   The answer must be `policy_required` 30 times and then `rate_limited`. If it never says `rate_limited`, repeat without the
+   `header` line: limited now means `PYSQA_TRUSTED_PROXY_HOPS` is too high (the limit reads what the client wrote); still not
+   limited means it is too low (the limit reads an address of the proxy, which varies).
 3. Right after, **from another network** (a phone on mobile data), open
    `https://pysqa.com/api/auth/google/login?policy_version=check` in the browser: the address bar must end in `policy_required`.
-   `rate_limited` means the limit sees a proxy's address, the same for everybody: raise `PYSQA_TRUSTED_PROXY_HOPS` by one, deploy
-   and repeat from step 2.
+   `rate_limited` means the limit sees one address for everybody: raise `PYSQA_TRUSTED_PROXY_HOPS` by one, deploy and repeat
+   from step 2.
+
+On Render the value is **2** (measured on 2026-12-31: 1 never limited, 3 let forged addresses through).
 
 ---
 

@@ -288,7 +288,7 @@ _cache_lock = threading.Lock()
 
 
 def _chain_key(entry: AudioEntry, channel: int, tacho_ch: Optional[int], t0, t1, steps) -> str:
-    blob = json.dumps([entry.audio_id, entry.data.shape, channel, tacho_ch, t0, t1, steps], sort_keys=True, default=str)
+    blob = json.dumps([entry.content_uid, entry.audio_id, entry.data.shape, channel, tacho_ch, t0, t1, steps], sort_keys=True, default=str)
     return hashlib.sha1(blob.encode()).hexdigest()
 
 

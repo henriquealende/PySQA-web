@@ -14,6 +14,7 @@ import sys
 import tempfile
 import tracemalloc
 import warnings
+from pathlib import Path
 
 warnings.filterwarnings("ignore")
 os.environ["PYSQA_TMP_DIR"] = tempfile.mkdtemp(prefix="pysqa_flow_")
@@ -24,7 +25,9 @@ import soundfile as sf
 from fastapi.testclient import TestClient
 
 import main
+from services import audio_service as svc_audio
 from services import flow_service
+from services.session_store import AudioEntry
 from utils import limits
 from utils.lang import set_lang
 set_lang("en")
@@ -353,6 +356,25 @@ n_files += 1                                   # clipped
 x1 = run(a_tones, [{"type": "weighting", "params": {"curve": "C"}}], {"type": "spectrum", "params": {"df": 4}}).json()
 x2 = run(a_tones, [{"type": "weighting", "params": {"curve": "C"}}], {"type": "octave"}).json()
 check("the same chain on the same file comes from the cache the second time", not x1["cached_chain"] and x2["cached_chain"], (x1["cached_chain"], x2["cached_chain"]))
+# #395: the id alone does not say which audio it is (a project file keeps the ids)
+def chain_rms(entry):
+    y, _, _, cached = flow_service.process(entry, [{"type": "weighting", "params": {"curve": "C"}}])
+    return float(np.sqrt(np.mean(y ** 2))), cached
+
+
+def same_id(amp):
+    sig = amp * np.sin(2 * np.pi * 1000 * np.arange(FS) / FS)
+    return AudioEntry(audio_id="sameid000001", name="x.wav", sample_rate=FS, channels=1, duration_s=1.0, data=sig, raw_path=Path("x.wav"))
+
+
+e1, e2 = same_id(0.1), same_id(0.4)
+r1, r2, r1b = chain_rms(e1), chain_rms(e2), chain_rms(e1)
+check("#395: another content (or session) under the same id gets its own signal, not the cached one",
+      not r2[1] and abs(r2[0] / r1[0] - 4) < 1e-3, (r1, r2))
+check("#395: the unchanged file still comes from the cache", r1b[1] and abs(r1b[0] / r1[0] - 1) < 1e-6, (r1, r1b))
+d1 = svc_audio._derive(e1, 0.2 * np.sin(2 * np.pi * 500 * np.arange(FS) / FS), "[x]", audio_id="sameid000001")
+check("#395: a file made from another one under the same id is another audio", d1.content_uid != e1.content_uid and not chain_rms(d1)[1])
+d1.raw_path.unlink(missing_ok=True)
 check("no derived file is left in the session", len(client.get(f"/api/audio/list/{SESS}").json()) == n_files)
 check("flow_steps is in COST and LABELS", "flow_steps" in limits.COST and "flow_steps" in limits.LABELS)
 
