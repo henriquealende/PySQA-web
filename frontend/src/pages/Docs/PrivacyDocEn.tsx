@@ -131,7 +131,7 @@ export default function PrivacyDocEn() {
       <Section id="contas" title="Account (optional)">
         <P>
           The account is free and optional. You sign in with Google; PySQA has no password of its own and does not see your Google password. Without an
-          account the analyses work; some advanced tools ask for one to compute on your files. Google only learns about it when you press
+          account the analyses work; Batch and some advanced tools ask for one to compute on your files. Google only learns about it when you press
           <strong> Sign in with Google</strong>, and its own policy then applies as well. Sign-in only works at pysqa.com.
         </P>
         <P>The account keeps, in a database at Render, in the USA:</P>

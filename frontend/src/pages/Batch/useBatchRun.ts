@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../../store/useStore'
-import { fetchMetric, fetchServerLoad, isAbort, SessionExpiredError } from '../../api/audioApi'
+import { checkBatchAccess, fetchMetric, fetchServerLoad, isAbort, SessionExpiredError } from '../../api/audioApi'
+import { askForAccount } from '../../api/accountGate'
+import { useAccount } from '../../store/useAccount'
 import { newClientId } from '../../api/http'
 import { toast } from '../../store/useToast'
 import { logEvent } from '../../store/useEventLog'
@@ -9,7 +11,7 @@ import type { AudioFile, BatchRow, BatchSkip, MetricKey, Section } from '../../t
 import { AUDIO_EXT_RE } from '../../utils/audioFormats'
 import { channelName } from '../../utils/channels'
 import { metricChannel } from '../../utils/channelState'
-import { messageOf } from '../../api/errors'
+import { AccountRequiredError, messageOf } from '../../api/errors'
 
 export interface BatchProgressState { step: number; total: number; label: string; startedAt: number; etaTotal: number | null }
 
@@ -25,6 +27,7 @@ export function useBatchRun() {
   const [progress, setProgress] = useState<BatchProgressState>({ step: 0, total: 0, label: '', startedAt: 0, etaTotal: null })
   const [, tick] = useState(0)
   const ctrlRef = useRef<AbortController | null>(null)
+  const asking = useRef(false)
 
   useEffect(() => {
     if (!busy) return
@@ -35,11 +38,22 @@ export function useBatchRun() {
 
   const cancel = () => ctrlRef.current?.abort()
 
+  /** `shorten` is only kept to go on with the same choice after a sign-in (#403). */
   const run = async (opts: {
-    files: AudioFile[]; metrics: MetricKey[]; sectionOf: (f: AudioFile) => Section | null; keyLabel: (k: string) => string
+    files: AudioFile[]; metrics: MetricKey[]; sectionOf: (f: AudioFile) => Section | null; keyLabel: (k: string) => string; shorten?: boolean
   }) => {
     const { files, metrics, sectionOf, keyLabel } = opts
-    if (!metrics.length || !files.length) return
+    if (!metrics.length || !files.length || asking.current) return
+    const ask = () => void askForAccount('batch', { resume: { do: 'run', shorten: opts.shorten } })
+    // asked once, before anything is calculated or the table on screen is replaced (#403)
+    if (useAccount.getState().status !== 'off') {
+      asking.current = true
+      try { await checkBatchAccess(useStore.getState().sessionId, files.map(f => f.audio_id)) } catch (e) {
+        if (e instanceof AccountRequiredError) { ask(); return }
+        if (e instanceof SessionExpiredError) { setError(t('pp.batch.sessionLost')); return }
+        // no answer: the calculations say what is wrong
+      } finally { asking.current = false }
+    }
     const { sessionId, fieldType, precision, calibrations, setBatchResult } = useStore.getState()
     const ctrl = new AbortController()
     ctrlRef.current = ctrl
@@ -75,7 +89,7 @@ export function useBatchRun() {
           if (ctrl.signal.aborted) throw new DOMException('cancelled', 'AbortError')
           setProgress(p => ({ ...p, label: `${f.name.replace(AUDIO_EXT_RE, '')} · ${keyLabel(m)}` }))
           try {
-            const res = await fetchMetric(sessionId, f.audio_id, m, fieldType, sec, { signal: ctrl.signal, job: newClientId(), precision })
+            const res = await fetchMetric(sessionId, f.audio_id, m, fieldType, sec, { signal: ctrl.signal, job: newClientId(), precision, batch: true })
             row[m] = res.global ?? null
             // the server answered with a reason instead of a value (a file shorter than the metric needs, a sample rate it cannot use...)
             if (res.global == null && res.error) skip.push({ audio_id: f.audio_id, name: f.name, metric: m, reason: res.error, failed: true })
@@ -85,7 +99,7 @@ export function useBatchRun() {
             if (res.unit === 'dBFS') row.dbfs = true
             if (res.section !== undefined) row.section = res.section
           } catch (e: any) {
-            if (isAbort(e) || e instanceof SessionExpiredError) throw e
+            if (isAbort(e) || e instanceof SessionExpiredError || e instanceof AccountRequiredError) throw e
             row[m] = null
             skip.push({ audio_id: f.audio_id, name: f.name, metric: m, reason: e ? messageOf(e) : t('pp.batch.failed') })
           }
@@ -102,6 +116,9 @@ export function useBatchRun() {
         if (out.length) setBatchResult({ rows: out, keys: metrics, skipped: skip })
         logBatch(skip, out.length, metrics.length, startedAt)
         toast.info(t('pp.batch.cancelledAfter', { step, total }))
+      } else if (e instanceof AccountRequiredError) {      // the session ended on the way: keep what was finished
+        if (out.length) setBatchResult({ rows: out, keys: metrics, skipped: skip })
+        ask()
       } else if (e instanceof SessionExpiredError) {
         setError(t('pp.batch.sessionLost'))
       } else {

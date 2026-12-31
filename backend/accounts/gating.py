@@ -15,10 +15,11 @@ from fastapi import Request
 from . import db, providers, sessions, web
 
 # The one list: the routes name their tool and ask here. Taking a name out of it opens that tool.
+#   batch        the Batch page: POST /api/audio/{session}/batch/access, /metrics with `batch`, and /batch
 #   flow         POST /api/flow/run
 #   modal        POST /api/frf/{session}/modal, /modal/fit and /export/uff with mode shapes (poles)
 #   vold_kalman  GET /api/audio/.../orders/vk, POST /api/processing/order-filter and /order-split
-ACCOUNT_TOOLS = frozenset({"flow", "modal", "vold_kalman"})
+ACCOUNT_TOOLS = frozenset({"batch", "flow", "modal", "vold_kalman"})
 
 LOOKUP_TIMEOUT_MS = 2000       # the session lookup: a slower database counts as down
 

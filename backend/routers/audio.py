@@ -11,7 +11,7 @@ import numpy as np
 import soundfile as sf
 from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, Request, UploadFile, Query
 from fastapi.responses import FileResponse, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 import services.audio_service as svc
 from accounts import gating
@@ -69,6 +69,11 @@ class MetricRequest(BaseModel):
     job: Optional[str] = None   # the browser's name for this request: lets /api/health say where it is in the queue
     channel: int = 0            # the channel of the file the metric is computed on (from 0); 400 when the file has no such channel
     binaural: bool = False      # ECMA-418-2 loudness / roughness: channels 0 and 1 as the left and right ear, combined (400 for another metric or a mono file)
+    batch: bool = False         # the request comes from the Batch page, which needs a free account on own files (#403); the result is the same
+
+
+class BatchAccessRequest(BaseModel):
+    audio_ids: List[str] = Field(max_length=2000)
 
 
 class BatchRequest(BaseModel):
@@ -372,6 +377,8 @@ _JOB_ID = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
 @router.post("/{session_id}/{audio_id}/metrics")
 def compute_metric(session_id: str, audio_id: str, body: MetricRequest, background_tasks: BackgroundTasks, request: Request):
     entry = _get(session_id, audio_id)
+    if body.batch:          # before the queue and before the result cache of the file (#403)
+        gating.require("batch", request, lambda: is_example_audio(entry.sources))
     job = body.job if body.job and _JOB_ID.match(body.job) else ""
     # This runs in a worker thread: ask the event loop whether the browser is still there
     gone = lambda: anyio.from_thread.run(request.is_disconnected)
@@ -438,8 +445,19 @@ def measure_calibrator(session_id: str, audio_id: str, body: CalibratorRequest):
     return out
 
 
+@router.post("/{session_id}/batch/access")
+def batch_access(session_id: str, body: BatchAccessRequest, request: Request):
+    """Asked by the Batch page before its first calculation (#403): may these files be calculated here? Nothing is computed.
+    401 `account_required` when one of them is not an example and nobody is signed in."""
+    entries = [_get(session_id, aid) for aid in body.audio_ids]      # 404: the browser puts the session back and asks again
+    gating.require("batch", request, lambda: all(is_example_audio(e.sources) for e in entries))
+    return {"allowed": True}
+
+
 @router.post("/{session_id}/batch")
-def batch_metrics(session_id: str, body: BatchRequest, background_tasks: BackgroundTasks):
+def batch_metrics(session_id: str, body: BatchRequest, background_tasks: BackgroundTasks, request: Request):
+    named = [e for e in (get_entry(session_id, aid) for aid in body.audio_ids) if e]
+    gating.require("batch", request, lambda: all(is_example_audio(e.sources) for e in named))
     rows = []
     skipped = []      # calculations refused to protect the server, with the reason
     for aid in body.audio_ids:

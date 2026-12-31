@@ -982,6 +982,7 @@ export default function PostProcessingDocEn() {
 
       {/* ── 9 ── */}
       <Section id="lote" title="Batch analysis and annoyance">
+        <AccountNote />
         <AccountItemsNote />
         <P>
           <K>Batch</K> computes several metrics on several files and gathers everything in a table. It is a page of its own (the <K>Batch</K> item of the menu, or the <K>Batch</K>
@@ -1063,7 +1064,6 @@ export default function PostProcessingDocEn() {
           </Callout>
         </Section>
         <Section id="l-fluxo" title="Processing flow" level={3}>
-          <AccountNote />
           <P>
             The <K>Processing flow</K> tab of the Batch page applies the same <strong>chain of blocks</strong> to every ticked file and compares the results
             as <strong>curves</strong>, not only as numbers. The processing blocks are <K>Trim</K>, <K>Gain</K>, <K>Weighting</K> (exact IEC 61672-1 A or C),
