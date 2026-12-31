@@ -1484,6 +1484,7 @@ def _derive(entry: AudioEntry, new_data: np.ndarray, tag: str, audio_id: Optiona
     new_entry.data = new_data
     new_entry.duration_s = new_data.shape[0] / entry.sample_rate
     new_entry._cache = {}
+    new_entry.content_uid = uuid.uuid4().hex
     tmp = TMP_DIR / f"{uuid.uuid4().hex}.wav"
     # 32-bit float: processing (EQ, loudness adjustment...) can push samples past full scale, and
     # 16-bit PCM would clip them. Browsers play it and clip only at the loudspeaker.

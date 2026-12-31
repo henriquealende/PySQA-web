@@ -2,7 +2,7 @@
 
 The addresses live only in this process's memory, for the length of the window: they are never written down.
 
-    PYSQA_TRUSTED_PROXY_HOPS   how many proxies in front of the app append to X-Forwarded-For (default 1: Render's); the
+    PYSQA_TRUSTED_PROXY_HOPS   how many proxies in front of the app append to X-Forwarded-For (default 1; Render: 2); the
                                limit reads the address the outermost of them saw, never an entry the client wrote
 """
 from __future__ import annotations

@@ -55,6 +55,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 - The Inter font is served by the site itself: opening it no longer asks anything of Google Fonts. Same files, same look.
 
 ### Fixed
+- The limits on sign-in attempts and bug reports per address now work on the live site: `PYSQA_TRUSTED_PROXY_HOPS` is 2 in `render.yaml`
+  (with 1 they read an address of the host's own proxy, which varies). How to check it is in `docs/DEPLOYMENT.md`.
+- Batch processing flow: the cache of the processed signal now tells apart two recordings with the same id (another session, or a file
+  replaced by one of the same length), instead of possibly calculating with the other's signal (#395).
 - The texts of the event log and of the System Analysis records now say what happens: the log box of a bug report starts checked, and the
   records may be discarded after about 30 minutes without use.
 

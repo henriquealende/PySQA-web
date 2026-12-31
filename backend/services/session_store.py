@@ -68,6 +68,10 @@ class AudioEntry:
     # it is one of the site's examples or made only from them (#382). Set by the server, never by the browser.
     sources: List[str] = field(default_factory=list)
 
+    # Which audio this is, for caches shared by every session: new for each file read or made, so the same audio_id with other
+    # content, or in another session, is never taken for this one (#395). Views (copy.copy) keep it.
+    content_uid: str = field(default_factory=lambda: uuid.uuid4().hex)
+
     # Cached computation results — persisted to JSON
     _cache: Dict = field(default_factory=dict)
 
