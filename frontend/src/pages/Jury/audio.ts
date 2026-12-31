@@ -3,7 +3,7 @@
  * level, playing them at unity gain (no normalisation: the level of each file is what the listener hears, so the
  * researcher's calibration holds) and the headphone screening of Woods et al. (2017).
  */
-import type { Stimulus } from './model'
+import { newId, type Stimulus } from './model'
 import { headerInfo } from './fileHeader'
 import { measureStimulus, type StimulusLevels } from './stimulusLevels'
 
@@ -38,6 +38,12 @@ export async function describeAudio(bytes: Uint8Array): Promise<Pick<Stimulus, '
   const buf = await audioContext().decodeAudioData(bytes.slice().buffer)
   const levels = measureStimulus(Array.from({ length: buf.numberOfChannels }, (_, c) => buf.getChannelData(c)), buf.sampleRate)
   return { durationS: buf.duration, sampleRate: header?.sampleRate ?? buf.sampleRate, channels: header?.channels ?? buf.numberOfChannels, ...levels }
+}
+
+/** A file as a stimulus of a test: its bytes and what is measured of it (the same for every sound, the example's too). */
+export async function toStimulus(name: string, mime: string, bytes: Uint8Array): Promise<Stimulus> {
+  const info = await describeAudio(bytes)
+  return { id: newId('s'), name, mime: mime || 'audio/wav', data: bytesToBase64(bytes), ...info }
 }
 
 /** Every stimulus decoded once, before the first trial. */

@@ -81,4 +81,23 @@ check('batch: only the Batch sends the parameter', !['components/plot/MetricView
 check('batch: the example leads to the sound bank', G.EXAMPLES_OF.batch === '/docs/exemplos#banco')
 for (const f of ['PostProcessingDoc.tsx', 'PostProcessingDocEn.tsx']) check(`batch: ${f} says it needs an account`, /<Section id="lote"[^>]*>\s*<AccountNote \/>/.test(read(`pages/Docs/${f}`)))
 check('gate: the documentation line shows only where accounts exist', /status\) !== 'on'\) return null/.test(read('components/account/AccountNote.tsx')))
+
+// ── the listening test (#404): it runs in the browser, so the screen asks and nothing else does ──
+check('jury: asks only where accounts exist and nobody is signed in', G.screenNeedsAccount('on', false) && !G.screenNeedsAccount('on', true))
+check('jury: accounts off, the database down or still being asked leave everything open', ['off', 'loading'].every((s) => !G.screenNeedsAccount(s, false)))
+const page = read('pages/Jury/JuryPage.tsx')
+for (const what of ['new', 'copy', 'edit']) check(`jury: "${what}" goes through the question`, page.includes(`allowedOrAsk('jury', { do: '${what}'`))
+check('jury: the question comes before anything is made or typed', /const createNew = async \(\) => \{\n\s*if \(!\(await allowedOrAsk/.test(page))
+check('jury: signed out, the Build tab changes nothing', page.includes('readOnly={needsAccount}') && read('pages/Jury/Builder.tsx').includes('const dis = locked || readOnly') && read('pages/Jury/Builder.tsx').includes('disabled={readOnly}'))
+check('jury: running, answering, results, exports and opening files know nothing of accounts',
+  ['Apply.tsx', 'Runner.tsx', 'Results.tsx', 'exportJury.ts', 'storage.ts', 'audio.ts'].every((f) => !/useAccount|accountGate|allowedOrAsk/.test(read(`pages/Jury/${f}`)))
+  && !/allowedOrAsk/.test(page.slice(page.indexOf('const importFile'), page.indexOf('const edit ='))))
+check('jury: nothing of a test goes to the server or the account', ['JuryPage.tsx', 'Builder.tsx', 'storage.ts', 'example.ts'].every((f) => !/accountApi|method:\s*'(POST|PUT|PATCH)'/.test(read(`pages/Jury/${f}`))))
+check("jury: the dialog's example is the page's own", G.EXAMPLES_OF.jury === '/listening-test?example=1' && page.includes("params.has('example')"))
+check('jury: what was asked goes on after the sign-in', page.includes("s.pending?.tool === 'jury'") && page.includes("if (resume.do === 'new')"))
+for (const lang of ['pt', 'en']) {
+  const texts = read(`i18n/locales/${lang}/gate.ts`)
+  check(`jury: ${lang} texts`, ['reason', 'example', 'doc'].every((k) => texts.includes(`'gate.${k}.jury'`)))
+  check(`jury: ${lang} documentation says it only where accounts exist`, read(`pages/Docs/JuryDoc${lang === 'en' ? 'En' : ''}.tsx`).includes('<AccountNote body="gate.doc.jury" />'))
+}
 done()

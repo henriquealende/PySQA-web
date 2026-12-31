@@ -134,7 +134,7 @@ export default function PrivacyDoc() {
       <Section id="contas" title="Conta (opcional)">
         <P>
           A conta é gratuita e opcional. Você entra com o Google; o PySQA não tem senha própria e não vê a senha do Google. Sem conta, as análises
-          funcionam; o Lote e algumas ferramentas avançadas pedem a conta para calcular com os seus arquivos. O Google só fica sabendo quando você toca em
+          funcionam; o Lote e algumas ferramentas avançadas pedem a conta para calcular com os seus arquivos, e criar um teste de júri também. O Google só fica sabendo quando você toca em
           <strong> Entrar com o Google</strong>, e então vale também a política dele. O login só funciona no endereço pysqa.com.
         </P>
         <P>A conta guarda, em um banco de dados no Render, nos EUA:</P>

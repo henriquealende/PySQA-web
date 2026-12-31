@@ -14,6 +14,7 @@ import clsx from 'clsx'
 import { useT } from '../i18n'
 import { useDialog } from '../hooks/useDialog'
 import { useTours } from '../store/useTours'
+import { useAccount } from '../store/useAccount'
 import { bodyKey, stepAfter, titleKey, tourById, type TourIcon, type TourId, type TourTone } from '../utils/tours'
 
 const ICONS: Record<TourIcon, LucideIcon> = {
@@ -44,6 +45,7 @@ function Deck({ tourId, onClose, t }: { tourId: TourId; onClose: () => void; t: 
   const [at, setAt] = useState(0)
   const [dir, setDir] = useState<'next' | 'back'>('next')
   const ref = useDialog(onClose)
+  const accounts = useAccount((s) => s.status === 'on')
   const touch = useRef<number | null>(null)
 
   const go = (to: number | null | undefined) => {
@@ -98,7 +100,7 @@ function Deck({ tourId, onClose, t }: { tourId: TourId; onClose: () => void; t: 
           {/* text */}
           <div key={`text-${at}`} className={clsx('px-5 pb-2 min-h-[104px]', dir === 'next' ? 'tour-in-next' : 'tour-in-back')} aria-live="polite">
             <h2 id="tour-title" className="text-base font-semibold text-fg mb-1.5">{t(titleKey(tour.id, step))}</h2>
-            <p id="tour-body" className="text-sm text-fg-soft leading-relaxed">{t(bodyKey(tour.id, step))}</p>
+            <p id="tour-body" className="text-sm text-fg-soft leading-relaxed">{t(bodyKey(tour.id, step, accounts))}</p>
           </div>
 
           {/* moving on */}

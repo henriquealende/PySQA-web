@@ -9,9 +9,9 @@ import { getStreamUrl } from '../../api/audioApi'
 import { analysisFiles } from '../../utils/fileRoles'
 import NumberInput from '../../components/NumberInput'
 import InfoTip from '../../components/ui/InfoTip'
-import { JURY_METHODS, QUESTION_PRESETS, MAX_STIMULI, countedTrials, earLevel, estimateMinutes, levelRisk, newId, soundNumber, type JuryMethod, type JuryTest, type Stimulus } from './model'
+import { JURY_METHODS, QUESTION_PRESETS, MAX_STIMULI, countedTrials, earLevel, estimateMinutes, levelRisk, soundNumber, type JuryMethod, type JuryTest, type Stimulus } from './model'
 import { EDGE_WARN_DB } from './stimulusLevels'
-import { Player, base64ToBytes, bytesToBase64, decodeStimuli, describeAudio } from './audio'
+import { Player, decodeStimuli, toStimulus } from './audio'
 import { useBusyWhile } from '../../store/useBusy'
 import { useAuralStore } from '../../store/useAuralStore'
 import { fetchHeadphoneLibrary, type HeadphoneLibrary } from '../../api/auralizationApi'
@@ -30,9 +30,12 @@ function Card({ title, children, step, help }: { title: string; children: React.
 
 const input = 'bg-dark border border-field rounded px-2 py-1 text-sm text-fg focus:border-teal focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal'
 
-/** Step "Build": stimuli, method and question, order, session, reproduction. A test that already has answers is locked. */
-export default function Builder({ test, update, locked, onDuplicate }: {
-  test: JuryTest; update: (p: Partial<JuryTest> | ((cur: JuryTest) => Partial<JuryTest> | null)) => void; locked: boolean; onDuplicate: () => void
+/**
+ * Step "Build": stimuli, method and question, order, session, reproduction. A test that already has answers is locked;
+ * `readOnly` (#404, signed out where accounts exist) shows it without letting anything be changed.
+ */
+export default function Builder({ test, update, locked, readOnly = false, onDuplicate }: {
+  test: JuryTest; update: (p: Partial<JuryTest> | ((cur: JuryTest) => Partial<JuryTest> | null)) => void; locked: boolean; readOnly?: boolean; onDuplicate: () => void
 }) {
   const t = useT()
   const { sessionId, files } = useStore()
@@ -61,12 +64,6 @@ export default function Builder({ test, update, locked, onDuplicate }: {
     ...(hpLib?.items.map((i) => i.label) ?? []),
   ])], [auralAssets, hpLib])
 
-  const addBytes = async (name: string, mime: string, bytes: Uint8Array) => {
-    const info = await describeAudio(bytes)
-    const s: Stimulus = { id: newId('s'), name, mime: mime || 'audio/wav', data: bytesToBase64(bytes), ...info }
-    return s
-  }
-
   const addMany = async (items: (() => Promise<Stimulus>)[]) => {
     if (test.stimuli.length + items.length > MAX_STIMULI) { toast.error(t('jury.err.tooMany', { n: MAX_STIMULI })); return }
     setBusy(true)
@@ -90,7 +87,7 @@ export default function Builder({ test, update, locked, onDuplicate }: {
     const f = files.find((x) => x.audio_id === audioId)!
     const res = await apiFetch(sessionId, getStreamUrl(sessionId, audioId))
     if (!res.ok) throw new Error(await errorText(res))
-    return addBytes(f.name, res.headers.get('Content-Type') ?? 'audio/wav', new Uint8Array(await res.arrayBuffer()))
+    return toStimulus(f.name, res.headers.get('Content-Type') ?? 'audio/wav', new Uint8Array(await res.arrayBuffer()))
   }
 
   const play = async (i: number) => {
@@ -129,7 +126,7 @@ export default function Builder({ test, update, locked, onDuplicate }: {
 
   const n = test.stimuli.length
   const enough = test.method === 'paired' ? n >= 2 : n >= 1
-  const dis = locked
+  const dis = locked || readOnly
 
   return (
     <div className="flex flex-col gap-4" data-testid="jury-builder">
@@ -141,7 +138,7 @@ export default function Builder({ test, update, locked, onDuplicate }: {
       )}
 
       <label className="flex flex-col gap-1 text-xs text-muted">{t('jury.field.title')}
-        <input value={test.title} onChange={(e) => update({ title: e.target.value })} className={input} data-testid="jury-title" />
+        <input value={test.title} disabled={readOnly} onChange={(e) => update({ title: e.target.value })} className={input} data-testid="jury-title" />
       </label>
 
       <Card step={1} title={t('jury.step.stimuli')} help={t('jury.stimuliHelp')}>
@@ -157,7 +154,7 @@ export default function Builder({ test, update, locked, onDuplicate }: {
           <input ref={local} type="file" multiple accept=".wav,.flac,audio/wav,audio/flac,audio/x-wav" className="hidden" data-testid="jury-stim-input"
             onChange={(e) => {
               const fs = Array.from(e.target.files ?? []); e.target.value = ''
-              void addMany(fs.map((f) => async () => addBytes(f.name, f.type, new Uint8Array(await f.arrayBuffer()))))
+              void addMany(fs.map((f) => async () => toStimulus(f.name, f.type, new Uint8Array(await f.arrayBuffer()))))
             }} />
           {busy && <Loader2 size={16} className="animate-spin text-teal" aria-label={t('jury.loading')} />}
         </div>

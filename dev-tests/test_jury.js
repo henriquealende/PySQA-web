@@ -401,6 +401,32 @@ const key = (t) => t.kind === 'pair' ? `${Math.min(t.a, t.b)}-${Math.max(t.a, t.
 
   const r304 = [noRms, { ...okTest, fsDbSpl: '100' }, { ...okTest, presentations: 5000000 }, { ...okTest, id: '../x' }, { ...okTest, adjectives: [['a']] }].map((x) => M.validateTest(x))
   check('test file: missing level, level as text, 5 000 000 presentations, unsafe id, bad adjective pair are refused with the field (#304; the page went blank for good)', r304.every((r) => 'errors' in r) && r304[0].errors[0] === 'stimuli[1]' && r304[1].errors.includes('fsDbSpl') && r304[2].errors.includes('presentations'), JSON.stringify(r304.map((r) => r.errors)))
+
+  // ── the example test (#404): four of the site's sounds, a valid test once they are measured ──
+  {
+    const fs = require('fs'), path = require('path')
+    const X = loadTs('pages/Jury/example.ts')
+    const py = fs.readFileSync(path.join(__dirname, '../backend/utils/example_sounds.py'), 'utf8')
+    check('example test: its four sounds are served by the site', X.EXAMPLE_SOUNDS.length === 4 && X.EXAMPLE_SOUNDS.every((s) => {
+      const [scale, level] = s.id.split('_')
+      return py.includes(`"id": "${scale}"`) && ['low', 'mid', 'high'].includes(level) && s.fileName === `pysqa_ex_${s.id}.wav`
+    }))
+    const wavF = Buffer.alloc(52); wavF.write('RIFF', 0); wavF.writeUInt32LE(44, 4); wavF.write('WAVE', 8); wavF.write('fmt ', 12); wavF.writeUInt32LE(16, 16)
+    wavF.writeUInt16LE(3, 20); wavF.writeUInt16LE(1, 22); wavF.writeUInt32LE(48000, 24); wavF.writeUInt32LE(48000 * 4, 28); wavF.writeUInt16LE(4, 32); wavF.writeUInt16LE(32, 34)
+    wavF.write('data', 36); wavF.writeUInt32LE(8, 40); wavF.writeFloatLE(0.002, 44); wavF.writeFloatLE(-0.01, 48)
+    const loudW = Buffer.from(X.amplifyFloatWav(new Uint8Array(wavF), 20))
+    check('example test: the sounds are raised by one gain before being measured (-54 dBFS as served is too quiet), header untouched',
+      X.EXAMPLE_GAIN_DB > 0 && close(loudW.readFloatLE(44), 0.02, 1e-6) && close(loudW.readFloatLE(48), -0.1, 1e-6) && loudW.subarray(0, 44).equals(wavF.subarray(0, 44))
+      && Buffer.from(X.amplifyFloatWav(new Uint8Array([1, 2, 3]), 20)).equals(Buffer.from([1, 2, 3])))
+    const measured = X.EXAMPLE_SOUNDS.map((s, i) => ({ id: `s-${i}`, name: s.fileName, mime: 'audio/wav', data: 'AA==', durationS: 5, sampleRate: 48000, channels: 1, rmsDbfs: -54, peakDbfs: -40, rmsDbfsA: -54, maxDbfsA: -52, edgeDb: -200 }))
+    const texts = { title: 'Exemplo', question: 'Qual?', consent: 'Termo' }
+    const base = { format: 'pysqa-jury', formatVersion: 1, id: 'test-x', title: 'novo', created: '2026-01-01', appVersion: null, method: 'scale', question: 'q', scaleEnds: ['a', 'b'], adjectives: [['a', 'b']], bothOrders: true, presentations: 3, training: 5, familiarize: false, pauseEvery: 20, consent: 'c', askAge: true, askHearing: true, headphoneCheck: true, fsDbSpl: 100, headphone: 'x', researcherPin: '1', stimuli: [] }
+    const ex = X.exampleTest(base, texts, measured)
+    check('example test: passes the normal validation, as a file too', 'test' in M.validateTest(ex) && 'test' in M.validateTest(JSON.parse(JSON.stringify(ex))), JSON.stringify(M.validateTest(ex).errors))
+    check('example test: a short paired comparison, no calibration claimed, no code, no personal questions',
+      ex.method === 'paired' && M.countedTrials(ex) === 6 && ex.training === 1 && ex.fsDbSpl === null && !ex.headphoneCheck && !ex.askAge && !ex.askHearing && ex.researcherPin === '' && ex.id.startsWith('example-') && M.estimateMinutes(ex) < 4)
+    check('example test: the one already saved is reused; an edited one is left alone', X.isExample(ex, texts) && !X.isExample({ ...ex, question: 'outra' }, texts) && !X.isExample({ ...ex, stimuli: measured.slice(1) }, texts) && !X.isExample({ ...ex, stimuli: undefined }, texts))
+  }
 }
 
 done()

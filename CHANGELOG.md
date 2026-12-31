@@ -10,6 +10,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **Listening test with a free account** (#404): where accounts exist, creating, editing or copying a test asks for one; running a test
+  (also a `.pysqa-teste` file you received), answering, the results and the exports never do, and tests made before still open. A ready
+  **example test** (four of the site's synthetic sounds, paired comparison) opens from the page without an account. Tests, sounds and
+  answers still stay only in the browser. Without accounts (local install) the page is as before.
 - **Batch and the free account** (#403): where accounts exist, *Compute* on the Batch page with your own files asks for a free account
   before the first calculation, and goes on after signing in. The page, the columns, results opened from a project and the example
   sounds stay open, and so do the same metrics in Post-Processing. Installations without accounts are unchanged.

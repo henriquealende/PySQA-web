@@ -16,7 +16,8 @@ export type TourIcon =
 /** The colour of a card follows the app: teal time domain / primary, orange frequency, amber envelope and warnings. */
 export type TourTone = 'teal' | 'orange' | 'amber'
 
-export interface TourStep { key: string; icon: TourIcon; tone: TourTone }
+/** `account`: where accounts exist the card has another text (`....body.account`) that says what needs one (#404). */
+export interface TourStep { key: string; icon: TourIcon; tone: TourTone; account?: boolean }
 
 export interface Tour {
   id: TourId
@@ -45,7 +46,7 @@ export const TOURS: Tour[] = [
     s('intro', 'headphones'), s('audio', 'upload'), s('scene', 'scene', 'orange'), s('listen', 'play', 'amber'),
   ] },
   { id: 'jury', path: '/listening-test', doc: '/docs/listening-test', steps: [
-    s('intro', 'list'), s('build', 'sliders', 'orange'), s('apply', 'users', 'amber'), s('results', 'bars', 'orange'), s('save', 'save'),
+    s('intro', 'list'), { ...s('build', 'sliders', 'orange'), account: true }, s('apply', 'users', 'amber'), s('results', 'bars', 'orange'), s('save', 'save'),
   ] },
 ]
 
@@ -61,7 +62,7 @@ export function tourForPath(pathname: string): Tour | null {
 }
 
 export const titleKey = (id: TourId, step: TourStep) => `tour.${id}.${step.key}.title`
-export const bodyKey = (id: TourId, step: TourStep) => `tour.${id}.${step.key}.body`
+export const bodyKey = (id: TourId, step: TourStep, accounts = false) => `tour.${id}.${step.key}.body${accounts && step.account ? '.account' : ''}`
 
 /** What this browser remembers: the tours already seen, and whether the user turned the automatic opening off. */
 export interface TourMemory { seen: TourId[]; off: boolean }
