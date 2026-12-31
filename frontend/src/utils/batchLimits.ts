@@ -24,6 +24,11 @@ export function judge(value: number | null | undefined, lim?: BatchLimit | null)
   return 'pass'
 }
 
+/** A bound no dBFS level can reach (0 dBFS = full-scale sine; a square wave with A weighting stays under +5): the number was meant
+ *  in dB SPL, so on a column in dBFS it judges nothing (#409). */
+const MAX_DBFS = 6
+export const aboveFullScale = (lim?: BatchLimit | null): boolean => (lim?.min ?? -Infinity) > MAX_DBFS || (lim?.max ?? -Infinity) > MAX_DBFS
+
 /** The verdict of one cell, from the guarded row and the reason its value may not be compared, if any. */
 export const cellVerdict = (value: number | null | undefined, lim?: BatchLimit | null, blocked?: string): Verdict =>
   (blocked && hasLimit(lim) ? 'unjudged' : judge(value, lim))

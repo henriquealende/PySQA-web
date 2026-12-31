@@ -1249,7 +1249,7 @@ export default function PostProcessingDoc() {
             na tabela, na contagem, no gráfico de barras, no XLSX e no relatório.
             <ul>
               <li><strong>Níveis (LAeq):</strong> se <em>todos</em> os arquivos da tabela estão sem calibração, a coluna está em dBFS e o limite digitado nela é lido em dBFS
-                (a tabela escreve <K>limite em dBFS</K>). Confira o número: um limite pensado em dB SPL passaria qualquer arquivo. Num lote misto a coluna é em dB SPL e
+                (a tabela escreve <K>limite em dBFS</K>). Um número acima do fundo de escala, como 66, só pode ser dB SPL: nesse caso os arquivos aparecem como <strong>Não avaliado</strong>. Num lote misto a coluna é em dB SPL e
                 os arquivos sem calibração não são avaliados.</li>
               <li><strong>Não dependem do nível</strong>, e por isso são julgadas também sem calibração: audibilidade tonal (ISO/TS 20065), profundidade de modulação e IPM
                 (o mesmo sinal com outro ganho dá o mesmo valor, conferido nos testes do PySQA). Um modelo próprio que só usa essas métricas também, assim como a nota do júri.

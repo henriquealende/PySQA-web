@@ -372,7 +372,7 @@ never a channel whose name ends in a physical unit, "Força (N)": `nameHasPhysic
 result (`useBatchTable.judged`: table, chips, bar chart, XLSX, report), never the plain row. An absolute limit does not judge an
 uncalibrated value: verdict `unjudged` ("Not judged", reason + how to calibrate), apart from `missing` ("No value", nothing was
 computed). A typed limit has no unit: it takes the scale of its column (`dbfsColumn`: a level or flow column whose values are all
-in dBFS is judged in dBFS; a mixed batch is not). Judged without calibration: `LEVEL_INDEPENDENT_METRICS` (`utils/batchLimits.ts`),
+in dBFS is judged in dBFS; a mixed batch is not, nor a bound above full scale, `aboveFullScale`, which was meant in dB SPL). Judged without calibration: `LEVEL_INDEPENDENT_METRICS` (`utils/batchLimits.ts`),
 measured by `dev-tests/test_level_independent.py` (**a new metric goes there only if it passes; hearing thresholds rule it out**), own
 models that only use them, the jury column, flow frequencies / rpm / %; flow columns follow the `calibrated` flag of their own cell
 and flow limit columns are the flow's own verdicts (`need_cal`).

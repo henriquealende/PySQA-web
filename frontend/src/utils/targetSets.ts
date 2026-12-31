@@ -12,7 +12,7 @@
  */
 import { ANNOYANCE_MODELS, ANNOYANCE_UNIT, BATCH_METRICS } from '../pages/Batch/config'
 import { isJuryKey } from '../pages/Batch/jury'
-import { hasLimit, LEVEL_INDEPENDENT_METRICS, type Verdict } from './batchLimits'
+import { aboveFullScale, hasLimit, LEVEL_INDEPENDENT_METRICS, type Verdict } from './batchLimits'
 import { isModelKey, modelKey, modelNeeds } from './batchModels'
 import {
   batchTarget, blockDef, isBatchBlock, isFlowColumn, MAX_BRANCH_BLOCKS, MAX_FLOW_BRANCHES, newBlock, newBlockId, parseBound, parseFlow,
@@ -226,6 +226,7 @@ export function dbfsColumn(key: string, g: Pick<GuardTable, 'rows' | 'flow'>): '
  * The row the table's verdict is made from: the row itself, without the values that may not be compared with their limits
  * (`cellVerdict` then says "not judged", never "pass"). One rule for typed limits and for a set (#409): an absolute limit does
  * not judge an uncalibrated value, unless the limit is in dBFS (a set says it; a typed one takes the scale of its column).
+ * A bound above full scale on a dBFS column was meant in dB SPL: it is absolute too.
  * A set also says the unit and the statistic of each of its limits, and every limit it has.
  */
 export function guardRow(row: BatchRow, g: GuardTable): { row: BatchRow; blocked: Record<string, Blocked> } {
@@ -236,7 +237,7 @@ export function guardRow(row: BatchRow, g: GuardTable): { row: BatchRow; blocked
     const t = targets.get(k)
     if (!g.columns.has(k)) blocked[k] = 'column'
     else if (row[k] == null) continue
-    else if (needsCalibration(row, k, g) && (t ? t.unit : dbfsColumn(k, g)) !== 'dBFS') blocked[k] = 'uncal'
+    else if (needsCalibration(row, k, g) && ((t ? t.unit : dbfsColumn(k, g)) !== 'dBFS' || aboveFullScale(g.limits[k]))) blocked[k] = 'uncal'
     else if (t && valueUnit(row, k, g.unitOf) !== t.unit) blocked[k] = 'unit'
     // a column shows the global value when a metric has no time series: that is not the N5 the target was written for
     else if (t && t.stat !== 'global' && g.statOf(k) === t.stat && row.raw?.[k] && row.raw[k]![t.stat] == null) blocked[k] = 'stat'

@@ -1,6 +1,6 @@
 import { exportXlsx } from '../../api/exportApi'
 import { t } from '../../i18n'
-import { judge, describeLimit, hasLimit, type Verdict } from '../../utils/batchLimits'
+import { aboveFullScale, judge, describeLimit, hasLimit, type Verdict } from '../../utils/batchLimits'
 import { correlationMatrix, correlationTest, MIN_FILES_CORRELATION } from '../../utils/stats'
 import type { BatchLimit, BatchRow, BatchSkip, FieldType, TonalityPrecision } from '../../types'
 import { isMetricColumn, modelsWithDomain } from './config'
@@ -151,7 +151,7 @@ export function batchTable(c: ExportContext): { columns: Record<string, any[]>; 
     marksOut = marks
     const nPass = verdicts.filter(v => v === 'pass').length, nFail = verdicts.filter(v => v === 'fail').length, nMissing = verdicts.filter(v => v === 'missing').length
     // a limit on a column in dBFS says so: the same number means another thing in dB SPL
-    const dbfs = (k: string) => (c.columns.find(x => x.key === k)?.unit.startsWith('dBFS') ? ' dBFS' : '')
+    const dbfs = (k: string) => (c.columns.find(x => x.key === k)?.unit.startsWith('dBFS') && !aboveFullScale(limits[k]) ? ' dBFS' : '')
     if (limited.length) notes.push(t('pp.batch.limitsNote', { list: limited.filter(k => hasLimit(limits[k])).map(k => `${c.keyLabel(k)} ${describeLimit(limits[k], c.locale)}${dbfs(k)}`).join('; ') }))
     const nUnjudged = verdicts.filter(v => v === 'unjudged').length
     notes.push(t('pp.batch.limitsSummary', { pass: nPass, fail: nFail, missing: nMissing }) + (nUnjudged ? ` · ${t('tg.summaryNotJudged', { n: nUnjudged })}` : ''))

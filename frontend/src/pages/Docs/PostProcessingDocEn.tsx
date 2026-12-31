@@ -1244,7 +1244,7 @@ export default function PostProcessingDocEn() {
             bar chart, the XLSX and the report.
             <ul>
               <li><strong>Levels (LAeq):</strong> if <em>every</em> file of the table is uncalibrated, the column is in dBFS and a limit typed there is read in dBFS
-                (the table says <K>limit in dBFS</K>). Check the number: a limit meant in dB SPL would pass any file. In a mixed batch the column is in dB SPL and the
+                (the table says <K>limit in dBFS</K>). A number above full scale, such as 66, can only be dB SPL: the files then read <strong>Not judged</strong>. In a mixed batch the column is in dB SPL and the
                 uncalibrated files are not judged.</li>
               <li><strong>Level-independent</strong>, so judged without calibration too: tonal audibility (ISO/TS 20065), modulation depth and IPM (the same signal at
                 another gain gives the same value, checked by PySQA's tests). So are an own model that only uses these, and the jury score. TNR and PR are not: they only

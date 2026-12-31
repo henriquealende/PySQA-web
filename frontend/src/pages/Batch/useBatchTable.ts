@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { useStore } from '../../store/useStore'
 import { useT } from '../../i18n'
 import { defaultBatchStat, type BatchRow, type BatchStat } from '../../types'
-import { judgeRow, hasLimit, type Verdict } from '../../utils/batchLimits'
+import { aboveFullScale, judgeRow, hasLimit, type Verdict } from '../../utils/batchLimits'
 import { computeModel, isModelKey, modelKey } from '../../utils/batchModels'
 import { useBatchFlow } from '../../store/useBatchFlow'
 import { isFlowColumn } from '../../utils/batchFlow'
@@ -119,7 +119,7 @@ export function useBatchTable() {
   const have = useMemo(() => new Set(displayKeys), [displayKeys])
   const guard = { set: targets, limits, columns: have, rows: rows ?? [], statOf, unitOf, models, flow: flowResult }
   const judged = (r: BatchRow): { row: BatchRow; blocked: Record<string, Blocked> } => guardRow(r, guard)
-  const inDbfs = (k: string) => dbfsColumn(k, guard) === 'dBFS'
+  const inDbfs = (k: string) => dbfsColumn(k, guard) === 'dBFS' && !aboveFullScale(limits[k])
   const setFlowLimits = useMemo(() => (targets?.flow.length && flowResult && runSignature(flowResult.flow) === runSignature(edFlow)
     ? flowBatch(flowResult, edFlow, groupEdits).limits : []), [targets, flowResult, edFlow, groupEdits])
   const flowVerdict = (r: BatchRow): SetVerdict => (targets ? flowPart(targets, setFlowLimits, r.audio_id) : 'none')

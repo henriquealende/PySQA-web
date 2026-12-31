@@ -12,7 +12,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/); versions: [Semantic Ver
 ### Results that change
 - **Batch limits and uncalibrated files** (#409): a limit typed in the table no longer passes nor fails a value of an uncalibrated file;
   the file reads *Not judged*, with the reason and how to calibrate, in the table, chips, bar chart, XLSX and report, as with a target
-  set. A level limit is still judged, in dBFS, when every file of the table is uncalibrated. Tonal audibility, modulation depth and IPM
+  set. A level limit is still judged, in dBFS, when every file of the table is uncalibrated
+  and the number is one a dBFS level can reach (66 can only be dB SPL). Tonal audibility, modulation depth and IPM
   do not depend on the recording gain (`dev-tests/test_level_independent.py`) and are judged without calibration, with and without a set
   (before, a set did not judge them). With a set applied, a value the calculation did not return now reads *No value*. Verdicts of
   calibrated files and all metric values are unchanged.

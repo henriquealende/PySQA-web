@@ -140,7 +140,7 @@ const free = ['tonal_audibility', 'modulation_spectrum', 'ipm']
 check('the metrics judged without calibration', same(L.LEVEL_INDEPENDENT_METRICS, free))
 const batchUnits = { loudness_zwk: 'sone', sharpness_din: 'acum', tonal_audibility: 'dB', modulation_spectrum: '', ipm: 'dB', tnr_ecma: 'dB', pr_ecma: 'dB' }
 const models = [{ id: 'a', name: 'a', on: true, intercept: 0, unit: '', weights: { loudness_zwk: 1 } }, { id: 'r', name: 'r', on: true, intercept: 0, unit: '', weights: { ipm: 2 } }]
-const all = Object.fromEntries(ids.map((k) => [k, { min: null, max: 100 }]))
+const all = Object.fromEntries(ids.map((k) => [k, { min: null, max: k === 'level_laf' ? 5 : 100 }]))
 const file = (cal) => ({ audio_id: cal ? 'c' : 'u', name: 'f', uncalibrated: !cal, ...(cal ? {} : { dbfs: true }), ...Object.fromEntries(ids.map((k) => [k, k === 'level_laf' && !cal ? -30 : 1])) })
 const table = (rows, limits = all, set_ = null) => rows.map((r) => {
   const g = T.guardRow(r, { set: set_, limits, columns: new Set(ids), rows, statOf: () => 'global', unitOf: (k) => batchUnits[k] ?? 'AU', models })
@@ -160,6 +160,8 @@ check('level-independent metrics, their models and the jury are judged without c
 check('a dBFS limit typed with every file uncalibrated passes and fails', table([file(false)], { level_laf: { min: null, max: -20 } })[0].verdict === 'pass'
   && table([file(false)], { level_laf: { min: null, max: -40 } })[0].verdict === 'fail')
 check('the number of the issue: 66.6 typed on a mixed batch never passes a file in dBFS', table([file(true), file(false)], { level_laf: { min: null, max: 66.6 } })[1].verdict === 'unjudged')
+check('... nor with every file uncalibrated: above full scale the number is dB SPL, as a maximum or a minimum',
+  [{ min: null, max: 66.6 }, { min: 40, max: null }].every((l) => table([file(false)], { level_laf: l })[0].verdict === 'unjudged'))
 check('a failure that can be judged still fails', table([{ ...file(false), ipm: 101 }])[0].verdict === 'fail')
 const empty = table([{ ...file(false), loudness_zwk: null }], only(['loudness_zwk']))[0]
 check('nothing computed is "missing", not "not judged"', empty.verdict === 'missing' && names(empty.blocked).length === 0)
@@ -181,7 +183,7 @@ const answer = (calibrated_, unit) => ({ ok: true, answer: { calibrated: calibra
 const fres = { cells: { j: { c: answer(true, 'dB SPL'), u: answer(false, 'dBFS') }, m: { u: answer(false, 'dBFS') } },
   flow: { branches: [{ blocks: [{ id: 'm', type: 'metric', params: { key: 'ipm' } }] }] } }
 const fkeys = ['flow:j:total_db', 'flow:j:peak_hz', 'flow:j:global', 'flow:m:global', 'flow:limit:pass']
-const flim = Object.fromEntries(fkeys.map((k) => [k, { min: null, max: 1000 }]))
+const flim = Object.fromEntries(fkeys.map((k) => [k, { min: null, max: k.endsWith('total_db') ? 5 : 1000 }]))
 const frow = (id) => ({ audio_id: id, name: id, uncalibrated: id === 'u', ...Object.fromEntries(fkeys.map((k) => [k, 1])) })
 const fguard = (ids_) => ids_.map((id) => T.guardRow(frow(id), { set: null, limits: flim, columns: new Set(fkeys), rows: ids_.map(frow), statOf: () => 'global', unitOf: () => '', flow: fres }))
 const [fc, fu] = fguard(['c', 'u'])
